@@ -1,3 +1,17 @@
+# Fair Pricing & Customer Control — 2026-11-30 — PLANNING / FOUNDER APPROVAL REQUIRED
+
+- Working branch: `pricing/fair-pricing-customer-control-2026-11-30`, based on current `main` at `9fd33a5be469c6a4d65484dab1497b3a4299d15b`.
+- Added `docs/FAIR_PRICING_CUSTOMER_CONTROL_LAUNCH_PLAN.md` as a planning artifact for a two-part managed membership + separately selected minute-bundle model, permanent purchased-minute Minute Vault, transparent billing, customer pause/cancel controls, agent deactivation, and phone-number retain/port-out/release controls.
+- Audited current `pricing.html`, `checkout.html`, `terms.html`, `client/index.html`, `client/client.js`, `cloudflare/platform-worker.js`, `cloudflare/schema.sql`, `README.md`, `docs/PROMOTION_AND_PREPAID_UNIT_ECONOMICS.md`, `docs/knowledge-base/PRODUCT_TRUTH_AND_CLAIMS.md`, `docs/knowledge-base/QA_RELEASE_CHECKLIST.md`, and `docs/STAR69AI_DESIGN_CONTENT_STANDARDS.md`.
+- Current production baseline remains Starter $149/300 minutes, Growth $249/600, Pro $399/1,200, Flex $0.65 per started minute prepaid, $99 monthly setup fee, 50% unused included-minute banking, 75% overage ceiling, and forfeiture of current Vault periods on cancellation. Existing public page, checkout, terms, Worker, and portal are coupled to this catalog.
+- Existing portal exposes a Stripe Billing Portal link and view-only agent/number displays; it does not yet implement the full customer-controlled pause, agent deactivation, number release/port-out and preserved-credit workflow.
+- Candidate new pricing in the plan is explicitly **NOT APPROVED FOR PUBLICATION**. The previous unit-economics document uses an illustrative $0.17/min cost assumption, not verified current invoices; the largest candidate bundle rates may be uneconomic. Actual Retell/telephony invoices, number rental, Stripe fees, support labor and usage mix must be verified before price approval.
+- Existing customers require explicit grandfathering and an auditable Vault migration. No existing credit may be deleted or silently reduced; changed recurring prices require affirmative customer consent.
+- No public site, checkout, Stripe catalog, Worker, D1 schema/data, legal terms, customer dashboard, phone numbers, subscriptions or customer accounts changed. No deployment or production configuration change.
+- Next steps: founder approves final commercial rules and prices after cost review; then implement Worker/D1 ledger and service-control APIs, dashboard and checkout, public pricing/fair-pricing pages, legal terms and SEO as separately testable phases. Validate Stripe test-mode, provider lifecycle, ledger concurrency/reconciliation, legacy migration and responsive/accessibility behavior. Review via PR; never merge to main or deploy without explicit founder approval.
+
+---
+
 # Live industry demo agents — 2026-11-25 — REVIEW REQUIRED
 
 - Working branch: `feature/live-industry-demo-agents-2026-11-25`, based on current `main` at `dd165cd1f63444492f09147a6efa2c52370ca4b3`.

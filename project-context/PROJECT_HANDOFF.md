@@ -1,3 +1,14 @@
+# Client portal offer-copy correction — 2026-12-01 — REVIEW REQUIRED
+
+- **Issue:** The signed-in client portal still displayed the retired AI Challenge offer: 5%, 10% or 15% off monthly subscriptions for 12 months, together with the obsolete statement that secure reward redemption was not enabled.
+- **Correct policy:** The AI Challenge is a learning game only. Completing levels earns on-device learning achievements; it does not award subscription discounts, coupons or billing credits.
+- **Files updated:** `client/client.js` (dynamic billing-offer copy for monthly, prepaid and partner-attributed accounts); `client/index.html` (initial billing-offer text and setup-fee FAQ); `README.md` (published offer summary).
+- **Copy behavior:** Partner-referral messaging no longer mentions AI Challenge rewards. Prepaid/partner incompatibility remains stated where applicable. The setup-fee FAQ now explains that verified partner discounts never discount setup and that the AI Challenge has no billing rewards.
+- **Validation:** Source-level replacement checks confirmed the exact obsolete 5%/10%/15% redemption sentence is removed from the client portal files. Browser sign-in QA, authenticated customer-state checks and live Pages verification remain outstanding.
+- **Release:** Working branch `fix/client-remove-ai-challenge-discounts-2026-12-01`; no merge, Pages deployment, Worker deployment, billing/catalog change, customer-record change or reward redemption was performed. Review through a PR; do not merge or deploy without founder approval.
+
+---
+
 # Published Insight — AI voice agent Google Calendar and CRM booking workflow — 2026-12-01
 
 - **Article:** From Incoming Call to Booked Appointment: Connecting an AI Voice Agent to Google Calendar and Your CRM.

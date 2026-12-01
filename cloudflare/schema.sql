@@ -132,6 +132,7 @@ CREATE TABLE IF NOT EXISTS avr_customer_knowledge_items (
   published_at TEXT,
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
   updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  UNIQUE(customer_id, id),
   FOREIGN KEY(customer_id, source_id) REFERENCES avr_customer_knowledge_sources(customer_id, id) ON DELETE RESTRICT
 );
 CREATE INDEX IF NOT EXISTS avr_knowledge_items_customer_category_idx

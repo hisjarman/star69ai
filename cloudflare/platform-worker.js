@@ -743,8 +743,27 @@ async function stripeWebhook(req,env){const raw=await req.text(),sig=req.headers
  const o=ev.data?.object||{},customerId=o.metadata?.avr_customer_id||null,stripeCustomer=o.customer||o.customer_id||null;
  if((ev.type==="checkout.session.completed"||ev.type==="checkout.session.async_payment_succeeded")&&customerId){
   const paymentConfirmed=o.payment_status==="paid"||o.payment_status==="no_payment_required"||ev.type==="checkout.session.async_payment_succeeded";
-  if(paymentConfirmed){
- 
+  if(paymentConfirmed&&o.metadata?.pricing_model_version==="customer_controlled_v1"){
+   const intentId=String(o.metadata?.billing_intent_id||""),intent=await env.DB.prepare("SELECT * FROM avr_billing_checkout_intents WHERE intent_id=? AND customer_id=? LIMIT 1").bind(intentId,customerId).first();
+   if(!intent)throw Error("customer_controlled_checkout_intent_not_found");
+   const snapshot=JSON.parse(intent.price_snapshot_json||"{}"),now=new Date().toISOString(),subscriptionId=typeof o.subscription==="string"?o.subscription:o.subscription?.id||null;
+   await env.DB.prepare("INSERT OR IGNORE INTO avr_customer_billing_profiles(customer_id,billing_model,service_status,calls_enabled,updated_by_type,created_at,updated_at) VALUES(?,'customer_controlled_v1','pending',0,'system',?,?)").bind(customerId,now,now).run();
+   if(intent.membership_key&&subscriptionId){
+    const ms=snapshot.membership||{};
+    await env.DB.prepare("INSERT INTO avr_customer_memberships(membership_id,customer_id,membership_key,status,stripe_customer_id,stripe_subscription_id,stripe_price_id,amount_cents,currency,interval_unit,interval_count,metadata_json,created_at,updated_at) VALUES(?,?,?,'incomplete',?,?,?,?,?,?,?,?,?,?) ON CONFLICT(stripe_subscription_id) DO UPDATE SET status='incomplete',stripe_customer_id=excluded.stripe_customer_id,stripe_price_id=excluded.stripe_price_id,amount_cents=excluded.amount_cents,metadata_json=excluded.metadata_json,updated_at=excluded.updated_at").bind(crypto.randomUUID(),customerId,intent.membership_key,stripeCustomer,subscriptionId,ms.priceId||null,Number(ms.amountCents||0),String(ms.currency||"usd"),String(ms.intervalUnit||"month"),Number(ms.intervalCount||1),JSON.stringify({checkoutSessionId:o.id,billingIntentId:intentId}),now,now).run();
+    await env.DB.prepare("UPDATE avr_customer_billing_profiles SET billing_model='customer_controlled_v1',service_status='pending',calls_enabled=0,updated_at=? WHERE customer_id=?").bind(now,customerId).run();
+   }else if(intent.bundle_purchase_mode==="recurring"&&intent.bundle_key&&subscriptionId){
+    const bs=snapshot.bundle||{};
+    await env.DB.prepare("INSERT INTO avr_minute_bundle_subscriptions(bundle_subscription_id,customer_id,catalog_key,stripe_customer_id,stripe_subscription_id,stripe_price_id,status,created_at,updated_at) VALUES(?,?,?,?,?,?, 'incomplete',?,?) ON CONFLICT(stripe_subscription_id) DO UPDATE SET status='incomplete',stripe_price_id=excluded.stripe_price_id,updated_at=excluded.updated_at").bind(crypto.randomUUID(),customerId,intent.bundle_key,stripeCustomer,subscriptionId,bs.priceId||"",now,now).run();
+   }
+   await env.DB.prepare("UPDATE avr_billing_checkout_intents SET status='completed',stripe_checkout_session_id=?,completed_at=?,updated_at=? WHERE intent_id=?").bind(o.id,now,now,intentId).run();
+   await env.DB.prepare("UPDATE avr_customers SET stripe_customer_id=COALESCE(stripe_customer_id,?),affiliate_partner_id=COALESCE(affiliate_partner_id,?),updated_at=? WHERE id=?").bind(stripeCustomer,o.metadata?.affiliate_partner_id||null,now,customerId).run();
+   if(o.mode==="payment"&&intent.bundle_key){
+    const catalog=await env.DB.prepare("SELECT * FROM avr_billing_catalog WHERE catalog_key=? AND item_type='minute_bundle' AND status='active' AND is_public=1 LIMIT 1").bind(intent.bundle_key).first();
+    if(!catalog)throw Error("paid_minute_bundle_catalog_item_missing");
+    await creditCustomerControlledBundle(env,customerId,catalog,{checkoutSessionId:o.id,paymentIntentId:typeof o.payment_intent==="string"?o.payment_intent:o.payment_intent?.id||null,amountCents:Number(o.amount_total||0),currency:o.currency||"usd",eventId:ev.id,idempotencyKey:"stripe:checkout-session:"+o.id+":bundle-credit"});
+   }
+  }else if(paymentConfirmed){
    const selectedPlan=o.metadata?.plan_key||null;
    await env.DB.prepare("UPDATE avr_customers SET stripe_customer_id=COALESCE(stripe_customer_id,?),stripe_subscription_id=?,affiliate_partner_id=COALESCE(affiliate_partner_id,?),billing_cadence=CASE WHEN ? IN ('monthly','six_month','annual') THEN ? ELSE billing_cadence END,plan_key=COALESCE(?,plan_key),included_minutes=CASE WHEN ?='starter' THEN 300 WHEN ?='growth' THEN 600 WHEN ?='pro' THEN 1200 ELSE included_minutes END,subscription_status='active',status=CASE WHEN EXISTS(SELECT 1 FROM avr_paid_onboardings po WHERE po.customer_id=avr_customers.id AND po.setup_status='pending') THEN 'pending' ELSE 'active' END,updated_at=? WHERE id=?").bind(stripeCustomer,o.subscription||null,o.metadata?.affiliate_partner_id||null,o.metadata?.billing_cadence||null,o.metadata?.billing_cadence||null,selectedPlan,selectedPlan,selectedPlan,selectedPlan,new Date().toISOString(),customerId).run();
    // Partner discounts and AI Challenge discounts are mutually exclusive; no follow-up coupon stacking is performed.
@@ -758,14 +777,37 @@ async function stripeWebhook(req,env){const raw=await req.text(),sig=req.headers
    await maybeProvisionPaidOnboarding(env,onboardingId);
   }
  }
- if(ev.type?.startsWith("customer.subscription.")||ev.type==="customer.subscription.created"||ev.type==="customer.subscription.updated"||ev.type==="customer.subscription.deleted"){
-  const sid=o.id,scid=typeof o.customer==="string"?o.customer:null,priceId=o.items?.data?.[0]?.price?.id||"",plan=Object.entries(planInfo).find(([k,v])=>[env[v.priceEnv],env[v.sixMonthPriceEnv],env[v.annualPriceEnv]].filter(Boolean).includes(priceId))?.[0]||null,status=o.status||"unknown",period=o.current_period_end?new Date(o.current_period_end*1000).toISOString():null;
-  await env.DB.prepare("UPDATE avr_customers SET stripe_subscription_id=?,stripe_payment_method_id=COALESCE(?,stripe_payment_method_id),subscription_status=?,billing_cadence=CASE WHEN ? IN ('monthly','six_month','annual') THEN ? ELSE billing_cadence END,plan_key=COALESCE(?,plan_key),included_minutes=CASE WHEN ?='starter' THEN 300 WHEN ?='growth' THEN 600 WHEN ?='pro' THEN 1200 ELSE included_minutes END,current_period_end=?,status=CASE WHEN (?='active' OR ?='trialing') AND NOT EXISTS(SELECT 1 FROM avr_paid_onboardings po WHERE po.customer_id=avr_customers.id AND po.setup_status='pending') THEN 'active' WHEN ?='canceled' THEN 'suspended' ELSE status END,updated_at=? WHERE stripe_customer_id=?").bind(sid,(typeof o.default_payment_method==="string"?o.default_payment_method:o.default_payment_method?.id)||null,status,o.metadata?.billing_cadence||null,o.metadata?.billing_cadence||null,plan,plan,plan,plan,period,status,status,status,new Date().toISOString(),scid).run();
-  if(["active","trialing"].includes(status)){
-   const paidOnboarding=await env.DB.prepare("SELECT id FROM avr_paid_onboardings WHERE customer_id=(SELECT id FROM avr_customers WHERE stripe_customer_id=? LIMIT 1) LIMIT 1").bind(scid).first();
-   if(paidOnboarding){
-    await env.DB.prepare("UPDATE avr_paid_onboardings SET plan_payment_status='paid',status='awaiting_provisioning',updated_at=? WHERE id=?").bind(new Date().toISOString(),paidOnboarding.id).run();
-    await maybeProvisionPaidOnboarding(env,paidOnboarding.id);
+ if(ev.type?.startsWith("customer.subscription.")){
+  const sid=o.id,scid=typeof o.customer==="string"?o.customer:null,priceId=o.items?.data?.[0]?.price?.id||"",plan=Object.entries(planInfo).find(([k,v])=>[env[v.priceEnv],env[v.sixMonthPriceEnv],env[v.annualPriceEnv]].filter(Boolean).includes(priceId))?.[0]||null,status=o.status||"unknown",period=o.current_period_end?new Date(o.current_period_end*1000).toISOString():null,periodStart=o.current_period_start?new Date(o.current_period_start*1000).toISOString():null;
+  const linked=customerId?{id:customerId}:await env.DB.prepare("SELECT id FROM avr_customers WHERE stripe_customer_id=? LIMIT 1").bind(scid).first();
+  const controlledProfile=linked?await customerControlledBillingProfile(env,linked.id):null;
+  const isControlled=o.metadata?.pricing_model_version==="customer_controlled_v1"||controlledProfile?.billing_model==="customer_controlled_v1";
+  if(isControlled&&linked){
+   const cid=linked.id,membershipKey=o.metadata?.membership_key||null,bundleKey=o.metadata?.bundle_key||null,bundleMode=o.metadata?.bundle_purchase_mode||null,now=new Date().toISOString();
+   await env.DB.prepare("INSERT OR IGNORE INTO avr_customer_billing_profiles(customer_id,billing_model,service_status,calls_enabled,updated_by_type,created_at,updated_at) VALUES(?,'customer_controlled_v1','pending',0,'system',?,?)").bind(cid,now,now).run();
+   if(membershipKey){
+    const catalog=await env.DB.prepare("SELECT * FROM avr_billing_catalog WHERE catalog_key=? AND item_type='membership' LIMIT 1").bind(membershipKey).first();
+    if(!catalog)throw Error("customer_controlled_membership_catalog_missing");
+    await env.DB.prepare("INSERT INTO avr_customer_memberships(membership_id,customer_id,membership_key,status,stripe_customer_id,stripe_subscription_id,stripe_price_id,amount_cents,currency,interval_unit,interval_count,current_period_start,current_period_end,cancel_at_period_end,canceled_at,metadata_json,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(stripe_subscription_id) DO UPDATE SET status=excluded.status,stripe_customer_id=excluded.stripe_customer_id,stripe_price_id=excluded.stripe_price_id,amount_cents=excluded.amount_cents,current_period_start=excluded.current_period_start,current_period_end=excluded.current_period_end,cancel_at_period_end=excluded.cancel_at_period_end,canceled_at=excluded.canceled_at,metadata_json=excluded.metadata_json,updated_at=excluded.updated_at").bind(crypto.randomUUID(),cid,membershipKey,status,scid,sid,catalog.stripe_price_id||priceId,Number(catalog.amount_cents||0),String(catalog.currency||"usd"),String(catalog.interval_unit||"month"),Number(catalog.interval_count||1),periodStart,period,Number(o.cancel_at_period_end||0),status==="canceled"?now:null,JSON.stringify({stripeEventId:ev.id,metadata:o.metadata||{}}),now,now).run();
+    const serviceStatus=["active","trialing"].includes(status)?"active":status==="paused"?"paused":status==="canceled"?"canceled":"suspended";
+    await env.DB.prepare("UPDATE avr_customer_billing_profiles SET billing_model='customer_controlled_v1',service_status=?,calls_enabled=CASE WHEN ? IN ('active','trialing') THEN calls_enabled ELSE 0 END,updated_at=? WHERE customer_id=?").bind(serviceStatus,status,now,cid).run();
+    await env.DB.prepare("UPDATE avr_customers SET stripe_customer_id=COALESCE(stripe_customer_id,?),stripe_payment_method_id=COALESCE(?,stripe_payment_method_id),subscription_status=?,status=CASE WHEN ? IN ('active','trialing') THEN 'active' WHEN ?='canceled' THEN 'suspended' ELSE status END,updated_at=? WHERE id=?").bind(scid,(typeof o.default_payment_method==="string"?o.default_payment_method:o.default_payment_method?.id)||null,status,status,status,now,cid).run();
+    if(status==="canceled")await forfeitCustomerControlledBalance(env,cid,sid,"membership_canceled");
+   }else if(bundleKey&&bundleMode==="recurring"){
+    const catalog=await env.DB.prepare("SELECT * FROM avr_billing_catalog WHERE catalog_key=? AND item_type='minute_bundle' AND billing_type='recurring' LIMIT 1").bind(bundleKey).first();
+    if(!catalog)throw Error("customer_controlled_bundle_catalog_missing");
+    const item=(o.items?.data||[]).find(x=>(x.price?.id||x.price)===catalog.stripe_price_id),itemId=item?.id||null;
+    await env.DB.prepare("INSERT INTO avr_minute_bundle_subscriptions(bundle_subscription_id,customer_id,catalog_key,stripe_customer_id,stripe_subscription_id,stripe_subscription_item_id,stripe_price_id,status,cancel_at_period_end,current_period_end,canceled_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(stripe_subscription_id) DO UPDATE SET status=excluded.status,stripe_subscription_item_id=excluded.stripe_subscription_item_id,stripe_price_id=excluded.stripe_price_id,cancel_at_period_end=excluded.cancel_at_period_end,current_period_end=excluded.current_period_end,canceled_at=excluded.canceled_at,updated_at=excluded.updated_at").bind(crypto.randomUUID(),cid,bundleKey,scid,sid,itemId,catalog.stripe_price_id,status,Number(o.cancel_at_period_end||0),period,status==="canceled"?now:null,now,now).run();
+    await env.DB.prepare("UPDATE avr_customer_billing_profiles SET auto_bundle_renewal_enabled=?,auto_bundle_catalog_key=?,updated_at=? WHERE customer_id=? AND billing_model='customer_controlled_v1'").bind(["active","trialing"].includes(status)?1:0,["active","trialing"].includes(status)?bundleKey:null,now,cid).run();
+   }
+  }else{
+   await env.DB.prepare("UPDATE avr_customers SET stripe_subscription_id=?,stripe_payment_method_id=COALESCE(?,stripe_payment_method_id),subscription_status=?,billing_cadence=CASE WHEN ? IN ('monthly','six_month','annual') THEN ? ELSE billing_cadence END,plan_key=COALESCE(?,plan_key),included_minutes=CASE WHEN ?='starter' THEN 300 WHEN ?='growth' THEN 600 WHEN ?='pro' THEN 1200 ELSE included_minutes END,current_period_end=?,status=CASE WHEN (?='active' OR ?='trialing') AND NOT EXISTS(SELECT 1 FROM avr_paid_onboardings po WHERE po.customer_id=avr_customers.id AND po.setup_status='pending') THEN 'active' WHEN ?='canceled' THEN 'suspended' ELSE status END,updated_at=? WHERE stripe_customer_id=?").bind(sid,(typeof o.default_payment_method==="string"?o.default_payment_method:o.default_payment_method?.id)||null,status,o.metadata?.billing_cadence||null,o.metadata?.billing_cadence||null,plan,plan,plan,plan,period,status,status,status,new Date().toISOString(),scid).run();
+   if(["active","trialing"].includes(status)){
+    const paidOnboarding=await env.DB.prepare("SELECT id FROM avr_paid_onboardings WHERE customer_id=(SELECT id FROM avr_customers WHERE stripe_customer_id=? LIMIT 1) LIMIT 1").bind(scid).first();
+    if(paidOnboarding){
+     await env.DB.prepare("UPDATE avr_paid_onboardings SET plan_payment_status='paid',status='awaiting_provisioning',updated_at=? WHERE id=?").bind(new Date().toISOString(),paidOnboarding.id).run();
+     await maybeProvisionPaidOnboarding(env,paidOnboarding.id);
+    }
    }
   }
  }

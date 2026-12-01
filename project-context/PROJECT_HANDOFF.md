@@ -1,3 +1,18 @@
+# Managed-service engineering allowances and fair-use specification — 2026-12-01 — REVIEW ONLY
+
+- Working branch: `pricing/managed-service-fair-use-public-copy-2026-12-01`, based on `main`.
+- Added `docs/MANAGED_SERVICE_BENEFITS_FAIR_USE_ADDON_CATALOG.md` defining the proposed Essential/Growth/Professional/Enterprise service-benefit ladder, monthly hands-on engineering allowances, fair-use boundaries, custom-work approval process, three integration categories, add-on pricing gates and margin-validation method.
+- Updated `fair-pricing.html` with proposed engineering allowances: Essential 30 minutes, Growth 90 minutes, Professional 3 hours per membership billing month; Enterprise custom. The copy explains that higher tiers buy additional managed engineering capacity and service priority, not a different LLM.
+- Added fair-use wording: allowances reset monthly, do not roll over, are tracked in 15-minute increments, are not unlimited engineer access or an SLA, and work outside scope or beyond allowance requires a written quote and affirmative approval. Star69AI-caused defects must not consume customer allowance.
+- Added CRM/commerce, support/help-desk and sales-automation/business-app integration categories with named examples. These are explicitly qualified as examples, not guarantees of current support; each integration must be verified before being sold.
+- No public custom engineering hourly rate was invented or approved. Custom projects remain individually quoted until fully loaded engineering cost and sustainable margin are established.
+- No add-on prices were approved or created. SMS, extra numbers/locations/agents, chat, analytics, outbound, recording/transcription and custom API services remain subject to feature verification, provider-cost reconciliation, scope and margin review.
+- The allowance values are proposed future benefits, not active customer entitlements. Do not imply live checkout or service delivery until billing, entitlement tracking, support operations and customer terms are implemented and tested.
+- Voice bundles are not to be described as margin-tested until actual Retell/telephony invoices and call-detail records are reconciled; older public-rate estimates are planning assumptions only.
+- Stripe Tax and automatic tax calculation remain off per founder instruction. This does not make a claim about any tax obligations outside Stripe.
+- Content-only review branch. No production Pages deployment, Worker/D1 migration, Stripe catalog/add-on changes, customer entitlements or billing activation occurred.
+---
+
 
 # Visitor-focused customer-first pricing explanation — 2026-12-01 — MERGED / GITHUB PAGES DEPLOYMENT SUCCESS
 

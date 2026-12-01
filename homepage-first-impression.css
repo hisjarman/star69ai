@@ -217,3 +217,37 @@ body#top .s69-home-first-impression .s69-proof{margin-top:20px}
   .home-dashboard-bars i{animation:none}
   body#top .s69-home-first-impression .s69-hero-live-primary{transition:none}
 }
+
+
+/* Full Mission Control + live receptionist product showcase on the homepage. */
+body#top .s69-home-first-impression .s69-hero-grid{
+  width:min(1180px,calc(100% - 64px));
+  grid-template-columns:minmax(0,1fr);
+  padding:clamp(38px,5vw,66px) 0 clamp(38px,4vw,54px);
+}
+body#top .s69-home-first-impression .s69-hero-copy{max-width:920px}
+body#top .s69-home-first-impression h1{max-width:900px}
+body#top .s69-home-first-impression .s69-hero-actions{display:flex;flex-wrap:wrap;align-items:center}
+body#top .s69-home-first-impression .s69-hero-live-primary{text-decoration:none}
+.homepage-product-experience{
+  position:relative;
+  padding:clamp(48px,6vw,78px) 20px;
+  background:radial-gradient(ellipse at 50% 0%,rgba(67,180,254,.13),transparent 52%),linear-gradient(180deg,#050c1e,#030713);
+  color:#f4f8ff;
+}
+.homepage-product-experience-inner{width:min(1480px,100%);margin:0 auto}
+.homepage-product-experience-heading{max-width:850px;margin:0 auto 30px;text-align:center}
+.homepage-product-experience-heading>span,.homepage-experience-panel-heading>span{color:#8fffb5;font:800 10px 'IBM Plex Mono',monospace;letter-spacing:.15em}
+.homepage-product-experience-heading h2{margin:12px 0;font:400 clamp(30px,4vw,48px)/1.12 Michroma,sans-serif;color:#fff}
+.homepage-product-experience-heading h2 em{font-style:normal;color:#43b4fe}
+.homepage-product-experience-heading p{max-width:720px;margin:0 auto;color:#c0cde0;font-size:15px;line-height:1.65}
+.homepage-product-experience-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+.homepage-experience-panel{min-width:0;overflow:hidden;border:1px solid #30445f;border-radius:17px;background:linear-gradient(145deg,#101d32,#07111f);box-shadow:0 22px 60px #0007}
+.homepage-experience-panel-heading{padding:18px 20px 14px;border-bottom:1px solid #2a3b55}
+.homepage-experience-panel-heading>span{font-size:9px;color:#43b4fe}
+.homepage-experience-panel-heading h3{margin:6px 0;color:#fff;font:700 21px Manrope,sans-serif}
+.homepage-experience-panel-heading p{margin:0;color:#b9c8dd;font-size:12px;line-height:1.5}
+.homepage-experience-panel iframe{display:block;width:100%;height:980px;border:0;background:#071421}
+.homepage-product-experience-note{max-width:1100px;margin:16px auto 0;color:#9eb0c9;font-size:11px;line-height:1.55;text-align:center}
+@media(max-width:1100px){.homepage-product-experience-grid{grid-template-columns:minmax(0,1fr)}.homepage-experience-panel iframe{height:980px}.homepage-experience-dashboard iframe{height:1100px}}
+@media(max-width:600px){body#top .s69-home-first-impression .s69-hero-grid{width:calc(100% - 36px)}body#top .s69-home-first-impression .s69-hero-actions{display:grid;justify-items:stretch}.homepage-product-experience{padding:42px 12px}.homepage-experience-panel-heading{padding:14px}.homepage-experience-panel-heading h3{font-size:18px}.homepage-experience-panel iframe{height:920px}.homepage-experience-dashboard iframe{height:1080px}}

@@ -196,7 +196,7 @@ except sqlite3.IntegrityError:
     pass
 
 # New consent event types are accepted and append-only.
-for event_type in ("addon_selected", "recurring_addon_opt_in", "addon_canceled"):
+for event_type in ("addon_selected", "recurring_addon_opt_in", "addon_canceled", "recurring_bundle_canceled", "membership_canceled", "membership_paused", "membership_resumed"):
     db.execute("""
     INSERT INTO avr_billing_consent_events(event_id,customer_id,event_type,affirmative_action,actor_type)
     VALUES (?,?,?,'Recorded test event','system')

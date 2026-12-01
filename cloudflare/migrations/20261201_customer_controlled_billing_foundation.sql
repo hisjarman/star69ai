@@ -85,6 +85,21 @@ CREATE UNIQUE INDEX IF NOT EXISTS avr_customer_memberships_one_current_idx
 CREATE INDEX IF NOT EXISTS avr_customer_memberships_status_period_idx
   ON avr_customer_memberships(status, current_period_end);
 
+CREATE TABLE IF NOT EXISTS avr_customer_billing_conflicts (
+  conflict_id TEXT PRIMARY KEY,
+  customer_id TEXT NOT NULL REFERENCES avr_customers(id) ON DELETE RESTRICT,
+  conflict_type TEXT NOT NULL CHECK(conflict_type IN ('multiple_memberships')),
+  stripe_subscription_id TEXT NOT NULL UNIQUE,
+  existing_membership_id TEXT,
+  status TEXT NOT NULL DEFAULT 'open' CHECK(status IN ('open','resolved')),
+  details_json TEXT NOT NULL DEFAULT '{}',
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+CREATE INDEX IF NOT EXISTS avr_customer_billing_conflicts_customer_idx
+  ON avr_customer_billing_conflicts(customer_id,status,created_at DESC);
+
+
 CREATE TABLE IF NOT EXISTS avr_billing_checkout_intents (
   intent_id TEXT PRIMARY KEY,
   customer_id TEXT NOT NULL REFERENCES avr_customers(id) ON DELETE RESTRICT,

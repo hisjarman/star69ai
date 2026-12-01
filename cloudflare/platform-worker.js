@@ -156,7 +156,7 @@ async function customerControlledBillingProfile(env,customerId){
 }
 function customerControlledMembershipActive(profile){
  if(!profile||profile.billing_model!=="customer_controlled_v1"||!["active","trialing"].includes(profile.membership_status))return false;
- if(profile.current_period_end&&Date.parse(profile.current_period_end)<=Date.now())return false;
+ if(profile.current_period_end){const periodEnd=Date.parse(profile.current_period_end);if(!Number.isFinite(periodEnd)||periodEnd<=Date.now())return false;}
  return true;
 }
 async function customerControlledBalance(env,customerId){
@@ -1627,7 +1627,7 @@ async function route(req,env){
    const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);
    if(env.CUSTOMER_CONTROLLED_BILLING_ENABLED!=="true")return json({available:false,billingModel:"legacy_v1",launchStatus:"planned"},200,origin,env);
    const profile=await customerControlledBillingProfile(env,c.id);
-   if(!profile||profile.billing_model!=="customer_controlled_v1")return json({available:false,billingModel:"legacy_v1"},200,origin,env);
+   if(!profile||profile.billing_model!=="customer_controlled_v1")return json({available:true,enrolled:false,billingModel:"customer_controlled_v1",serviceStatus:"not_started",callsEnabled:false,overageEnabled:false,overageCapCents:0,autoBundleRenewalEnabled:false,membership:null,minuteVault:{availableSeconds:0,reservedSeconds:0,disputedSeconds:0,availableMinutes:0,reservedMinutes:0,lifetimeCreditedSeconds:0,lifetimeConsumedSeconds:0,updatedAt:null},purchases:[],ledger:[],addons:[],canReceiveCalls:false},200,origin,env);
    const [balance,purchases,ledger,addons]=await Promise.all([
     customerControlledBalance(env,c.id),
     env.DB.prepare("SELECT purchase_id,catalog_key,purchase_type,minutes_granted,seconds_granted,amount_cents,currency,status,purchased_at,created_at FROM avr_minute_bundle_purchases WHERE customer_id=? ORDER BY created_at DESC LIMIT 50").bind(c.id).all(),

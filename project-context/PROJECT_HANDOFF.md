@@ -1,11 +1,26 @@
-# Customer-controlled pricing explainer publication — 2026-12-01 — MERGED / DEPLOYMENT CHECK
+# Customer-controlled billing foundation — 2026-12-01 — REVIEW BRANCH / NOT LIVE
+
+- The public fair-pricing explainer PR #353 is merged to `main`. GitHub Pages workflow run `46562583538` completed successfully for the latest main publication update. Source is deployed by GitHub Pages; direct external HTTP fetch/browser verification is still outstanding.
+- Implementation branch: `feature/customer-controlled-membership-minute-vault-2026-12-01`. This branch is separate from the published explainer and does not alter `main`.
+- Read-only production D1 audit: database `avr-trust-lab`; one active customer record at audit time, zero rows in legacy `avr_minute_vault_periods`, and three `avr_addon_orders` records. No PII copied into the design document. All existing customers remain on legacy billing.
+- Read-only Stripe audit: the connected Stripe account is test mode and contains the legacy Starter/Growth/Pro product catalog. No new membership, bundle or add-on Stripe products/prices have been created.
+- Added an additive D1 migration for a draft catalog, customer-controlled membership state, checkout intents, bundle purchases, seconds-based minute balances, append-only ledger, call reservations, add-on entitlements, and append-only billing consent. All catalog rows are `draft`, hidden and have no price or Stripe IDs.
+- Metering design stores integer seconds and displays minute balances, aligning with Retell's published nearest-second/no-per-call-rounding approach. Exact provider billable-duration reconciliation, transfers, failed calls and prompt adjustments still require account invoice/event validation.
+- Existing partner commission schedule remains 10% / 15% / 20%; new model basis is membership subscription revenue only. Minute bundles, add-ons, custom work, setup, taxes and pass-through charges remain excluded. No commission rate has been changed.
+- Added SQLite migration smoke tests and a GitHub Actions validation workflow. CI must pass before the migration is considered ready.
+- **No production D1 migration applied, no Worker deployed, no live Stripe product/price created, no customer enrolled/migrated/charged, no customer balance changed, and no partner commission rule changed.**
+- Next: validate migration/CI, implement server-side catalog and Stripe checkout/webhook state machine, implement atomic second-based Retell call reservations/settlements, then customer console and admin/partner surfaces. Do not apply D1 migration, deploy Worker, activate catalog, migrate customers, merge or deploy without explicit founder approval.
+
+---
+
+# Customer-controlled pricing explainer publication — 2026-12-01 — MERGED / PAGES BUILD SUCCEEDED
 
 - Founder approved merge and publication of PR #353. Merged to `main` as commit `76e1f2876463db252e959eb307bc92b9a384eff4` at 2026-12-01T02:37:54Z.
 - Public explainer: `https://star69ai.com/fair-pricing.html`; homepage and current pricing page link to it; sitemap includes it.
-- GitHub Actions confirmed the push-triggered `pages build and deployment` workflow started for the merge commit (run `46562532812`). At the time of this note, deployment was still in progress; do not claim live HTTP verification until the workflow succeeds and the URL is fetched successfully.
+- GitHub Actions `pages build and deployment` workflow run `46562583538` completed successfully for the latest main publication update. The page is included in the GitHub Pages deployment. Direct external HTTP fetch/browser verification remains outstanding.
 - The explainer explicitly says the customer-controlled membership + separately selected minute-bundle model is planned and not yet available for purchase. It contains no unapproved candidate prices. Existing live pricing, Stripe catalog, Worker, D1, customer balances, subscriptions and partner commission rules are unchanged.
 - Source-level checks passed: one H1, one canonical URL, planned/not-live disclosure, no candidate prices in the new-model section, current-pricing link, homepage/pricing internal links, sitemap entry, and preserved current price section. Responsive browser QA and measured contrast verification remain outstanding.
-- Next work: verify GitHub Pages deployment and perform live page QA; then implement the membership/bundle catalog and append-only Minute Vault ledger in separate reviewed changes. Cost validation and founder price approval are required before activating new prices. No silent customer migration or existing-balance reduction.
+- Next work: complete direct live-page/browser QA; then implement the membership/bundle catalog and append-only second-based Minute Vault ledger in separate reviewed changes. Cost validation and founder price approval are required before activating new prices. No silent customer migration or existing-balance reduction.
 
 ---
 

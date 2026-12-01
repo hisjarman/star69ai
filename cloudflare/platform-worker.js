@@ -827,7 +827,7 @@ async function stripeWebhook(req,env){const raw=await req.text(),sig=req.headers
   const controlledProfile=linked?await customerControlledBillingProfile(env,linked.id):null;
   const isControlled=o.metadata?.pricing_model_version==="customer_controlled_v1"||controlledProfile?.billing_model==="customer_controlled_v1";
   if(isControlled&&linked){
-   const cid=linked.id,membershipKey=o.metadata?.membership_key||null,bundleKey=o.metadata?.bundle_key||null,bundleMode=o.metadata?.bundle_purchase_mode||null,now=new Date().toISOString();
+   const cid=linked.id,membershipKey=o.metadata?.membership_key||null,bundleKey=o.metadata?.bundle_key||null,bundleMode=o.metadata?.bundle_purchase_mode||null,addonKey=o.metadata?.addon_key||null,now=new Date().toISOString();
    await env.DB.prepare("INSERT OR IGNORE INTO avr_customer_billing_profiles(customer_id,billing_model,service_status,calls_enabled,updated_by_type,created_at,updated_at) VALUES(?,'customer_controlled_v1','pending',0,'system',?,?)").bind(cid,now,now).run();
    if(membershipKey){
     const catalog=await env.DB.prepare("SELECT * FROM avr_billing_catalog WHERE catalog_key=? AND item_type='membership' LIMIT 1").bind(membershipKey).first();

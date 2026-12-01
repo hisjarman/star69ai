@@ -219,9 +219,8 @@ document.addEventListener("click",e=>{const link=e.target.closest(".knowledge-ca
    const vault=data.minuteVault||{},availableSeconds=Math.max(0,Number(vault.availableSeconds||0)),reservedSeconds=Math.max(0,Number(vault.reservedSeconds||0)),disputedSeconds=Math.max(0,Number(vault.disputedSeconds||0));
    const minutes=(availableSeconds/60).toFixed(2),reserved=(reservedSeconds/60).toFixed(2);
    $("#cc-available-minutes").textContent=minutes;$("#cc-reserved-minutes").textContent=reserved;$("#cc-overview-minutes").textContent=minutes;
-   const membership=data.membership||null,activeMembership=!!membership&&["active","trialing"].includes(membership.status);
-   const membershipStatus=membership?.status||"not started";
-   const statusLabel=data.canReceiveCalls?"READY":membershipStatus==="past_due"?"PAYMENT ACTION REQUIRED":"CALLS PAUSED";
+   const membership=data.membership||null,membershipStatus=membership?.status||"not started",activeMembership=!!membership&&["active","trialing"].includes(membership.status)&&data.serviceStatus==="active",pendingMembership=!!membership&&membership.status!=="canceled"&&!activeMembership;
+   const statusLabel=data.canReceiveCalls?"READY":membershipStatus==="past_due"?"PAYMENT ACTION REQUIRED":membership&&["active","trialing"].includes(membershipStatus)&&data.serviceStatus!=="active"?"BILLING REVIEW REQUIRED":"CALLS PAUSED";
    $("#cc-billing-status").textContent=statusLabel;
    $("#cc-billing-status").className="pill "+(data.canReceiveCalls?"active":"");
    $("#cc-membership-period").textContent="Status: "+membershipStatus+(membership?.currentPeriodEnd?" · Renews/ends "+fmtDate(membership.currentPeriodEnd):"");
@@ -237,7 +236,7 @@ document.addEventListener("click",e=>{const link=e.target.closest(".knowledge-ca
    const addonItems=customerControlledCatalog.filter(x=>x.item_type==="recurring_addon");
    const addonRoot=$("#customer-addon-marketplace-items"),activeEntitlements=(data.addons||[]).filter(x=>["pending","active","past_due","paused"].includes(x.status));
    if(addonRoot){
-    if(!activeMembership)addonRoot.innerHTML='<div class="empty">Optional managed add-ons unlock after your Star69AI membership is active. Choose a membership above to get started.</div>';
+    if(!activeMembership)addonRoot.innerHTML='<div class="empty">'+(membership?'Your membership needs attention before optional add-ons can be activated. Review your billing status or contact Star69AI support.':'Optional managed add-ons unlock after your Star69AI membership is active. Choose a membership above to get started.')+'</div>';
     else if(!addonItems.length)addonRoot.innerHTML='<div class="empty">No optional recurring add-ons are currently published. Your standard receptionist service remains available; custom work can still be requested below.</div>';
     else addonRoot.innerHTML=addonItems.map(item=>{
      const entitlement=activeEntitlements.find(x=>x.catalog_key===item.catalog_key),price=money(Number(item.amount_cents||0)/100),interval=Number(item.interval_count||1)===1?"month":Number(item.interval_count||1)+" "+(item.interval_unit||"month")+"s";
@@ -261,8 +260,7 @@ document.addEventListener("click",e=>{const link=e.target.closest(".knowledge-ca
    const membershipSelect=$("#cc-membership-select"),bundleSelect=$("#cc-bundle-select");
    membershipSelect.innerHTML='<option value="">Select a membership</option>'+membershipItems.map(x=>'<option value="'+safe(x.catalog_key)+'">'+safe(x.display_name)+' — '+money(Number(x.amount_cents||0)/100)+' / month</option>').join("");
    bundleSelect.innerHTML='<option value="">Select a bundle</option>'+bundleItems.map(x=>'<option value="'+safe(x.catalog_key)+'" data-billing-type="'+safe(x.billing_type)+'">'+safe(x.display_name)+' — '+money(Number(x.amount_cents||0)/100)+(x.billing_type==="recurring"?" / month":" one time")+'</option>').join("");
-   $("#cc-membership-choice").hidden=activeMembership;
-   const pendingMembership=!!membership&&!activeMembership&&membership.status!=="canceled";
+   $("#cc-membership-choice").hidden=activeMembership||pendingMembership;
    const checkoutButton=$("#cc-checkout");
    checkoutButton.disabled=!bundleItems.length||(!activeMembership&&!membershipItems.length)||pendingMembership;
    if(pendingMembership)$("#cc-checkout-status").textContent="Your membership is "+membershipStatus+". Resolve the existing billing status before starting another membership.";

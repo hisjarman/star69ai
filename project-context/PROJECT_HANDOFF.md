@@ -1,3 +1,17 @@
+# Managed-service engineering allowances and fair-use specification — 2026-12-01 — REVIEW BRANCH ONLY
+
+- Working branch: `pricing/managed-service-fair-use-benefits-2026-12-01`, based on the customer-controlled billing implementation review branch.
+- Added `docs/MANAGED_SERVICE_BENEFITS_FAIR_USE_ADDON_CATALOG.md` defining the proposed Essential/Growth/Professional/Enterprise service-benefit ladder, monthly hands-on engineering allowances, fair-use boundaries, custom-work approval process, three integration categories, add-on pricing gates and margin-validation method.
+- Updated `fair-pricing.html` to explain the proposed engineering allowances (Essential 30 minutes, Growth 90 minutes, Professional 3 hours; Enterprise custom), distinguish higher-tier service from access to a different LLM, explain fair-use and separately quoted custom work, and describe CRM/commerce, support/help-desk and sales-automation/business-app integration categories.
+- The page explicitly qualifies these as proposed benefits for the redesigned offer, not active customer entitlements. The new membership/bundle model remains unavailable for purchase until billing and service behavior are implemented and verified. Do not publish or activate these promises independently of checkout, customer-dashboard allowance tracking, support delivery and written order terms.
+- No public custom engineering hourly rate was invented or approved. Custom projects remain individually quoted until fully loaded engineering cost and a sustainable rate are established.
+- No add-on prices were approved or created. SMS, additional numbers/locations/agents, chat, advanced analytics, outbound campaigns, recording/transcription and custom API services remain subject to feature verification, provider-cost reconciliation, scope and margin review.
+- The proposed time allowances are 30 minutes / 90 minutes / 3 hours monthly. They reset each billing month, do not roll over, and require explicit tracking. Star69AI-caused defects and correction of its own implementation errors must not consume customer allowance. Customer-requested in-scope work is tracked in 15-minute increments; extra work requires a written quote and affirmative approval before it starts.
+- Voice-minute bundles must not be described as margin-tested until actual Retell/telephony invoices and call-detail records are reconciled. Older public-rate estimates are planning assumptions, not verified costs.
+- Stripe Tax and automatic tax calculation remain off per founder instruction; this does not make a legal claim about the business's tax obligations.
+- This branch contains content/specification changes only. No production Pages deployment, Worker/D1 migration, Stripe catalog/add-on changes, customer entitlements or billing activation occurred. Keep the existing launch gates in force.
+---
+
 
 # Visitor-focused customer-first pricing explanation — 2026-12-01 — MERGED / GITHUB PAGES DEPLOYMENT SUCCESS
 

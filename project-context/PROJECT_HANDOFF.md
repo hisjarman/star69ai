@@ -1,3 +1,16 @@
+# Public customer-controlled pricing explainer — 2026-11-30 — REVIEW REQUIRED
+
+- Updated on existing branch: `pricing/fair-pricing-customer-control-2026-11-30`, within PR #353. No new competing pricing branch or duplicate fair-pricing page was created.
+- Expanded `fair-pricing.html` into a crawlable public explainer for the intended customer-first model: a managed-service membership separated from customer-selected voice-minute bundles; purchased service minutes retained in a Minute Vault while eligible membership remains active; no default automatic overage; clear usage and billing; and planned customer controls for membership, agents and phone numbers.
+- The page explicitly labels the new model and customer controls as planned / not yet available for purchase. It links to the existing `pricing.html` for current offers and preserves the current production prices and terms as the source of truth until a separately approved migration is implemented.
+- Added internal discovery links from the homepage's pricing journey and the current pricing page, refreshed the fair-pricing page metadata, and retained its sitemap entry with an updated last-modified date.
+- **No candidate dollar amounts were published.** Candidate membership and bundle prices remain subject to verified Retell/telephony invoices, phone-number costs, payment fees, support costs and contribution-margin review. The $99 setup fee, Flex rate, discounts, prepaid offers and partner commissions remain unchanged until separately approved.
+- No Stripe products/prices, checkout, Worker, D1 schema/data, client dashboard, partner commission engine, customer balances, subscriptions, phone numbers or production configuration changed.
+- **Not live yet:** These edits are on the existing PR branch only. GitHub Pages publication requires founder approval to merge PR #353. Browser visual QA, SEO validation and live HTTP verification remain outstanding; do not claim the page is live or that the planned model is operational.
+- Next: review the public copy and page layout; complete the commercial cost review and approve exact prices/policies; then implement and test the membership + bundle billing, Minute Vault ledger, zero-balance call-stop, customer controls, partner treatment, legal terms and legacy-customer migration in separately reviewable phases. Never merge or deploy without explicit founder approval.
+
+---
+
 ## Published Insight — Managed AI receptionist without dedicated IT support — 2026-11-30
 
 - **Article:** No IT Department? You Can Still Have a Managed AI Receptionist
@@ -10,6 +23,21 @@
 - **Files updated:** `insights/ai-receptionist-without-it-support.html`, `insights/index.html`, `sitemap.xml`, and this handoff.
 - **Publication:** Editorial-only content committed directly to `main` at the user's explicit request to publish now, consistent with the established article-publishing workflow. No application code, Worker, D1, authentication, billing, phone routing or customer data changed.
 - **Validation:** Canonical URL, title/description, one H1, Article and BreadcrumbList JSON-LD, TOC anchors, related internal links, Insights card and sitemap entry checked in source. No featured image was added. Live HTTP/GitHub Pages deployment, browser visual QA and measured contrast checks remain unverified and must not be inferred from source commits.
+
+---
+
+
+# Fair Pricing & Customer Control — 2026-11-30 — PLANNING / FOUNDER APPROVAL REQUIRED
+
+- Working branch: `pricing/fair-pricing-customer-control-2026-11-30`, based on current `main` at `9fd33a5be469c6a4d65484dab1497b3a4299d15b`.
+- Added `docs/FAIR_PRICING_CUSTOMER_CONTROL_LAUNCH_PLAN.md` as a planning artifact for a two-part managed membership + separately selected minute-bundle model, permanent purchased-minute Minute Vault, transparent billing, customer pause/cancel controls, agent deactivation, and phone-number retain/port-out/release controls.
+- Audited current `pricing.html`, `checkout.html`, `terms.html`, `client/index.html`, `client/client.js`, `cloudflare/platform-worker.js`, `cloudflare/schema.sql`, `README.md`, `docs/PROMOTION_AND_PREPAID_UNIT_ECONOMICS.md`, `docs/knowledge-base/PRODUCT_TRUTH_AND_CLAIMS.md`, `docs/knowledge-base/QA_RELEASE_CHECKLIST.md`, and `docs/STAR69AI_DESIGN_CONTENT_STANDARDS.md`.
+- Current production baseline remains Starter $149/300 minutes, Growth $249/600, Pro $399/1,200, Flex $0.65 per started minute prepaid, $99 monthly setup fee, 50% unused included-minute banking, 75% overage ceiling, and forfeiture of current Vault periods on cancellation. Existing public page, checkout, terms, Worker, and portal are coupled to this catalog.
+- Existing portal exposes a Stripe Billing Portal link and view-only agent/number displays; it does not yet implement the full customer-controlled pause, agent deactivation, number release/port-out and preserved-credit workflow.
+- Candidate new pricing in the plan is explicitly **NOT APPROVED FOR PUBLICATION**. The previous unit-economics document uses an illustrative $0.17/min cost assumption, not verified current invoices; the largest candidate bundle rates may be uneconomic. Actual Retell/telephony invoices, number rental, Stripe fees, support labor and usage mix must be verified before price approval.
+- Existing customers require explicit grandfathering and an auditable Vault migration. No existing credit may be deleted or silently reduced; changed recurring prices require affirmative customer consent.
+- The public fair-pricing explainer is updated on this review branch only; it is informational and clearly labels the new model as planned. No live price catalog, checkout, Stripe catalog, Cloudflare Worker, D1 migration, client dashboard, phone number or customer account has changed. No deployment or production configuration change.
+- Next steps: founder approves final commercial rules and prices after cost review; then implement Worker/D1 ledger and service-control APIs, dashboard and checkout, public pricing/fair-pricing pages, legal terms and SEO as separately testable phases. Validate Stripe test-mode, provider lifecycle, ledger concurrency/reconciliation, legacy migration and responsive/accessibility behavior. Review via PR; never merge to main or deploy without explicit founder approval.
 
 ---
 
@@ -2373,3 +2401,26 @@ This section supersedes the earlier activation-status notes above where they des
 - **Files updated:** `insights/best-ai-phone-receptionist-small-business.html`, `assets/best-ai-phone-receptionist-small-business.webp`, `insights/index.html`, `sitemap.xml`, and this handoff.
 - **Publication:** Article, original featured image, Insights listing, sitemap and handoff committed together directly to `main` under the user's explicit automatic-publishing authorization. No application code, Worker, D1, billing, authentication, integrations or customer data changed.
 - **Validation:** Meta description length; article word count; one H1; unique HTML IDs; all table-of-contents anchors resolve; both JSON-LD blocks parse; canonical/Open Graph/Twitter metadata; image path, intrinsic dimensions and alt text; Insights card and sitemap URL. GitHub Pages live HTTP verification is reported separately.
+
+
+## Fair pricing custom-work and add-on price book — 2026-11-30 — PR #353 review required
+
+- Updated `docs/FAIR_PRICING_CUSTOMER_CONTROL_LAUNCH_PLAN.md` on `pricing/fair-pricing-customer-control-2026-11-30` with a proposed commercial price book for included service scope, fixed-price custom work, hourly/project work, recurring add-ons, usage-based charges/pass-through costs, quote approvals, payment milestones, and client-console/Stripe catalog requirements.
+- Candidate rates include standard configuration $95/hour, complex engineering $125/hour, fixed-price workflow packages ($99/$249/from $499), standard CRM integration from $299, custom API integration from $750, training $99/session, SMS management $10/month plus separately purchased message credits, additional number administration $5/month plus verified carrier rental, and other optional recurring services. All figures are proposals for founder review, not approved public prices or live Stripe catalog entries.
+- Standard onboarding remains $0 within a defined scope. Routine support, Star69AI defect correction and ordinary maintenance are not billable custom work. Out-of-scope work requires a written quote/change order and affirmative customer approval before work begins.
+- Aligned the Minute Vault policy with the founder's clarified direction: purchased service-minute credits roll over only while membership is active and paid; no cash redemption, refunds except where law requires, transfer or resale; unused credits are forfeited on effective cancellation after clear disclosure, subject to applicable law. A separately defined pause preserves credits during the approved pause period. Provider/system errors must never trigger forfeiture.
+- No Stripe products/prices were created; no production website, Worker, D1, checkout, client console, customer account, subscription, phone number or production configuration was changed. No merge or deployment occurred.
+- Price book requires provider invoice/cost validation, margin review, tax treatment and founder approval before Stripe catalog creation or public publication.
+
+
+## Fair Pricing & Customer Control public guide — 2026-11-30 — PR review required
+
+- Added `fair-pricing.html` and page-scoped `fair-pricing.css` on `pricing/fair-pricing-customer-control-2026-11-30`; added canonical URL to `sitemap.xml`.
+- The page explains current published Starter/Growth/Pro/Flex prices and the current $99 monthly-plan setup fee; managed-service scope; Minute Vault calculation and cancellation forfeiture; current opt-in overage rules and 75% cap; onboarding; optional SMS, phone-number, location, workflow, CRM, analytics, outbound and recording costs; custom-work boundaries and quote approvals; third-party pass-through charges; payment consent; cancellation; number portability; support/billing review; privacy and detailed FAQs.
+- Crucially, it labels the current production offer as current and does not publish the unapproved candidate membership/bundle price architecture or proposed custom-work price book as live. It says the standardized custom price book is still being finalized and that optional add-ons are not necessarily self-service or available for immediate activation. It also states that pause availability depends on the accepted order/account controls.
+- The page explicitly distinguishes informational policy guidance from the accepted order/service agreement and preserves applicable non-waivable legal rights. It avoids claiming all provider features are active.
+- Validation performed: source review against current `pricing.html`, `terms.html`, `sms-terms.html`, `README.md` and design/content standards; checked title/description/canonical, semantic headings, FAQ details, sitemap URL and links to current legal/policy pages. CSS includes 360px/mobile and tablet layout rules and reduced-motion handling.
+- Not yet performed: browser visual checks at 360/768/1280, keyboard/focus testing, measured WCAG contrast audit, live link/HTTP verification and final attorney review. Do not mark those passed until actually tested.
+- No changes to production pricing, Stripe products, checkout, client console, Worker, D1, customer records, phone numbers, subscriptions or live configuration. Page is on a review branch and not yet published to GitHub Pages. Do not merge to `main` or deploy without founder approval.
+
+- Added a contextual footer link from `pricing.html` to `fair-pricing.html` so visitors can discover the guide from the existing pricing page. This is on the review branch only.

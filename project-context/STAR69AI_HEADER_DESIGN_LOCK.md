@@ -269,3 +269,11 @@ This lock does not freeze homepage marketing copy, pricing, other page sections,
 - Preserve the navigator menu's existing group-color semantics (blue Explore/Learn, purple Experience, green Company & Plans, gold Policies), bookmark destinations, featured stars, labels, routes, compact header geometry, interactions and accessibility behavior. The new spectrum is a shared button/text finish, not a replacement for the group color key.
 - Keep the treatment restrained: no blanket glow on body copy, no change to page backgrounds or homepage hero artwork, and honor reduced-motion preferences already defined by the shared stylesheet.
 - This is an explicit owner-authorized presentation change. Update protected source fingerprints in the same pull request. Verify desktop/mobile rendering, contrast, focus visibility, and the shared menu on public pages before merge. Do not claim live deployment until GitHub Pages is checked.
+
+
+## Owner-approved public partner-link suppression — 2026-12-01
+
+- At the owner's request, remove the Partner Program and Partner Login destinations from the shared public Mission Control menu and remove the separate Partner Login utility link.
+- This is a narrowly scoped visibility change only. Preserve the partner portal route, authenticated partner accounts, referral attribution, commission records, partner terms and existing partner entitlements. Existing partners may continue using a saved direct portal URL; the program is not advertised in public navigation while paused.
+- The shared header layout, typography, colors, menu behavior, responsive behavior, accessibility behavior, homepage banner, visitor arrival and footer remain unchanged.
+- The protected `site-header.js` fingerprint is updated in the same reviewed pull request. No other protected source files are changed.

@@ -154,6 +154,41 @@ async function forfeitMinuteVault(env,customerId,reason,detail={}){
 async function customerControlledBillingProfile(env,customerId){
  return await env.DB.prepare("SELECT p.*,m.membership_id,m.membership_key,m.status AS membership_status,m.stripe_subscription_id,m.current_period_end FROM avr_customer_billing_profiles p LEFT JOIN avr_customer_memberships m ON m.customer_id=p.customer_id AND m.status IN ('pending','incomplete','active','trialing','past_due','unpaid','paused') WHERE p.customer_id=? LIMIT 1").bind(customerId).first();
 }
+async function ensureCustomerControlledSubscriptionLinked(env,subscriptionId,stripeCustomerId){
+ if(env.CUSTOMER_CONTROLLED_BILLING_ENABLED!=="true"||!subscriptionId)return null;
+ const subscription=await stripeRequest(env,"subscriptions/"+encodeURIComponent(subscriptionId),{},"GET");
+ const metadata=subscription?.metadata||{};
+ if(metadata.pricing_model_version!=="customer_controlled_v1"||!metadata.avr_customer_id)return null;
+ const customer=await env.DB.prepare("SELECT id,stripe_customer_id FROM avr_customers WHERE id=? LIMIT 1").bind(metadata.avr_customer_id).first();
+ if(!customer||customer.stripe_customer_id!==stripeCustomerId)return null;
+ const cid=customer.id,now=new Date().toISOString(),status=String(subscription.status||"incomplete"),periodStart=subscription.current_period_start?new Date(subscription.current_period_start*1000).toISOString():null,periodEnd=subscription.current_period_end?new Date(subscription.current_period_end*1000).toISOString():null;
+ const profileStatus=["active","trialing"].includes(status)?"active":status==="paused"?"paused":status==="canceled"?"canceled":"suspended";
+ await env.DB.prepare("INSERT OR IGNORE INTO avr_customer_billing_profiles(customer_id,billing_model,service_status,calls_enabled,overage_enabled,overage_cap_cents,updated_at) VALUES(?,'customer_controlled_v1',?,0,0,0,?)").bind(cid,profileStatus,now).run();
+ const membershipKey=metadata.membership_key||null,bundleKey=metadata.bundle_key||null,bundleMode=metadata.bundle_purchase_mode||null,addonKey=metadata.addon_key||null,items=subscription.items?.data||[];
+ if(membershipKey){
+  const catalog=await env.DB.prepare("SELECT * FROM avr_billing_catalog WHERE catalog_key=? AND item_type='membership' LIMIT 1").bind(membershipKey).first();
+  if(catalog){
+   const item=items.find(x=>(x.price?.id||x.price)===catalog.stripe_price_id),priceId=item?.price?.id||item?.price||catalog.stripe_price_id;
+   await env.DB.prepare("INSERT INTO avr_customer_memberships(membership_id,customer_id,membership_key,status,stripe_customer_id,stripe_subscription_id,stripe_price_id,amount_cents,currency,interval_unit,interval_count,current_period_start,current_period_end,cancel_at_period_end,canceled_at,metadata_json,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(stripe_subscription_id) DO UPDATE SET status=excluded.status,stripe_price_id=excluded.stripe_price_id,current_period_start=excluded.current_period_start,current_period_end=excluded.current_period_end,cancel_at_period_end=excluded.cancel_at_period_end,canceled_at=excluded.canceled_at,metadata_json=excluded.metadata_json,updated_at=excluded.updated_at").bind(crypto.randomUUID(),cid,membershipKey,status, stripeCustomerId,subscriptionId,priceId,Number(catalog.amount_cents||0),catalog.currency||"usd",catalog.interval_unit||"month",Number(catalog.interval_count||1),periodStart,periodEnd,Number(subscription.cancel_at_period_end||0),status==="canceled"?now:null,JSON.stringify({linkedFromInvoice:true,subscriptionId}),now,now).run();
+  }
+ }else if(bundleKey&&bundleMode==="recurring"){
+  const catalog=await env.DB.prepare("SELECT * FROM avr_billing_catalog WHERE catalog_key=? AND item_type='minute_bundle' AND billing_type='recurring' LIMIT 1").bind(bundleKey).first();
+  if(catalog){
+   const item=items.find(x=>(x.price?.id||x.price)===catalog.stripe_price_id),itemId=item?.id||null,bundleStatus=status==="trialing"?"active":status;
+   await env.DB.prepare("INSERT INTO avr_minute_bundle_subscriptions(bundle_subscription_id,customer_id,catalog_key,stripe_customer_id,stripe_subscription_id,stripe_subscription_item_id,stripe_price_id,status,cancel_at_period_end,current_period_end,canceled_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(stripe_subscription_id) DO UPDATE SET status=excluded.status,stripe_subscription_item_id=excluded.stripe_subscription_item_id,stripe_price_id=excluded.stripe_price_id,cancel_at_period_end=excluded.cancel_at_period_end,current_period_end=excluded.current_period_end,canceled_at=excluded.canceled_at,updated_at=excluded.updated_at").bind(crypto.randomUUID(),cid,bundleKey,stripeCustomerId,subscriptionId,itemId,catalog.stripe_price_id,bundleStatus,Number(subscription.cancel_at_period_end||0),periodEnd,status==="canceled"?now:null,now,now).run();
+   await env.DB.prepare("UPDATE avr_customer_billing_profiles SET auto_bundle_renewal_enabled=?,auto_bundle_catalog_key=?,updated_at=? WHERE customer_id=?").bind(["active","trialing"].includes(status)?1:0,["active","trialing"].includes(status)?bundleKey:null,now,cid).run();
+  }
+ }else if(addonKey){
+  const catalog=await env.DB.prepare("SELECT * FROM avr_billing_catalog WHERE catalog_key=? AND item_type='recurring_addon' AND billing_type='recurring' LIMIT 1").bind(addonKey).first();
+  if(catalog){
+   const item=items.find(x=>(x.price?.id||x.price)===catalog.stripe_price_id),itemId=item?.id||null,addonStatus=["active","trialing"].includes(status)?"active":status==="paused"?"paused":status==="canceled"?"canceled":["incomplete","incomplete_expired"].includes(status)?"pending":"past_due";
+   const existing=await env.DB.prepare("SELECT entitlement_id FROM avr_customer_addon_entitlements WHERE stripe_subscription_id=? LIMIT 1").bind(subscriptionId).first();
+   if(existing)await env.DB.prepare("UPDATE avr_customer_addon_entitlements SET status=?,stripe_subscription_item_id=?,stripe_price_id=?,current_period_end=?,updated_at=? WHERE entitlement_id=?").bind(addonStatus,itemId,catalog.stripe_price_id,periodEnd,now,existing.entitlement_id).run();
+   else await env.DB.prepare("INSERT INTO avr_customer_addon_entitlements(entitlement_id,customer_id,catalog_key,status,stripe_subscription_id,stripe_subscription_item_id,stripe_price_id,current_period_end,activated_at,canceled_at,metadata_json,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),cid,addonKey,addonStatus,subscriptionId,itemId,catalog.stripe_price_id,periodEnd,addonStatus==="active"?now:null,addonStatus==="canceled"?now:null,JSON.stringify({linkedFromInvoice:true,subscriptionId}),now,now).run();
+  }
+ }
+ return cid;
+}
 function customerControlledMembershipActive(profile){
  if(!profile||profile.billing_model!=="customer_controlled_v1"||!["active","trialing"].includes(profile.membership_status))return false;
  if(profile.current_period_end){const periodEnd=Date.parse(profile.current_period_end);if(!Number.isFinite(periodEnd)||periodEnd<=Date.now())return false;}
@@ -911,7 +946,12 @@ async function stripeWebhook(req,env){const raw=await req.text(),sig=req.headers
  if((ev.type==="invoice.paid"||ev.type==="invoice.payment_succeeded")&&stripeCustomer&&env.CUSTOMER_CONTROLLED_BILLING_ENABLED==="true"){
   const controlledCustomer=await env.DB.prepare("SELECT id FROM avr_customers WHERE stripe_customer_id=? LIMIT 1").bind(stripeCustomer).first();
   if(controlledCustomer){
-   const cid=controlledCustomer.id,profile=await customerControlledBillingProfile(env,cid),rawSubscriptionId=o.subscription||o.parent?.subscription_details?.subscription||null,subscriptionId=typeof rawSubscriptionId==="string"?rawSubscriptionId:rawSubscriptionId?.id||null;
+   const cid=controlledCustomer.id,rawSubscriptionId=o.subscription||o.parent?.subscription_details?.subscription||null,subscriptionId=typeof rawSubscriptionId==="string"?rawSubscriptionId:rawSubscriptionId?.id||null;
+   let profile=await customerControlledBillingProfile(env,cid);
+   if(env.CUSTOMER_CONTROLLED_BILLING_ENABLED==="true"&&subscriptionId&&(!profile||profile.billing_model!=="customer_controlled_v1"||!profile.membership_status)){
+    await ensureCustomerControlledSubscriptionLinked(env,subscriptionId,stripeCustomer);
+    profile=await customerControlledBillingProfile(env,cid);
+   }
    if(profile?.billing_model==="customer_controlled_v1"){
     if(subscriptionId){
      const membership=await env.DB.prepare("SELECT membership_id,status FROM avr_customer_memberships WHERE customer_id=? AND stripe_subscription_id=? LIMIT 1").bind(cid,subscriptionId).first();

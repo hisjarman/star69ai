@@ -902,7 +902,7 @@ async function stripeWebhook(req,env){const raw=await req.text(),sig=req.headers
     const activeCount=Number(active?.total||0);
     const rate=activeCount>=15?0.20:activeCount>=5?0.15:0.10;
     const commissionCents=Math.round(commissionableCents*rate);
-    const subscriptionId=o.subscription||o.parent?.subscription_details?.subscription||null;
+    const rawCommissionSubscription=o.subscription||o.parent?.subscription_details?.subscription||null,subscriptionId=typeof rawCommissionSubscription==="string"?rawCommissionSubscription:rawCommissionSubscription?.id||null;
     const validationUntil=new Date(Date.parse(paidAt)+30*86400000).toISOString();
     await env.DB.prepare("INSERT OR IGNORE INTO partner_commissions(id,affiliate_application_id,customer_id,stripe_invoice_id,stripe_subscription_id,invoice_amount_cents,commission_rate,commission_amount_cents,currency,status,invoice_paid_at,validation_until,commission_basis,eligible_revenue_cents,pricing_model_version) VALUES(?,?,?,?,?,?,?,?,?,'pending',?,?,?,?,?)").bind(crypto.randomUUID(),partnerId,customer.id,o.id,subscriptionId,commissionableCents,rate,commissionCents,String(o.currency||"usd").toLowerCase(),paidAt,validationUntil,isControlledCustomer?"membership_only_v1":"legacy_subscription",isControlledCustomer?commissionableCents:0,isControlledCustomer?"customer_controlled_v1":"legacy_v1").run();
    }

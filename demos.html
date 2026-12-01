@@ -15,7 +15,7 @@
 <script defer src="/site-header.js"></script>
 <link rel="stylesheet" href="./design-refresh.css">
 <link rel="stylesheet" href="/secret-mission.css">
-<script>if(new URLSearchParams(location.search).get("embed")==="hero"){document.documentElement.classList.add("demo-hero-embed");}</script>
+<script>const embedMode=new URLSearchParams(location.search).get("embed");if(embedMode==="hero")document.documentElement.classList.add("demo-hero-embed");if(embedMode==="call")document.documentElement.classList.add("demo-call-embed");if(embedMode==="dashboard")document.documentElement.classList.add("demo-dashboard-embed");if(embedMode==="call"||embedMode==="dashboard"){window.addEventListener("load",()=>{const sendHeight=()=>window.parent.postMessage({type:"star69ai:demo-embed-height",view:embedMode,height:Math.ceil(document.documentElement.scrollHeight)},window.location.origin);sendHeight();if("ResizeObserver" in window)new ResizeObserver(sendHeight).observe(document.body);window.addEventListener("resize",sendHeight);});}</script>
 <style>
 html.demo-hero-embed,html.demo-hero-embed body{margin:0!important;padding:0!important;background:#071421!important;overflow-x:hidden}
 .demo-hero-embed .sm-signal,.demo-hero-embed .sm-map-launch,.demo-hero-embed .sm-dialog{display:none!important}
@@ -40,6 +40,50 @@ html.demo-hero-embed,html.demo-hero-embed body{margin:0!important;padding:0!impo
 .demo-hero-embed .demo-play-button,.demo-hero-embed .demo-reset-button{padding:10px 12px!important}
 .demo-hero-embed .demo-progress{flex:1 1 100%!important;order:4!important}
 @media(max-width:520px){.demo-hero-embed .demo-industry-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}.demo-hero-embed .demo-card-title{font-size:9px!important}.demo-hero-embed .demo-transcript{height:140px!important;min-height:140px!important}}
+/* Homepage embedded live-call view. */
+.demo-call-embed,.demo-call-embed body{margin:0!important;padding:0!important;background:#071421!important;overflow-x:hidden}
+.demo-call-embed body>header,.demo-call-embed body>footer,.demo-call-embed body>main>section:not(#demo-center){display:none!important}
+.demo-call-embed body>main{display:block!important;margin:0!important;padding:0!important}
+.demo-call-embed #demo-center{display:block!important;margin:0!important;padding:10px 0 14px!important;overflow:visible!important}
+.demo-call-embed #demo-center:before{display:none!important}
+.demo-call-embed #demo-center>.section-wrap{width:100%!important;max-width:none!important;padding:0 10px!important}
+.demo-call-embed .demo-center-heading{display:block!important;margin:0 0 10px!important}
+.demo-call-embed .demo-center-heading h2{font-size:clamp(17px,2.5vw,22px)!important;line-height:1.2!important;margin:0 0 5px!important}
+.demo-call-embed .demo-center-heading p{font-size:11px!important;line-height:1.45!important;margin:0!important}
+.demo-call-embed .demo-center-note{display:none!important}
+.demo-call-embed .demo-industry-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important;margin:10px 0!important}
+.demo-call-embed .demo-industry-card{display:block!important;min-height:0!important;padding:8px 4px!important;text-align:center!important;border-radius:8px!important}
+.demo-call-embed .demo-art,.demo-call-embed .demo-card-desc,.demo-call-embed .demo-card-action{display:none!important}
+.demo-call-embed .demo-card-title{font-size:11px!important}
+.demo-call-embed .demo-call-studio{border-radius:11px!important;box-shadow:none!important}
+.demo-call-embed .demo-studio-head{padding:11px 12px!important;gap:8px!important}
+.demo-call-embed .demo-studio-head h3{font-size:16px!important;margin:4px 0!important}
+.demo-call-embed .demo-studio-head p{font-size:10px!important;margin:0!important}
+.demo-call-embed .demo-call-status{font-size:8px!important;white-space:nowrap!important}
+.demo-call-embed .demo-studio-layout{display:block!important;min-height:0!important}
+.demo-call-embed .demo-phone-visual{display:none!important}
+.demo-call-embed .demo-transcript-panel{padding:11px!important}
+.demo-call-embed .demo-transcript{height:230px!important;min-height:230px!important}
+.demo-call-embed .demo-live-disclosure{margin:8px 0 0!important;padding:8px 10px!important;font-size:10px!important;line-height:1.45!important}
+.demo-call-embed .demo-simulation-controls{padding-top:10px!important;flex-wrap:wrap!important}
+.demo-call-embed .demo-play-button,.demo-call-embed .demo-reset-button{padding:10px 12px!important}
+.demo-call-embed .demo-progress{flex:1 1 100%!important;order:4!important}
+.demo-call-embed .demo-audio-row{padding:10px!important}
+.demo-call-embed .demo-studio-foot,.demo-call-embed .demo-center-cta{display:none!important}
+/* Homepage embedded full Mission Control tour. */
+.demo-dashboard-embed,.demo-dashboard-embed body{margin:0!important;padding:0!important;background:#071421!important;overflow-x:hidden}
+.demo-dashboard-embed body>header,.demo-dashboard-embed body>footer,.demo-dashboard-embed body>main>section:not(#dashboard-showcase){display:none!important}
+.demo-dashboard-embed body>main{display:block!important;margin:0!important;padding:0!important}
+.demo-dashboard-embed #dashboard-showcase{display:block!important;margin:0!important;padding:10px 0 14px!important}
+.demo-dashboard-embed #dashboard-showcase>.section-wrap{width:100%!important;max-width:none!important;padding:0 10px!important}
+.demo-dashboard-embed #dashboard-showcase .section-heading{display:block!important;margin:0 0 10px!important}
+.demo-dashboard-embed #dashboard-showcase .section-heading h2{font-size:clamp(18px,2.5vw,24px)!important;line-height:1.2!important;margin:0 0 6px!important}
+.demo-dashboard-embed #dashboard-showcase .section-heading p{font-size:11px!important;line-height:1.45!important;margin:0!important}
+.demo-dashboard-embed #dashboard-showcase .estimate-note{display:inline-block!important;margin-top:8px!important;font-size:9px!important}
+.demo-dashboard-embed .cockpit-tour-topbar{padding:10px 12px!important}
+.demo-dashboard-embed .cockpit-tour-layout{padding:8px!important;gap:8px!important}
+.demo-dashboard-embed .cockpit-tour-content{min-height:390px!important}
+@media(max-width:520px){.demo-call-embed .demo-transcript{height:190px!important;min-height:190px!important}.demo-dashboard-embed .cockpit-tour-content{min-height:360px!important}}
 </style></head><body class="multi-page" id="top"><header class="topbar"><a class="brand" href="/"><img src="./assets/star69ai-logo.svg" alt="Star69AI — Smarter Calls. Bigger Opportunity." style="display:block;width:260px;max-width:42vw;max-height:58px;height:auto;object-fit:contain"></a>
 <nav class="nav" id="primary-navigation" aria-label="Main navigation">
 <a class="nav-primary-link" href="./how-it-works.html">How it works</a>
@@ -59,7 +103,7 @@ html.demo-hero-embed,html.demo-hero-embed body{margin:0!important;padding:0!impo
   <div class="section-wrap">
     <div class="section-kicker demo-kicker">PRESS PLAY. SEE THE EXPERIENCE.</div>
     <div class="section-heading demo-center-heading">
-      <div><h2>Talk with a live AI receptionist<br><em>for a real-time conversation.</em></h2><p>Choose a business type, start a live call and speak naturally with the AI receptionist using your microphone.</p></div>
+      <div><h2>Talk with a live AI receptionist<br><em>for a real-time conversation.</em></h2><p>Choose a local service example, start a live call and speak naturally with the AI receptionist using your microphone.</p></div>
       <div class="demo-center-note"><span class="demo-live-dot"></span> INTERACTIVE DEMO STUDIO <small>LIVE VOICE · SAMPLE BUSINESS PROFILES</small></div>
     </div>
 
@@ -75,18 +119,6 @@ html.demo-hero-embed,html.demo-hero-embed body{margin:0!important;padding:0!impo
       <button class="demo-industry-card" type="button" data-industry="hvac" aria-pressed="false">
         <span class="demo-art art-hvac"><svg viewBox="0 0 120 82" aria-hidden="true"><rect x="22" y="9" width="76" height="64" rx="12" fill="none" stroke="currentColor" stroke-width="5"/><circle cx="60" cy="41" r="21" fill="none" stroke="currentColor" stroke-width="4"/><path d="M60 20c8 8 8 13 0 21-8-8-8-13 0-21Zm21 21c-8 8-13 8-21 0 8-8 13-8 21 0ZM60 62c-8-8-8-13 0-21 8 8 8 13 0 21ZM39 41c8-8 13-8 21 0-8 8-13 8-21 0Z" fill="#70e1cb"/></svg></span>
         <span class="demo-card-title">HVAC</span><span class="demo-card-desc">No cooling · Appointment request</span><span class="demo-card-action">VIEW CALL <b>↗</b></span>
-      </button>
-      <button class="demo-industry-card" type="button" data-industry="dental" aria-pressed="false">
-        <span class="demo-art art-dental"><svg viewBox="0 0 120 82" aria-hidden="true"><path d="M37 13c-13 0-19 10-15 25 4 14 9 34 17 34 7 0 7-20 13-20s6 20 13 20c8 0 13-20 17-34 4-15-2-25-15-25-7 0-10 5-15 5s-8-5-15-5Z" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/><path d="M47 28h26" stroke="#70e1cb" stroke-width="4" stroke-linecap="round"/></svg></span>
-        <span class="demo-card-title">Dental</span><span class="demo-card-desc">New patient · Appointment scheduling</span><span class="demo-card-action">VIEW CALL <b>↗</b></span>
-      </button>
-      <button class="demo-industry-card" type="button" data-industry="realestate" aria-pressed="false">
-        <span class="demo-art art-realestate"><svg viewBox="0 0 120 82" aria-hidden="true"><path d="m13 38 47-29 47 29M25 33v40h70V33M48 73V49h24v24" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/><path d="M82 15h13v13" fill="none" stroke="#70e1cb" stroke-width="4"/></svg></span>
-        <span class="demo-card-title">Real Estate</span><span class="demo-card-desc">Property inquiry · Lead qualification</span><span class="demo-card-action">VIEW CALL <b>↗</b></span>
-      </button>
-      <button class="demo-industry-card" type="button" data-industry="hotel" aria-pressed="false">
-        <span class="demo-art art-hotel"><svg viewBox="0 0 120 82" aria-hidden="true"><rect x="29" y="8" width="62" height="66" rx="5" fill="none" stroke="currentColor" stroke-width="5"/><path d="M43 22h10v10H43zm24 0h10v10H67zM43 43h10v10H43zm24 0h10v10H67zM52 74V60h16v14" fill="none" stroke="#70e1cb" stroke-width="4"/></svg></span>
-        <span class="demo-card-title">Hotels</span><span class="demo-card-desc">Room inquiry · Reservation assistance</span><span class="demo-card-action">VIEW CALL <b>↗</b></span>
       </button>
     </div>
 

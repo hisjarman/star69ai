@@ -1,5 +1,22 @@
 # Star69AI Fair Pricing & Customer Control — Launch Plan
 
+# Founder-approved commercial direction — 2026-12-01
+
+> This addendum supersedes conflicting candidate figures and policy assumptions elsewhere in this planning document. The older candidate analysis remains historical context, not the current price sheet.
+
+- **Memberships:** Essential $39/month; Growth $89/month; Professional $149/month; Enterprise custom quote.
+- **Separate voice-minute bundles:** 50/$25; 100/$45; 300/$110; 600/$160; 1,200/$250; 2,500/$475. The $0.19/minute large-bundle floor requires validation against actual voice/model/telephony configuration costs and must not subsidize premium configurations.
+- **Setup:** $0 standard onboarding/setup target. Memberships include no voice minutes.
+- **Prepayment:** 6 months = pay for 5; 12 months = pay for 10. Applies to membership only, not voice-minute bundles. No stacking with partner or promotional discounts unless explicitly stated in the written offer. Totals: Essential $195/$390; Growth $445/$890; Professional $745/$1,490 (6/12 months).
+- **Minute Vault:** Purchased minutes accumulate without a cap and do not expire with time. They are service capacity, not cash or transferable value. Cancellation treatment remains an explicit order-term/release decision; do not infer it from the no-time-expiration promise.
+- **Fair use:** Essential 30 minutes/month; Growth 90 minutes/month; Professional has broader fair-use scope and priority, but no fixed three-hour allowance is promised until capacity is validated; Enterprise is custom. Unused allowance resets monthly and does not roll over. Routine support, onboarding, maintenance and Star69AI-caused corrections are not chargeable custom work. Excess or out-of-scope work requires written scope, estimated engineering hours, deliverables, timeline, a separate quote and affirmative written approval before work begins. No universal public hourly rate is approved.
+- **Usage:** No automatic top-up or automatic overage by default. Planned behavior at zero purchased minutes is a safe stop for new AI calls, followed by customer-directed purchase.
+- **Optional services:** SMS, number rental, premium voice/model options, additional agents/knowledge bases, CRM integrations, outbound campaigns and custom automation remain separately disclosed and gated by actual provider costs, capability verification, margin and customer approval.
+- **Release boundary:** These are announced target terms, not active checkout prices. Keep the current live pricing and legacy customer orders in force until billing, ledger, dashboard, legal terms, customer notices and migration tests are complete. No silent migration or reduction of legacy balances.
+
+---
+
+
 **Status:** Planning / founder pricing approval required  
 **Prepared:** 2026-11-30  
 **Scope:** Public pricing, checkout, Stripe billing, minute accounting, client dashboard, phone-number and agent controls, customer terms, SEO  

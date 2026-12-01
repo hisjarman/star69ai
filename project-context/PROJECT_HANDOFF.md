@@ -1,3 +1,20 @@
+# Customer-first pricing and fair-use decisions — 2026-12-01 — CURRENT FOUNDER DIRECTION / REVIEW BRANCH
+
+- Working branch: `pricing/managed-service-fair-use-public-copy-2026-12-01`. This section supersedes earlier draft wording in this handoff where the membership prepayment, 2,500-minute bundle, Professional fair-use allowance or Minute Vault time-expiration policy differs.
+- Announced managed-service memberships: Essential $39/month; Growth $89/month; Professional $149/month; Enterprise custom quote (do not advertise an unapproved Enterprise floor).
+- Announced voice-minute bundles, purchased separately: 50/$25 ($0.50/min); 100/$45 ($0.45/min); 300/$110 (~$0.37/min); 600/$160 (~$0.27/min); 1,200/$250 (~$0.21/min); 2,500/$475 ($0.19/min). The largest tier remains subject to actual provider-cost, configuration and contribution-margin validation; premium voice/model configurations and pass-through services must not be subsidized by the standard bundle.
+- Standard onboarding/setup target: $0. Memberships contain no voice minutes. No automatic minute top-ups and no automatic overage by default; planned zero-balance behavior is to stop accepting new AI calls safely until the customer chooses another purchase.
+- Membership prepayment: six months = pay for five (one month free); twelve months = pay for ten (two months free). Effective savings are 16.67% against the equivalent monthly membership total. Membership only; minute bundles excluded. Do not stack with partner or promotional discounts unless a written offer expressly authorizes it. Illustrative totals: Essential $195/$390; Growth $445/$890; Professional $745/$1,490 for 6/12 months.
+- Proposed fair-use allowance: Essential 30 minutes/month; Growth 90 minutes/month; Professional receives broader scope and priority without a fixed three-hour promise until delivery capacity is validated; Enterprise is individually scoped. Allowances reset monthly and unused time does not roll over. Routine included service, normal support, standard onboarding and correction of Star69AI-caused defects do not consume customer-requested engineering allowance. Out-of-scope or excess work requires written scope, estimated engineer hours, deliverables, timing and a separate quote; no work begins before written customer approval. No universal public hourly rate is approved.
+- Minute Vault policy: purchased minutes accumulate without a balance cap and do not expire with time. They are service capacity, not cash or transferable value. Do not state cancellation forfeiture or cancellation preservation as settled by this decision; cancellation treatment must be explicit in the accepted customer order and reviewed before launch.
+- Optional SMS, number rental, premium voice/model options, additional agents/knowledge bases, CRM integrations, outbound campaigns and custom automation require verified provider costs, defined scope, transparent prices and affirmative customer approval before activation or recurring billing.
+- Public fair-pricing page remains an announced future-state explainer until the new Stripe catalog, Worker/D1 ledger, customer dashboard, zero-balance call-stop, legal terms and existing-customer transition are implemented and verified. Current production checkout and accepted legacy customer terms remain in force until an approved migration. Do not describe future prices or controls as purchasable/live.
+- No production Stripe products/prices, Worker deployment, D1 migration, customer balances, subscriptions or phone routing are changed by this copy update. Existing customers must not be silently migrated or have balances reduced.
+
+---
+
+---
+
 
 # Visitor-focused customer-first pricing explanation — 2026-12-01 — MERGED / GITHUB PAGES DEPLOYMENT SUCCESS
 

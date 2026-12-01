@@ -2373,3 +2373,17 @@ This section supersedes the earlier activation-status notes above where they des
 - **Files updated:** `insights/best-ai-phone-receptionist-small-business.html`, `assets/best-ai-phone-receptionist-small-business.webp`, `insights/index.html`, `sitemap.xml`, and this handoff.
 - **Publication:** Article, original featured image, Insights listing, sitemap and handoff committed together directly to `main` under the user's explicit automatic-publishing authorization. No application code, Worker, D1, billing, authentication, integrations or customer data changed.
 - **Validation:** Meta description length; article word count; one H1; unique HTML IDs; all table-of-contents anchors resolve; both JSON-LD blocks parse; canonical/Open Graph/Twitter metadata; image path, intrinsic dimensions and alt text; Insights card and sitemap URL. GitHub Pages live HTTP verification is reported separately.
+
+
+---
+
+## Customer-friendly pricing, knowledge and compliance platform — 2026-12-01 — ACTIVE SCOPE
+
+- Working branch: `feature/customer-controlled-pricing-client-knowledge-2026-12-01`, created from the current `main` baseline. Scope document: `docs/implementation/managed-service-customer-platform-scope.md`.
+- Founder asked for a complete coordinated scope and implementation because the connected requirements were difficult to manage. Scope covers pricing/entitlements/customer controls, the existing Knowledge Center, optional client website chat, managed onboarding, compliance/audit evidence, admin operations, security, QA and controlled rollout.
+- Initial source audit confirmed the existing client portal already has a Knowledge Center navigation entry and the repository already has `avr_checkout_evidence_events` with append-only UPDATE/DELETE triggers. The current evidence schema only covers `purchase_terms_accepted` and `payment_confirmed`; it is not yet a complete lifecycle ledger for consent, call events, knowledge approvals, configuration changes and cancellation.
+- Existing product truth register and public pricing currently document Starter $149/300 minutes, Growth $249/600, Pro $399/1,200, Flex $0.65 per started minute, $99 monthly setup fee and existing prepaid/Vault rules. This conflicts with the separately discussed draft Essential $39 / Growth $89 / Professional $149 and minute bundle catalog. The latter remains unapproved and must not be published, added to Stripe or used for customer billing.
+- Existing documented policy says standard receptionist capabilities and ordinary business knowledge/updates are included; custom workflows/integrations are quote-only. Preserve this unless founder explicitly approves a revised commercial policy.
+- No application runtime, Worker, D1 production data, Stripe/PayPal catalog, customer record, or live service setting was changed in this initial scope commit.
+- Next work: map current Knowledge Center UI/API/schema and current plan/usage/checkout/Stripe/PayPal code; identify overlapping open PRs; then implement on this branch with draft pricing hidden from checkout, no production side effects, and tests for existing-customer preservation and tenant isolation.
+- Approval gates remain: final price model and bundle values; whether client website chat is offered and at what price; legal wording/retention rules; any production migration, payment catalog change, public price publication or deployment.

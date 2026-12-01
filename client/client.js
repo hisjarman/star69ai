@@ -209,7 +209,7 @@ document.addEventListener("click",e=>{const link=e.target.closest(".knowledge-ca
  async function loadCustomerControlledBilling(){
   const panel=$("#customer-controlled-billing-panel");if(!panel)return;
   const legacyUsage=$("#legacy-usage-panel"),legacyOnboarding=$("#legacy-onboarding-panel"),legacyBilling=$("#legacy-plan-billing-panel"),flexPanel=$("#flex-wallet-panel"),overview=$("#cc-overview-summary");
-  const restoreLegacy=()=>{panel.hidden=true;if(overview)overview.hidden=true;if(legacyUsage)legacyUsage.hidden=false;if(legacyOnboarding)legacyOnboarding.hidden=false;if(legacyBilling)legacyBilling.hidden=false;if(flexPanel&&customer?.plan==="flex")flexPanel.hidden=false};
+  const restoreLegacy=()=>{panel.hidden=true;if(overview)overview.hidden=true;if(legacyUsage)legacyUsage.hidden=false;if(legacyBilling)legacyBilling.hidden=false;if(flexPanel&&customer?.plan==="flex")flexPanel.hidden=false};
   try{
    const data=await api("/api/client/billing/customer-controlled");
    if(!data.available){customerControlledBillingState=null;customerControlledCatalog=[];restoreLegacy();return}

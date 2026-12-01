@@ -255,7 +255,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS avr_customer_addon_entitlements_subscription_i
 CREATE TABLE IF NOT EXISTS avr_billing_consent_events (
   event_id TEXT PRIMARY KEY,
   customer_id TEXT NOT NULL REFERENCES avr_customers(id) ON DELETE RESTRICT,
-  event_type TEXT NOT NULL CHECK(event_type IN ('membership_selected','bundle_selected','recurring_bundle_opt_in','recurring_bundle_opt_out','overage_opt_in','overage_opt_out','spending_cap_changed','membership_paused','membership_resumed','membership_canceled','agent_deactivated','agent_reactivated','number_retention_selected','checkout_terms_accepted','billing_terms_accepted','service_calls_disabled','service_calls_enabled','addon_selected','recurring_addon_opt_in','addon_canceled')),
+  event_type TEXT NOT NULL CHECK(event_type IN ('membership_selected','bundle_selected','recurring_bundle_opt_in','recurring_bundle_opt_out','overage_opt_in','overage_opt_out','spending_cap_changed','membership_paused','membership_resumed','membership_canceled','agent_deactivated','agent_reactivated','number_retention_selected','checkout_terms_accepted','billing_terms_accepted','service_calls_disabled','service_calls_enabled','addon_selected','recurring_addon_opt_in','addon_canceled','recurring_bundle_canceled')),
   affirmative_action TEXT NOT NULL,
   terms_version TEXT,
   price_snapshot_json TEXT NOT NULL DEFAULT '{}',
@@ -269,6 +269,15 @@ CREATE TABLE IF NOT EXISTS avr_billing_consent_events (
 );
 CREATE INDEX IF NOT EXISTS avr_billing_consent_customer_date_idx
   ON avr_billing_consent_events(customer_id, server_timestamp DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS avr_billing_membership_cancel_consent_idx
+  ON avr_billing_consent_events(customer_id,request_reference)
+  WHERE event_type='membership_canceled' AND request_reference IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS avr_billing_bundle_cancel_consent_idx
+  ON avr_billing_consent_events(customer_id,request_reference)
+  WHERE event_type IN ('recurring_bundle_opt_out','recurring_bundle_canceled') AND request_reference IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS avr_billing_addon_cancel_consent_idx
+  ON avr_billing_consent_events(customer_id,request_reference)
+  WHERE event_type='addon_canceled' AND request_reference IS NOT NULL;
 CREATE INDEX IF NOT EXISTS avr_billing_consent_related_idx
   ON avr_billing_consent_events(customer_id, related_entity_type, related_entity_id);
 CREATE TRIGGER IF NOT EXISTS avr_billing_consent_no_update

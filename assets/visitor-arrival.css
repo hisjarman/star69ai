@@ -40,7 +40,7 @@
   padding:18px 20px;box-sizing:border-box;text-align:center;
   background:linear-gradient(180deg,#030918 0%,#071b28 48%,#102b32 100%);
 }
-.s69-visitor-greeting-wrap.is-visible{display:flex;min-height:0;padding:8px 16px;background:linear-gradient(90deg,#030918,#071b28 50%,#030918)}
+.s69-visitor-greeting-wrap.is-visible{display:flex}
 .site-global-arrival-flag{
   flex:0 0 auto;font-size:20px;line-height:1;
   filter:drop-shadow(0 0 8px rgba(67,180,254,.3));
@@ -61,7 +61,7 @@
 @media(max-width:700px){
   .s69-home-banner .s69-visitor-ship{width:clamp(88px,24vw,124px)}
   .s69-landing-flag{font-size:21px}
-  .s69-visitor-greeting-wrap{min-height:0;gap:8px;padding:7px 12px}
+  .s69-visitor-greeting-wrap{min-height:clamp(112px,30vw,150px);gap:8px;padding:16px 14px}
   .site-global-arrival-flag{font-size:18px}
   .site-global-welcome-bubble{max-width:calc(100% - 28px);padding:10px 12px;font-size:10px}
 }

@@ -750,11 +750,11 @@ async function stripeWebhook(req,env){const raw=await req.text(),sig=req.headers
    await env.DB.prepare("INSERT OR IGNORE INTO avr_customer_billing_profiles(customer_id,billing_model,service_status,calls_enabled,updated_by_type,created_at,updated_at) VALUES(?,'customer_controlled_v1','pending',0,'system',?,?)").bind(customerId,now,now).run();
    if(intent.membership_key&&subscriptionId){
     const ms=snapshot.membership||{};
-    await env.DB.prepare("INSERT INTO avr_customer_memberships(membership_id,customer_id,membership_key,status,stripe_customer_id,stripe_subscription_id,stripe_price_id,amount_cents,currency,interval_unit,interval_count,metadata_json,created_at,updated_at) VALUES(?,?,?,'incomplete',?,?,?,?,?,?,?,?,?,?) ON CONFLICT(stripe_subscription_id) DO UPDATE SET status='incomplete',stripe_customer_id=excluded.stripe_customer_id,stripe_price_id=excluded.stripe_price_id,amount_cents=excluded.amount_cents,metadata_json=excluded.metadata_json,updated_at=excluded.updated_at").bind(crypto.randomUUID(),customerId,intent.membership_key,stripeCustomer,subscriptionId,ms.priceId||null,Number(ms.amountCents||0),String(ms.currency||"usd"),String(ms.intervalUnit||"month"),Number(ms.intervalCount||1),JSON.stringify({checkoutSessionId:o.id,billingIntentId:intentId}),now,now).run();
-    await env.DB.prepare("UPDATE avr_customer_billing_profiles SET billing_model='customer_controlled_v1',service_status='pending',calls_enabled=0,updated_at=? WHERE customer_id=?").bind(now,customerId).run();
+    await env.DB.prepare("INSERT INTO avr_customer_memberships(membership_id,customer_id,membership_key,status,stripe_customer_id,stripe_subscription_id,stripe_price_id,amount_cents,currency,interval_unit,interval_count,metadata_json,created_at,updated_at) VALUES(?,?,?,'incomplete',?,?,?,?,?,?,?,?,?,?) ON CONFLICT(stripe_subscription_id) DO UPDATE SET status=CASE WHEN avr_customer_memberships.status IN ('active','trialing') THEN avr_customer_memberships.status ELSE 'incomplete' END,stripe_customer_id=excluded.stripe_customer_id,stripe_price_id=excluded.stripe_price_id,amount_cents=excluded.amount_cents,metadata_json=excluded.metadata_json,updated_at=excluded.updated_at").bind(crypto.randomUUID(),customerId,intent.membership_key,stripeCustomer,subscriptionId,ms.priceId||null,Number(ms.amountCents||0),String(ms.currency||"usd"),String(ms.intervalUnit||"month"),Number(ms.intervalCount||1),JSON.stringify({checkoutSessionId:o.id,billingIntentId:intentId}),now,now).run();
+    await env.DB.prepare("UPDATE avr_customer_billing_profiles SET billing_model='customer_controlled_v1',service_status='pending',calls_enabled=0,updated_at=? WHERE customer_id=? AND NOT EXISTS(SELECT 1 FROM avr_customer_memberships WHERE customer_id=? AND status IN ('active','trialing'))").bind(now,customerId,customerId).run();
    }else if(intent.bundle_purchase_mode==="recurring"&&intent.bundle_key&&subscriptionId){
     const bs=snapshot.bundle||{};
-    await env.DB.prepare("INSERT INTO avr_minute_bundle_subscriptions(bundle_subscription_id,customer_id,catalog_key,stripe_customer_id,stripe_subscription_id,stripe_price_id,status,created_at,updated_at) VALUES(?,?,?,?,?,?, 'incomplete',?,?) ON CONFLICT(stripe_subscription_id) DO UPDATE SET status='incomplete',stripe_price_id=excluded.stripe_price_id,updated_at=excluded.updated_at").bind(crypto.randomUUID(),customerId,intent.bundle_key,stripeCustomer,subscriptionId,bs.priceId||"",now,now).run();
+    await env.DB.prepare("INSERT INTO avr_minute_bundle_subscriptions(bundle_subscription_id,customer_id,catalog_key,stripe_customer_id,stripe_subscription_id,stripe_price_id,status,created_at,updated_at) VALUES(?,?,?,?,?,?, 'incomplete',?,?) ON CONFLICT(stripe_subscription_id) DO UPDATE SET stripe_price_id=excluded.stripe_price_id,updated_at=excluded.updated_at").bind(crypto.randomUUID(),customerId,intent.bundle_key,stripeCustomer,subscriptionId,bs.priceId||"",now,now).run();
    }
    await env.DB.prepare("UPDATE avr_billing_checkout_intents SET status='completed',stripe_checkout_session_id=?,completed_at=?,updated_at=? WHERE intent_id=?").bind(o.id,now,now,intentId).run();
    await env.DB.prepare("UPDATE avr_customers SET stripe_customer_id=COALESCE(stripe_customer_id,?),affiliate_partner_id=COALESCE(affiliate_partner_id,?),updated_at=? WHERE id=?").bind(stripeCustomer,o.metadata?.affiliate_partner_id||null,now,customerId).run();
@@ -828,7 +828,7 @@ async function stripeWebhook(req,env){const raw=await req.text(),sig=req.headers
  if((ev.type==="invoice.paid"||ev.type==="invoice.payment_succeeded")&&stripeCustomer&&env.CUSTOMER_CONTROLLED_BILLING_ENABLED==="true"){
   const controlledCustomer=await env.DB.prepare("SELECT id FROM avr_customers WHERE stripe_customer_id=? LIMIT 1").bind(stripeCustomer).first();
   if(controlledCustomer){
-   const cid=controlledCustomer.id,profile=await customerControlledBillingProfile(env,cid),subscriptionId=o.subscription||o.parent?.subscription_details?.subscription||null;
+   const cid=controlledCustomer.id,profile=await customerControlledBillingProfile(env,cid),rawSubscriptionId=o.subscription||o.parent?.subscription_details?.subscription||null,subscriptionId=typeof rawSubscriptionId==="string"?rawSubscriptionId:rawSubscriptionId?.id||null;
    if(profile?.billing_model==="customer_controlled_v1"){
     if(subscriptionId){
      const membership=await env.DB.prepare("SELECT membership_id,status FROM avr_customer_memberships WHERE customer_id=? AND stripe_subscription_id=? LIMIT 1").bind(cid,subscriptionId).first();
@@ -845,7 +845,7 @@ async function stripeWebhook(req,env){const raw=await req.text(),sig=req.headers
      if(!priceId)continue;
      const catalog=await env.DB.prepare("SELECT * FROM avr_billing_catalog WHERE stripe_price_id=? AND item_type='minute_bundle' AND status='active' AND is_public=1 LIMIT 1").bind(priceId).first();
      if(!catalog)continue;
-     const lineSubscriptionItem=line.subscription_item||line.parent?.subscription_item_details?.subscription_item||null;
+     const rawLineSubscriptionItem=line.subscription_item||line.parent?.subscription_item_details?.subscription_item||null,lineSubscriptionItem=typeof rawLineSubscriptionItem==="string"?rawLineSubscriptionItem:rawLineSubscriptionItem?.id||null;
      await creditCustomerControlledBundle(env,cid,catalog,{invoiceId:o.id,invoiceLineId:line.id,subscriptionId,subscriptionItemId:lineSubscriptionItem,paymentIntentId:typeof o.payment_intent==="string"?o.payment_intent:o.payment_intent?.id||null,amountCents:Number(line.amount_excluding_tax??line.amount??0),currency:o.currency||"usd",eventId:ev.id,idempotencyKey:"stripe:invoice-line:"+line.id+":bundle-credit"});
     }
     const balance=await customerControlledBalance(env,cid);
@@ -921,7 +921,7 @@ async function stripeWebhook(req,env){const raw=await req.text(),sig=req.headers
  if(ev.type==="invoice.payment_failed"){
   const failedCustomer=await env.DB.prepare("SELECT id FROM avr_customers WHERE stripe_customer_id=? LIMIT 1").bind(stripeCustomer).first();
   const failedProfile=failedCustomer?await customerControlledBillingProfile(env,failedCustomer.id):null;
-  const failedSubscription=o.subscription||o.parent?.subscription_details?.subscription||null;
+  const rawFailedSubscription=o.subscription||o.parent?.subscription_details?.subscription||null,failedSubscription=typeof rawFailedSubscription==="string"?rawFailedSubscription:rawFailedSubscription?.id||null;
   const failedMembership=failedCustomer&&failedSubscription?await env.DB.prepare("SELECT membership_id FROM avr_customer_memberships WHERE customer_id=? AND stripe_subscription_id=? LIMIT 1").bind(failedCustomer.id,failedSubscription).first():null;
   const failedBundle=failedCustomer&&failedSubscription?await env.DB.prepare("SELECT bundle_subscription_id FROM avr_minute_bundle_subscriptions WHERE customer_id=? AND stripe_subscription_id=? LIMIT 1").bind(failedCustomer.id,failedSubscription).first():null;
   if(failedProfile?.billing_model==="customer_controlled_v1"){

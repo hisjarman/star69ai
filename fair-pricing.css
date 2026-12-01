@@ -1,0 +1,36 @@
+.fair-pricing-page{background:#07131d;color:#eaf3f7}
+.fair-pricing-page .fp-content{max-width:1120px;padding-top:44px;padding-bottom:90px}
+.fp-trust-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding-top:22px;padding-bottom:22px}
+.fp-trust-strip>div{border:1px solid rgba(67,180,254,.25);border-radius:14px;background:rgba(12,32,46,.82);padding:16px;display:flex;flex-direction:column;gap:6px}
+.fp-trust-strip strong{color:#fff;font-size:15px}.fp-trust-strip span{color:#b9cbd5;font-size:13px;line-height:1.5}
+.fp-intro-copy{max-width:850px;margin-bottom:34px}.fp-intro-copy h2,.fp-section h2,.fp-final-cta h2{font-family:Michroma,Manrope,sans-serif;font-weight:400;line-height:1.35;letter-spacing:-.025em}
+.fp-intro-copy p,.fp-section p,.fp-section li,.fp-final-cta p{font-size:16px;line-height:1.8;color:#c6d4dc}
+.fp-toc{border:1px solid rgba(67,180,254,.3);border-radius:18px;padding:22px;margin:28px 0 54px;background:linear-gradient(135deg,rgba(67,180,254,.09),rgba(244,97,254,.055))}
+.fp-toc>strong{display:block;font-size:17px;color:#fff;margin-bottom:12px}.fp-toc>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 18px}
+.fp-toc a,.fp-inline-link{color:#75caff;text-decoration:underline;text-underline-offset:3px;font-weight:700}
+.fp-section{padding:38px 0;border-top:1px solid rgba(164,195,211,.18);scroll-margin-top:24px}
+.fp-section h2{font-size:clamp(25px,3.2vw,36px);margin:8px 0 16px;color:#fff}
+.fp-section h3{font-size:20px;color:#fff;margin:26px 0 10px}
+.fp-section .section-kicker{font-family:"IBM Plex Mono",monospace;color:#43b4fe;font-size:12px;letter-spacing:.12em}
+.fp-table-wrap{overflow-x:auto;border:1px solid rgba(155,190,208,.22);border-radius:14px;margin:22px 0}
+.fp-table-wrap table{width:100%;border-collapse:collapse;min-width:650px;background:rgba(10,27,39,.85)}
+.fp-table-wrap th,.fp-table-wrap td{padding:14px 16px;text-align:left;border-bottom:1px solid rgba(155,190,208,.17);font-size:14px;line-height:1.6;color:#dce8ed}
+.fp-table-wrap thead th{background:rgba(67,180,254,.12);color:#fff;font-weight:800}
+.fp-table-wrap tbody th{color:#fff}.fp-table-wrap tr:last-child th,.fp-table-wrap tr:last-child td{border-bottom:0}
+.fp-callout{border-left:3px solid #43b4fe;background:rgba(67,180,254,.08);padding:18px 20px;border-radius:0 12px 12px 0;margin:22px 0;color:#dce9ef;line-height:1.75}
+.fp-callout strong{color:#fff}
+.fp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:22px 0}
+.fp-card{border:1px solid rgba(155,190,208,.2);background:rgba(12,30,43,.8);border-radius:15px;padding:20px}
+.fp-card h3{margin:0 0 8px}.fp-card p{margin:0;font-size:15px}
+.fp-checklist,.fp-numbered{padding-left:24px}.fp-checklist li,.fp-numbered li{padding:4px 0}
+.fp-faq details{border:1px solid rgba(155,190,208,.22);border-radius:12px;padding:0 18px;margin:10px 0;background:rgba(12,30,43,.72)}
+.fp-faq summary{cursor:pointer;list-style:none;padding:17px 28px 17px 0;color:#fff;font-weight:800;position:relative;line-height:1.55}
+.fp-faq summary::-webkit-details-marker{display:none}.fp-faq summary:after{content:"+";position:absolute;right:0;top:15px;color:#43b4fe;font-size:22px}
+.fp-faq details[open] summary:after{content:"−"}.fp-faq details p{padding:0 0 16px;margin:0}
+.fp-final-cta{margin-top:48px;padding:34px;border:1px solid rgba(244,97,254,.3);border-radius:20px;background:linear-gradient(120deg,rgba(67,180,254,.1),rgba(244,97,254,.08))}
+.fp-final-cta h2{font-size:clamp(25px,3vw,34px);color:#fff;margin:10px 0}.fp-final-cta .section-kicker{font-family:"IBM Plex Mono",monospace;color:#34fd78;letter-spacing:.12em;font-size:12px}
+.fp-final-cta p{max-width:760px}
+.fp-inline-link{display:inline-block;margin-top:10px}
+@media(max-width:800px){.fp-trust-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.fp-toc>div{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.fp-trust-strip,.fp-grid,.fp-toc>div{grid-template-columns:1fr}.fp-section{padding:30px 0}.fp-callout,.fp-final-cta{padding:18px}.fp-table-wrap table{min-width:620px}}
+@media(prefers-reduced-motion:reduce){.fair-pricing-page *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}

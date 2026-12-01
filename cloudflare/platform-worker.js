@@ -1859,12 +1859,12 @@ async function route(req,env){
    const u=await requireAdmin(req,env);
    if(path==="/api/admin/billing/catalog"&&req.method==="GET"){
     const result=await env.DB.prepare("SELECT catalog_key,item_type,billing_type,display_name,description,amount_cents,currency,interval_unit,interval_count,stripe_product_id,stripe_price_id,status,is_public,commissionable,metadata_json,updated_at FROM avr_billing_catalog ORDER BY CASE item_type WHEN 'membership' THEN 1 WHEN 'minute_bundle' THEN 2 WHEN 'recurring_addon' THEN 3 ELSE 4 END,sort_order,catalog_key").all();
-    return json({items:result.results||[],stripeTestMode:String(env.STRIPE_SECRET_KEY||"").startsWith("sk_test_"),taxConfigured:env.CUSTOMER_CONTROLLED_TAX_CONFIGURED==="true",catalogWritesEnabled:env.CUSTOMER_CONTROLLED_CATALOG_ADMIN_ENABLED==="true"},200,origin,env);
+    return json({items:result.results||[],stripeTestMode:/^(sk|rk)_test_/.test(String(env.STRIPE_SECRET_KEY||"")),taxConfigured:env.CUSTOMER_CONTROLLED_TAX_CONFIGURED==="true",catalogWritesEnabled:env.CUSTOMER_CONTROLLED_CATALOG_ADMIN_ENABLED==="true"},200,origin,env);
    }
    const catalogAction=path.match(/^\/api\/admin\/billing\/catalog\/([a-z0-9_-]+)\/(product|price|activate|deactivate)$/);
    if(catalogAction&&req.method==="POST"){
     if(env.CUSTOMER_CONTROLLED_CATALOG_ADMIN_ENABLED!=="true")throw Error("customer_controlled_catalog_admin_disabled");
-    if(!String(env.STRIPE_SECRET_KEY||"").startsWith("sk_test_"))throw Error("customer_controlled_stripe_testmode_only");
+    if(!/^(sk|rk)_test_/.test(String(env.STRIPE_SECRET_KEY||"")))throw Error("customer_controlled_stripe_testmode_only");
     if(action!=="deactivate"&&env.CUSTOMER_CONTROLLED_TAX_CONFIGURED!=="true")throw Error("customer_controlled_tax_config_required");
     const catalogKey=catalogAction[1],action=catalogAction[2],item=await env.DB.prepare("SELECT * FROM avr_billing_catalog WHERE catalog_key=? LIMIT 1").bind(catalogKey).first();
     if(!item)throw Error("billing_catalog_item_not_found");

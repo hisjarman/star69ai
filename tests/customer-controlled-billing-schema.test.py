@@ -109,7 +109,7 @@ except sqlite3.IntegrityError:
     pass
 
 # Out-of-order Checkout completion must never downgrade an already-active subscription.
-db.execute("UPDATE avr_customer_memberships SET stripe_subscription_id='sub_race',status='active' WHERE membership_id='m1'")
+db.execute("UPDATE avr_customer_memberships SET stripe_subscription_id='sub_race',status='active' WHERE membership_id='membership-a'")
 db.execute("""
 INSERT INTO avr_customer_memberships(
  membership_id,customer_id,membership_key,status,stripe_customer_id,stripe_subscription_id,stripe_price_id,amount_cents

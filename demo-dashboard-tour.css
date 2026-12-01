@@ -1,0 +1,80 @@
+/* Faithful public tour of the real Star69AI client cockpit. */
+.star-cockpit-tour{padding:clamp(58px,7vw,88px) 0;background:radial-gradient(ellipse at 12% 5%,#172b3d 0%,#091426 58%,#050b18 100%);color:#f4f8ff}
+.star-cockpit-tour .section-kicker{color:#34fd78}
+.star-cockpit-tour .section-heading h2,.star-cockpit-tour .section-heading p{color:#f4f8ff}
+.star-cockpit-tour .section-heading h2 em{color:#43b4fe}
+.star-cockpit-tour .section-heading p{max-width:660px}
+.star-cockpit-tour .estimate-note{color:#dce8f8;background:#101f34;border:1px solid #30415d}
+.cockpit-tour-frame{overflow:hidden;border:1px solid #30415a;border-radius:19px;background:#080f1e;box-shadow:0 28px 85px #0008,inset 0 1px #ffffff12}
+.cockpit-tour-topbar{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:16px 22px;background:#101b2e;border-bottom:1px solid #2a3b55}
+.cockpit-tour-brand{display:flex;align-items:center;gap:12px;color:#fff;font-size:15px;font-weight:900;letter-spacing:.07em}
+.cockpit-tour-mark{display:grid;place-items:center;width:38px;height:38px;border:1px solid #34fd78;border-radius:12px;color:#34fd78;background:#34fd7810;box-shadow:0 0 18px #34fd7820}
+.cockpit-tour-brand small{display:block;margin-top:4px;color:#8fa5c3;font:700 9px 'IBM Plex Mono',monospace;letter-spacing:.17em}
+.cockpit-tour-top-actions{display:flex;align-items:center;gap:12px}
+.cockpit-tour-secure,.cockpit-tour-account{font:700 9px 'IBM Plex Mono',monospace;letter-spacing:.08em;color:#b6c6dc}
+.cockpit-tour-secure i,.cockpit-tour-live i,.cockpit-tour-managed i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#34fd78;box-shadow:0 0 10px #34fd78;margin-right:7px}
+.cockpit-tour-account{padding:7px 9px;border:1px solid #34445d;border-radius:7px;background:#ffffff08}
+.cockpit-tour-layout{display:grid;grid-template-columns:244px minmax(0,1fr);gap:18px;padding:18px;background:#080f1e}
+.cockpit-tour-sidebar{display:flex;flex-direction:column;min-width:0;padding:16px 12px;border:1px solid #293b55;border-radius:15px;background:#101b2e}
+.cockpit-tour-caption{padding:3px 10px 12px;color:#34fd78;font:800 10px Manrope,sans-serif;letter-spacing:.17em}
+.cockpit-tour-nav{display:grid;gap:5px}
+.cockpit-tour-tab{display:flex;align-items:center;gap:11px;width:100%;min-height:42px;padding:9px 10px;border:1px solid transparent;border-radius:10px;background:transparent;color:#aebed4;text-align:left;font:600 12px Manrope,sans-serif;cursor:pointer;transition:background .18s,color .18s,border-color .18s,transform .18s}
+.cockpit-tour-tab span{display:grid;place-items:center;width:20px;color:#43b4fe;font-size:17px}
+.cockpit-tour-tab:hover{background:#ffffff0a;color:#fff}
+.cockpit-tour-tab.active{border-color:#43b4fe55;background:linear-gradient(100deg,#34fd78,#43b4fe);color:#061426;font-weight:850;box-shadow:0 0 20px #43b4fe20}
+.cockpit-tour-tab.active span{color:#061426}
+.cockpit-tour-managed{margin-top:auto;padding:14px 12px;border:1px solid #34fd7838;border-radius:12px;background:#34fd7809}
+.cockpit-tour-managed small{color:#34fd78;font:800 9px 'IBM Plex Mono',monospace;letter-spacing:.12em}
+.cockpit-tour-managed b{display:block;margin-top:8px;color:#f5f8ff;font-size:13px;line-height:1.4}
+.cockpit-tour-managed p{margin:6px 0 11px;color:#b2c1d5;font-size:11px;line-height:1.55}
+.cockpit-tour-managed span{color:#34fd78;font:800 8px 'IBM Plex Mono',monospace;letter-spacing:.08em}
+.cockpit-tour-sidebar-foot{margin:13px 4px 0;color:#9fb1c9;font-size:10px}
+.cockpit-tour-main{min-width:0;padding:0 3px}
+.cockpit-tour-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 16px;border:1px solid #293b55;border-radius:13px;background:#101b2e}
+.cockpit-tour-toolbar>div:first-child{display:grid;gap:4px}
+.cockpit-tour-toolbar strong{color:#fff;font-size:13px}
+.cockpit-tour-eyebrow{color:#34fd78;font:800 9px 'IBM Plex Mono',monospace;letter-spacing:.14em}
+.cockpit-tour-toolbar-right{display:flex;align-items:center;gap:12px}
+.cockpit-tour-live{color:#a8bbd4;font:800 9px 'IBM Plex Mono',monospace;letter-spacing:.08em;white-space:nowrap}
+.cockpit-tour-refresh{padding:8px 11px;border:1px solid #40516a;border-radius:999px;background:#17253a;color:#eaf2ff;font:700 10px Manrope,sans-serif;cursor:pointer}
+.cockpit-tour-refresh:hover{border-color:#43b4fe;color:#fff}
+.cockpit-tour-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:22px 4px 16px}
+.cockpit-tour-heading h3{margin:5px 0;color:#fff;font-size:25px;font-weight:850;letter-spacing:-.04em}
+.cockpit-tour-heading p{margin:0;color:#aebed4;font-size:12px;line-height:1.55}
+.cockpit-tour-page-label{padding:7px 10px;border:1px solid #34fd7840;border-radius:7px;background:#34fd780d;color:#34fd78;font:800 9px 'IBM Plex Mono',monospace;white-space:nowrap}
+.cockpit-tour-content{min-height:440px;animation:tourEnter .22s ease both}
+@keyframes tourEnter{from{opacity:.45;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+.cockpit-tour-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin-bottom:13px}
+.cockpit-tour-card,.cockpit-tour-panel{min-width:0;padding:16px;border:1px solid #2c405b;border-radius:13px;background:linear-gradient(145deg,#142239,#101b2e);color:#f4f8ff}
+.cockpit-tour-card small{display:block;color:#a9bad1;font:800 9px 'IBM Plex Mono',monospace;letter-spacing:.08em}
+.cockpit-tour-card strong{display:block;margin:9px 0 5px;color:#fff;font-size:25px;letter-spacing:-.04em}
+.cockpit-tour-card em{color:#34fd78;font-size:10px;font-style:normal}
+.cockpit-tour-panels{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:12px;margin-bottom:12px}
+.cockpit-tour-panel h4{margin:0 0 6px;color:#f5f8ff;font-size:14px}
+.cockpit-tour-panel>p{margin:0;color:#aebed4;font-size:11px;line-height:1.6}
+.cockpit-tour-bars{display:flex;align-items:end;gap:9px;height:112px;margin-top:18px;padding:0 5px;border-bottom:1px solid #344660}
+.cockpit-tour-bar{flex:1;min-width:7px;border-radius:5px 5px 0 0;background:linear-gradient(180deg,#43b4fe,#34fd78);box-shadow:0 0 12px #43b4fe18;animation:barRise .55s ease both;transform-origin:bottom}
+@keyframes barRise{from{transform:scaleY(.12)}to{transform:scaleY(1)}}
+.cockpit-tour-legend{display:flex;justify-content:space-between;margin-top:8px;color:#91a5c0;font:700 9px 'IBM Plex Mono',monospace}
+.cockpit-tour-list{display:grid;gap:9px;margin-top:12px}
+.cockpit-tour-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 12px;border:1px solid #293c56;border-radius:10px;background:#ffffff05}
+.cockpit-tour-row b{color:#f1f6ff;font-size:11px}
+.cockpit-tour-row small{display:block;margin-top:4px;color:#9eafc7;font-size:10px;line-height:1.4}
+.cockpit-tour-pill{flex:0 0 auto;padding:5px 8px;border:1px solid #34fd7840;border-radius:999px;background:#34fd7810;color:#6effa0;font:800 9px 'IBM Plex Mono',monospace}
+.cockpit-tour-pill.blue{border-color:#43b4fe44;background:#43b4fe10;color:#75c9ff}
+.cockpit-tour-pill.amber{border-color:#f2c36b55;background:#f2c36b10;color:#f6d28b}
+.cockpit-tour-action{display:inline-flex;align-items:center;justify-content:center;min-height:36px;margin-top:12px;padding:8px 14px;border:1px solid #34fd78;border-radius:999px;background:#34fd78;color:#071426;font:800 11px Manrope,sans-serif;cursor:pointer}
+.cockpit-tour-action.secondary{border-color:#425875;background:#17263d;color:#eaf2ff}
+.cockpit-tour-action:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.cockpit-tour-table-wrap{overflow-x:auto;margin-top:10px}
+.cockpit-tour-table{width:100%;border-collapse:collapse;min-width:480px;text-align:left}
+.cockpit-tour-table th{padding:10px 9px;border-bottom:1px solid #30435d;color:#91a5c0;font:800 9px 'IBM Plex Mono',monospace;letter-spacing:.07em}
+.cockpit-tour-table td{padding:12px 9px;border-bottom:1px solid #263952;color:#d5e0ef;font-size:11px;white-space:nowrap}
+.cockpit-tour-table td:first-child{color:#fff;font-weight:750}
+.cockpit-tour-feedback{min-height:18px;padding:9px 3px 0;color:#9db1cb;font-size:10px}
+.cockpit-tour-disclaimer{padding:13px 18px;border-top:1px solid #30415b;background:#101b2e;color:#b9c8dc;font-size:11px;line-height:1.65}
+.cockpit-tour-disclaimer strong{color:#fff}
+@media(max-width:1050px){.cockpit-tour-layout{grid-template-columns:205px minmax(0,1fr);gap:12px;padding:12px}.cockpit-tour-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.cockpit-tour-tab{font-size:11px}}
+@media(max-width:760px){.cockpit-tour-layout{grid-template-columns:minmax(0,1fr)}.cockpit-tour-sidebar{padding:10px}.cockpit-tour-nav{display:flex;overflow-x:auto;gap:5px;padding-bottom:3px}.cockpit-tour-tab{width:auto;flex:0 0 auto;min-height:40px;white-space:nowrap}.cockpit-tour-managed,.cockpit-tour-sidebar-foot{display:none}.cockpit-tour-main{padding:0}.cockpit-tour-panels{grid-template-columns:1fr}.cockpit-tour-toolbar{align-items:flex-start}.cockpit-tour-toolbar-right{flex-wrap:wrap;justify-content:flex-end}.cockpit-tour-content{min-height:390px}}
+@media(max-width:520px){.cockpit-tour-topbar{padding:12px}.cockpit-tour-secure{display:none}.cockpit-tour-account{font-size:8px}.cockpit-tour-layout{padding:8px}.cockpit-tour-heading{align-items:flex-start;flex-wrap:wrap}.cockpit-tour-heading h3{font-size:21px}.cockpit-tour-grid{gap:7px}.cockpit-tour-card{padding:12px}.cockpit-tour-card strong{font-size:22px}.cockpit-tour-card small{font-size:8px}.cockpit-tour-toolbar{padding:10px}.cockpit-tour-toolbar strong{font-size:11px}.cockpit-tour-live{font-size:8px}.cockpit-tour-refresh{font-size:9px;padding:7px 9px}.cockpit-tour-panel{padding:13px}.cockpit-tour-disclaimer{font-size:10px;padding:12px}}
+@media(prefers-reduced-motion:reduce){.cockpit-tour-content,.cockpit-tour-bar{animation:none!important}.cockpit-tour-tab,.cockpit-tour-action{transition:none!important}}

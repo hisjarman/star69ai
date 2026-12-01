@@ -235,9 +235,13 @@ async function creditCustomerControlledBundle(env,customerId,catalog,source){
 }
 async function forfeitCustomerControlledBalance(env,customerId,subscriptionId,reason="membership_canceled"){
  const balance=await customerControlledBalance(env,customerId),seconds=balance.availableSeconds;
- await env.DB.prepare("UPDATE avr_customer_billing_profiles SET service_status='canceled',calls_enabled=0,updated_at=? WHERE customer_id=? AND billing_model='customer_controlled_v1'").bind(new Date().toISOString(),customerId).run();
+ const now=new Date().toISOString(),subscriptionRef=String(subscriptionId||customerId);
+ await env.DB.batch([
+  env.DB.prepare("UPDATE avr_customer_billing_profiles SET service_status='canceled',calls_enabled=0,updated_at=? WHERE customer_id=? AND billing_model='customer_controlled_v1'").bind(now,customerId),
+  env.DB.prepare("INSERT OR IGNORE INTO avr_billing_consent_events(event_id,customer_id,event_type,affirmative_action,terms_version,related_entity_type,related_entity_id,actor_type,request_reference,payload_json) VALUES(?,?,'membership_canceled','Stripe confirmed membership cancellation; unused purchased minutes are forfeited under the disclosed membership terms',?,'stripe_subscription',?,'system',?,?)").bind(crypto.randomUUID(),customerId,String(env.CUSTOMER_CONTROLLED_TERMS_VERSION||"customer-controlled-draft-v1"),subscriptionRef,subscriptionRef,JSON.stringify({reason,forfeitedSeconds:seconds}))
+ ]);
  if(seconds<=0)return {forfeitedSeconds:0};
- const now=new Date().toISOString(),key="customer-controlled:subscription:"+String(subscriptionId||customerId)+":forfeit";
+ const key="customer-controlled:subscription:"+subscriptionRef+":forfeit";
  const results=await env.DB.batch([
   env.DB.prepare("INSERT OR IGNORE INTO avr_minute_ledger(event_id,customer_id,event_type,delta_seconds,source_type,source_reference,idempotency_key,available_after_seconds,reserved_after_seconds,disputed_after_seconds,actor_type,actor_id,detail_json) SELECT ?,?,'cancellation_forfeit',?,'system',?,?,0,reserved_seconds,disputed_seconds,'system',NULL,? FROM avr_minute_balances WHERE customer_id=? AND available_seconds>0").bind(crypto.randomUUID(),customerId,-seconds,String(subscriptionId||customerId),key,JSON.stringify({reason,forfeitedSeconds:seconds}),customerId),
   env.DB.prepare("UPDATE avr_minute_balances SET available_seconds=0,updated_at=? WHERE customer_id=? AND changes()=1").bind(now,customerId)
@@ -988,8 +992,19 @@ async function stripeWebhook(req,env){const raw=await req.text(),sig=req.headers
    const profile=await customerControlledBillingProfile(env,customer.id),membership=await env.DB.prepare("SELECT membership_id FROM avr_customer_memberships WHERE customer_id=? AND stripe_subscription_id=? LIMIT 1").bind(customer.id,o.id).first(),bundleSubscription=await env.DB.prepare("SELECT bundle_subscription_id FROM avr_minute_bundle_subscriptions WHERE customer_id=? AND stripe_subscription_id=? LIMIT 1").bind(customer.id,o.id).first(),addonEntitlement=await env.DB.prepare("SELECT entitlement_id FROM avr_customer_addon_entitlements WHERE customer_id=? AND stripe_subscription_id=? LIMIT 1").bind(customer.id,o.id).first();
    if(profile?.billing_model==="customer_controlled_v1"){
     if(membership)await forfeitCustomerControlledBalance(env,customer.id,o.id,"membership_canceled");
-    else if(bundleSubscription)await env.DB.prepare("UPDATE avr_customer_billing_profiles SET auto_bundle_renewal_enabled=0,auto_bundle_catalog_key=NULL,updated_at=? WHERE customer_id=?").bind(new Date().toISOString(),customer.id).run();
-    else if(addonEntitlement)await env.DB.prepare("UPDATE avr_customer_addon_entitlements SET status='canceled',canceled_at=?,updated_at=? WHERE entitlement_id=?").bind(new Date().toISOString(),new Date().toISOString(),addonEntitlement.entitlement_id).run();
+    else if(bundleSubscription){
+     const now=new Date().toISOString(),customerRequested=o.cancellation_details?.reason==="cancellation_requested",eventType=customerRequested?"recurring_bundle_opt_out":"recurring_bundle_canceled";
+     await env.DB.batch([
+      env.DB.prepare("UPDATE avr_customer_billing_profiles SET auto_bundle_renewal_enabled=0,auto_bundle_catalog_key=NULL,updated_at=? WHERE customer_id=?").bind(now,customer.id),
+      env.DB.prepare("INSERT OR IGNORE INTO avr_billing_consent_events(event_id,customer_id,event_type,affirmative_action,terms_version,related_entity_type,related_entity_id,actor_type,request_reference,payload_json) VALUES(?,?,?,?,?,'stripe_subscription',?,'system',?,?)").bind(crypto.randomUUID(),customer.id,eventType,customerRequested?"Stripe confirmed the customer's recurring minute-bundle cancellation":"Stripe confirmed recurring minute-bundle subscription cancellation",String(env.CUSTOMER_CONTROLLED_TERMS_VERSION||"customer-controlled-draft-v1"),o.id,o.id,JSON.stringify({customerRequested,reason:o.cancellation_details?.reason||null}))
+     ]);
+    }else if(addonEntitlement){
+     const now=new Date().toISOString(),customerRequested=o.cancellation_details?.reason==="cancellation_requested";
+     await env.DB.batch([
+      env.DB.prepare("UPDATE avr_customer_addon_entitlements SET status='canceled',canceled_at=?,updated_at=? WHERE entitlement_id=?").bind(now,now,addonEntitlement.entitlement_id),
+      env.DB.prepare("INSERT OR IGNORE INTO avr_billing_consent_events(event_id,customer_id,event_type,affirmative_action,terms_version,related_entity_type,related_entity_id,actor_type,request_reference,payload_json) VALUES(?,?,'addon_canceled',?,?, 'stripe_subscription',?,'system',?,?)").bind(crypto.randomUUID(),customer.id,customerRequested?"Stripe confirmed the customer's recurring add-on cancellation":"Stripe confirmed recurring add-on subscription cancellation",String(env.CUSTOMER_CONTROLLED_TERMS_VERSION||"customer-controlled-draft-v1"),o.id,o.id,JSON.stringify({customerRequested,reason:o.cancellation_details?.reason||null}))
+     ]);
+    }
    }else await forfeitMinuteVault(env,customer.id,"stripe_subscription_cancelled",{stripeEventId:ev.id,subscriptionId:o.id});
   }
  }

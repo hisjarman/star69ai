@@ -33,18 +33,13 @@
   banner.appendChild(landingFlag);
 
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const finishArrival = () => banner.classList.add("is-arrival-complete");
   const startArrival = () => {
     ship.classList.add("is-flying");
-    landingFlag.classList.add("is-planted");
-    if (reducedMotion) window.setTimeout(finishArrival, 1200);
-    else {
-      ship.addEventListener("animationend", finishArrival, { once:true });
-      window.setTimeout(finishArrival, 5400);
-    }
+    if (reducedMotion) landingFlag.classList.add("is-planted");
+    else landingFlag.classList.add("is-planted");
   };
   ship.addEventListener("load", startArrival, { once:true });
-  ship.addEventListener("error", () => { ship.remove(); landingFlag.classList.add("is-planted"); finishArrival(); }, { once:true });
+  ship.addEventListener("error", () => { ship.remove(); landingFlag.classList.add("is-planted"); }, { once:true });
   banner.appendChild(ship);
   if (ship.complete && ship.naturalWidth > 0) startArrival();
 })();

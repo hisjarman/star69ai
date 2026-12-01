@@ -793,6 +793,10 @@ async function stripeWebhook(req,env){const raw=await req.text(),sig=req.headers
     await env.DB.prepare("UPDATE avr_customer_billing_profiles SET billing_model='customer_controlled_v1',service_status=?,calls_enabled=CASE WHEN ? IN ('active','trialing') THEN calls_enabled ELSE 0 END,updated_at=? WHERE customer_id=?").bind(serviceStatus,status,now,cid).run();
     await env.DB.prepare("UPDATE avr_customers SET stripe_customer_id=COALESCE(stripe_customer_id,?),stripe_payment_method_id=COALESCE(?,stripe_payment_method_id),subscription_status=?,status=CASE WHEN ? IN ('active','trialing') THEN 'active' WHEN ?='canceled' THEN 'suspended' ELSE status END,updated_at=? WHERE id=?").bind(scid,(typeof o.default_payment_method==="string"?o.default_payment_method:o.default_payment_method?.id)||null,status,status,status,now,cid).run();
     if(status==="canceled")await forfeitCustomerControlledBalance(env,cid,sid,"membership_canceled");
+    if(["active","trialing"].includes(status)){
+     const balance=await customerControlledBalance(env,cid),lastCallControl=await env.DB.prepare("SELECT event_type FROM avr_billing_consent_events WHERE customer_id=? AND event_type IN ('service_calls_disabled','service_calls_enabled') ORDER BY server_timestamp DESC LIMIT 1").bind(cid).first();
+     if(balance.availableSeconds>0&&balance.disputedSeconds===0&&lastCallControl?.event_type!=="service_calls_disabled")await env.DB.prepare("UPDATE avr_customer_billing_profiles SET calls_enabled=1,service_status='active',updated_at=? WHERE customer_id=? AND billing_model='customer_controlled_v1'").bind(now,cid).run();
+    }
    }else if(bundleKey&&bundleMode==="recurring"){
     const catalog=await env.DB.prepare("SELECT * FROM avr_billing_catalog WHERE catalog_key=? AND item_type='minute_bundle' AND billing_type='recurring' LIMIT 1").bind(bundleKey).first();
     if(!catalog)throw Error("customer_controlled_bundle_catalog_missing");
@@ -904,9 +908,31 @@ async function stripeWebhook(req,env){const raw=await req.text(),sig=req.headers
    }
   }
  }
- if(ev.type==="customer.subscription.deleted"||(ev.type==="customer.subscription.updated"&&o.status==="canceled")){const customer=await env.DB.prepare("SELECT id FROM avr_customers WHERE stripe_customer_id=? LIMIT 1").bind(stripeCustomer).first();if(customer)await forfeitMinuteVault(env,customer.id,"stripe_subscription_cancelled",{stripeEventId:ev.id,subscriptionId:o.id})}
+ if(ev.type==="customer.subscription.deleted"||(ev.type==="customer.subscription.updated"&&o.status==="canceled")){
+  const customer=await env.DB.prepare("SELECT id FROM avr_customers WHERE stripe_customer_id=? LIMIT 1").bind(stripeCustomer).first();
+  if(customer){
+   const profile=await customerControlledBillingProfile(env,customer.id),membership=await env.DB.prepare("SELECT membership_id FROM avr_customer_memberships WHERE customer_id=? AND stripe_subscription_id=? LIMIT 1").bind(customer.id,o.id).first(),bundleSubscription=await env.DB.prepare("SELECT bundle_subscription_id FROM avr_minute_bundle_subscriptions WHERE customer_id=? AND stripe_subscription_id=? LIMIT 1").bind(customer.id,o.id).first();
+   if(profile?.billing_model==="customer_controlled_v1"){
+    if(membership)await forfeitCustomerControlledBalance(env,customer.id,o.id,"membership_canceled");
+    else if(bundleSubscription)await env.DB.prepare("UPDATE avr_customer_billing_profiles SET auto_bundle_renewal_enabled=0,auto_bundle_catalog_key=NULL,updated_at=? WHERE customer_id=?").bind(new Date().toISOString(),customer.id).run();
+   }else await forfeitMinuteVault(env,customer.id,"stripe_subscription_cancelled",{stripeEventId:ev.id,subscriptionId:o.id});
+  }
+ }
  if(ev.type==="invoice.payment_failed"){
-  await env.DB.prepare("UPDATE avr_customers SET subscription_status=CASE WHEN billing_cadence='monthly' THEN 'past_due' ELSE subscription_status END,overage_payment_status='past_due',updated_at=? WHERE stripe_customer_id=?").bind(new Date().toISOString(),stripeCustomer).run();
+  const failedCustomer=await env.DB.prepare("SELECT id FROM avr_customers WHERE stripe_customer_id=? LIMIT 1").bind(stripeCustomer).first();
+  const failedProfile=failedCustomer?await customerControlledBillingProfile(env,failedCustomer.id):null;
+  const failedSubscription=o.subscription||o.parent?.subscription_details?.subscription||null;
+  const failedMembership=failedCustomer&&failedSubscription?await env.DB.prepare("SELECT membership_id FROM avr_customer_memberships WHERE customer_id=? AND stripe_subscription_id=? LIMIT 1").bind(failedCustomer.id,failedSubscription).first():null;
+  const failedBundle=failedCustomer&&failedSubscription?await env.DB.prepare("SELECT bundle_subscription_id FROM avr_minute_bundle_subscriptions WHERE customer_id=? AND stripe_subscription_id=? LIMIT 1").bind(failedCustomer.id,failedSubscription).first():null;
+  if(failedProfile?.billing_model==="customer_controlled_v1"){
+   if(failedMembership){
+    await env.DB.prepare("UPDATE avr_customer_memberships SET status='past_due',updated_at=? WHERE membership_id=?").bind(new Date().toISOString(),failedMembership.membership_id).run();
+    await env.DB.prepare("UPDATE avr_customer_billing_profiles SET service_status='suspended',calls_enabled=0,updated_at=? WHERE customer_id=?").bind(new Date().toISOString(),failedCustomer.id).run();
+    await env.DB.prepare("UPDATE avr_customers SET subscription_status='past_due',updated_at=? WHERE id=?").bind(new Date().toISOString(),failedCustomer.id).run();
+   }else if(failedBundle)await env.DB.prepare("UPDATE avr_minute_bundle_subscriptions SET status='past_due',updated_at=? WHERE bundle_subscription_id=?").bind(new Date().toISOString(),failedBundle.bundle_subscription_id).run();
+  }else{
+   await env.DB.prepare("UPDATE avr_customers SET subscription_status=CASE WHEN billing_cadence='monthly' THEN 'past_due' ELSE subscription_status END,overage_payment_status='past_due',updated_at=? WHERE stripe_customer_id=?").bind(new Date().toISOString(),stripeCustomer).run();
+  }
   if(o.metadata?.avr_overage_ledger_id)await env.DB.prepare("UPDATE avr_overage_billing_ledger SET status='failed',failure_reason='stripe_invoice_payment_failed',stripe_invoice_id=?,updated_at=? WHERE id=?").bind(o.id,new Date().toISOString(),o.metadata.avr_overage_ledger_id).run();
   for(const line of (o.lines?.data||[])){const ledgerId=line.metadata?.avr_overage_ledger_id;if(ledgerId)await env.DB.prepare("UPDATE avr_overage_billing_ledger SET status='failed',failure_reason='stripe_invoice_payment_failed',stripe_invoice_id=?,updated_at=? WHERE id=?").bind(o.id,new Date().toISOString(),ledgerId).run();}
  }

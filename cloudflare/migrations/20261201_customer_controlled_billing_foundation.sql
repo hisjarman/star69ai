@@ -144,6 +144,24 @@ CREATE INDEX IF NOT EXISTS avr_minute_bundle_purchases_customer_idx
 
 -- Available and reserved seconds are separate so concurrent calls cannot spend
 -- the same service time. Disputed seconds block new calls until reconciled.
+CREATE TABLE IF NOT EXISTS avr_minute_bundle_subscriptions (
+  bundle_subscription_id TEXT PRIMARY KEY,
+  customer_id TEXT NOT NULL REFERENCES avr_customers(id) ON DELETE RESTRICT,
+  catalog_key TEXT NOT NULL REFERENCES avr_billing_catalog(catalog_key),
+  stripe_customer_id TEXT,
+  stripe_subscription_id TEXT NOT NULL UNIQUE,
+  stripe_subscription_item_id TEXT,
+  stripe_price_id TEXT NOT NULL,
+  status TEXT NOT NULL CHECK(status IN ('incomplete','active','past_due','unpaid','paused','canceled','incomplete_expired')),
+  cancel_at_period_end INTEGER NOT NULL DEFAULT 0 CHECK(cancel_at_period_end IN (0,1)),
+  current_period_end TEXT,
+  canceled_at TEXT,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+CREATE INDEX IF NOT EXISTS avr_minute_bundle_subscriptions_customer_idx
+  ON avr_minute_bundle_subscriptions(customer_id, status, created_at DESC);
+
 CREATE TABLE IF NOT EXISTS avr_minute_balances (
   customer_id TEXT PRIMARY KEY REFERENCES avr_customers(id) ON DELETE RESTRICT,
   available_seconds INTEGER NOT NULL DEFAULT 0 CHECK(available_seconds >= 0),

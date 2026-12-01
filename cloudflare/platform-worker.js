@@ -1857,6 +1857,61 @@ async function route(req,env){
   if(path==="/api/billing/portal"&&req.method==="POST"){const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c?.stripe_customer_id)throw Error("stripe_customer_not_found");const s=await stripeRequest(env,"billing_portal/sessions",{customer:c.stripe_customer_id,return_url:"https://star69ai.com/client/" });return json({url:s.url},200,origin,env)}
   if(path.startsWith("/api/admin/")){
    const u=await requireAdmin(req,env);
+   if(path==="/api/admin/billing/catalog"&&req.method==="GET"){
+    const result=await env.DB.prepare("SELECT catalog_key,item_type,billing_type,display_name,description,amount_cents,currency,interval_unit,interval_count,stripe_product_id,stripe_price_id,status,is_public,commissionable,metadata_json,updated_at FROM avr_billing_catalog ORDER BY CASE item_type WHEN 'membership' THEN 1 WHEN 'minute_bundle' THEN 2 WHEN 'recurring_addon' THEN 3 ELSE 4 END,sort_order,catalog_key").all();
+    return json({items:result.results||[],stripeTestMode:String(env.STRIPE_SECRET_KEY||"").startsWith("sk_test_"),taxConfigured:env.CUSTOMER_CONTROLLED_TAX_CONFIGURED==="true",catalogWritesEnabled:env.CUSTOMER_CONTROLLED_CATALOG_ADMIN_ENABLED==="true"},200,origin,env);
+   }
+   const catalogAction=path.match(/^\\/api\\/admin\\/billing\\/catalog\\/([a-z0-9_-]+)\\/(product|price|activate|deactivate)$/);
+   if(catalogAction&&req.method==="POST"){
+    if(env.CUSTOMER_CONTROLLED_CATALOG_ADMIN_ENABLED!=="true")throw Error("customer_controlled_catalog_admin_disabled");
+    if(!String(env.STRIPE_SECRET_KEY||"").startsWith("sk_test_"))throw Error("customer_controlled_stripe_testmode_only");
+    if(env.CUSTOMER_CONTROLLED_TAX_CONFIGURED!=="true")throw Error("customer_controlled_tax_config_required");
+    const catalogKey=catalogAction[1],action=catalogAction[2],item=await env.DB.prepare("SELECT * FROM avr_billing_catalog WHERE catalog_key=? LIMIT 1").bind(catalogKey).first();
+    if(!item)throw Error("billing_catalog_item_not_found");
+    const p=await body(req,5000),now=new Date().toISOString();
+    if(p.confirm!==true)throw Error("explicit_billing_catalog_confirmation_required");
+    if(action==="product"){
+     if(item.stripe_product_id)return json({created:false,productId:item.stripe_product_id},200,origin,env);
+     const params={name:item.display_name,description:item.description||"",active:"false","metadata[star69ai_catalog_key]":catalogKey,"metadata[pricing_model_version]":"customer_controlled_v1","metadata[draft_only]":"true"};
+     if(p.taxCode)params.tax_code=String(p.taxCode).slice(0,80);
+     const product=await stripeRequest(env,"products",params,"POST","cc-catalog-product-"+catalogKey);
+     const meta=(()=>{try{return JSON.parse(item.metadata_json||"{}")}catch{return {}}})();
+     meta.stripeDraftProductCreatedAt=now;meta.taxCode=p.taxCode||null;
+     await env.DB.prepare("UPDATE avr_billing_catalog SET stripe_product_id=?,metadata_json=?,updated_at=? WHERE catalog_key=?").bind(product.id,JSON.stringify(meta),now,catalogKey).run();
+     return json({created:true,productId:product.id},200,origin,env);
+    }
+    if(action==="price"){
+     if(item.billing_type==="quote"||item.item_type==="one_time_service")throw Error("quote_only_catalog_item_has_no_fixed_price");
+     if(!item.stripe_product_id)throw Error("create_stripe_product_first");
+     if(item.stripe_price_id)throw Error("catalog_price_already_exists");
+     const amountCents=Number(p.amountCents),taxBehavior=String(p.taxBehavior||"");
+     if(!Number.isInteger(amountCents)||amountCents<50||amountCents>100000000)throw Error("catalog_price_amount_invalid");
+     if(!["exclusive","inclusive","unspecified"].includes(taxBehavior))throw Error("catalog_tax_behavior_required");
+     const params={product:item.stripe_product_id,currency:String(item.currency||"usd"),unit_amount:amountCents,active:"false",tax_behavior:taxBehavior,"metadata[star69ai_catalog_key]":catalogKey,"metadata[pricing_model_version]":"customer_controlled_v1","metadata[draft_only]":"true"};
+     if(item.billing_type==="recurring"){
+      const interval=String(item.interval_unit||"month");
+      if(!["day","week","month","year"].includes(interval))throw Error("catalog_recurring_interval_invalid");
+      params["recurring[interval]"]=interval;params["recurring[interval_count]"]=Number(item.interval_count||1);
+     }
+     const price=await stripeRequest(env,"prices",params,"POST","cc-catalog-price-"+catalogKey+"-"+amountCents);
+     const meta=(()=>{try{return JSON.parse(item.metadata_json||"{}")}catch{return {}}})();
+     meta.priceDraftCreatedAt=now;meta.taxBehavior=taxBehavior;meta.amountCents=amountCents;
+     await env.DB.prepare("UPDATE avr_billing_catalog SET amount_cents=?,stripe_price_id=?,metadata_json=?,updated_at=? WHERE catalog_key=?").bind(amountCents,price.id,JSON.stringify(meta),now,catalogKey).run();
+     return json({created:true,priceId:price.id,amountCents},200,origin,env);
+    }
+    if(action==="activate"){
+     if(!item.stripe_product_id||!item.stripe_price_id||!Number.isInteger(Number(item.amount_cents)))throw Error("catalog_product_and_price_required");
+     await stripeRequest(env,"prices/"+encodeURIComponent(item.stripe_price_id),{active:"true"},"POST","cc-catalog-activate-price-"+catalogKey);
+     await stripeRequest(env,"products/"+encodeURIComponent(item.stripe_product_id),{active:"true"},"POST","cc-catalog-activate-product-"+catalogKey);
+     await env.DB.prepare("UPDATE avr_billing_catalog SET status='active',is_public=1,updated_at=? WHERE catalog_key=?").bind(now,catalogKey).run();
+     return json({activated:true,catalogKey},200,origin,env);
+    }
+    if(action==="deactivate"){
+     if(item.stripe_product_id)await stripeRequest(env,"products/"+encodeURIComponent(item.stripe_product_id),{active:"false"},"POST","cc-catalog-deactivate-product-"+catalogKey);
+     await env.DB.prepare("UPDATE avr_billing_catalog SET status='draft',is_public=0,updated_at=? WHERE catalog_key=?").bind(now,catalogKey).run();
+     return json({deactivated:true,catalogKey},200,origin,env);
+    }
+   }
    if(path==="/api/admin/demo-agents/provision"&&req.method==="POST"){
     if(!env.RETELL_API_KEY)throw Error("retell_not_configured");
     const p=await body(req,2000);

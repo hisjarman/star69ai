@@ -1,3 +1,14 @@
+# Customer-controlled pricing explainer publication — 2026-12-01 — MERGED / DEPLOYMENT CHECK
+
+- Founder approved merge and publication of PR #353. Merged to `main` as commit `76e1f2876463db252e959eb307bc92b9a384eff4` at 2026-12-01T02:37:54Z.
+- Public explainer: `https://star69ai.com/fair-pricing.html`; homepage and current pricing page link to it; sitemap includes it.
+- GitHub Actions confirmed the push-triggered `pages build and deployment` workflow started for the merge commit (run `46562532812`). At the time of this note, deployment was still in progress; do not claim live HTTP verification until the workflow succeeds and the URL is fetched successfully.
+- The explainer explicitly says the customer-controlled membership + separately selected minute-bundle model is planned and not yet available for purchase. It contains no unapproved candidate prices. Existing live pricing, Stripe catalog, Worker, D1, customer balances, subscriptions and partner commission rules are unchanged.
+- Source-level checks passed: one H1, one canonical URL, planned/not-live disclosure, no candidate prices in the new-model section, current-pricing link, homepage/pricing internal links, sitemap entry, and preserved current price section. Responsive browser QA and measured contrast verification remain outstanding.
+- Next work: verify GitHub Pages deployment and perform live page QA; then implement the membership/bundle catalog and append-only Minute Vault ledger in separate reviewed changes. Cost validation and founder price approval are required before activating new prices. No silent customer migration or existing-balance reduction.
+
+---
+
 # Public customer-controlled pricing explainer — 2026-11-30 — REVIEW REQUIRED
 
 - Updated on existing branch: `pricing/fair-pricing-customer-control-2026-11-30`, within PR #353. No new competing pricing branch or duplicate fair-pricing page was created.

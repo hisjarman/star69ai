@@ -104,7 +104,8 @@ CREATE TABLE IF NOT EXISTS avr_billing_checkout_intents (
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
   updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
   CHECK(intent_type NOT IN ('initial_membership','membership_and_bundle') OR membership_key IS NOT NULL),
-  CHECK(intent_type NOT IN ('membership_and_bundle','minute_bundle','recurring_bundle') OR bundle_key IS NOT NULL)
+  CHECK(intent_type NOT IN ('membership_and_bundle','minute_bundle','recurring_bundle') OR bundle_key IS NOT NULL),
+  CHECK(intent_type<>'addon' OR addon_key IS NOT NULL)
 );
 CREATE INDEX IF NOT EXISTS avr_billing_checkout_intents_customer_idx
   ON avr_billing_checkout_intents(customer_id, created_at DESC);
@@ -236,11 +237,13 @@ CREATE UNIQUE INDEX IF NOT EXISTS avr_customer_addon_entitlements_one_active_idx
   WHERE status IN ('pending','active','past_due','paused');
 CREATE INDEX IF NOT EXISTS avr_customer_addon_entitlements_customer_idx
   ON avr_customer_addon_entitlements(customer_id, status, created_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS avr_customer_addon_entitlements_subscription_idx
+  ON avr_customer_addon_entitlements(stripe_subscription_id) WHERE stripe_subscription_id IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS avr_billing_consent_events (
   event_id TEXT PRIMARY KEY,
   customer_id TEXT NOT NULL REFERENCES avr_customers(id) ON DELETE RESTRICT,
-  event_type TEXT NOT NULL CHECK(event_type IN ('membership_selected','bundle_selected','recurring_bundle_opt_in','recurring_bundle_opt_out','overage_opt_in','overage_opt_out','spending_cap_changed','membership_paused','membership_resumed','membership_canceled','agent_deactivated','agent_reactivated','number_retention_selected','checkout_terms_accepted','billing_terms_accepted','service_calls_disabled','service_calls_enabled')),
+  event_type TEXT NOT NULL CHECK(event_type IN ('membership_selected','bundle_selected','recurring_bundle_opt_in','recurring_bundle_opt_out','overage_opt_in','overage_opt_out','spending_cap_changed','membership_paused','membership_resumed','membership_canceled','agent_deactivated','agent_reactivated','number_retention_selected','checkout_terms_accepted','billing_terms_accepted','service_calls_disabled','service_calls_enabled','addon_selected','recurring_addon_opt_in','addon_canceled')),
   affirmative_action TEXT NOT NULL,
   terms_version TEXT,
   price_snapshot_json TEXT NOT NULL DEFAULT '{}',

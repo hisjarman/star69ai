@@ -1243,9 +1243,10 @@ async function retellInboundWebhook(req,env){
  const controlledProfile=await customerControlledBillingProfile(env,customer.id);
  if(controlledProfile?.billing_model==="customer_controlled_v1"){
   if(env.CUSTOMER_CONTROLLED_BILLING_ENABLED!=="true"||controlledProfile.service_status!=="active"||!customerControlledMembershipActive(controlledProfile)||Number(controlledProfile.calls_enabled)!==1)return {call_inbound:{reject:true}};
-  const reservedMs=await reserveCustomerControlledCall(env,customer.id,callId,shieldSettings.maxCallDurationMinutes*60000);
+  const maxCallDurationMs=Math.max(60000,Math.min(3600000,Number(shieldSettings.maxCallDurationMinutes||15)*60000));
+  const reservedMs=await reserveCustomerControlledCall(env,customer.id,callId,maxCallDurationMs);
   if(reservedMs<1000)return {call_inbound:{reject:true}};
-  return {call_inbound:{override_agent_id:agentId,agent_override:{agent:{max_call_duration_ms:Math.min(reservedMs,shieldSettings.maxCallDurationMinutes*60000)}}}};
+  return {call_inbound:{override_agent_id:agentId,agent_override:{agent:{max_call_duration_ms:Math.min(reservedMs,maxCallDurationMs)}}}};
  }
  if(isFlexCustomer(customer)){
   const wallet=await env.DB.prepare("SELECT status FROM avr_payg_wallets WHERE customer_id=?").bind(customer.id).first();
@@ -1709,6 +1710,7 @@ async function route(req,env){
    if(env.CUSTOMER_CONTROLLED_BILLING_ENABLED!=="true")return json({available:false,billingModel:"legacy_v1",launchStatus:"planned"},200,origin,env);
    const profile=await customerControlledBillingProfile(env,c.id);
    if(!profile||profile.billing_model!=="customer_controlled_v1")return json({available:true,enrolled:false,billingModel:"customer_controlled_v1",serviceStatus:"not_started",callsEnabled:false,overageEnabled:false,overageCapCents:0,autoBundleRenewalEnabled:false,membership:null,minuteVault:{availableSeconds:0,reservedSeconds:0,disputedSeconds:0,availableMinutes:0,reservedMinutes:0,lifetimeCreditedSeconds:0,lifetimeConsumedSeconds:0,updatedAt:null},purchases:[],ledger:[],addons:[],canReceiveCalls:false},200,origin,env);
+   await expireCustomerControlledReservations(env,c.id);
    const [balance,purchases,ledger,addons]=await Promise.all([
     customerControlledBalance(env,c.id),
     env.DB.prepare("SELECT purchase_id,catalog_key,purchase_type,minutes_granted,seconds_granted,amount_cents,currency,status,purchased_at,created_at FROM avr_minute_bundle_purchases WHERE customer_id=? ORDER BY created_at DESC LIMIT 50").bind(c.id).all(),

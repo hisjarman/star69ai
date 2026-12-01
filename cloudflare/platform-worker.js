@@ -207,7 +207,7 @@ async function settleCustomerControlledCall(env,customerId,callId,durationMs,pro
  const detail=JSON.stringify({providerEventId:providerEventId||null,actualDurationMs:Number(durationMs||0),actualSeconds:actual,reservedSeconds:reserved,debitedSeconds:charged,unreservedExcessSeconds:excess});
  const results=await env.DB.batch([
   env.DB.prepare("UPDATE avr_minute_reservations SET status='settled',settled_seconds=?,provider_event_id=?,updated_at=? WHERE call_id=? AND status='reserved'").bind(charged,providerEventId||null,now,callId),
-  env.DB.prepare("INSERT OR IGNORE INTO avr_minute_ledger(event_id,customer_id,event_type,delta_seconds,source_type,source_reference,idempotency_key,available_after_seconds,reserved_after_seconds,disputed_after_seconds,actor_type,actor_id,detail_json) SELECT ?,?,'usage_debit',?,'retell_call',?,?,available_seconds+?-?,MAX(0,reserved_seconds-?),disputed_seconds+?,'provider',NULL,? FROM avr_minute_balances WHERE customer_id=? AND changes()=1").bind(crypto.randomUUID(),customerId,-charged,callId,idempotencyKey,reserved,charged,reserved,excess,detail,customerId),
+  env.DB.prepare("INSERT INTO avr_minute_ledger(event_id,customer_id,event_type,delta_seconds,source_type,source_reference,idempotency_key,available_after_seconds,reserved_after_seconds,disputed_after_seconds,actor_type,actor_id,detail_json) SELECT ?,?,'usage_debit',?,'retell_call',?,?,available_seconds+?-?,MAX(0,reserved_seconds-?),disputed_seconds+?,'provider',NULL,? FROM avr_minute_balances WHERE customer_id=? AND changes()=1").bind(crypto.randomUUID(),customerId,-charged,callId,idempotencyKey,reserved,charged,reserved,excess,detail,customerId),
   env.DB.prepare("UPDATE avr_minute_balances SET available_seconds=available_seconds+?-?,reserved_seconds=MAX(0,reserved_seconds-?),disputed_seconds=disputed_seconds+?,lifetime_consumed_seconds=lifetime_consumed_seconds+?,updated_at=? WHERE customer_id=? AND changes()=1").bind(reserved,charged,reserved,excess,charged,now,customerId)
  ]);
  const settled=Number(results?.[0]?.meta?.changes||0)===1&&Number(results?.[1]?.meta?.changes||0)===1;
@@ -226,7 +226,7 @@ async function creditCustomerControlledBundle(env,customerId,catalog,source){
  const results=await env.DB.batch([
   env.DB.prepare("INSERT OR IGNORE INTO avr_minute_balances(customer_id) VALUES(?)").bind(customerId),
   env.DB.prepare("INSERT OR IGNORE INTO avr_minute_bundle_purchases(purchase_id,customer_id,catalog_key,purchase_type,stripe_checkout_session_id,stripe_invoice_id,stripe_invoice_line_id,stripe_subscription_id,stripe_subscription_item_id,stripe_payment_intent_id,source_event_id,idempotency_key,minutes_granted,seconds_granted,amount_cents,currency,status,purchased_at,metadata_json,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'paid',?,?,?,?)").bind(purchaseId,customerId,catalog.catalog_key,purchaseType,checkoutSessionId,invoiceId,lineId,subscriptionId,subscriptionItemId,paymentIntentId,eventId,idempotencyKey,minutes,seconds,amountCents,currency,now,detail,now,now),
-  env.DB.prepare("INSERT OR IGNORE INTO avr_minute_ledger(event_id,customer_id,event_type,delta_seconds,source_type,source_reference,idempotency_key,available_after_seconds,reserved_after_seconds,disputed_after_seconds,actor_type,actor_id,detail_json) SELECT ?,?,'bundle_credit',?,?,?,?,available_seconds+?,reserved_seconds,disputed_seconds,'provider',NULL,? FROM avr_minute_balances WHERE customer_id=? AND changes()=1").bind(crypto.randomUUID(),customerId,seconds,sourceType,sourceReference,idempotencyKey+":ledger",seconds,detail,customerId),
+  env.DB.prepare("INSERT INTO avr_minute_ledger(event_id,customer_id,event_type,delta_seconds,source_type,source_reference,idempotency_key,available_after_seconds,reserved_after_seconds,disputed_after_seconds,actor_type,actor_id,detail_json) SELECT ?,?,'bundle_credit',?,?,?,?,available_seconds+?,reserved_seconds,disputed_seconds,'provider',NULL,? FROM avr_minute_balances WHERE customer_id=? AND changes()=1").bind(crypto.randomUUID(),customerId,seconds,sourceType,sourceReference,idempotencyKey+":ledger",seconds,detail,customerId),
   env.DB.prepare("UPDATE avr_minute_balances SET available_seconds=available_seconds+?,lifetime_credited_seconds=lifetime_credited_seconds+?,updated_at=? WHERE customer_id=? AND changes()=1").bind(seconds,seconds,now,customerId)
  ]);
  const purchased=Number(results?.[1]?.meta?.changes||0)===1,credited=Number(results?.[2]?.meta?.changes||0)===1;
@@ -999,6 +999,13 @@ async function retellInboundWebhook(req,env){
  const shieldSettings=await getCallShieldSettings(env,customer.id);
  const screening=await screenInboundCaller(env,customer.id,phone,callerNumber,callId);
  if(screening.blocked)return {call_inbound:{reject:true}};
+ const controlledProfile=await customerControlledBillingProfile(env,customer.id);
+ if(controlledProfile?.billing_model==="customer_controlled_v1"){
+  if(env.CUSTOMER_CONTROLLED_BILLING_ENABLED!=="true"||controlledProfile.service_status!=="active"||!customerControlledMembershipActive(controlledProfile)||Number(controlledProfile.calls_enabled)!==1)return {call_inbound:{reject:true}};
+  const reservedMs=await reserveCustomerControlledCall(env,customer.id,callId,shieldSettings.maxCallDurationMinutes*60000);
+  if(reservedMs<1000)return {call_inbound:{reject:true}};
+  return {call_inbound:{override_agent_id:agentId,agent_override:{agent:{max_call_duration_ms:Math.min(reservedMs,shieldSettings.maxCallDurationMinutes*60000)}}}};
+ }
  if(isFlexCustomer(customer)){
   const wallet=await env.DB.prepare("SELECT status FROM avr_payg_wallets WHERE customer_id=?").bind(customer.id).first();
   const balance=await env.DB.prepare("SELECT COALESCE(SUM(amount_cents),0) AS balance_cents FROM avr_payg_wallet_ledger WHERE customer_id=?").bind(customer.id).first();
@@ -1066,6 +1073,8 @@ async function retellWebhook(req,env){
   catch(error){console.error("call_intelligence_analysis_failed",id,String(error?.message||"analysis_failed"))}
  }
  if(event==="call_ended"){
+  const controlledReservation=await env.DB.prepare("SELECT customer_id FROM avr_minute_reservations WHERE call_id=? AND status='reserved' LIMIT 1").bind(id).first();
+  if(controlledReservation)await settleCustomerControlledCall(env,controlledReservation.customer_id,id,duration,eventKey);
   const flexReservation=await env.DB.prepare("SELECT customer_id,reserved_ms FROM avr_overage_call_reservations WHERE call_id=? AND period_key='flex'").bind(id).first();
   if(flexReservation){
    const reservedMinutes=Math.max(1,Math.floor(Number(flexReservation.reserved_ms||60000)/60000)),actualMinutes=Math.max(1,Math.ceil(Math.max(0,Number(duration||flexReservation.reserved_ms||0))/60000)),chargedCents=Math.min(reservedMinutes,actualMinutes)*65;
@@ -1077,7 +1086,8 @@ async function retellWebhook(req,env){
  }
  if(cid&&(event==="call_ended"||event==="call_analyzed")){
   const customer=await env.DB.prepare("SELECT * FROM avr_customers WHERE id=? LIMIT 1").bind(cid).first();
-  if(customer&&customer.status==="active"&&!isFlexCustomer(customer)){
+  const controlled=customer?await customerControlledBillingProfile(env,customer.id):null;
+  if(customer&&customer.status==="active"&&!isFlexCustomer(customer)&&controlled?.billing_model!=="customer_controlled_v1"){
    const usage=await refreshMinuteVault(env,customer),limit=subscriptionOverageCap(customer),periodKey=new Date().toISOString().slice(0,7),over=Number(usage.billableOverageMinutes||0);
    if(over>0){try{await billSubscriptionOverage(env,customer,usage)}catch(e){console.error("overage_billing_failed",customer.id,e.message)}}
    if(limit>0&&over>=Math.max(1,Math.ceil(limit*0.5)))await sendOverageProtectionNotice(env,customer,periodKey,"warning_50",over,limit,limit);
@@ -1439,6 +1449,38 @@ async function route(req,env){
   }
   if(path==="/api/client/profile"&&req.method==="PATCH"){const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);const p=await body(req),name=String(p.businessName||"").trim().slice(0,160),contact=String(p.contactName||"").trim().slice(0,120),phone=String(p.phone||"").trim().slice(0,40);if(name.length<2)throw Error("business_name_required");await env.DB.prepare("UPDATE avr_customers SET business_name=?,contact_name=?,phone=?,updated_at=? WHERE id=?").bind(name,contact,phone,new Date().toISOString(),c.id).run();return json({saved:true},200,origin,env)}
   if(path==="/api/billing/checkout"&&req.method==="POST"){const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);const p=await body(req);if(String(p.promoCode||"").trim())throw Error("promotion_only_for_new_monthly_signups");return json(await createCheckout(u,c,String(p.plan||""),env,String(p.cadence||"monthly"),""),200,origin,env)}
+  if(path==="/api/client/billing/customer-controlled"&&req.method==="GET"){
+   const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);
+   if(env.CUSTOMER_CONTROLLED_BILLING_ENABLED!=="true")return json({available:false,billingModel:"legacy_v1",launchStatus:"planned"},200,origin,env);
+   const profile=await customerControlledBillingProfile(env,c.id);
+   if(!profile||profile.billing_model!=="customer_controlled_v1")return json({available:false,billingModel:"legacy_v1"},200,origin,env);
+   const [balance,purchases,ledger,addons]=await Promise.all([
+    customerControlledBalance(env,c.id),
+    env.DB.prepare("SELECT purchase_id,catalog_key,purchase_type,minutes_granted,seconds_granted,amount_cents,currency,status,purchased_at,created_at FROM avr_minute_bundle_purchases WHERE customer_id=? ORDER BY created_at DESC LIMIT 50").bind(c.id).all(),
+    env.DB.prepare("SELECT event_id,event_type,delta_seconds,available_after_seconds,reserved_after_seconds,disputed_after_seconds,source_type,source_reference,detail_json,created_at FROM avr_minute_ledger WHERE customer_id=? ORDER BY created_at DESC LIMIT 100").bind(c.id).all(),
+    env.DB.prepare("SELECT catalog_key,status,quantity,usage_cap,current_period_end,activated_at,canceled_at FROM avr_customer_addon_entitlements WHERE customer_id=? ORDER BY created_at DESC LIMIT 100").bind(c.id).all()
+   ]);
+   const membership=profile.membership_id?{key:profile.membership_key,status:profile.membership_status,currentPeriodEnd:profile.current_period_end}:null;
+   return json({available:true,billingModel:profile.billing_model,serviceStatus:profile.service_status,callsEnabled:Number(profile.calls_enabled)===1,overageEnabled:Number(profile.overage_enabled)===1,overageCapCents:Number(profile.overage_cap_cents||0),autoBundleRenewalEnabled:Number(profile.auto_bundle_renewal_enabled)===1,membership,minuteVault:{availableSeconds:balance.availableSeconds,reservedSeconds:balance.reservedSeconds,disputedSeconds:balance.disputedSeconds,availableMinutes:Math.round(balance.availableSeconds/60*100)/100,reservedMinutes:Math.round(balance.reservedSeconds/60*100)/100,lifetimeCreditedSeconds:balance.lifetimeCreditedSeconds,lifetimeConsumedSeconds:balance.lifetimeConsumedSeconds,updatedAt:balance.updatedAt},purchases:purchases.results||[],ledger:ledger.results||[],addons:addons.results||[],canReceiveCalls:customerControlledMembershipActive(profile)&&profile.service_status==="active"&&Number(profile.calls_enabled)===1&&balance.availableSeconds>0&&balance.disputedSeconds===0},200,origin,env);
+  }
+  if(path==="/api/client/billing/customer-controlled/controls"&&req.method==="PATCH"){
+   const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);
+   if(env.CUSTOMER_CONTROLLED_BILLING_ENABLED!=="true")throw Error("customer_controlled_billing_not_enabled");
+   const profile=await customerControlledBillingProfile(env,c.id);if(!profile||profile.billing_model!=="customer_controlled_v1")throw Error("customer_controlled_billing_profile_not_found");
+   const p=await body(req,3000);
+   if(p.overageEnabled===true||p.autoBundleRenewalEnabled===true)throw Error("optional_recurring_usage_not_available_yet");
+   if(typeof p.callsEnabled!=="boolean")throw Error("calls_enabled_boolean_required");
+   if(p.callsEnabled){
+    const balance=await customerControlledBalance(env,c.id);
+    if(!customerControlledMembershipActive(profile)||profile.service_status!=="active"||balance.availableSeconds<1||balance.disputedSeconds>0)throw Error("active_membership_and_minute_balance_required");
+   }
+   const now=new Date().toISOString(),eventId=crypto.randomUUID(),eventType=p.callsEnabled?"service_calls_enabled":"service_calls_disabled";
+   await env.DB.batch([
+    env.DB.prepare("UPDATE avr_customer_billing_profiles SET calls_enabled=?,updated_by_type='customer',updated_by_id=?,updated_at=? WHERE customer_id=? AND billing_model='customer_controlled_v1'").bind(p.callsEnabled?1:0,String(u.id||"").slice(0,120),now,c.id),
+    env.DB.prepare("INSERT INTO avr_billing_consent_events(event_id,customer_id,event_type,affirmative_action,actor_type,actor_id,request_reference,payload_json) VALUES(?,?,?,?,?,?,?,?)").bind(eventId,c.id,eventType,p.callsEnabled?"Customer explicitly re-enabled inbound AI calls":"Customer explicitly disabled inbound AI calls","customer",String(u.id||"").slice(0,120),crypto.randomUUID(),JSON.stringify({callsEnabled:p.callsEnabled}))
+   ]);
+   return json({saved:true,callsEnabled:p.callsEnabled},200,origin,env);
+  }
   if(path==="/api/billing/portal"&&req.method==="POST"){const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c?.stripe_customer_id)throw Error("stripe_customer_not_found");const s=await stripeRequest(env,"billing_portal/sessions",{customer:c.stripe_customer_id,return_url:"https://star69ai.com/client/" });return json({url:s.url},200,origin,env)}
   if(path.startsWith("/api/admin/")){
    const u=await requireAdmin(req,env);

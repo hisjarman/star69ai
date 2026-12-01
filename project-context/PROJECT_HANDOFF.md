@@ -1,3 +1,14 @@
+# Minute Vault policy correction — 2026-12-01 — REVIEW REQUIRED
+
+- Founder clarified that the Minute Vault has **unlimited capacity**: there is no 50% carry-forward cap, no percentage cap, and no maximum accumulated-minute balance.
+- Vault minutes **do not expire with the passage of time**. Do not describe them as expiring monthly, annually, or after a fixed retention window.
+- This supersedes older handoff entries describing 50% carry-forward or any time-based expiration. Treat those older entries as historical records, not current policy.
+- Keep cancellation treatment separate from expiration. The previously documented approved rule says unused Vault credits are forfeited on effective cancellation after clear disclosure, subject to applicable law; this correction does not silently change that separate cancellation rule.
+- This is a policy/handoff correction only. It does not establish that billing, ledger persistence, customer dashboard balances, checkout, Stripe, Worker, D1, public pricing copy, or legal terms have been updated or deployed. Those must be audited and aligned before the policy is represented as fully implemented.
+- Working branch: `docs/minute-vault-unlimited-no-expiry-2026-12-01`. No merge or deployment performed.
+
+---
+
 
 # Visitor-focused customer-first pricing explanation — 2026-12-01 — MERGED / GITHUB PAGES DEPLOYMENT SUCCESS
 

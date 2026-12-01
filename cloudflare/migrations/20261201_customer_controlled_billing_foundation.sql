@@ -52,7 +52,7 @@ CREATE TABLE IF NOT EXISTS avr_customer_billing_profiles (
   updated_by_id TEXT,
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
   updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
-  CHECK(overage_enabled=1 OR overage_cap_cents=0)
+  CHECK((overage_enabled=0 AND overage_cap_cents=0) OR (overage_enabled=1 AND overage_cap_cents>0))
 );
 CREATE INDEX IF NOT EXISTS avr_customer_billing_profiles_model_status_idx
   ON avr_customer_billing_profiles(billing_model, service_status);
@@ -76,7 +76,8 @@ CREATE TABLE IF NOT EXISTS avr_customer_memberships (
   pause_collection_behavior TEXT,
   metadata_json TEXT NOT NULL DEFAULT '{}',
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
-  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  CHECK(status NOT IN ('active','trialing') OR (stripe_customer_id IS NOT NULL AND stripe_subscription_id IS NOT NULL AND stripe_price_id IS NOT NULL))
 );
 CREATE UNIQUE INDEX IF NOT EXISTS avr_customer_memberships_one_current_idx
   ON avr_customer_memberships(customer_id)

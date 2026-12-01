@@ -2393,3 +2393,5 @@ This section supersedes the earlier activation-status notes above where they des
 - Validation performed: source review against current `pricing.html`, `terms.html`, `sms-terms.html`, `README.md` and design/content standards; checked title/description/canonical, semantic headings, FAQ details, sitemap URL and links to current legal/policy pages. CSS includes 360px/mobile and tablet layout rules and reduced-motion handling.
 - Not yet performed: browser visual checks at 360/768/1280, keyboard/focus testing, measured WCAG contrast audit, live link/HTTP verification and final attorney review. Do not mark those passed until actually tested.
 - No changes to production pricing, Stripe products, checkout, client console, Worker, D1, customer records, phone numbers, subscriptions or live configuration. Page is on a review branch and not yet published to GitHub Pages. Do not merge to `main` or deploy without founder approval.
+
+- Added a contextual footer link from `pricing.html` to `fair-pricing.html` so visitors can discover the guide from the existing pricing page. This is on the review branch only.

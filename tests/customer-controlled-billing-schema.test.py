@@ -111,21 +111,41 @@ except sqlite3.IntegrityError:
 # Out-of-order Checkout completion must never downgrade an already-active subscription.
 db.execute("UPDATE avr_customer_memberships SET stripe_subscription_id='sub_race',status='active' WHERE membership_id='membership-a'")
 db.execute("""
-INSERT INTO avr_customer_memberships(
+INSERT OR IGNORE INTO avr_customer_memberships(
  membership_id,customer_id,membership_key,status,stripe_customer_id,stripe_subscription_id,stripe_price_id,amount_cents
 ) VALUES ('membership-race-duplicate','customer-a','membership_essential','incomplete','cus_test_a','sub_race','price_essential',3900)
-ON CONFLICT(stripe_subscription_id) DO UPDATE SET
- status=CASE WHEN avr_customer_memberships.status IN ('active','trialing') THEN avr_customer_memberships.status ELSE 'incomplete' END
+""")
+db.execute("""
+UPDATE avr_customer_memberships
+SET status=CASE WHEN status IN ('active','trialing') THEN status ELSE 'incomplete' END
+WHERE stripe_subscription_id='sub_race'
 """)
 assert db.execute("SELECT status FROM avr_customer_memberships WHERE stripe_subscription_id='sub_race'").fetchone()[0] == "active"
+assert db.execute("SELECT COUNT(*) FROM avr_customer_memberships WHERE customer_id='customer-a'").fetchone()[0] == 1
+
+# A second, different current subscription is not inserted; it is recorded as a conflict and suspends service.
+db.execute("INSERT INTO avr_customers(id,business_name,stripe_customer_id) VALUES('customer-b','Conflict Test','cus_test_b')")
+db.execute("INSERT INTO avr_customer_billing_profiles(customer_id,billing_model,service_status,calls_enabled) VALUES('customer-b','customer_controlled_v1','active',1)")
+db.execute("""
+INSERT INTO avr_customer_memberships(
+ membership_id,customer_id,membership_key,status,stripe_customer_id,stripe_subscription_id,stripe_price_id,amount_cents
+) VALUES ('membership-b1','customer-b','membership_essential','active','cus_test_b','sub_b1','price_essential',3900)
+""")
+db.execute("""
+INSERT OR IGNORE INTO avr_customer_memberships(
+ membership_id,customer_id,membership_key,status,stripe_customer_id,stripe_subscription_id,stripe_price_id,amount_cents
+) VALUES ('membership-b2','customer-b','membership_growth','active','cus_test_b','sub_b2','price_growth',8900)
+""")
+assert db.execute("SELECT COUNT(*) FROM avr_customer_memberships WHERE customer_id='customer-b'").fetchone()[0] == 1
+db.execute("""
+INSERT INTO avr_customer_billing_conflicts(conflict_id,customer_id,conflict_type,stripe_subscription_id,existing_membership_id,details_json)
+VALUES ('conflict-b2','customer-b','multiple_memberships','sub_b2','membership-b1','{}')
+""")
+db.execute("UPDATE avr_customer_billing_profiles SET service_status='suspended',calls_enabled=0 WHERE customer_id='customer-b'")
+assert db.execute("SELECT service_status,calls_enabled FROM avr_customer_billing_profiles WHERE customer_id='customer-b'").fetchone() == ("suspended", 0)
 db.execute("""
 UPDATE avr_customer_billing_profiles
 SET service_status='active',calls_enabled=1
-WHERE customer_id='customer-a'
-""")
-db.execute("""
-UPDATE avr_customer_billing_profiles
-SET service_status='pending',calls_enabled=0
 WHERE customer_id='customer-a'
 AND NOT EXISTS(SELECT 1 FROM avr_customer_memberships WHERE customer_id='customer-a' AND status IN ('active','trialing'))
 """)

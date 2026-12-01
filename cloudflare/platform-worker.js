@@ -749,7 +749,7 @@ async function createCustomerControlledCheckout(user,customer,p,env){
   if(pendingMembership)throw Error("membership_checkout_already_pending");
  }
  if(!hasControlledMembership&&(customer.plan_key||customer.stripe_subscription_id||isFlexCustomer(customer)))throw Error("legacy_billing_migration_required");
- if(profile?.billing_model==="customer_controlled_v1"&&profile.membership_status&&!["active","trialing"].includes(profile.membership_status))throw Error("membership_status_requires_billing_action");
+ if(profile?.billing_model==="customer_controlled_v1"&&profile.membership_status&&(!["active","trialing"].includes(profile.membership_status)||profile.service_status!=="active"))throw Error("membership_status_requires_billing_action");
  const bundle=await env.DB.prepare("SELECT * FROM avr_billing_catalog WHERE catalog_key=? AND item_type='minute_bundle' AND status='active' AND is_public=1 AND stripe_price_id IS NOT NULL AND amount_cents IS NOT NULL LIMIT 1").bind(bundleKey).first();
  if(!bundle||bundle.billing_type!==(bundleMode==="recurring"?"recurring":"one_time"))throw Error("minute_bundle_catalog_item_not_available");
  if(hasControlledMembership&&bundleMode==="recurring"){

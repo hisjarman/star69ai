@@ -30,3 +30,11 @@ jobs:
           python-version: "3.12"
       - name: Validate additive customer-controlled billing schema
         run: python tests/customer-controlled-billing-schema.test.py
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Check Worker and client JavaScript syntax
+        run: |
+          node --input-type=module --check < cloudflare/platform-worker.js
+          node --check client/client.js

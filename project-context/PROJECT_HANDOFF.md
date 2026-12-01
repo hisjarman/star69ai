@@ -1,3 +1,21 @@
+# Published Insight — AI voice agent Google Calendar and CRM booking workflow — 2026-12-01
+
+- **Article:** From Incoming Call to Booked Appointment: Connecting an AI Voice Agent to Google Calendar and Your CRM.
+- **URL/slug:** https://star69ai.com/insights/ai-voice-agent-google-calendar-crm.html
+- **Primary SEO keyword:** AI voice agent Google Calendar integration.
+- **Audience:** Business operators and technical implementers.
+- **Editorial angle:** Explain a secure, reliable workflow from caller intake through Google Calendar availability checks, confirmed event creation, CRM contact updates, duplicate prevention, reconciliation and human fallback.
+- **Technical verification:** Google Calendar API documentation reviewed on 2026-12-01 for event creation, event insert scopes, FreeBusy queries, OAuth scope selection, incremental sync and push notifications. HubSpot official Contacts and Associations guides reviewed for contact creation/update and record associations.
+- **Product-truth safeguards:** The article explains a general implementation pattern and does not claim that a native Google Calendar or specific CRM integration is currently active or included in Star69AI. It directs readers to verify provider compatibility, permissions and written service scope during the Mission Briefing.
+- **Brand and editorial format:** Follows the Official Brand Language Guide and publication format; includes byline, publication date, reading time, original featured image, clickable TOC, implementation checklist, five FAQs, conclusion, CTA, technical references, internal links, Article/BreadcrumbList JSON-LD and Open Graph/Twitter metadata.
+- **Files updated:** `insights/ai-voice-agent-google-calendar-crm.html`, `assets/ai-voice-agent-google-calendar-crm.webp`, `insights/index.html`, `sitemap.xml`, and this handoff.
+- **Image:** Original generated Star69AI-style featured illustration optimized to 480 × 270 WebP (13.3 KB), with descriptive alt text and intrinsic dimensions.
+- **Publication:** Editorial-only change committed to `main` under the user's explicit automatic-publication authorization. No application code, Worker, D1, authentication, billing, Stripe, phone routing, customer records or CRM/calendar credentials changed.
+- **Validation:** Confirm new slug was absent before creation; source-level checks include canonical URL, one H1, Article and BreadcrumbList JSON-LD, image asset reference, TOC anchors, internal links, technical reference links, Insights card and sitemap entry. GitHub Pages workflow and live HTTP/browser rendering must be checked separately; do not infer deployment success from the commit.
+- **Sources:** Google Calendar API create events, events.insert, FreeBusy, authorization scopes, incremental sync and push notifications; HubSpot CRM Contacts and Associations documentation.
+
+---
+
 # Published Insight — AI receptionist pricing without surprise bills — 2026-12-01
 
 - **Article:** AI Receptionist Pricing Without Surprise Bills

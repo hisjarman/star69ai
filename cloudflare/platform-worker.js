@@ -189,8 +189,27 @@ async function ensureCustomerControlledSubscriptionLinked(env,subscriptionId,str
  }
  return cid;
 }
+async function upsertCustomerControlledMembership(env,input){
+ const existing=await env.DB.prepare("SELECT membership_id,status FROM avr_customer_memberships WHERE stripe_subscription_id=? LIMIT 1").bind(input.subscriptionId).first();
+ const now=input.now||new Date().toISOString(),metadataJson=JSON.stringify(input.metadata||{});
+ if(existing){
+  await env.DB.prepare("UPDATE avr_customer_memberships SET membership_key=?,status=?,stripe_customer_id=?,stripe_price_id=?,amount_cents=?,currency=?,interval_unit=?,interval_count=?,current_period_start=?,current_period_end=?,cancel_at_period_end=?,canceled_at=?,metadata_json=?,updated_at=? WHERE membership_id=?").bind(input.membershipKey,input.status,input.stripeCustomerId,input.priceId,input.amountCents,input.currency||"usd",input.intervalUnit||"month",Number(input.intervalCount||1),input.currentPeriodStart||null,input.currentPeriodEnd||null,Number(input.cancelAtPeriodEnd||0),input.canceledAt||null,metadataJson,now,existing.membership_id).run();
+  return {ok:true,membershipId:existing.membership_id,updated:true,previousStatus:existing.status};
+ }
+ const current=await env.DB.prepare("SELECT membership_id,stripe_subscription_id,status FROM avr_customer_memberships WHERE customer_id=? AND status IN ('pending','incomplete','active','trialing','past_due','unpaid','paused') LIMIT 1").bind(input.customerId).first();
+ if(current){
+  await env.DB.batch([
+   env.DB.prepare("INSERT OR IGNORE INTO avr_customer_billing_conflicts(conflict_id,customer_id,conflict_type,stripe_subscription_id,existing_membership_id,status,details_json,created_at,updated_at) VALUES(?,?,'multiple_memberships',?,?,'open',?,?,?)").bind(crypto.randomUUID(),input.customerId,input.subscriptionId,current.membership_id,JSON.stringify({existingSubscriptionId:current.stripe_subscription_id,existingStatus:current.status,newMembershipKey:input.membershipKey,newStatus:input.status}),now,now),
+   env.DB.prepare("UPDATE avr_customer_billing_profiles SET service_status='suspended',calls_enabled=0,updated_at=? WHERE customer_id=? AND billing_model='customer_controlled_v1'").bind(now,input.customerId)
+  ]);
+  return {ok:false,conflict:true,existingMembershipId:current.membership_id};
+ }
+ const membershipId=input.membershipId||crypto.randomUUID();
+ await env.DB.prepare("INSERT INTO avr_customer_memberships(membership_id,customer_id,membership_key,status,stripe_customer_id,stripe_subscription_id,stripe_price_id,amount_cents,currency,interval_unit,interval_count,current_period_start,current_period_end,cancel_at_period_end,canceled_at,metadata_json,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(membershipId,input.customerId,input.membershipKey,input.status,input.stripeCustomerId,input.subscriptionId,input.priceId,input.amountCents,input.currency||"usd",input.intervalUnit||"month",Number(input.intervalCount||1),input.currentPeriodStart||null,input.currentPeriodEnd||null,Number(input.cancelAtPeriodEnd||0),input.canceledAt||null,metadataJson,now,now).run();
+ return {ok:true,membershipId,created:true,previousStatus:null};
+}
 function customerControlledMembershipActive(profile){
- if(!profile||profile.billing_model!=="customer_controlled_v1"||!["active","trialing"].includes(profile.membership_status))return false;
+ if(!profile||profile.billing_model!=="customer_controlled_v1"||profile.service_status!=="active"||!["active","trialing"].includes(profile.membership_status))return false;
  if(profile.current_period_end){const periodEnd=Date.parse(profile.current_period_end);if(!Number.isFinite(periodEnd)||periodEnd<=Date.now())return false;}
  return true;
 }

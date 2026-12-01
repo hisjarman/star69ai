@@ -1,8 +1,23 @@
 # Customer-controlled membership and Minute Vault — technical design
 
-**Status:** implementation foundation in review branch; no production activation  
+**Status:** Worker, Stripe Checkout/webhook and client-console foundations implemented in review branch; latest CI/code review and launch blockers remain; no production activation  
 **Branch:** `feature/customer-controlled-membership-minute-vault-2026-12-01`  
 **Governing commercial source:** `docs/FAIR_PRICING_CUSTOMER_CONTROL_LAUNCH_PLAN.md`
+
+## Implementation progress — 2026-12-01
+
+The following is implemented on the review branch, not deployed:
+
+- Additive D1 migration and mirrored schema for the 24-item draft catalog, membership, checkout intents, one-time and recurring bundle purchases, second-based balance/ledger/reservations, add-on entitlements, append-only consent, idempotency and pending-checkout uniqueness.
+- Authenticated Worker reads for catalog, customer Minute Vault, purchases, ledger and add-on entitlements; customer call pause/resume control; Checkout creation for initial membership + one-time bundle, one-time top-ups, explicitly opted-in recurring bundles and recurring add-ons.
+- Signed Stripe webhook routing for checkout completion/expiry/failure, subscription lifecycle, invoice paid/failed, bundle credits, membership-only partner commission basis and cancellation handling.
+- Retell inbound call gating with bounded seconds reservations; call-ended settlement debits actual seconds once, releases unused reserved seconds and records excess duration as disputed seconds, blocking new calls pending review.
+- Client dashboard Minute Vault overview, billing controls, purchase/ledger history and optional recurring add-on marketplace. UI remains feature-flagged and only displays catalog items marked active/public.
+- Partner commission percentages remain 10% / 15% / 20%; the new basis excludes bundles, add-ons, custom work and pass-through charges.
+
+Validation so far: a temporary D1 simulation passed for bundle credit, call reservation, settlement and cancellation forfeiture; the temporary database was deleted. Earlier CI runs passed the migration smoke test and Node syntax checks. An expanded test fixture initially failed on missing required checkout snapshot columns; the fixture was corrected, and the latest CI rerun must be confirmed before merge.
+
+**Still blocking activation:** no Stripe product or price IDs exist; all 24 catalog items remain draft/unpriced. Tax treatment and final prices are not approved. Refund/dispute reconciliation, admin catalog/product-price management, verified provider invoice/duration reconciliation, partner discount coupons, SMS usage metering, phone-number provisioning, quote acceptance integration and legacy-customer migration remain incomplete. Keep `CUSTOMER_CONTROLLED_BILLING_ENABLED` false/unset. Do not apply the D1 migration to production, deploy the Worker, activate catalog items, create live products/prices or migrate existing customers without founder approval.
 
 ## 1. What is approved versus still pending
 
@@ -74,14 +89,12 @@ The current partner schedule remains 10% / 15% / 20% based on active referred cu
 - Before any live migration: take/verify a D1 backup or Time Travel bookmark, rehearse against a copy, compare every customer balance, test rollback and require explicit founder approval.
 - This branch is a development/review branch only. Do not merge or deploy without founder approval.
 
-## 9. Next implementation phases
+## 9. Remaining implementation phases
 
-1. Complete the additive schema migration and SQLite/D1 smoke tests.
-2. Implement Worker catalog reads, membership/bundle Checkout intents, Stripe webhook entitlements and membership lifecycle state.
-3. Implement atomic second-based reservations and settlements in Retell inbound/call-ended webhooks.
-4. Add authenticated client Minute Vault, purchase history, balance alerts and service controls.
-5. Integrate optional add-ons and the custom quote workflow without double-billing included features.
-6. Rework partner commission eligibility to membership-only revenue while preserving the existing 10/15/20 schedule unless changed by the founder.
-7. Complete Stripe test-mode end-to-end, webhook replay, concurrency, tenant-isolation, refunds/disputes, customer-console and responsive tests.
-8. Update legal terms, customer notices and public live pricing only after cost validation and approval.
-9. Present a review PR. No merge, D1 apply, Worker deployment or live price activation without explicit founder approval.
+1. Confirm the latest expanded CI run and complete Worker/client code review; preserve the current PR as review-only.
+2. Implement refund/dispute reconciliation and admin balance/catalog reconciliation with immutable audit events.
+3. Confirm tax collection jurisdictions/treatment and approve the final membership, minute-bundle and add-on price/entitlement matrix.
+4. Create test-mode Stripe products/prices, activate only approved catalog entries, and run end-to-end hosted Checkout, webhook, refund, cancellation, Retell call, zero-balance and add-on tests.
+5. Complete provider invoice/duration reconciliation (including transfers, failed calls and LLM/telephony adjustments), SMS usage metering and phone-number costs.
+6. Integrate quote-based custom work from open PR #297 without overwriting it; complete partner membership-only discount handling and legacy customer migration/consent design.
+7. Update legal terms, customer notices and support procedures; rehearse production D1 migration and rollback; require explicit founder approval before any deployment or customer migration.

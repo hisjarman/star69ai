@@ -208,13 +208,13 @@ document.addEventListener("click",e=>{const link=e.target.closest(".knowledge-ca
  function addonStatus(v){return ({requested:"Request received",approved:"Approved",in_progress:"In progress",active:"Active",declined:"Not approved",cancelled:"Cancelled"})[v]||v}
  async function loadCustomerControlledBilling(){
   const panel=$("#customer-controlled-billing-panel");if(!panel)return;
-  const legacyUsage=$("#legacy-usage-panel"),legacyOnboarding=$("#legacy-onboarding-panel"),legacyBilling=$("#legacy-plan-billing-panel"),flexPanel=$("#flex-wallet-panel"),overview=$("#cc-overview-summary");
-  const restoreLegacy=()=>{panel.hidden=true;if(overview)overview.hidden=true;if(legacyUsage)legacyUsage.hidden=false;if(legacyBilling)legacyBilling.hidden=false;if(flexPanel&&customer?.plan==="flex")flexPanel.hidden=false};
+  const legacyUsage=$("#legacy-usage-panel"),legacyOnboarding=$("#legacy-onboarding-panel"),legacyBilling=$("#legacy-plan-billing-panel"),flexPanel=$("#flex-wallet-panel"),overview=$("#cc-overview-summary"),addonPanel=$("#customer-addon-marketplace");
+  const restoreLegacy=()=>{panel.hidden=true;if(overview)overview.hidden=true;if(addonPanel)addonPanel.hidden=true;if(legacyUsage)legacyUsage.hidden=false;if(legacyBilling)legacyBilling.hidden=false;if(flexPanel&&customer?.plan==="flex")flexPanel.hidden=false};
   try{
    const data=await api("/api/client/billing/customer-controlled");
    if(!data.available){customerControlledBillingState=null;customerControlledCatalog=[];restoreLegacy();return}
    customerControlledBillingState=data;
-   panel.hidden=false;if(overview)overview.hidden=false;
+   panel.hidden=false;if(overview)overview.hidden=false;if(addonPanel)addonPanel.hidden=false;
    if(legacyUsage)legacyUsage.hidden=true;if(legacyOnboarding)legacyOnboarding.hidden=true;if(legacyBilling)legacyBilling.hidden=true;if(flexPanel)flexPanel.hidden=true;
    const vault=data.minuteVault||{},availableSeconds=Math.max(0,Number(vault.availableSeconds||0)),reservedSeconds=Math.max(0,Number(vault.reservedSeconds||0)),disputedSeconds=Math.max(0,Number(vault.disputedSeconds||0));
    const minutes=(availableSeconds/60).toFixed(2),reserved=(reservedSeconds/60).toFixed(2);
@@ -234,6 +234,28 @@ document.addEventListener("click",e=>{const link=e.target.closest(".knowledge-ca
    const catalogData=await api("/api/client/billing/customer-controlled/catalog");
    customerControlledCatalog=Array.isArray(catalogData.items)?catalogData.items:[];
    const membershipItems=customerControlledCatalog.filter(x=>x.item_type==="membership");
+   const addonItems=customerControlledCatalog.filter(x=>x.item_type==="recurring_addon");
+   const addonRoot=$("#customer-addon-marketplace-items"),activeEntitlements=(data.addons||[]).filter(x=>["pending","active","past_due","paused"].includes(x.status));
+   if(addonRoot){
+    if(!activeMembership)addonRoot.innerHTML='<div class="empty">Optional managed add-ons unlock after your Star69AI membership is active. Choose a membership above to get started.</div>';
+    else if(!addonItems.length)addonRoot.innerHTML='<div class="empty">No optional recurring add-ons are currently published. Your standard receptionist service remains available; custom work can still be requested below.</div>';
+    else addonRoot.innerHTML=addonItems.map(item=>{
+     const entitlement=activeEntitlements.find(x=>x.catalog_key===item.catalog_key),price=money(Number(item.amount_cents||0)/100),interval=Number(item.interval_count||1)===1?"month":Number(item.interval_count||1)+" "+(item.interval_unit||"month")+"s";
+     if(entitlement){
+      const label=entitlement.status==="active"?"Active":entitlement.status==="past_due"?"Payment action required":entitlement.status==="paused"?"Paused":"Activation pending";
+      return '<article class="addon-card"><div class="addon-icon">✧</div><h3>'+safe(item.display_name)+'</h3><p>'+safe(item.description||"Optional managed service.")+'</p><strong>'+price+' / '+safe(interval)+'</strong><span class="cc-addon-state">'+safe(label)+'</span>'+(entitlement.status==="past_due"?'<button type="button" class="btn secondary" data-addon-portal>Update billing</button>':'<p class="small">Manage or cancel this recurring add-on through your billing portal.</p>')+'</article>';
+     }
+     return '<article class="addon-card"><div class="addon-icon">✧</div><h3>'+safe(item.display_name)+'</h3><p>'+safe(item.description||"Optional managed service.")+'</p><strong>'+price+' / '+safe(interval)+'</strong><label class="cc-addon-consent"><input type="checkbox" data-addon-consent="'+safe(item.catalog_key)+'"> I authorize this recurring charge and have reviewed any separately disclosed usage or provider costs.</label><button type="button" class="btn addon-request" data-addon-buy="'+safe(item.catalog_key)+'">Add this service</button></article>';
+    }).join("");
+    addonRoot.querySelectorAll("[data-addon-buy]").forEach(button=>button.addEventListener("click",async()=>{
+     const key=button.dataset.addonBuy,consent=Array.from(addonRoot.querySelectorAll("[data-addon-consent]")).find(x=>x.dataset.addonConsent===key);
+     if(!consent?.checked){note("Confirm the recurring add-on charge before continuing.",true);return}
+     button.disabled=true;const original=button.textContent;button.textContent="Preparing checkout…";
+     try{const result=await api("/api/client/billing/customer-controlled/addon-checkout",{method:"POST",body:JSON.stringify({addonKey:key,termsAccepted:true,billingAuthorizationAccepted:true,recurringAddonAccepted:true,idempotencyKey:crypto.randomUUID()})});if(!result.url)throw Error("Secure add-on checkout could not be created.");window.location.assign(result.url)}
+     catch(error){note(error.message||"Add-on checkout could not be started.",true);button.disabled=false;button.textContent=original}
+    }));
+    addonRoot.querySelectorAll("[data-addon-portal]").forEach(button=>button.addEventListener("click",async()=>{try{const portal=await api("/api/billing/portal",{method:"POST",body:"{}"});if(portal.url)window.location.assign(portal.url)}catch(error){note(error.message||"Could not open billing portal.",true)}}));
+   }
    let bundleItems=customerControlledCatalog.filter(x=>x.item_type==="minute_bundle");
    if(!activeMembership)bundleItems=bundleItems.filter(x=>x.billing_type==="one_time");
    const membershipSelect=$("#cc-membership-select"),bundleSelect=$("#cc-bundle-select");

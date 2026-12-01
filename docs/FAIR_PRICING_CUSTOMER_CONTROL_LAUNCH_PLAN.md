@@ -132,6 +132,8 @@ This is a critical fairness and safety requirement:
 
 ## Website, SEO and content plan
 
+**Founder direction — 2026-11-30:** Publish the customer-first pricing philosophy early as a crawlable public explainer, before the longer billing implementation is complete. The explainer must clearly distinguish the planned membership + minute-bundle model from the current production offer, link to the current pricing page, and state that the new model is not yet available for purchase. Do not publish unapproved candidate prices or claim that the Minute Vault, no-default-overage behavior, online pause/cancel, agent controls or number controls are live. This early educational page is separate from publishing a new price catalog.
+
 After implementation and factual verification:
 
 - Add a permanent `fair-pricing.html` page explaining managed membership vs. minute bundles, Minute Vault, customer control, billing transparency, cancellation and number portability.
@@ -188,7 +190,7 @@ After implementation and factual verification:
 - Pilot with a small number of consenting customers; do not migrate active customers silently.
 - Verify actual Stripe invoices, provider invoices, D1 ledger and dashboard totals match.
 - Send customer notices and offer an informed transition.
-- Publish public pricing and fair-pricing SEO page only after product behavior and legal terms are live and verified.
+- Publish the new live price catalog and operational pricing terms only after product behavior and legal terms are live and verified. The early fair-pricing explainer may be published separately with its planned/not-yet-live disclosure and without unapproved price amounts.
 - Deploy Worker and apply D1 migration only with explicit founder approval and a rollback plan. Merge PRs to main only with explicit founder approval.
 
 ## Launch blockers / founder decisions
@@ -206,7 +208,7 @@ After implementation and factual verification:
 
 - This document is a planning artifact only.
 - A dedicated branch is used to preserve the proposal for founder review.
-- No public price page, checkout, Stripe catalog, Cloudflare Worker, D1 migration, client dashboard, phone number or customer account has been changed.
+- The public fair-pricing explainer is being updated on the review branch as an informational pre-launch page; it does not change the live price catalog. No checkout, Stripe catalog, Cloudflare Worker, D1 migration, client dashboard, phone number or customer account has been changed.
 - PR review is required; do not merge or deploy without founder approval.
 
 

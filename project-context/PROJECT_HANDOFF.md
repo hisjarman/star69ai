@@ -1,3 +1,16 @@
+# Homepage first-impression redesign — 2026-12-01 — REVIEW REQUIRED
+
+- **Founder direction:** The cinematic hero banner should perform its visitor-arrival moment, then minimize so it no longer dominates the homepage. Reassess the full first-screen hierarchy, make the real live AI receptionist call the most prominent action, and show an interactive preview of the actual client portal.
+- **Working branch:** `homepage/live-first-compact-banner-dashboard-preview-2026-12-01`, based on `main` at `298974db8da5d90195fe43a3505e74a0fb2b6516`.
+- **Homepage flow:** Preserved the protected homepage-arrival HTML block and its visitor spaceship/flag interaction. Updated the arrival script to collapse the image banner after the ship finishes its arrival animation (with a reduced-motion and load-error fallback). The visitor greeting is now a compact strip instead of a second tall hero panel.
+- **Hero hierarchy:** Replaced the long capability-tile panel and buried live-demo launcher with a concise managed-service promise, a primary “Talk to the live AI receptionist” action that opens the existing microphone-enabled live demo dialog, and a secondary custom-demo request link.
+- **Dashboard preview:** Replaced the old static, lower-page dashboard preview (which was hidden inside “Explore the full Star69AI experience”) with a compact interactive portal preview beside the hero copy. Tabs use actual portal areas: Mission Control, Call activity and Receptionist Intelligence. The visual uses illustrative sample metrics and call records only; it is not connected to customer data or a signed-in account. It links to the full interactive portal tour on `demos.html`.
+- **Scope:** Marketing frontend only. No live call endpoint, demo-agent configuration, client authentication, customer data, billing, Stripe, Worker, D1, Retell or phone routing changes.
+- **Validation still required:** Browser visual QA at desktop/tablet/mobile; verify the banner collapse and visitor ship/greeting timing; test dashboard tab keyboard and touch interaction; open the live demo dialog and test microphone/call; confirm the dashboard-tour anchor; run automated checks and verify GitHub Pages deployment. Do not claim any of these checks passed until performed.
+- **Release gate:** PR review required. Do not merge or deploy without the founder’s explicit approval.
+
+---
+
 # Demos page — live receptionist first and portal-matched interactive tour — 2026-12-01 — REVIEW REQUIRED
 
 - **Founder request:** Put the actual live AI receptionist call experience first on `demos.html`; remove the misleading fictional dashboard that previously appeared before it; replace that dashboard with an interactive preview that resembles the real signed-in client portal and uses its real navigation labels.

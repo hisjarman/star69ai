@@ -953,15 +953,19 @@ async function stripeWebhook(req,env){const raw=await req.text(),sig=req.headers
     profile=await customerControlledBillingProfile(env,cid);
    }
    if(profile?.billing_model==="customer_controlled_v1"){
+    let liveSubscription=null;
     if(subscriptionId){
+     liveSubscription=await stripeRequest(env,"subscriptions/"+encodeURIComponent(subscriptionId),{},"GET");
      const membership=await env.DB.prepare("SELECT membership_id,status FROM avr_customer_memberships WHERE customer_id=? AND stripe_subscription_id=? LIMIT 1").bind(cid,subscriptionId).first();
      if(membership){
-      const periodEnd=o.period_end?new Date(o.period_end*1000).toISOString():profile.current_period_end||null;
-      await env.DB.prepare("UPDATE avr_customer_memberships SET status='active',current_period_end=COALESCE(?,current_period_end),updated_at=? WHERE membership_id=?").bind(periodEnd,new Date().toISOString(),membership.membership_id).run();
-      await env.DB.prepare("UPDATE avr_customer_billing_profiles SET service_status='active',updated_at=? WHERE customer_id=? AND billing_model='customer_controlled_v1'").bind(new Date().toISOString(),cid).run();
-      await env.DB.prepare("UPDATE avr_customers SET subscription_status='active',status='active',updated_at=? WHERE id=?").bind(new Date().toISOString(),cid).run();
+      const liveStatus=String(liveSubscription.status||membership.status),allowedStatus=["pending","incomplete","active","trialing","past_due","unpaid","paused","canceled","incomplete_expired"].includes(liveStatus)?liveStatus:membership.status,periodEnd=liveSubscription.current_period_end?new Date(liveSubscription.current_period_end*1000).toISOString():profile.current_period_end||null,serviceStatus=["active","trialing"].includes(allowedStatus)?"active":allowedStatus==="paused"?"paused":allowedStatus==="canceled"?"canceled":"suspended";
+      await env.DB.prepare("UPDATE avr_customer_memberships SET status=?,current_period_end=COALESCE(?,current_period_end),updated_at=? WHERE membership_id=?").bind(allowedStatus,periodEnd,new Date().toISOString(),membership.membership_id).run();
+      await env.DB.prepare("UPDATE avr_customer_billing_profiles SET service_status=?,calls_enabled=CASE WHEN ? IN ('active','trialing') THEN calls_enabled ELSE 0 END,updated_at=? WHERE customer_id=? AND billing_model='customer_controlled_v1'").bind(serviceStatus,allowedStatus,new Date().toISOString(),cid).run();
+      await env.DB.prepare("UPDATE avr_customers SET subscription_status=?,status=CASE WHEN ? IN ('active','trialing') THEN 'active' ELSE status END,updated_at=? WHERE id=?").bind(allowedStatus,allowedStatus,new Date().toISOString(),cid).run();
      }
     }
+    profile=await customerControlledBillingProfile(env,cid);
+    if(customerControlledMembershipActive(profile)){
     for(const line of (o.lines?.data||[])){
      const rawPriceId=line.price?.id||line.price||line.pricing?.price_details?.price||line.parent?.subscription_item_details?.price?.id;
      const priceId=typeof rawPriceId==="string"?rawPriceId:rawPriceId?.id;
@@ -976,6 +980,7 @@ async function stripeWebhook(req,env){const raw=await req.text(),sig=req.headers
     const activeMembership=await env.DB.prepare("SELECT membership_id FROM avr_customer_memberships WHERE customer_id=? AND status IN ('active','trialing') LIMIT 1").bind(cid).first();
     if(activeMembership&&balance.availableSeconds>0&&balance.disputedSeconds===0&&lastCallControl?.event_type!=="service_calls_disabled"){
      await env.DB.prepare("UPDATE avr_customer_billing_profiles SET calls_enabled=1,service_status='active',updated_at=? WHERE customer_id=? AND billing_model='customer_controlled_v1'").bind(new Date().toISOString(),cid).run();
+    }
     }
    }
   }

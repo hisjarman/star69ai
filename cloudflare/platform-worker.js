@@ -794,8 +794,13 @@ async function stripeWebhook(req,env){const raw=await req.text(),sig=req.headers
  
  const o=ev.data?.object||{},customerId=o.metadata?.avr_customer_id||null,stripeCustomer=o.customer||o.customer_id||null;
  if((ev.type==="checkout.session.expired"||ev.type==="checkout.session.async_payment_failed")&&o.metadata?.billing_intent_id){
-  const expiredStatus=ev.type==="checkout.session.expired"?"expired":"failed";
-  await env.DB.prepare("UPDATE avr_billing_checkout_intents SET status=?,updated_at=? WHERE intent_id=? AND status='pending'").bind(expiredStatus,new Date().toISOString(),o.metadata.billing_intent_id).run();
+  const expiredStatus=ev.type==="checkout.session.expired"?"expired":"failed",now=new Date().toISOString(),subId=typeof o.subscription==="string"?o.subscription:o.subscription?.id||null;
+  await env.DB.prepare("UPDATE avr_billing_checkout_intents SET status=?,updated_at=? WHERE intent_id=? AND status='pending'").bind(expiredStatus,now,o.metadata.billing_intent_id).run();
+  if(subId&&o.metadata?.membership_key){
+   await env.DB.prepare("UPDATE avr_customer_memberships SET status='incomplete_expired',updated_at=? WHERE stripe_subscription_id=? AND status IN ('incomplete','pending')").bind(now,subId).run();
+   if(customerId)await env.DB.prepare("UPDATE avr_customer_billing_profiles SET service_status='suspended',calls_enabled=0,updated_at=? WHERE customer_id=?").bind(now,customerId).run();
+  }
+  if(subId&&o.metadata?.bundle_key&&o.metadata?.bundle_purchase_mode==="recurring")await env.DB.prepare("UPDATE avr_minute_bundle_subscriptions SET status='incomplete_expired',updated_at=? WHERE stripe_subscription_id=? AND status='incomplete'").bind(now,subId).run();
  }
  if((ev.type==="checkout.session.completed"||ev.type==="checkout.session.async_payment_succeeded")&&customerId){
   const paymentConfirmed=o.payment_status==="paid"||o.payment_status==="no_payment_required"||ev.type==="checkout.session.async_payment_succeeded";

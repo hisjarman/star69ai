@@ -1,3 +1,28 @@
+# Six additional service demo-agent specifications — 2026-12-01 — PLANNED, NOT PROVISIONED
+
+- **Founder approval:** Prepare demo-agent plans for pest control, locksmith, appliance repair, towing/roadside assistance, moving, and junk removal.
+- **Specification:** Added `docs/DEMO_AGENT_EXPANSION_PLAN.md` with each profile's demo business identity, personality, opening greeting, qualification questions, escalation boundaries, sample conversation, build phases, and acceptance checklist.
+- **Release boundary:** The existing public live-call selector remains roofing, plumbing, and HVAC only. These six profiles are planning specifications, not provisioned Retell agents and not approved customer onboarding categories.
+- **Safety/product-truth:** No technical/professional advice, hazardous-material determinations, lock-bypass instructions, invented estimates, confirmed bookings, dispatches, or guarantees. Each demo must make clear that no real service order, booking, dispatch, estimate, payment, or business-system update is created.
+- **Provisioning gate:** Create agents only in the authorized Retell environment; keep credentials out of Git; use real provider IDs only through the approved configuration path. Add public cards only after agent publication, API mapping verification, actual call/transcript/mute/end testing, disclosure review, and responsive/accessibility QA at 360px, 768px, and 1280px.
+- **No backend changes:** This planning addition changes no Worker, D1, public demo API, provider agent, customer data, phone routing, billing, or live demo selector.
+- **Current status:** Documentation only. No new agents have been created, published, tested, or deployed. PR #364 remains open for review; do not merge or deploy without explicit founder approval.
+
+---
+
+# Homepage full product showcase and initial onboarding scope — 2026-12-01 — REVIEW REQUIRED
+
+- **Founder direction:** Replace the small homepage dashboard mockup with the full interactive Mission Control tour already used on the demos page, displayed side by side with the live AI receptionist call experience on desktop. The primary homepage button now reads **Discover Your Business** and links directly to `get-started.html`.
+- **Homepage implementation:** The hero is now a single-column value proposition and discovery CTA. A new product showcase embeds two focused views of `demos.html`: `?embed=dashboard` shows the full interactive portal tour; `?embed=call` shows the live voice demo. Same-origin height messages resize the frames to their content. The layout stacks on narrower screens. The old compact, illustrative homepage dashboard has been removed.
+- **Demo industry scope:** The public live-demo selector and its browser profile map now show only roofing, plumbing and HVAC, which are the three local-service demo profiles currently represented in the public page. Dental, real estate and hotel are removed from the visible live-demo examples. No provider agents or Worker settings were changed; no new demo profile was fabricated without a provisioned live agent.
+- **Initial onboarding scope:** The discovery form and public Industries playbook now focus on U.S.-based home services, contractors/property services, cleaning, landscaping and basic automotive services. Healthcare/dental, legal, financial, insurance, real estate and hospitality examples were removed from the standard onboarding presentation. “Other” requests remain subject to manual eligibility review.
+- **Compliance wording:** Public copy describes an administrative call-handling scope for local service businesses, not a claim that the underlying trades are unregulated. It states that the client remains responsible for trade licenses, insurance and technical work; each AI call configuration still requires review of applicable call notices, consent/recording preferences, data handling, provider terms and human escalation. This is website scope clarification, not legal advice, certification, attorney review or verification of every customer deployment.
+- **Files changed:** `index.html`, `demos.html`, `demo-live.js`, `get-started.html`, `industries.html`, `README.md`, `homepage-first-impression.css`, `homepage-first-impression.js`, and this handoff.
+- **No backend changes:** Public demo-agent provisioning, active Retell demo agents, Cloudflare Worker, D1, client authentication, phone routing, billing, Stripe and customer records are unchanged. The existing public demo-agent API may still return previously provisioned agent identifiers; only the public website's visible demo selector/profile map is narrowed in this change.
+- **Validation required:** Run HTML/JS source checks, legal readability and homepage protected-shell checks. Browser QA remains required at 360px, 768px and 1280px; verify both embedded views load, dynamic iframe sizing, dashboard navigation, live call/microphone, discovery form submission, and actual Pages deployment. No such browser/provider test is claimed until performed.
+- **Release gate:** Dedicated branch `homepage/full-mission-control-live-demo-discovery-2026-12-01` based on current `main` `7f4b52490ac63df876e54e99c6e35c211df4fcc8`. PR review required. Do not merge or deploy without explicit founder approval.
+
+---
 # Homepage first-impression redesign — 2026-12-01 — REVIEW REQUIRED
 
 - **Founder direction:** The cinematic hero banner should perform its visitor-arrival moment, then minimize so it no longer dominates the homepage. Reassess the full first-screen hierarchy, make the real live AI receptionist call the most prominent action, and show an interactive preview of the actual client portal.

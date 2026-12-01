@@ -1,6 +1,16 @@
 /* Homepage interactive client-portal preview. All displayed figures are illustrative sample data. */
 (() => {
   "use strict";
+  const experienceFrames=[...document.querySelectorAll("[data-experience-frame]")];
+  window.addEventListener("message",event=>{
+    if(event.origin!==window.location.origin)return;
+    if(event.data?.type!=="star69ai:demo-embed-height")return;
+    const frame=experienceFrames.find(item=>item.contentWindow===event.source);
+    if(!frame||frame.dataset.experienceView!==event.data.view)return;
+    const height=Number(event.data.height);
+    if(!Number.isFinite(height))return;
+    frame.style.height=Math.max(560,Math.min(2200,height))+"px";
+  });
   const banner=document.querySelector(".s69-home-banner");
   if(banner){
     const finishArrival=()=>banner.classList.add("is-arrival-complete");

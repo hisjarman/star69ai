@@ -100,7 +100,7 @@ html{scroll-behavior:smooth;background:var(--s69-deep)}body.multi-page{margin:0;
 <link rel="stylesheet" href="/secret-mission.css">
 <link rel="stylesheet" href="/call-rescue-simulator.css?v=20261118-1">
 <meta name="msvalidate.01" content="7B2DE5894C9C53F0BD13DD9A57BE9241" />
-<link rel="stylesheet" href="./hero-live-demo.css?v=20261126-1">
+
 <link rel="stylesheet" href="./homepage-first-impression.css?v=20261201-1"></head>
   <body class="multi-page" id="top">
 
@@ -120,13 +120,13 @@ html{scroll-behavior:smooth;background:var(--s69-deep)}body.multi-page{margin:0;
       <h1 id="s69-title">Every call deserves <em>a great first hello.</em></h1>
       <p class="s69-subhead"><strong>Your receptionist, configured and cared for by our Crew.</strong> We build, customize, test and maintain an AI receptionist around your business—so callers get a helpful response, your team captures the details that matter, and you do not have another platform to manage.</p>
       <div class="s69-ctas s69-hero-actions">
-        <button class="s69-btn s69-btn-primary s69-hero-live-primary" id="hero-live-demo-open" type="button" aria-haspopup="dialog" aria-controls="hero-live-demo-dialog">
-          <span class="s69-live-button-icon" aria-hidden="true">☎</span>
-          <span>Talk to the live AI receptionist <b aria-hidden="true">↗</b></span>
-        </button>
-        <a class="s69-hero-secondary" href="#custom-demo">Request a custom demo <span aria-hidden="true">→</span></a>
+        <a class="s69-btn s69-btn-primary s69-hero-live-primary" href="./get-started.html#start">
+          <span class="s69-live-button-icon" aria-hidden="true">✦</span>
+          <span>Discover Your Business <b aria-hidden="true">↗</b></span>
+        </a>
+        <a class="s69-hero-secondary" href="#homepage-live-experience">Explore Mission Control + live call <span aria-hidden="true">→</span></a>
       </div>
-      <p class="s69-cta-note">Try a live AI call now—no signup required. Prefer a walkthrough built around your business? Request a custom demo.</p>
+      <p class="s69-cta-note">Tell us how your business works. We’ll review your fit and prepare a receptionist demonstration around your call flow.</p>
       <div class="s69-mission-stamp" aria-label="Managed service process"><span>DISCOVER YOUR WORKFLOW</span><i aria-hidden="true"></i><span>CONFIGURE &amp; TEST</span><i aria-hidden="true"></i><span>MAINTAIN &amp; IMPROVE</span></div>
       <div class="s69-proof" aria-label="Service benefits">
         <div><span>Call insights, not just transcripts</span></div>
@@ -134,67 +134,29 @@ html{scroll-behavior:smooth;background:var(--s69-deep)}body.multi-page{margin:0;
         <div><span>Managed by our Crew</span></div>
       </div>
     </div>
-    <aside class="s69-home-dashboard-preview" data-home-dashboard aria-label="Interactive illustrative client dashboard preview">
-      <div class="home-dashboard-head">
-        <div class="home-dashboard-brand">
-          <span class="home-dashboard-mark" aria-hidden="true">✦</span>
-          <span><b>MISSION CONTROL</b><small>CLIENT PORTAL PREVIEW</small></span>
-        </div>
-        <span class="home-dashboard-sample"><i aria-hidden="true"></i> SAMPLE WORKSPACE</span>
-      </div>
-      <div class="home-dashboard-welcome">
-        <div><span>YOUR BUSINESS AT A GLANCE</span><h2>One place for every conversation.</h2><p>See what your receptionist handled and what deserves your attention.</p></div>
-        <span class="home-dashboard-window-label">ILLUSTRATIVE DATA</span>
-      </div>
-      <div class="home-dashboard-tabs" role="tablist" aria-label="Client portal preview screens">
-        <button type="button" role="tab" id="home-dash-tab-overview" aria-controls="home-dash-panel-overview" aria-selected="true" tabindex="0" data-home-dashboard-tab="overview">Mission Control</button>
-        <button type="button" role="tab" id="home-dash-tab-calls" aria-controls="home-dash-panel-calls" aria-selected="false" tabindex="-1" data-home-dashboard-tab="calls">Call activity</button>
-        <button type="button" role="tab" id="home-dash-tab-intelligence" aria-controls="home-dash-panel-intelligence" aria-selected="false" tabindex="-1" data-home-dashboard-tab="intelligence">Receptionist Intelligence</button>
-      </div>
-      <div class="home-dashboard-panel" id="home-dash-panel-overview" role="tabpanel" aria-labelledby="home-dash-tab-overview" data-home-dashboard-panel="overview">
-        <div class="home-dashboard-metrics">
-          <div><span>CALLS ANSWERED</span><b>241</b><small>Example activity</small></div>
-          <div><span>NEW LEADS</span><b>36</b><small>Example captures</small></div>
-          <div><span>FOLLOW-UPS</span><b>8</b><small>Illustrative queue</small></div>
-        </div>
-        <div class="home-dashboard-lower">
-          <div class="home-dashboard-chart">
-            <div class="home-dashboard-panel-title"><b>Call activity</b><small>Example weekly volume</small></div>
-            <div class="home-dashboard-bars" aria-label="Illustrative call activity chart">
-              <i style="--bar:36%"></i><i style="--bar:52%"></i><i style="--bar:43%"></i><i style="--bar:68%"></i><i style="--bar:57%"></i><i style="--bar:82%"></i><i style="--bar:72%"></i><i style="--bar:94%"></i><i style="--bar:64%"></i><i style="--bar:78%"></i><i style="--bar:59%"></i><i style="--bar:88%"></i>
-            </div>
-            <div class="home-dashboard-days"><span>MON</span><span>TUE</span><span>WED</span><span>THU</span><span>FRI</span><span>SAT</span><span>SUN</span></div>
-          </div>
-          <div class="home-dashboard-recent">
-            <div class="home-dashboard-panel-title"><b>Recent calls</b><small>Sample records</small></div>
-            <div><span class="home-dashboard-call-icon">☎</span><span><b>New service inquiry</b><small>Lead details captured</small></span><em>NEW LEAD</em></div>
-            <div><span class="home-dashboard-call-icon">☎</span><span><b>Appointment request</b><small>Follow-up requested</small></span><em>FOLLOW-UP</em></div>
-          </div>
-        </div>
-      </div>
-      <div class="home-dashboard-panel" id="home-dash-panel-calls" role="tabpanel" aria-labelledby="home-dash-tab-calls" data-home-dashboard-panel="calls" hidden>
-        <div class="home-dashboard-activity-head"><span>RECENT CALL ACTIVITY</span><b>DEMO RECORDS</b></div>
-        <div class="home-dashboard-activity-list">
-          <article><span class="home-dashboard-activity-symbol">☎</span><div><b>Emergency plumbing inquiry</b><small>Today · 2m 14s · Example caller</small></div><em>Lead captured</em></article>
-          <article><span class="home-dashboard-activity-symbol">☎</span><div><b>Roof inspection request</b><small>Today · 1m 48s · Example caller</small></div><em>Callback requested</em></article>
-          <article><span class="home-dashboard-activity-symbol">☎</span><div><b>Business hours question</b><small>Yesterday · 0m 56s · Example caller</small></div><em>Answered</em></article>
-        </div>
-        <p class="home-dashboard-panel-note">A client can review available call details, summaries and outcomes in the portal. Exact fields depend on the configured service.</p>
-      </div>
-      <div class="home-dashboard-panel" id="home-dash-panel-intelligence" role="tabpanel" aria-labelledby="home-dash-tab-intelligence" data-home-dashboard-panel="intelligence" hidden>
-        <div class="home-dashboard-intel-grid">
-          <article><span>01 / LEAD CAPTURE</span><b>Ask for the service address earlier</b><p>Example recommendation to help the team prepare a useful callback.</p></article>
-          <article><span>02 / CALL PATTERNS</span><b>Review after-hours demand</b><p>Illustrative insight showing when callers may need more coverage.</p></article>
-          <article><span>03 / CREW REVIEW</span><b>Approve changes before they go live</b><p>Recommendations are reviewed; the system does not silently rewrite your agent.</p></article>
-        </div>
-      </div>
-      <div class="home-dashboard-foot">
-        <span>Illustrative preview only. All business names, metrics and call records are sample data.</span>
-        <a href="./demos.html#dashboard-showcase">Explore the full interactive portal tour <b aria-hidden="true">↗</b></a>
-      </div>
-    </aside>
+
   </div>
   <div class="s69-hero-divider"></div>
+</section>
+<section class="homepage-product-experience" id="homepage-live-experience" aria-labelledby="homepage-product-experience-title">
+  <div class="homepage-product-experience-inner">
+    <header class="homepage-product-experience-heading">
+      <span>THE STAR69AI CLIENT EXPERIENCE</span>
+      <h2 id="homepage-product-experience-title">See Mission Control.<br><em>Hear the receptionist.</em></h2>
+      <p>Explore the full client workspace beside a live AI receptionist demonstration. Both previews use fictional sample businesses and illustrative data.</p>
+    </header>
+    <div class="homepage-product-experience-grid">
+      <article class="homepage-experience-panel homepage-experience-dashboard">
+        <div class="homepage-experience-panel-heading"><span>01 / CLIENT WORKSPACE</span><h3>Mission Control</h3><p>The full interactive tour, following the real client portal navigation.</p></div>
+        <iframe data-experience-frame data-experience-view="dashboard" src="./demos.html?embed=dashboard" title="Full interactive Star69AI Mission Control client dashboard preview" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      </article>
+      <article class="homepage-experience-panel homepage-experience-call">
+        <div class="homepage-experience-panel-heading"><span>02 / LIVE RECEPTIONIST</span><h3>Try a live AI call</h3><p>Choose a local service example, allow microphone access and speak with the AI receptionist.</p></div>
+        <iframe data-experience-frame data-experience-view="call" src="./demos.html?embed=call" title="Live Star69AI AI receptionist call demonstration" loading="lazy" allow="microphone" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      </article>
+    </div>
+    <p class="homepage-product-experience-note">Demonstrations only: no real customer account, booking, dispatch, payment, or business system is connected. Call availability depends on the live demo service and microphone permission.</p>
+  </div>
 </section>
 <section class="call-rescue" id="call-rescue" aria-labelledby="cr-title" data-call-rescue>
   <div class="cr-inner">
@@ -278,7 +240,7 @@ html{scroll-behavior:smooth;background:var(--s69-deep)}body.multi-page{margin:0;
       <article><b>HVAC</b><strong>Heating and cooling calls</strong><span>System type, symptoms, property location and urgency.</span></article>
       <article><b>CLEANING</b><strong>New service estimates</strong><span>Property size, service date, cleaning needs and contact details.</span></article>
       <article><b>AUTO SERVICE</b><strong>Repair inquiries</strong><span>Vehicle details, reported concern, drivability and preferred time.</span></article>
-      <article><b>CONTRACTING & REAL ESTATE</b><strong>Project and viewing requests</strong><span>Project or property, location, timeline and requested next step.</span></article>
+      <article><b>LANDSCAPING</b><strong>New service inquiries</strong><span>Property size, requested work, service area and preferred callback.</span></article>
     </div>
   </div>
 </section>
@@ -331,7 +293,7 @@ html{scroll-behavior:smooth;background:var(--s69-deep)}body.multi-page{margin:0;
         <div><svg viewBox="0 0 24 24"><path d="M3 18h18l-2-8H5l-2 8Zm4-8 2-5h6l2 5M7 18v3m10-3v3"/></svg><span>Contractors</span></div>
         <div><svg viewBox="0 0 24 24"><path d="m4 19 9-9m-5 13 11-11M4 4l16 16M4 4l5 1 1 5"/></svg><span>Cleaning</span></div>
         <div><svg viewBox="0 0 24 24"><path d="m5 17-2-5 2-5h14l2 5-2 5H5Zm1-10 2-4h8l2 4M7 17v3m10-3v3"/></svg><span>Auto Services</span></div>
-        <div><svg viewBox="0 0 24 24"><path d="m3 11 9-7 9 7v9H3v-9Zm6 9v-6h6v6"/></svg><span>Real Estate</span></div>
+        <div><svg viewBox="0 0 24 24"><path d="m4 19 9-9m-5 13 11-11M4 4l16 16M4 4l5 1 1 5"/></svg><span>Landscaping</span></div>
       </div>
     </div>
   </div>
@@ -442,10 +404,6 @@ html{scroll-behavior:smooth;background:var(--s69-deep)}body.multi-page{margin:0;
 <a class="home-path-card" href="./demos.html"><span>06 / EXPERIENCE</span><h3>Listen to demos</h3><p>Hear sample calls and explore the dashboard preview.</p><b>See demos ↗</b></a>
 <a class="home-path-card" href="./insights/"><span>07 / KNOWLEDGE</span><h3>Insights &amp; guides</h3><p>Practical research on AI receptionists, voice technology, pricing and missed calls.</p><b>Explore the guides ↗</b></a><a class="home-path-card" href="./get-started.html"><span>08 / NEXT STEP</span><h3>Get started</h3><p>Tell us about your business so we can prepare a tailored demo.</p><b>Request your demo ↗</b></a>
 </div></div></section></div></details><section class="story-promo"><div class="section-wrap story-promo-inner"><div class="story-promo-copy"><span class="story-eyebrow">A LITTLE BUSINESS COMEDY, EVERY FRIDAY</span><h2>Saved by the AI Receptionist!</h2><p>Funny, fictional stories about real business headaches — and how a better front desk can help.</p><a class="story-text-link" href="./blog/">Explore the story series ↗</a></div><form class="story-subscribe story-subscribe-compact" data-story-subscribe><label for="home-story-email">Get the free weekly story drop</label><div class="story-subscribe-fields"><input id="home-story-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required><button type="submit">Subscribe ↗</button></div><label class="story-consent"><input type="checkbox" name="consent" required><span>Yes, email me one free story each week. I can unsubscribe at any time.</span></label><input class="story-honeypot" name="website" tabindex="-1" autocomplete="off" aria-hidden="true"><p class="story-form-status" role="status" aria-live="polite"></p><small>Only the weekly story email. No unrelated marketing.</small></form></div></section></main>
-<dialog class="s69-hero-demo-dialog" id="hero-live-demo-dialog" aria-labelledby="hero-live-demo-title">
-  <div class="s69-hero-demo-dialog-head"><div><span>STAR69AI / LIVE EXPERIENCE</span><h2 id="hero-live-demo-title">Talk to your AI receptionist.</h2></div><button type="button" id="hero-live-demo-close" aria-label="Close live demo">×</button></div>
-  <iframe id="hero-live-demo-frame" src="./demos.html?embed=hero" title="Live Star69AI receptionist demonstration" loading="lazy" allow="microphone; autoplay" referrerpolicy="strict-origin-when-cross-origin"></iframe>
-</dialog>
 <div class="home-assistant" id="home-assistant">
   <button class="home-assistant-toggle" id="home-assistant-toggle" type="button" aria-expanded="false" aria-controls="home-assistant-panel">
     <span class="home-assistant-icon" aria-hidden="true">✦</span><span><b>Ask the AI Assistant</b><small>Questions about Star69AI?</small></span><span class="home-assistant-chevron" aria-hidden="true">⌃</span>
@@ -501,19 +459,7 @@ html{scroll-behavior:smooth;background:var(--s69-deep)}body.multi-page{margin:0;
   revealLinkedSection(window.location.hash);
 })();
 </script>
-<script>
-(() => {
-  const dialog=document.getElementById("hero-live-demo-dialog");
-  const open=document.getElementById("hero-live-demo-open");
-  const close=document.getElementById("hero-live-demo-close");
-  const frame=document.getElementById("hero-live-demo-frame");
-  if(!dialog||!open||!close)return;
-  open.addEventListener("click",()=>{if(typeof dialog.showModal==="function")dialog.showModal();else window.location.href="./demos.html#demo-center";});
-  close.addEventListener("click",()=>dialog.close());
-  dialog.addEventListener("click",event=>{if(event.target===dialog)dialog.close();});
-  dialog.addEventListener("close",()=>{if(frame&&frame.contentWindow)frame.src=frame.src;});
-})();
-</script><script defer src="./app.js"></script><script defer src="./story-series.js"></script><script defer src="./experience.js"></script>
+<script defer src="./app.js"></script><script defer src="./story-series.js"></script><script defer src="./experience.js"></script>
 <script defer src="/call-rescue-simulator.js?v=20261118-1"></script>
 <script defer src="/secret-mission.js"></script>
 <script defer src="/assets/visitor-arrival.js?v=20261120-3"></script><script defer src="/assets/visitor-welcome.js?v=20261120-3"></script><script defer src="./homepage-first-impression.js?v=20261201-1"></script>

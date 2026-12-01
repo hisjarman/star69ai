@@ -24,10 +24,7 @@ import { RetellClient } from "https://esm.sh/retell-client-js-sdk@3";
   const profiles={
     roofing:{label:"ROOFING",title:"Storm damage & roof inspection",subtitle:"A live AI receptionist handles a storm-damage inquiry.",business:"NORTHLINE ROOFING",greeting:"Try saying: “A storm damaged my roof. Can you help?”"},
     plumbing:{label:"PLUMBING",title:"Urgent leak & service request",subtitle:"A live AI receptionist identifies urgency and captures a service request.",business:"CLEARFLOW PLUMBING",greeting:"Try saying: “There’s a leak under my kitchen sink.”"},
-    hvac:{label:"HVAC",title:"Air conditioning not cooling",subtitle:"A live AI receptionist qualifies an HVAC service inquiry.",business:"BREEZEPOINT HVAC",greeting:"Try saying: “My air conditioner stopped cooling.”"},
-    dental:{label:"DENTAL",title:"New patient appointment inquiry",subtitle:"A live AI receptionist handles a new-patient scheduling inquiry.",business:"BRIGHTSMILE DENTAL",greeting:"Try saying: “I’m a new patient looking for a cleaning.”"},
-    realestate:{label:"REAL ESTATE",title:"Home buyer property inquiry",subtitle:"A live AI receptionist qualifies a buyer inquiry without inventing listing details.",business:"HORIZON REALTY",greeting:"Try saying: “I’m looking for a three-bedroom home.”"},
-    hotel:{label:"HOTELS",title:"Room availability inquiry",subtitle:"A live AI receptionist handles a guest’s reservation inquiry without claiming live availability.",business:"SEABREEZE HOTEL",greeting:"Try saying: “I need a room for two adults next weekend.”"}
+    hvac:{label:"HVAC",title:"Air conditioning not cooling",subtitle:"A live AI receptionist qualifies an HVAC service inquiry.",business:"BREEZEPOINT HVAC",greeting:"Try saying: “My air conditioner stopped cooling.”"}
   };
   let current="roofing",agents={},publicKey="",session=null,muted=false,elapsed=0,timerId=null,ready=false;
 

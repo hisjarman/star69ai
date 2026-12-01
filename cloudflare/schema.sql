@@ -192,6 +192,15 @@ CREATE INDEX IF NOT EXISTS avr_billing_checkout_intents_customer_idx
   ON avr_billing_checkout_intents(customer_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS avr_billing_checkout_intents_status_idx
   ON avr_billing_checkout_intents(status, created_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS avr_billing_one_pending_membership_checkout_idx
+  ON avr_billing_checkout_intents(customer_id)
+  WHERE status='pending' AND intent_type IN ('initial_membership','membership_and_bundle');
+CREATE UNIQUE INDEX IF NOT EXISTS avr_billing_one_pending_recurring_bundle_idx
+  ON avr_billing_checkout_intents(customer_id,bundle_key)
+  WHERE status='pending' AND intent_type='recurring_bundle';
+CREATE UNIQUE INDEX IF NOT EXISTS avr_billing_one_pending_addon_idx
+  ON avr_billing_checkout_intents(customer_id,addon_key)
+  WHERE status='pending' AND intent_type='addon';
 
 CREATE TABLE IF NOT EXISTS avr_minute_bundle_purchases (
   purchase_id TEXT PRIMARY KEY,

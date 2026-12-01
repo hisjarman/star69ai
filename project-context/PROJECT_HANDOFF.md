@@ -1,3 +1,15 @@
+# Six additional service demo-agent specifications — 2026-12-01 — PLANNED, NOT PROVISIONED
+
+- **Founder approval:** Prepare demo-agent plans for pest control, locksmith, appliance repair, towing/roadside assistance, moving, and junk removal.
+- **Specification:** Added `docs/DEMO_AGENT_EXPANSION_PLAN.md` with each profile's demo business identity, personality, opening greeting, qualification questions, escalation boundaries, sample conversation, build phases, and acceptance checklist.
+- **Release boundary:** The existing public live-call selector remains roofing, plumbing, and HVAC only. These six profiles are planning specifications, not provisioned Retell agents and not approved customer onboarding categories.
+- **Safety/product-truth:** No technical/professional advice, hazardous-material determinations, lock-bypass instructions, invented estimates, confirmed bookings, dispatches, or guarantees. Each demo must make clear that no real service order, booking, dispatch, estimate, payment, or business-system update is created.
+- **Provisioning gate:** Create agents only in the authorized Retell environment; keep credentials out of Git; use real provider IDs only through the approved configuration path. Add public cards only after agent publication, API mapping verification, actual call/transcript/mute/end testing, disclosure review, and responsive/accessibility QA at 360px, 768px, and 1280px.
+- **No backend changes:** This planning addition changes no Worker, D1, public demo API, provider agent, customer data, phone routing, billing, or live demo selector.
+- **Current status:** Documentation only. No new agents have been created, published, tested, or deployed. PR #364 remains open for review; do not merge or deploy without explicit founder approval.
+
+---
+
 # Homepage full product showcase and initial onboarding scope — 2026-12-01 — REVIEW REQUIRED
 
 - **Founder direction:** Replace the small homepage dashboard mockup with the full interactive Mission Control tour already used on the demos page, displayed side by side with the live AI receptionist call experience on desktop. The primary homepage button now reads **Discover Your Business** and links directly to `get-started.html`.

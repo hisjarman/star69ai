@@ -152,14 +152,14 @@ except sqlite3.IntegrityError:
 expires = "2099-01-01T00:00:00.000Z"
 db.execute("""
 INSERT INTO avr_billing_checkout_intents(
- intent_id,customer_id,intent_type,membership_key,bundle_key,idempotency_key,expires_at
-) VALUES ('intent-membership-1','customer-a','membership_and_bundle','membership_essential','minutes_50','idem-membership-1',?)
+ intent_id,customer_id,intent_type,membership_key,bundle_key,idempotency_key,price_snapshot_json,consent_snapshot_json,terms_version,expires_at
+) VALUES ('intent-membership-1','customer-a','membership_and_bundle','membership_essential','minutes_50','idem-membership-1','{}','{}','test-v1',?)
 """, (expires,))
 try:
     db.execute("""
     INSERT INTO avr_billing_checkout_intents(
-     intent_id,customer_id,intent_type,membership_key,bundle_key,idempotency_key,expires_at
-    ) VALUES ('intent-membership-2','customer-a','membership_and_bundle','membership_growth','minutes_100','idem-membership-2',?)
+     intent_id,customer_id,intent_type,membership_key,bundle_key,idempotency_key,price_snapshot_json,consent_snapshot_json,terms_version,expires_at
+    ) VALUES ('intent-membership-2','customer-a','membership_and_bundle','membership_growth','minutes_100','idem-membership-2','{}','{}','test-v1',?)
     """, (expires,))
     raise AssertionError("Second pending membership Checkout unexpectedly allowed")
 except sqlite3.IntegrityError:
@@ -167,14 +167,14 @@ except sqlite3.IntegrityError:
 
 db.execute("""
 INSERT INTO avr_billing_checkout_intents(
- intent_id,customer_id,intent_type,bundle_key,idempotency_key,expires_at
-) VALUES ('intent-recurring-1','customer-a','recurring_bundle','minutes_100_recurring','idem-recurring-1',?)
+ intent_id,customer_id,intent_type,bundle_key,idempotency_key,price_snapshot_json,consent_snapshot_json,terms_version,expires_at
+) VALUES ('intent-recurring-1','customer-a','recurring_bundle','minutes_100_recurring','idem-recurring-1','{}','{}','test-v1',?)
 """, (expires,))
 try:
     db.execute("""
     INSERT INTO avr_billing_checkout_intents(
-     intent_id,customer_id,intent_type,bundle_key,idempotency_key,expires_at
-    ) VALUES ('intent-recurring-2','customer-a','recurring_bundle','minutes_100_recurring','idem-recurring-2',?)
+     intent_id,customer_id,intent_type,bundle_key,idempotency_key,price_snapshot_json,consent_snapshot_json,terms_version,expires_at
+    ) VALUES ('intent-recurring-2','customer-a','recurring_bundle','minutes_100_recurring','idem-recurring-2','{}','{}','test-v1',?)
     """, (expires,))
     raise AssertionError("Second pending recurring bundle Checkout unexpectedly allowed")
 except sqlite3.IntegrityError:
@@ -182,14 +182,14 @@ except sqlite3.IntegrityError:
 
 db.execute("""
 INSERT INTO avr_billing_checkout_intents(
- intent_id,customer_id,intent_type,addon_key,idempotency_key,expires_at
-) VALUES ('intent-addon-1','customer-a','addon','addon_priority_support','idem-addon-1',?)
+ intent_id,customer_id,intent_type,addon_key,idempotency_key,price_snapshot_json,consent_snapshot_json,terms_version,expires_at
+) VALUES ('intent-addon-1','customer-a','addon','addon_priority_support','idem-addon-1','{}','{}','test-v1',?)
 """, (expires,))
 try:
     db.execute("""
     INSERT INTO avr_billing_checkout_intents(
-     intent_id,customer_id,intent_type,addon_key,idempotency_key,expires_at
-    ) VALUES ('intent-addon-2','customer-a','addon','addon_priority_support','idem-addon-2',?)
+     intent_id,customer_id,intent_type,addon_key,idempotency_key,price_snapshot_json,consent_snapshot_json,terms_version,expires_at
+    ) VALUES ('intent-addon-2','customer-a','addon','addon_priority_support','idem-addon-2','{}','{}','test-v1',?)
     """, (expires,))
     raise AssertionError("Second pending add-on Checkout unexpectedly allowed")
 except sqlite3.IntegrityError:

@@ -108,6 +108,100 @@ try:
 except sqlite3.IntegrityError:
     pass
 
+# Add-on and recurring bundle entitlements cannot be duplicated for the same customer.
+db.execute("""
+INSERT INTO avr_minute_bundle_subscriptions(
+ bundle_subscription_id,customer_id,catalog_key,stripe_customer_id,stripe_subscription_id,stripe_price_id,status
+) VALUES ('bundle-sub-1','customer-a','minutes_50_recurring','cus_test_a','sub_bundle_1','price_bundle_1','active')
+""")
+try:
+    db.execute("""
+    INSERT INTO avr_minute_bundle_subscriptions(
+     bundle_subscription_id,customer_id,catalog_key,stripe_customer_id,stripe_subscription_id,stripe_price_id,status
+    ) VALUES ('bundle-sub-2','customer-a','minutes_50_recurring','cus_test_a','sub_bundle_2','price_bundle_1','active')
+    """)
+    raise AssertionError("Duplicate active recurring bundle unexpectedly allowed")
+except sqlite3.IntegrityError:
+    pass
+
+db.execute("""
+INSERT INTO avr_customer_addon_entitlements(
+ entitlement_id,customer_id,catalog_key,status,stripe_subscription_id
+) VALUES ('addon-1','customer-a','addon_sms_management','active','sub_addon_1')
+""")
+try:
+    db.execute("""
+    INSERT INTO avr_customer_addon_entitlements(
+     entitlement_id,customer_id,catalog_key,status,stripe_subscription_id
+    ) VALUES ('addon-2','customer-a','addon_sms_management','active','sub_addon_2')
+    """)
+    raise AssertionError("Duplicate active add-on unexpectedly allowed")
+except sqlite3.IntegrityError:
+    pass
+try:
+    db.execute("""
+    INSERT INTO avr_customer_addon_entitlements(
+     entitlement_id,customer_id,catalog_key,status,stripe_subscription_id
+    ) VALUES ('addon-3','customer-a','addon_priority_support','active','sub_addon_1')
+    """)
+    raise AssertionError("Duplicate add-on Stripe subscription ID unexpectedly allowed")
+except sqlite3.IntegrityError:
+    pass
+
+# Pending Checkout locks prevent concurrent duplicate memberships, recurring bundles and add-ons.
+expires = "2099-01-01T00:00:00.000Z"
+db.execute("""
+INSERT INTO avr_billing_checkout_intents(
+ intent_id,customer_id,intent_type,membership_key,bundle_key,idempotency_key,expires_at
+) VALUES ('intent-membership-1','customer-a','membership_and_bundle','membership_essential','minutes_50','idem-membership-1',?)
+""", (expires,))
+try:
+    db.execute("""
+    INSERT INTO avr_billing_checkout_intents(
+     intent_id,customer_id,intent_type,membership_key,bundle_key,idempotency_key,expires_at
+    ) VALUES ('intent-membership-2','customer-a','membership_and_bundle','membership_growth','minutes_100','idem-membership-2',?)
+    """, (expires,))
+    raise AssertionError("Second pending membership Checkout unexpectedly allowed")
+except sqlite3.IntegrityError:
+    pass
+
+db.execute("""
+INSERT INTO avr_billing_checkout_intents(
+ intent_id,customer_id,intent_type,bundle_key,idempotency_key,expires_at
+) VALUES ('intent-recurring-1','customer-a','recurring_bundle','minutes_100_recurring','idem-recurring-1',?)
+""", (expires,))
+try:
+    db.execute("""
+    INSERT INTO avr_billing_checkout_intents(
+     intent_id,customer_id,intent_type,bundle_key,idempotency_key,expires_at
+    ) VALUES ('intent-recurring-2','customer-a','recurring_bundle','minutes_100_recurring','idem-recurring-2',?)
+    """, (expires,))
+    raise AssertionError("Second pending recurring bundle Checkout unexpectedly allowed")
+except sqlite3.IntegrityError:
+    pass
+
+db.execute("""
+INSERT INTO avr_billing_checkout_intents(
+ intent_id,customer_id,intent_type,addon_key,idempotency_key,expires_at
+) VALUES ('intent-addon-1','customer-a','addon','addon_priority_support','idem-addon-1',?)
+""", (expires,))
+try:
+    db.execute("""
+    INSERT INTO avr_billing_checkout_intents(
+     intent_id,customer_id,intent_type,addon_key,idempotency_key,expires_at
+    ) VALUES ('intent-addon-2','customer-a','addon','addon_priority_support','idem-addon-2',?)
+    """, (expires,))
+    raise AssertionError("Second pending add-on Checkout unexpectedly allowed")
+except sqlite3.IntegrityError:
+    pass
+
+# New consent event types are accepted and append-only.
+for event_type in ("addon_selected", "recurring_addon_opt_in", "addon_canceled"):
+    db.execute("""
+    INSERT INTO avr_billing_consent_events(event_id,customer_id,event_type,affirmative_action,actor_type)
+    VALUES (?,?,?,'Recorded test event','system')
+    """, (f"consent-{event_type}", "customer-a", event_type))
+
 # Consent evidence is append-only.
 db.execute("""
 INSERT INTO avr_billing_consent_events(event_id,customer_id,event_type,affirmative_action,actor_type)
@@ -123,4 +217,4 @@ for sql in (
     except sqlite3.IntegrityError:
         pass
 
-print(f"PASS: {len(catalog)} draft catalog rows; no live prices; legacy customer and commission untouched; membership uniqueness; second-based balance; append-only ledger/consent.")
+print(f"PASS: {len(catalog)} draft catalog rows; no live prices; legacy customer and commission untouched; membership, bundle, add-on and pending-checkout uniqueness; second-based balance; append-only ledger/consent.")

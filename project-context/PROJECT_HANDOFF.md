@@ -2398,3 +2398,13 @@ This section supersedes the earlier activation-status notes above where they des
 - **Pricing and billing:** public pricing, product truth register and Worker checkout contain the legacy Starter/Growth/Pro/Flex commercial model and related billing protections. Draft lower-price membership/minute-bundle figures are not approved. No public price, Stripe/PayPal catalog, Worker or customer entitlement changes have been made.
 - **Immediate implementation order:** (1) map the exact Worker plan/usage/wallet functions and existing client/admin APIs; (2) design tenant-scoped knowledge and append-only lifecycle event schema; (3) implement and test the Knowledge Center plus Crew review/approval; (4) extend customer compliance history and exports; (5) implement pricing preview/catalog behind a disabled flag only after legacy compatibility tests.
 - Source-only inspection; no production data, D1, Worker, Stripe, PayPal, Retell or customer settings were changed.
+
+
+## Additive schema foundation — 2026-12-01 — NOT DEPLOYED
+
+- Added `cloudflare/migrations/20261201_customer_knowledge_compliance_foundation.sql` and mirrored it in `cloudflare/schema.sql`.
+- New tenant-scoped tables cover knowledge sources, structured knowledge items, immutable knowledge revisions, knowledge lifecycle events and general customer compliance events.
+- Added composite customer/item/source foreign keys and append-only UPDATE/DELETE guards for revisions and event ledgers. Existing checkout evidence schema and its historical CHECK constraint remain unchanged.
+- A targeted SQLite smoke test exposed a missing composite UNIQUE key required by the tenant-scoped knowledge foreign key. Added the key to both migration and schema mirror; a follow-up composite foreign-key smoke test passed.
+- **Not complete:** full migration execution against the exact D1 baseline, migration regression suite, Worker endpoints, client/admin UI, upload storage, indexing/retrieval, customer-facing compliance history, billing/catalog changes and browser QA.
+- The migration is additive source only. It has NOT been applied to any D1 database. No Worker deployment, Stripe/PayPal changes, public price publication, customer migration or production data changes.

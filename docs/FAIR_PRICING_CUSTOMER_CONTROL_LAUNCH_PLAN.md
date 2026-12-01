@@ -12,7 +12,7 @@ Move Star69AI from bundled subscription plans to a transparent two-part model:
 1. **Managed Service Membership** — recurring charge for Star69AI's ongoing configuration, monitoring, maintenance, support, and agreed service scope.
 2. **Minute Bundles** — customer-selected usage capacity purchased separately, either as a one-time purchase or an explicitly opted-in recurring bundle.
 
-Keep pay-as-you-go as an optional, explicitly authorized fallback with a customer-set spending cap. Default behavior when the minute balance is exhausted should be to stop accepting new AI calls safely, not to create an unapproved charge.
+Do not enable pay-as-you-go fallback by default. Any fallback must be a separately disclosed, explicitly authorized option with a customer-set spending cap. Default behavior when the minute balance is exhausted should be to stop accepting new AI calls safely, not to create an unapproved charge.
 
 The differentiator is customer control: customers choose their service level and minute capacity independently; see every charge and minute transaction; retain unused purchased service minutes; and can change, pause, deactivate, port out, release, or cancel without a support-call obstacle.
 
@@ -78,12 +78,13 @@ Retain Flex only as a separate optional usage choice after membership is active.
 
 ### Minute Vault
 
-- Purchased bundle minutes carry forward without monthly expiry.
+- Purchased bundle minutes roll over while the customer's membership is active and paid; there is no monthly expiration during eligible active service.
 - Keep a transaction-level credit ledger, not just a mutable balance.
-- Consume the oldest paid bundle credits first (FIFO); identify promotional credits separately and disclose any different rules before award.
+- Consume the oldest eligible paid bundle credits first (FIFO); identify promotional credits separately and disclose any different rules before award.
 - Show current purchased balance, promotional balance, total available, purchases, usage, reversals and adjustments.
-- Preserve balances through membership pause, plan changes and cancellation. A dormant balance can be used again if the customer reactivates an eligible membership.
-- Do not delete or silently expire purchased balances on cancellation.
+- A temporary pause must be distinguished from cancellation. If the customer pauses membership under an approved pause policy, preserve eligible balances during the pause and disclose any number-hosting charges separately.
+- On effective cancellation/termination, unused minute credits are forfeited after a clear pre-confirmation disclosure, subject to applicable law and any mandatory refund rights. No cash redemption, resale or transfer.
+- Never forfeit credits because of a provider outage, billing-sync failure or administrative error; correct the ledger and preserve the customer's service entitlement.
 - Clearly distinguish service-use minutes from cash, monetary wallet credit, refunds or transferable value. Obtain legal review of the final structure and terms.
 
 ### Membership and bundle controls
@@ -92,8 +93,8 @@ Retain Flex only as a separate optional usage choice after membership is active.
 - Minute bundle: purchase once, opt into recurring renewal, change future recurring quantity, or turn renewal off.
 - No recurring bundle renewal unless the customer affirmatively enables it.
 - Display the next charge date and exact amount before confirmation.
-- Membership pause stops membership renewal and new call answering. Preserve agent configuration and minute balances. Any number-hosting/carrier charge continues only if the customer explicitly elects to retain the number and sees its price.
-- Cancellation stops future membership and bundle renewals; already-incurred usage and explicitly retained third-party charges remain payable.
+- Membership pause stops membership renewal and new call answering under a clearly defined pause agreement. Preserve agent configuration and eligible minute balances during the agreed pause window. Any number-hosting/carrier charge continues only if the customer explicitly elects to retain the number and sees its price.
+- Cancellation stops future membership and bundle renewals. Clearly warn that remaining minutes will be forfeited on the effective cancellation date, subject to applicable law. Already-incurred usage and explicitly retained third-party charges remain payable.
 - Do not charge a reactivation fee for a simple pause/reactivation. Quote substantial reconfiguration work before it begins.
 
 ### Agent and phone-number controls
@@ -207,3 +208,122 @@ After implementation and factual verification:
 - A dedicated branch is used to preserve the proposal for founder review.
 - No public price page, checkout, Stripe catalog, Cloudflare Worker, D1 migration, client dashboard, phone number or customer account has been changed.
 - PR review is required; do not merge or deploy without founder approval.
+
+
+## Custom work, implementation services and add-on pricing framework — PROPOSED
+
+**Policy objective:** Customers should not pay extra for ordinary service delivery, routine maintenance or reasonable small changes. Additional charges apply only to separately scoped work, extra capacity, third-party pass-through costs or ongoing optional services. Every charge must be disclosed and approved before work or recurring billing begins.
+
+All prices below are **founder-review candidates**, not approved public prices, Stripe products or live entitlements. Validate labor capacity, actual vendor costs, tax treatment and contribution margin before publication.
+
+### A. Included in every managed membership
+
+Include the following as part of the defined monthly managed service, with the exact scope stated in each membership:
+
+- Initial standard onboarding for one business/location and one receptionist workflow: intake, business profile, standard greeting, business hours, FAQ/knowledge setup from customer-supplied material, standard call routing, test calls and launch checklist.
+- Routine maintenance of the configured receptionist and supported provider settings.
+- Minor copy, greeting, business-hour, FAQ and routing adjustments within the existing approved workflow.
+- Monitoring of service health and standard troubleshooting.
+- Standard call summaries and the reporting expressly listed for that membership.
+- Standard email support, with a published reasonable response target rather than an unconditional 24/7 promise.
+
+**Fair-use boundary:** Do not charge for correcting Star69AI's own errors, fixing a defect, restoring a configuration Star69AI broke, applying routine security/provider compatibility updates, or making a small correction needed to keep the agreed service working. Do not use vague “fair use” wording to bill ordinary customer support.
+
+### B. Fixed-price optional services
+
+| Service | Candidate one-time price | Scope / boundary |
+|---|---:|---|
+| Additional business location onboarding | $149 | One additional location, one standard workflow, customer-supplied facts |
+| Additional receptionist/department workflow | $99 | One additional standard call path/department under the same account |
+| Simple custom call flow | $99 | One bounded flow, up to 5 decision steps, one revision |
+| Advanced call flow | $249 | Multi-branch workflow, up to 15 decision steps, two revisions |
+| Complex workflow design | From $499 | Multiple systems, complex routing or substantial exception handling; written quote |
+| Knowledge-base cleanup/import | $99 | One supplied source set, up to 2 hours of structured cleanup |
+| Larger knowledge-base build | From $199 | Multiple documents, normalization, deduplication or complex taxonomy; quote by scope |
+| Standard CRM integration setup | From $299 | Only for a supported connector/API and defined fields/actions; confirm vendor capability first |
+| Custom API integration | From $750 | Discovery, authentication, mapping, error handling and test plan; milestone quote |
+| Data migration/import | From $149 | Structured CSV or agreed export, one mapping pass; custom migration quoted |
+| Custom report/dashboard | From $199 | One agreed report and data definition; ongoing hosting/maintenance priced separately |
+| Staff training session | $99 | One remote session up to 60 minutes |
+| Additional training session | $79 | Remote session up to 60 minutes |
+| Custom voice/persona design | From $149 | Voice selection, tone guide and bounded prompt/call-flow adjustments; voice licensing costs extra if applicable |
+| Custom testing / acceptance test pack | From $149 | Documented scenarios and results for a separately scoped workflow |
+
+For fixed-price work, define deliverables, assumptions, customer dependencies, number of revisions, delivery window and acceptance criteria. Anything outside scope requires a written change order.
+
+### C. Hourly and project work
+
+Use hourly billing only when scope genuinely cannot be priced reliably in advance:
+
+- Standard technical configuration / consulting: **$95 per hour**, billed in 30-minute increments after a written estimate.
+- Complex engineering / custom API work: **$125 per hour**, only after written approval.
+- Urgent out-of-scope work requested with less than two business days' notice: quote a **25% rush premium** on the approved labor estimate; never apply it automatically.
+- Minimum billable unit for approved hourly work: 30 minutes. Provide a not-to-exceed estimate and obtain approval before exceeding it.
+
+Prefer fixed quotes for predictable work. Do not bill hourly for normal membership support or defects.
+
+### D. Recurring optional service add-ons
+
+| Add-on | Candidate recurring price | Billing and safeguards |
+|---|---:|---|
+| SMS enablement / management | $10 per account/month | Management fee only; message credits and carrier/provider fees are separate |
+| Additional phone number administration | $5 per number/month plus verified carrier rental | Only if provider supports it; disclose pass-through cost separately |
+| Additional location management | From $29 per location/month | In addition to one-time onboarding; define included call flows and support |
+| Advanced analytics/reporting | $19 per account/month | Only if it creates incremental provider or service cost beyond included reporting |
+| CRM integration maintenance | From $29 per integration/month | Only after integration is implemented and supported; excludes third-party SaaS fees |
+| Priority support | $49 per account/month | Defined business-hour response target; no promise of 24/7 unless staffed |
+| Additional managed workflow | $19 per workflow/month | Applies only to workflows beyond the membership's included count |
+| Additional agent management | From $19 per agent/month | Provider/number usage charges separate; do not charge if agent count is already included |
+
+Do not sell an add-on until its operational entitlement, provider capability, vendor cost, cancellation behavior and support owner are documented. Avoid charging both an additional-location fee and an additional-agent fee for the same capacity unless the customer sees and approves both distinct services.
+
+### E. Usage-based add-ons and pass-through costs
+
+- SMS: sell prepaid message/segment packs or a metered plan with explicit consent and a hard customer-set cap. Candidate packs for margin testing: 100 segments $3; 250 $6; 500 $10; 1,000 $18. These are not approved until actual Retell/Twilio/carrier fees, encoding, multipart segments, destination and registration charges are verified.
+- Additional numbers, carrier registration, A2P/brand/campaign fees, toll-free verification, call forwarding, transfer legs, recording/transcription, outbound dialing and other provider-metered features: disclose actual applicable cost and any clearly stated Star69AI administration margin before activation.
+- Third-party software subscriptions or paid API plans: customer either supplies/pays the vendor account directly, or approves a separately itemized pass-through charge. Never mark up a vendor charge invisibly.
+- Usage is stopped or blocked at the customer's selected cap unless the customer has explicitly authorized another action.
+
+Do not claim Retell's published unit price is the customer's full delivered cost. Validate account-specific plan fees, carrier costs, message segments and other charges from invoices before setting retail rates.
+
+### F. Custom project workflow and payment terms
+
+1. Customer selects “Request custom work” in the client console and describes the desired outcome.
+2. Star69AI classifies it as included support, a fixed-price service, a recurring add-on, usage-based pass-through or custom project.
+3. Provide a written scope: deliverables, exclusions, dependencies, estimated schedule, one-time price, recurring price if any, third-party charges, revision count and acceptance criteria.
+4. Customer affirmatively approves the quote and any recurring payment authorization before work starts.
+5. For projects over $500, candidate payment terms are 50% upfront and 50% on acceptance; for projects over $2,000, use milestone billing. Do not start unpaid custom work unless explicitly approved as a goodwill exception.
+6. Scope changes require a change order and customer approval before extra work.
+7. Provide a completion summary and record the approval, invoice, work status and entitlement changes in the customer account.
+8. Recurring add-ons can be cancelled online; explain whether access continues through the paid period and whether any third-party contract remains.
+9. No automatic renewal of one-time projects, no surprise overage, and no recurring add-on activation from a support request alone.
+
+### G. Client console storefront and Stripe catalog requirements
+
+- Create Stripe Products/Prices only after founder approves the catalog and tax treatment. Use distinct products for membership tiers, minute bundles, recurring add-ons, one-time fixed-price services, and custom quotes where appropriate.
+- Do not create a Stripe Product for each arbitrary hourly estimate. Use an approved quote/invoice or one-time price flow with a clear description.
+- Each catalog entry must have stable internal SKU, product type, currency, amount, interval (if recurring), tax behavior, entitlement key, provider-cost mapping, active/inactive status and version.
+- Client console should show “Included,” “Optional add-on,” “One-time service,” “Usage-based” and “Custom quote” distinctly.
+- Customers can purchase eligible catalog items directly; custom work begins only after quote approval.
+- Stripe webhook confirmation, not browser state, grants paid entitlements. D1 records invoice/payment IDs and immutable entitlement/usage events.
+- The console must show current add-ons, price, renewal date, usage/cap, cancellation control and invoices.
+- Do not expose internal provider wholesale prices or secrets; show customers the final price and any clearly identified pass-through charge.
+- Admins can create a quote from approved price-book items, add scoped line items, set milestones and send it for customer approval. Custom quote approval must be auditable.
+
+### H. Pricing guardrails and review
+
+- Maintain a target contribution margin per add-on and project after provider cost, carrier charges, payment fees, support labor and expected rework. Founder/finance must approve the margin floor.
+- Review actual cost quarterly and whenever Retell, Twilio or another provider changes rates.
+- Never price an add-on solely by copying a competitor's retail price or a vendor's headline unit price.
+- If a service's cost cannot be measured, sell it as a quote with an explicit ceiling or do not offer it yet.
+- No add-on or custom service is live until the matching Stripe catalog entry (where applicable), Worker entitlement, D1 record, console UI, cancellation path, receipts and tests exist.
+
+## Updated commercial policy decisions to carry through implementation
+
+- Standard onboarding: $0, limited to the documented standard onboarding scope in the selected membership.
+- Custom onboarding, integrations, additional locations, complex workflows and work beyond the defined included scope: separately quoted using this price book.
+- No mandatory setup fee for standard customers. Do not silently add a setup fee at checkout.
+- Minute credits: non-cash, non-transferable and non-resalable; unused purchased credits roll over only while membership is active and paid, and are forfeited on effective cancellation after clear disclosure, subject to applicable law.
+- One-time minute bundle purchases are available. Recurring bundles, add-ons and usage-based billing require explicit opt-in.
+- Do not automatically charge for overages, SMS or other usage beyond the customer's chosen cap.
+- Any changes to this policy require an updated price book, checkout disclosure, terms, Stripe catalog and client console before publication.

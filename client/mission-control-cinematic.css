@@ -694,3 +694,33 @@ body:after{opacity:.10!important}
   background:rgba(67,180,254,.12)!important;
   color:#79caff!important;
 }
+
+
+/* Customer-controlled membership + Minute Vault (feature-flagged until billing launch). */
+.cc-overview-summary{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:22px;border:1px solid rgba(67,180,254,.34);background:linear-gradient(120deg,rgba(67,180,254,.10),rgba(139,92,255,.10),rgba(52,253,120,.06))}
+.cc-overview-summary h2{margin:5px 0 6px}.cc-overview-summary .small{max-width:620px}
+.cc-overview-balance{display:flex;flex-direction:column;align-items:flex-end;gap:2px}.cc-overview-balance strong{font-size:clamp(2rem,4vw,3rem);line-height:1;color:#34FD78;font-variant-numeric:tabular-nums}.cc-overview-balance span{font-size:.78rem;color:#c3d0e0}
+.cc-billing-panel{border:1px solid rgba(67,180,254,.38);background:linear-gradient(145deg,rgba(14,28,48,.98),rgba(20,19,43,.98) 60%,rgba(9,30,31,.96));box-shadow:0 18px 60px rgba(0,0,0,.24)}
+.cc-billing-panel .panel-head h2{margin:5px 0}.cc-billing-panel .panel-head .small{max-width:760px}
+.cc-billing-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:20px 0}
+.cc-billing-metric{min-width:0;padding:18px;border:1px solid rgba(147,174,205,.20);border-radius:15px;background:rgba(5,12,23,.56);display:flex;flex-direction:column;gap:7px}
+.cc-billing-metric small{font-size:.68rem;letter-spacing:.12em;color:#aebed1;font-weight:800}
+.cc-billing-metric strong{font-size:clamp(1.35rem,2.4vw,2rem);line-height:1.12;color:#f4f8ff;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.cc-billing-metric:first-child strong{color:#34FD78}.cc-billing-metric span{font-size:.78rem;line-height:1.5;color:#b8c7d9}
+.cc-billing-alert{padding:13px 15px;border:1px solid rgba(244,173,76,.45);border-radius:12px;background:rgba(111,66,12,.22);color:#ffe0ad}
+.cc-billing-controls{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:17px 0;border-top:1px solid rgba(147,174,205,.16);border-bottom:1px solid rgba(147,174,205,.16)}
+.cc-billing-controls h3,.cc-bundle-purchase h3{margin:0 0 5px;color:#f4f8ff}.cc-billing-controls p{margin:0;max-width:680px}
+.cc-bundle-purchase{margin-top:22px;padding:19px;border:1px solid rgba(147,174,205,.18);border-radius:16px;background:rgba(5,12,23,.40)}
+.cc-bundle-purchase .panel-head{margin-bottom:15px}.cc-consent-list{display:grid;gap:12px;padding:4px 0}
+.cc-consent-list label{display:flex;align-items:flex-start;gap:10px;color:#d5dfec;font-size:.86rem;line-height:1.55}
+.cc-consent-list input{flex:0 0 auto;margin-top:4px;accent-color:#43B4FE}
+.cc-consent-list a{color:#70c7ff;text-decoration:underline;text-underline-offset:3px}
+.cc-billing-history-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:24px}
+.cc-billing-history-grid h3{font-size:1rem;margin:0 0 12px;color:#f4f8ff}
+.cc-history-list{display:grid;gap:8px;min-width:0}
+.cc-history-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:11px 12px;border:1px solid rgba(147,174,205,.14);border-radius:11px;background:rgba(5,12,23,.38);font-size:.82rem}
+.cc-history-row strong{color:#eef5ff;font-variant-numeric:tabular-nums;white-space:nowrap}.cc-history-row small{display:block;color:#aebed1;margin-top:3px;line-height:1.45}
+.cc-history-credit{color:#34FD78!important}.cc-history-debit{color:#ffbd9c!important}
+.cc-billing-footnote{margin-top:20px;color:#aebed1;line-height:1.6}
+@media(max-width:900px){.cc-overview-summary{grid-template-columns:minmax(0,1fr) auto}.cc-overview-summary>.btn{grid-column:1/-1;justify-self:start}.cc-billing-metrics{grid-template-columns:1fr 1fr}.cc-billing-metric:last-child{grid-column:1/-1}}
+@media(max-width:620px){.cc-overview-summary{grid-template-columns:1fr}.cc-overview-balance{align-items:flex-start}.cc-billing-metrics,.cc-billing-history-grid{grid-template-columns:1fr}.cc-billing-metric:last-child{grid-column:auto}.cc-billing-controls{align-items:flex-start;flex-direction:column}.cc-billing-controls .btn{width:100%}.cc-bundle-purchase{padding:14px}.cc-history-row{flex-direction:column}}

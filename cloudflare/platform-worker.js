@@ -676,6 +676,67 @@ async function publicCheckoutStatus(url,env){
  return {status:ob.status,setupStatus:ob.setup_status,planPaymentStatus:ob.plan_payment_status,planPaymentProvider:ob.plan_payment_provider,accountDeliveryStatus:ob.account_delivery_status||"pending",agentReady:!!ob.agent_id,demoApproved:Number(ob.demo_approved||0)===1,setupAmountCents:Number(ob.setup_amount_cents||0),businessName:ob.customer_id?(await env.DB.prepare("SELECT business_name FROM avr_customers WHERE id=?").bind(ob.customer_id).first())?.business_name:null,plan:ob.plan_key,cadence:ob.billing_cadence};
 }
 
+async function createCustomerControlledCheckout(user,customer,p,env){
+ if(env.CUSTOMER_CONTROLLED_BILLING_ENABLED!=="true")throw Error("customer_controlled_billing_not_enabled");
+ if(p.termsAccepted!==true||p.billingAuthorizationAccepted!==true)throw Error("billing_consent_required");
+ const bundleKey=String(p.bundleKey||"").trim(),bundleMode=String(p.bundlePurchaseMode||"one_time").trim();
+ if(!bundleKey||!["one_time","recurring"].includes(bundleMode))throw Error("minute_bundle_selection_required");
+ if(bundleMode==="recurring"&&p.recurringBundleAccepted!==true)throw Error("recurring_bundle_consent_required");
+ const profile=await customerControlledBillingProfile(env,customer.id),hasControlledMembership=profile?.billing_model==="customer_controlled_v1"&&customerControlledMembershipActive(profile);
+ if(!hasControlledMembership&&(customer.plan_key||customer.stripe_subscription_id||isFlexCustomer(customer)))throw Error("legacy_billing_migration_required");
+ if(profile?.billing_model==="customer_controlled_v1"&&!hasControlledMembership&&["pending","incomplete"].includes(profile.membership_status))throw Error("membership_checkout_already_pending");
+ const bundle=await env.DB.prepare("SELECT * FROM avr_billing_catalog WHERE catalog_key=? AND item_type='minute_bundle' AND status='active' AND is_public=1 AND stripe_price_id IS NOT NULL AND amount_cents IS NOT NULL LIMIT 1").bind(bundleKey).first();
+ if(!bundle||bundle.billing_type!==(bundleMode==="recurring"?"recurring":"one_time"))throw Error("minute_bundle_catalog_item_not_available");
+ let membership=null,intentType,mode;
+ if(hasControlledMembership){
+  intentType=bundleMode==="recurring"?"recurring_bundle":"minute_bundle";
+  mode=bundleMode==="recurring"?"subscription":"payment";
+ }else{
+  if(bundleMode!=="one_time")throw Error("initial_membership_requires_one_time_bundle");
+  const membershipKey=String(p.membershipKey||"").trim();
+  membership=await env.DB.prepare("SELECT * FROM avr_billing_catalog WHERE catalog_key=? AND item_type='membership' AND billing_type='recurring' AND status='active' AND is_public=1 AND stripe_price_id IS NOT NULL AND amount_cents IS NOT NULL LIMIT 1").bind(membershipKey).first();
+  if(!membership)throw Error("membership_catalog_item_not_available");
+  intentType="membership_and_bundle";mode="subscription";
+ }
+ if(customer.affiliate_partner_id&&customer.affiliate_offer_mode==="discount")throw Error("partner_discount_catalog_not_configured_for_customer_controlled_model");
+ const promo=String(p.promoCode||"").trim().toUpperCase();
+ if(promo)throw Error("promotion_catalog_not_configured_for_customer_controlled_model");
+ let stripeCustomer=customer.stripe_customer_id;
+ if(!stripeCustomer){
+  const created=await stripeRequest(env,"customers",{email:user.email,name:customer.business_name,"metadata[avr_customer_id]":customer.id,"metadata[affiliate_partner_id]":customer.affiliate_partner_id||""},"POST","cc-customer-"+customer.id);
+  stripeCustomer=created.id;
+  await env.DB.prepare("UPDATE avr_customers SET stripe_customer_id=?,updated_at=? WHERE id=?").bind(stripeCustomer,new Date().toISOString(),customer.id).run();
+ }
+ const intentId=crypto.randomUUID(),now=new Date().toISOString(),termsVersion=String(env.CUSTOMER_CONTROLLED_TERMS_VERSION||"customer-controlled-draft-v1");
+ const membershipSnapshot=membership?{catalogKey:membership.catalog_key,productId:membership.stripe_product_id,priceId:membership.stripe_price_id,amountCents:Number(membership.amount_cents),currency:membership.currency,intervalUnit:membership.interval_unit,intervalCount:Number(membership.interval_count)}:null;
+ const bundleSnapshot={catalogKey:bundle.catalog_key,productId:bundle.stripe_product_id,priceId:bundle.stripe_price_id,amountCents:Number(bundle.amount_cents),currency:bundle.currency,minutesGranted:Number(bundle.minutes_granted),billingType:bundle.billing_type};
+ const priceSnapshot={membership:membershipSnapshot,bundle:bundleSnapshot,checkoutMode:mode};
+ const consentSnapshot={termsAccepted:true,billingAuthorizationAccepted:true,bundlePurchaseMode:bundleMode,recurringBundleAccepted:bundleMode==="recurring",acceptedAt:now,termsVersion};
+ const clientIdem=String(p.idempotencyKey||"").trim();
+ const idempotencyKey=/^[A-Za-z0-9._:-]{8,120}$/.test(clientIdem)?clientIdem:crypto.randomUUID();
+ await env.DB.batch([
+  env.DB.prepare("INSERT INTO avr_billing_checkout_intents(intent_id,customer_id,intent_type,membership_key,bundle_key,bundle_purchase_mode,idempotency_key,price_snapshot_json,consent_snapshot_json,terms_version,status,expires_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,'pending',?,?,?)").bind(intentId,customer.id,intentType,membership?.catalog_key||null,bundle.catalog_key,bundleMode,idempotencyKey,JSON.stringify(priceSnapshot),JSON.stringify(consentSnapshot),termsVersion,new Date(Date.now()+30*60000).toISOString(),now,now),
+  env.DB.prepare("INSERT INTO avr_billing_consent_events(event_id,customer_id,event_type,affirmative_action,terms_version,price_snapshot_json,related_entity_type,related_entity_id,actor_type,actor_id,request_reference,payload_json) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),customer.id,membership?"membership_selected":"bundle_selected",membership?"Customer selected a managed-service membership and voice-minute bundle":"Customer selected a voice-minute bundle",termsVersion,JSON.stringify(priceSnapshot),"billing_checkout_intent",intentId,"customer",user.id,idempotencyKey,JSON.stringify(consentSnapshot)),
+  env.DB.prepare("INSERT INTO avr_billing_consent_events(event_id,customer_id,event_type,affirmative_action,terms_version,price_snapshot_json,related_entity_type,related_entity_id,actor_type,actor_id,request_reference,payload_json) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),customer.id,"checkout_terms_accepted","Customer affirmatively accepted the displayed billing and service terms",termsVersion,JSON.stringify(priceSnapshot),"billing_checkout_intent",intentId,"customer",user.id,idempotencyKey,JSON.stringify(consentSnapshot)),
+  env.DB.prepare("INSERT INTO avr_billing_consent_events(event_id,customer_id,event_type,affirmative_action,terms_version,price_snapshot_json,related_entity_type,related_entity_id,actor_type,actor_id,request_reference,payload_json) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),customer.id,"billing_terms_accepted","Customer affirmatively authorized the displayed checkout charges",termsVersion,JSON.stringify(priceSnapshot),"billing_checkout_intent",intentId,"customer",user.id,idempotencyKey,JSON.stringify(consentSnapshot))
+ ]);
+ if(bundleMode==="recurring"){
+  await env.DB.prepare("INSERT INTO avr_billing_consent_events(event_id,customer_id,event_type,affirmative_action,terms_version,price_snapshot_json,related_entity_type,related_entity_id,actor_type,actor_id,request_reference,payload_json) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),customer.id,"recurring_bundle_opt_in","Customer explicitly opted into monthly recurring minute-bundle renewal",termsVersion,JSON.stringify(bundleSnapshot),"billing_checkout_intent",intentId,"customer",user.id,idempotencyKey,JSON.stringify({recurringBundleAccepted:true})).run();
+ }
+ const params={mode,customer:stripeCustomer,client_reference_id:customer.id,success_url:"https://star69ai.com/client/?billing=customer-controlled-success&session_id={CHECKOUT_SESSION_ID}",cancel_url:"https://star69ai.com/client/?billing=customer-controlled-cancelled","billing_address_collection":"auto","allow_promotion_codes":"false","line_items[0][price]":membership?membership.stripe_price_id:bundle.stripe_price_id,"line_items[0][quantity]":1,"metadata[pricing_model_version]":"customer_controlled_v1","metadata[avr_customer_id]":customer.id,"metadata[billing_intent_id]":intentId,"metadata[affiliate_partner_id]":customer.affiliate_partner_id||"","metadata[bundle_key]":bundle.catalog_key,"metadata[bundle_purchase_mode]":bundleMode};
+ if(membership){params["line_items[1][price]"]=bundle.stripe_price_id;params["line_items[1][quantity]"]=1;params["metadata[membership_key]"]=membership.catalog_key;params["subscription_data[metadata][pricing_model_version]"]="customer_controlled_v1";params["subscription_data[metadata][avr_customer_id]"]=customer.id;params["subscription_data[metadata][billing_intent_id]"]=intentId;params["subscription_data[metadata][membership_key]"]=membership.catalog_key;params["subscription_data[metadata][bundle_key]"]=bundle.catalog_key;params["subscription_data[metadata][bundle_purchase_mode]"]=bundleMode;params["subscription_data[metadata][affiliate_partner_id]"]=customer.affiliate_partner_id||"";}
+ else if(bundleMode==="recurring"){params["subscription_data[metadata][pricing_model_version]"]="customer_controlled_v1";params["subscription_data[metadata][avr_customer_id]"]=customer.id;params["subscription_data[metadata][billing_intent_id]"]=intentId;params["subscription_data[metadata][bundle_key]"]=bundle.catalog_key;params["subscription_data[metadata][bundle_purchase_mode]"]="recurring";params["subscription_data[metadata][affiliate_partner_id]"]=customer.affiliate_partner_id||"";}
+ let session;
+ try{
+  session=await stripeRequest(env,"checkout/sessions",params,"POST","cc-checkout-"+idempotencyKey);
+  await env.DB.prepare("UPDATE avr_billing_checkout_intents SET stripe_checkout_session_id=?,updated_at=? WHERE intent_id=?").bind(session.id,new Date().toISOString(),intentId).run();
+ }catch(error){
+  await env.DB.prepare("UPDATE avr_billing_checkout_intents SET status='failed',updated_at=? WHERE intent_id=? AND status='pending'").bind(new Date().toISOString(),intentId).run();
+  throw error;
+ }
+ return {url:session.url,sessionId:session.id,intentId,checkoutMode:mode};
+}
+
 async function stripeWebhook(req,env){const raw=await req.text(),sig=req.headers.get("Stripe-Signature")||"",secret=env.STRIPE_WEBHOOK_SECRET;if(!secret)throw Error("stripe_webhook_secret_missing");const parts=Object.fromEntries(sig.split(",").map(x=>x.split("=").map(y=>y.trim()))),ts=parts.t;if(!ts||!parts.v1||Math.abs(Date.now()/1000-Number(ts))>300)throw Error("invalid_stripe_signature");const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);const mac=new Uint8Array(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(ts+"."+raw)));const hex=Array.from(mac,x=>x.toString(16).padStart(2,"0")).join("");if(hex!==parts.v1)throw Error("invalid_stripe_signature");
  const ev=JSON.parse(raw);const seen=await env.DB.prepare("SELECT event_id FROM avr_webhook_events WHERE provider='stripe' AND event_id=?").bind(ev.id).first();if(seen)return {received:true,duplicate:true};
  
@@ -1449,6 +1510,10 @@ async function route(req,env){
   }
   if(path==="/api/client/profile"&&req.method==="PATCH"){const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);const p=await body(req),name=String(p.businessName||"").trim().slice(0,160),contact=String(p.contactName||"").trim().slice(0,120),phone=String(p.phone||"").trim().slice(0,40);if(name.length<2)throw Error("business_name_required");await env.DB.prepare("UPDATE avr_customers SET business_name=?,contact_name=?,phone=?,updated_at=? WHERE id=?").bind(name,contact,phone,new Date().toISOString(),c.id).run();return json({saved:true},200,origin,env)}
   if(path==="/api/billing/checkout"&&req.method==="POST"){const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);const p=await body(req);if(String(p.promoCode||"").trim())throw Error("promotion_only_for_new_monthly_signups");return json(await createCheckout(u,c,String(p.plan||""),env,String(p.cadence||"monthly"),""),200,origin,env)}
+  if(path==="/api/client/billing/customer-controlled/checkout"&&req.method==="POST"){
+   const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);
+   const p=await body(req,6000);return json(await createCustomerControlledCheckout(u,c,p,env),200,origin,env);
+  }
   if(path==="/api/client/billing/customer-controlled"&&req.method==="GET"){
    const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);
    if(env.CUSTOMER_CONTROLLED_BILLING_ENABLED!=="true")return json({available:false,billingModel:"legacy_v1",launchStatus:"planned"},200,origin,env);

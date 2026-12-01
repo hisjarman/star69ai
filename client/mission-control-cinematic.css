@@ -724,3 +724,12 @@ body:after{opacity:.10!important}
 .cc-billing-footnote{margin-top:20px;color:#aebed1;line-height:1.6}
 @media(max-width:900px){.cc-overview-summary{grid-template-columns:minmax(0,1fr) auto}.cc-overview-summary>.btn{grid-column:1/-1;justify-self:start}.cc-billing-metrics{grid-template-columns:1fr 1fr}.cc-billing-metric:last-child{grid-column:1/-1}}
 @media(max-width:620px){.cc-overview-summary{grid-template-columns:1fr}.cc-overview-balance{align-items:flex-start}.cc-billing-metrics,.cc-billing-history-grid{grid-template-columns:1fr}.cc-billing-metric:last-child{grid-column:auto}.cc-billing-controls{align-items:flex-start;flex-direction:column}.cc-billing-controls .btn{width:100%}.cc-bundle-purchase{padding:14px}.cc-history-row{flex-direction:column}}
+
+
+.cc-addon-marketplace{border:1px solid rgba(67,180,254,.30);background:linear-gradient(145deg,rgba(14,28,48,.96),rgba(17,20,39,.96))}
+.cc-addon-marketplace .addon-card{border-color:rgba(67,180,254,.24);background:rgba(5,12,23,.52)}
+.cc-addon-marketplace .addon-card h3{color:#f4f8ff}.cc-addon-marketplace .addon-card p{color:#c0cede}
+.cc-addon-marketplace .addon-card strong{display:block;margin:12px 0;color:#34FD78;font-size:1.35rem;font-variant-numeric:tabular-nums}
+.cc-addon-consent{display:flex;align-items:flex-start;gap:9px;margin:12px 0;color:#d5dfec;font-size:.78rem;line-height:1.5}
+.cc-addon-consent input{margin-top:3px;accent-color:#43B4FE;flex:0 0 auto}
+.cc-addon-state{display:inline-flex;align-items:center;padding:5px 9px;border-radius:999px;border:1px solid rgba(147,174,205,.25);color:#dce8f6;font-size:.72rem}

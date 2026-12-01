@@ -1865,7 +1865,7 @@ async function route(req,env){
    if(catalogAction&&req.method==="POST"){
     if(env.CUSTOMER_CONTROLLED_CATALOG_ADMIN_ENABLED!=="true")throw Error("customer_controlled_catalog_admin_disabled");
     if(!String(env.STRIPE_SECRET_KEY||"").startsWith("sk_test_"))throw Error("customer_controlled_stripe_testmode_only");
-    if(env.CUSTOMER_CONTROLLED_TAX_CONFIGURED!=="true")throw Error("customer_controlled_tax_config_required");
+    if(action!=="deactivate"&&env.CUSTOMER_CONTROLLED_TAX_CONFIGURED!=="true")throw Error("customer_controlled_tax_config_required");
     const catalogKey=catalogAction[1],action=catalogAction[2],item=await env.DB.prepare("SELECT * FROM avr_billing_catalog WHERE catalog_key=? LIMIT 1").bind(catalogKey).first();
     if(!item)throw Error("billing_catalog_item_not_found");
     const p=await body(req,5000),now=new Date().toISOString();

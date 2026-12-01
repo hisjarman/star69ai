@@ -698,7 +698,7 @@ async function createCustomerControlledCheckout(user,customer,p,env){
   if(!membership)throw Error("membership_catalog_item_not_available");
   intentType="membership_and_bundle";mode="subscription";
  }
- if(customer.affiliate_partner_id&&customer.affiliate_offer_mode==="discount")throw Error("partner_discount_catalog_not_configured_for_customer_controlled_model");
+ if(membership&&customer.affiliate_partner_id&&customer.affiliate_offer_mode==="discount")throw Error("partner_discount_catalog_not_configured_for_customer_controlled_model");
  const promo=String(p.promoCode||"").trim().toUpperCase();
  if(promo)throw Error("promotion_catalog_not_configured_for_customer_controlled_model");
  let stripeCustomer=customer.stripe_customer_id;
@@ -735,6 +735,44 @@ async function createCustomerControlledCheckout(user,customer,p,env){
   throw error;
  }
  return {url:session.url,sessionId:session.id,intentId,checkoutMode:mode};
+}
+
+async function createCustomerControlledAddonCheckout(user,customer,p,env){
+ if(env.CUSTOMER_CONTROLLED_BILLING_ENABLED!=="true")throw Error("customer_controlled_billing_not_enabled");
+ if(p.termsAccepted!==true||p.billingAuthorizationAccepted!==true||p.recurringAddonAccepted!==true)throw Error("recurring_addon_consent_required");
+ const profile=await customerControlledBillingProfile(env,customer.id);
+ if(!customerControlledMembershipActive(profile))throw Error("active_membership_required_for_addons");
+ const addonKey=String(p.addonKey||"").trim();
+ const addon=await env.DB.prepare("SELECT * FROM avr_billing_catalog WHERE catalog_key=? AND item_type='recurring_addon' AND billing_type='recurring' AND status='active' AND is_public=1 AND stripe_price_id IS NOT NULL AND amount_cents IS NOT NULL LIMIT 1").bind(addonKey).first();
+ if(!addon)throw Error("addon_catalog_item_not_available");
+ const existing=await env.DB.prepare("SELECT entitlement_id,status FROM avr_customer_addon_entitlements WHERE customer_id=? AND catalog_key=? AND status IN ('pending','active','past_due','paused') LIMIT 1").bind(customer.id,addonKey).first();
+ if(existing)throw Error("addon_already_active_or_pending");
+ let stripeCustomer=customer.stripe_customer_id;
+ if(!stripeCustomer){
+  const created=await stripeRequest(env,"customers",{email:user.email,name:customer.business_name,"metadata[avr_customer_id]":customer.id,"metadata[affiliate_partner_id]":customer.affiliate_partner_id||""},"POST","cc-customer-"+customer.id);
+  stripeCustomer=created.id;
+  await env.DB.prepare("UPDATE avr_customers SET stripe_customer_id=?,updated_at=? WHERE id=?").bind(stripeCustomer,new Date().toISOString(),customer.id).run();
+ }
+ const intentId=crypto.randomUUID(),now=new Date().toISOString(),termsVersion=String(env.CUSTOMER_CONTROLLED_TERMS_VERSION||"customer-controlled-draft-v1"),idempotencyKey=/^[A-Za-z0-9._:-]{8,120}$/.test(String(p.idempotencyKey||""))?String(p.idempotencyKey):crypto.randomUUID();
+ const snapshot={addon:{catalogKey:addon.catalog_key,displayName:addon.display_name,productId:addon.stripe_product_id,priceId:addon.stripe_price_id,amountCents:Number(addon.amount_cents),currency:addon.currency,intervalUnit:addon.interval_unit,intervalCount:Number(addon.interval_count||1),description:addon.description}};
+ const consent={termsAccepted:true,billingAuthorizationAccepted:true,recurringAddonAccepted:true,acceptedAt:now,termsVersion};
+ await env.DB.batch([
+  env.DB.prepare("INSERT INTO avr_billing_checkout_intents(intent_id,customer_id,intent_type,addon_key,idempotency_key,price_snapshot_json,consent_snapshot_json,terms_version,status,expires_at,created_at,updated_at) VALUES(?,?,'addon',?,?,?,?,?,'pending',?,?,?)").bind(intentId,customer.id,addon.catalog_key,idempotencyKey,JSON.stringify(snapshot),JSON.stringify(consent),termsVersion,new Date(Date.now()+30*60000).toISOString(),now,now),
+  env.DB.prepare("INSERT INTO avr_billing_consent_events(event_id,customer_id,event_type,affirmative_action,terms_version,price_snapshot_json,related_entity_type,related_entity_id,actor_type,actor_id,request_reference,payload_json) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),customer.id,"addon_selected","Customer selected the displayed recurring add-on",termsVersion,JSON.stringify(snapshot),"billing_checkout_intent",intentId,"customer",user.id,idempotencyKey,JSON.stringify(consent)),
+  env.DB.prepare("INSERT INTO avr_billing_consent_events(event_id,customer_id,event_type,affirmative_action,terms_version,price_snapshot_json,related_entity_type,related_entity_id,actor_type,actor_id,request_reference,payload_json) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),customer.id,"recurring_addon_opt_in","Customer explicitly opted into monthly recurring add-on billing",termsVersion,JSON.stringify(snapshot),"billing_checkout_intent",intentId,"customer",user.id,idempotencyKey,JSON.stringify(consent)),
+  env.DB.prepare("INSERT INTO avr_billing_consent_events(event_id,customer_id,event_type,affirmative_action,terms_version,price_snapshot_json,related_entity_type,related_entity_id,actor_type,actor_id,request_reference,payload_json) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),customer.id,"checkout_terms_accepted","Customer affirmatively accepted the displayed add-on terms",termsVersion,JSON.stringify(snapshot),"billing_checkout_intent",intentId,"customer",user.id,idempotencyKey,JSON.stringify(consent)),
+  env.DB.prepare("INSERT INTO avr_billing_consent_events(event_id,customer_id,event_type,affirmative_action,terms_version,price_snapshot_json,related_entity_type,related_entity_id,actor_type,actor_id,request_reference,payload_json) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),customer.id,"billing_terms_accepted","Customer affirmatively authorized the displayed recurring add-on charge",termsVersion,JSON.stringify(snapshot),"billing_checkout_intent",intentId,"customer",user.id,idempotencyKey,JSON.stringify(consent))
+ ]);
+ const params={mode:"subscription",customer:stripeCustomer,client_reference_id:customer.id,success_url:"https://star69ai.com/client/?billing=addon-success&session_id={CHECKOUT_SESSION_ID}",cancel_url:"https://star69ai.com/client/?billing=addon-cancelled","billing_address_collection":"auto","allow_promotion_codes":"false","line_items[0][price]":addon.stripe_price_id,"line_items[0][quantity]":1,"metadata[pricing_model_version]":"customer_controlled_v1","metadata[avr_customer_id]":customer.id,"metadata[billing_intent_id]":intentId,"metadata[addon_key]":addon.catalog_key,"subscription_data[metadata][pricing_model_version]":"customer_controlled_v1","subscription_data[metadata][avr_customer_id]":customer.id,"subscription_data[metadata][billing_intent_id]":intentId,"subscription_data[metadata][addon_key]":addon.catalog_key};
+ let session;
+ try{
+  session=await stripeRequest(env,"checkout/sessions",params,"POST","cc-addon-checkout-"+idempotencyKey);
+  await env.DB.prepare("UPDATE avr_billing_checkout_intents SET stripe_checkout_session_id=?,updated_at=? WHERE intent_id=?").bind(session.id,new Date().toISOString(),intentId).run();
+ }catch(error){
+  await env.DB.prepare("UPDATE avr_billing_checkout_intents SET status='failed',updated_at=? WHERE intent_id=? AND status='pending'").bind(new Date().toISOString(),intentId).run();
+  throw error;
+ }
+ return {url:session.url,sessionId:session.id,intentId};
 }
 
 async function stripeWebhook(req,env){const raw=await req.text(),sig=req.headers.get("Stripe-Signature")||"",secret=env.STRIPE_WEBHOOK_SECRET;if(!secret)throw Error("stripe_webhook_secret_missing");const parts=Object.fromEntries(sig.split(",").map(x=>x.split("=").map(y=>y.trim()))),ts=parts.t;if(!ts||!parts.v1||Math.abs(Date.now()/1000-Number(ts))>300)throw Error("invalid_stripe_signature");const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);const mac=new Uint8Array(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(ts+"."+raw)));const hex=Array.from(mac,x=>x.toString(16).padStart(2,"0")).join("");if(hex!==parts.v1)throw Error("invalid_stripe_signature");
@@ -1613,6 +1651,10 @@ async function route(req,env){
   }
   if(path==="/api/client/profile"&&req.method==="PATCH"){const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);const p=await body(req),name=String(p.businessName||"").trim().slice(0,160),contact=String(p.contactName||"").trim().slice(0,120),phone=String(p.phone||"").trim().slice(0,40);if(name.length<2)throw Error("business_name_required");await env.DB.prepare("UPDATE avr_customers SET business_name=?,contact_name=?,phone=?,updated_at=? WHERE id=?").bind(name,contact,phone,new Date().toISOString(),c.id).run();return json({saved:true},200,origin,env)}
   if(path==="/api/billing/checkout"&&req.method==="POST"){const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);const p=await body(req);if(String(p.promoCode||"").trim())throw Error("promotion_only_for_new_monthly_signups");return json(await createCheckout(u,c,String(p.plan||""),env,String(p.cadence||"monthly"),""),200,origin,env)}
+  if(path==="/api/client/billing/customer-controlled/addon-checkout"&&req.method==="POST"){
+   const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);
+   const p=await body(req,6000);return json(await createCustomerControlledAddonCheckout(u,c,p,env),200,origin,env);
+  }
   if(path==="/api/client/billing/customer-controlled/checkout"&&req.method==="POST"){
    const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);
    const p=await body(req,6000);return json(await createCustomerControlledCheckout(u,c,p,env),200,origin,env);

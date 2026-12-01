@@ -207,9 +207,14 @@ After implementation and factual verification:
 ## Current work status
 
 - This document is a planning artifact only.
-- A dedicated branch is used to preserve the proposal for founder review.
-- The public fair-pricing explainer is being updated on the review branch as an informational pre-launch page; it does not change the live price catalog. No checkout, Stripe catalog, Cloudflare Worker, D1 migration, client dashboard, phone number or customer account has been changed.
-- PR review is required; do not merge or deploy without founder approval.
+- The public fair-pricing explainer was merged to `main` in PR #353; GitHub Pages deployment workflow run `46562583538` succeeded. Direct external HTTP/browser QA remains outstanding.
+- Implementation is in isolated branch `feature/customer-controlled-membership-minute-vault-2026-12-01`; see `docs/implementation/customer-controlled-billing-technical-design.md`.
+- Added migration `cloudflare/migrations/20261201_customer_controlled_billing_foundation.sql` and SQLite smoke tests. Migration is not applied. All catalog seeds are draft, hidden, and have no approved amounts or Stripe IDs.
+- Read-only production audit found existing legacy billing/50%-rollover vault structures and active customer data. No existing customer is enrolled or changed.
+- Stripe connected account is test mode; existing Starter/Growth/Pro products/prices remain the legacy catalog. No new Stripe products/prices created.
+- Seconds-based metering is the technical direction; reconcile actual Retell invoice/event billing before finalizing customer terms.
+- Current partner schedule remains 10% / 15% / 20%; new commission basis is membership revenue only. No rate changes activated.
+- No Worker deployed, D1 migration applied, customer balance altered, live price activated or production billing behavior changed. PR review, CI, test-mode end-to-end tests and founder approval are required before deployment.
 
 
 ## Custom work, implementation services and add-on pricing framework — PROPOSED

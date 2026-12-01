@@ -2493,3 +2493,12 @@ This section supersedes the earlier activation-status notes above where they des
 - No changes to production pricing, Stripe products, checkout, client console, Worker, D1, customer records, phone numbers, subscriptions or live configuration. Page is on a review branch and not yet published to GitHub Pages. Do not merge to `main` or deploy without founder approval.
 
 - Added a contextual footer link from `pricing.html` to `fair-pricing.html` so visitors can discover the guide from the existing pricing page. This is on the review branch only.
+
+
+# Customer-controlled billing foundation synchronized — 2026-12-01
+
+- Rebased the review work from PR #354 onto the current main tree without merging to main. The source PR branch was 9 commits behind current main; the intervening main changes affected the public fair-pricing page, sitemap and handoff, not the billing implementation files.
+- Carried forward the additive billing foundation: D1 schema migration, membership/minute-bundle/add-on draft catalog, signed Stripe checkout/webhook handling, append-only purchased-minute ledger, FIFO credit use, per-call reservations/settlement, customer call controls, client billing panel, admin catalog controls and automated migration/syntax checks.
+- Existing legacy plan checkout and customer records remain separate. New billing remains feature-flagged off; catalog items remain draft/hidden, with no Stripe products/prices created and no customer migration, production D1 write, Worker deployment or live charge performed.
+- Current Stripe connection is test mode only. Production activation still requires a connected live-mode Stripe account, approved tax treatment, founder-approved final prices and six-/twelve-month membership-only discounts, verified provider unit costs, remaining refund/dispute and admin adjustment workflows, full end-to-end tests, legal updates and explicit release approval.
+- Current public fair-pricing page remains an announced future model; do not remove the not-yet-available disclosure until the complete production release is verified.

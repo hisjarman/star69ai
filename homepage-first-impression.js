@@ -1,6 +1,17 @@
 /* Homepage interactive client-portal preview. All displayed figures are illustrative sample data. */
 (() => {
   "use strict";
+  const banner=document.querySelector(".s69-home-banner");
+  if(banner){
+    const finishArrival=()=>banner.classList.add("is-arrival-complete");
+    const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const ship=banner.querySelector(".s69-visitor-ship");
+    if(reduced)window.setTimeout(finishArrival,900);
+    else{
+      if(ship)ship.addEventListener("animationend",finishArrival,{once:true});
+      window.setTimeout(finishArrival,6500);
+    }
+  }
   const root=document.querySelector("[data-home-dashboard]");
   if(!root)return;
   const tabs=[...root.querySelectorAll("[data-home-dashboard-tab]")];

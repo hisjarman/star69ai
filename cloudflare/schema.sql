@@ -321,7 +321,7 @@ CREATE INDEX IF NOT EXISTS avr_customer_addon_entitlements_customer_idx
 CREATE TABLE IF NOT EXISTS avr_billing_consent_events (
   event_id TEXT PRIMARY KEY,
   customer_id TEXT NOT NULL REFERENCES avr_customers(id) ON DELETE RESTRICT,
-  event_type TEXT NOT NULL CHECK(event_type IN ('membership_selected','bundle_selected','recurring_bundle_opt_in','recurring_bundle_opt_out','overage_opt_in','overage_opt_out','spending_cap_changed','membership_paused','membership_resumed','membership_canceled','agent_deactivated','agent_reactivated','number_retention_selected','checkout_terms_accepted','billing_terms_accepted')),
+  event_type TEXT NOT NULL CHECK(event_type IN ('membership_selected','bundle_selected','recurring_bundle_opt_in','recurring_bundle_opt_out','overage_opt_in','overage_opt_out','spending_cap_changed','membership_paused','membership_resumed','membership_canceled','agent_deactivated','agent_reactivated','number_retention_selected','checkout_terms_accepted','billing_terms_accepted','service_calls_disabled','service_calls_enabled')),
   affirmative_action TEXT NOT NULL,
   terms_version TEXT,
   price_snapshot_json TEXT NOT NULL DEFAULT '{}',

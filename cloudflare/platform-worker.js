@@ -1861,7 +1861,7 @@ async function route(req,env){
     const result=await env.DB.prepare("SELECT catalog_key,item_type,billing_type,display_name,description,amount_cents,currency,interval_unit,interval_count,stripe_product_id,stripe_price_id,status,is_public,commissionable,metadata_json,updated_at FROM avr_billing_catalog ORDER BY CASE item_type WHEN 'membership' THEN 1 WHEN 'minute_bundle' THEN 2 WHEN 'recurring_addon' THEN 3 ELSE 4 END,sort_order,catalog_key").all();
     return json({items:result.results||[],stripeTestMode:String(env.STRIPE_SECRET_KEY||"").startsWith("sk_test_"),taxConfigured:env.CUSTOMER_CONTROLLED_TAX_CONFIGURED==="true",catalogWritesEnabled:env.CUSTOMER_CONTROLLED_CATALOG_ADMIN_ENABLED==="true"},200,origin,env);
    }
-   const catalogAction=path.match(/^\\/api\\/admin\\/billing\\/catalog\\/([a-z0-9_-]+)\\/(product|price|activate|deactivate)$/);
+   const catalogAction=path.match(/^\/api\/admin\/billing\/catalog\/([a-z0-9_-]+)\/(product|price|activate|deactivate)$/);
    if(catalogAction&&req.method==="POST"){
     if(env.CUSTOMER_CONTROLLED_CATALOG_ADMIN_ENABLED!=="true")throw Error("customer_controlled_catalog_admin_disabled");
     if(!String(env.STRIPE_SECRET_KEY||"").startsWith("sk_test_"))throw Error("customer_controlled_stripe_testmode_only");

@@ -60,14 +60,14 @@ VALUES ('customer-a','customer_controlled_v1','active',1)
 """)
 db.execute("""
 INSERT INTO avr_customer_memberships(
- membership_id,customer_id,membership_key,status,amount_cents,stripe_price_id
-) VALUES ('membership-a','customer-a','membership_essential','active',3900,'price_test_essential')
+ membership_id,customer_id,membership_key,status,stripe_customer_id,stripe_subscription_id,amount_cents,stripe_price_id
+) VALUES ('membership-a','customer-a','membership_essential','active','cus_test_a','sub_test_a',3900,'price_test_essential')
 """)
 try:
     db.execute("""
     INSERT INTO avr_customer_memberships(
-     membership_id,customer_id,membership_key,status,amount_cents,stripe_price_id
-    ) VALUES ('membership-b','customer-a','membership_growth','active',8900,'price_test_growth')
+     membership_id,customer_id,membership_key,status,stripe_customer_id,stripe_subscription_id,amount_cents,stripe_price_id
+    ) VALUES ('membership-b','customer-a','membership_growth','active','cus_test_a','sub_test_b',8900,'price_test_growth')
     """)
     raise AssertionError("Second current membership unexpectedly allowed")
 except sqlite3.IntegrityError:

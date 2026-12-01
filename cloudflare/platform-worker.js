@@ -989,7 +989,12 @@ async function stripeWebhook(req,env){const raw=await req.text(),sig=req.headers
   if(o.metadata?.avr_overage_ledger_id){await env.DB.prepare("UPDATE avr_overage_billing_ledger SET status='paid',stripe_invoice_id=?,updated_at=? WHERE id=?").bind(o.id,new Date().toISOString(),o.metadata.avr_overage_ledger_id).run();await env.DB.prepare("UPDATE avr_customers SET overage_payment_status='active',updated_at=? WHERE stripe_customer_id=?").bind(new Date().toISOString(),stripeCustomer).run();}
   for(const line of (o.lines?.data||[])){const ledgerId=line.metadata?.avr_overage_ledger_id;if(ledgerId){await env.DB.prepare("UPDATE avr_overage_billing_ledger SET status='paid',stripe_invoice_id=?,updated_at=? WHERE id=?").bind(o.id,new Date().toISOString(),ledgerId).run();await env.DB.prepare("UPDATE avr_customers SET overage_payment_status='active',updated_at=? WHERE stripe_customer_id=?").bind(new Date().toISOString(),stripeCustomer).run();}}
   const customer=await env.DB.prepare("SELECT id,email,affiliate_partner_id,promo_code,stripe_subscription_id FROM avr_customers WHERE stripe_customer_id=? LIMIT 1").bind(stripeCustomer).first();
-  const controlledProfile=customer&&env.CUSTOMER_CONTROLLED_BILLING_ENABLED==="true"?await customerControlledBillingProfile(env,customer.id):null;
+  const rawCommissionSubId=o.subscription||o.parent?.subscription_details?.subscription||null,commissionSubId=typeof rawCommissionSubId==="string"?rawCommissionSubId:rawCommissionSubId?.id||null;
+  let controlledProfile=customer&&env.CUSTOMER_CONTROLLED_BILLING_ENABLED==="true"?await customerControlledBillingProfile(env,customer.id):null;
+  if(customer&&env.CUSTOMER_CONTROLLED_BILLING_ENABLED==="true"&&commissionSubId&&(!controlledProfile||controlledProfile.billing_model!=="customer_controlled_v1"||!controlledProfile.membership_status)){
+   await ensureCustomerControlledSubscriptionLinked(env,commissionSubId,stripeCustomer);
+   controlledProfile=await customerControlledBillingProfile(env,customer.id);
+  }
   const isControlledCustomer=controlledProfile?.billing_model==="customer_controlled_v1";
   const partnerId=customer?.affiliate_partner_id||o.metadata?.affiliate_partner_id||null;
   const lines=Array.isArray(o.lines?.data)?o.lines.data:[];

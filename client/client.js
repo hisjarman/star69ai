@@ -236,7 +236,8 @@ document.addEventListener("click",e=>{const link=e.target.closest(".knowledge-ca
    const addonItems=customerControlledCatalog.filter(x=>x.item_type==="recurring_addon");
    const addonRoot=$("#customer-addon-marketplace-items"),activeEntitlements=(data.addons||[]).filter(x=>["pending","active","past_due","paused"].includes(x.status));
    if(addonRoot){
-    if(!activeMembership)addonRoot.innerHTML='<div class="empty">'+(membership?'Your membership needs attention before optional add-ons can be activated. Review your billing status or contact Star69AI support.':'Optional managed add-ons unlock after your Star69AI membership is active. Choose a membership above to get started.')+'</div>';
+    if(disputedSeconds>0)addonRoot.innerHTML='<div class="empty">Your Minute Vault balance is under review. New add-on purchases are paused until the review is resolved.</div>';
+    else if(!activeMembership)addonRoot.innerHTML='<div class="empty">'+(membership?'Your membership needs attention before optional add-ons can be activated. Review your billing status or contact Star69AI support.':'Optional managed add-ons unlock after your Star69AI membership is active. Choose a membership above to get started.')+'</div>';
     else if(!addonItems.length)addonRoot.innerHTML='<div class="empty">No optional recurring add-ons are currently published. Your standard receptionist service remains available; custom work can still be requested below.</div>';
     else addonRoot.innerHTML=addonItems.map(item=>{
      const entitlement=activeEntitlements.find(x=>x.catalog_key===item.catalog_key),price=money(Number(item.amount_cents||0)/100),interval=Number(item.interval_count||1)===1?"month":Number(item.interval_count||1)+" "+(item.interval_unit||"month")+"s";
@@ -262,7 +263,7 @@ document.addEventListener("click",e=>{const link=e.target.closest(".knowledge-ca
    bundleSelect.innerHTML='<option value="">Select a bundle</option>'+bundleItems.map(x=>'<option value="'+safe(x.catalog_key)+'" data-billing-type="'+safe(x.billing_type)+'">'+safe(x.display_name)+' — '+money(Number(x.amount_cents||0)/100)+(x.billing_type==="recurring"?" / month":" one time")+'</option>').join("");
    $("#cc-membership-choice").hidden=activeMembership||pendingMembership;
    const checkoutButton=$("#cc-checkout");
-   checkoutButton.disabled=!bundleItems.length||(!activeMembership&&!membershipItems.length)||pendingMembership;
+   checkoutButton.disabled=!bundleItems.length||(!activeMembership&&!membershipItems.length)||pendingMembership||disputedSeconds>0;
    if(pendingMembership)$("#cc-checkout-status").textContent="Your membership is "+membershipStatus+". Resolve the existing billing status before starting another membership.";
    else if(!bundleItems.length)$("#cc-checkout-status").textContent="The approved minute-bundle catalog is not active yet. Your current billing terms remain unchanged.";
    else $("#cc-checkout-status").textContent="Review the exact prices in secure Stripe Checkout before authorizing payment.";

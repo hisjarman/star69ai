@@ -38,3 +38,4 @@ jobs:
         run: |
           node --input-type=module --check < cloudflare/platform-worker.js
           node --check client/client.js
+          node --check admin/billing-catalog.js

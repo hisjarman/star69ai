@@ -193,8 +193,9 @@ async function upsertCustomerControlledMembership(env,input){
  const existing=await env.DB.prepare("SELECT membership_id,status FROM avr_customer_memberships WHERE stripe_subscription_id=? LIMIT 1").bind(input.subscriptionId).first();
  const now=input.now||new Date().toISOString(),metadataJson=JSON.stringify(input.metadata||{});
  if(existing){
-  await env.DB.prepare("UPDATE avr_customer_memberships SET membership_key=?,status=?,stripe_customer_id=?,stripe_price_id=?,amount_cents=?,currency=?,interval_unit=?,interval_count=?,current_period_start=?,current_period_end=?,cancel_at_period_end=?,canceled_at=?,metadata_json=?,updated_at=? WHERE membership_id=?").bind(input.membershipKey,input.status,input.stripeCustomerId,input.priceId,input.amountCents,input.currency||"usd",input.intervalUnit||"month",Number(input.intervalCount||1),input.currentPeriodStart||null,input.currentPeriodEnd||null,Number(input.cancelAtPeriodEnd||0),input.canceledAt||null,metadataJson,now,existing.membership_id).run();
-  return {ok:true,membershipId:existing.membership_id,updated:true,previousStatus:existing.status};
+  const nextStatus=input.preserveActive&&["active","trialing"].includes(existing.status)&&["pending","incomplete"].includes(input.status)?existing.status:input.status;
+  await env.DB.prepare("UPDATE avr_customer_memberships SET membership_key=?,status=?,stripe_customer_id=?,stripe_price_id=?,amount_cents=?,currency=?,interval_unit=?,interval_count=?,current_period_start=?,current_period_end=?,cancel_at_period_end=?,canceled_at=?,metadata_json=?,updated_at=? WHERE membership_id=?").bind(input.membershipKey,nextStatus,input.stripeCustomerId,input.priceId,input.amountCents,input.currency||"usd",input.intervalUnit||"month",Number(input.intervalCount||1),input.currentPeriodStart||null,input.currentPeriodEnd||null,Number(input.cancelAtPeriodEnd||0),input.canceledAt||null,metadataJson,now,existing.membership_id).run();
+  return {ok:true,membershipId:existing.membership_id,updated:true,previousStatus:existing.status,status:nextStatus};
  }
  const current=await env.DB.prepare("SELECT membership_id,stripe_subscription_id,status FROM avr_customer_memberships WHERE customer_id=? AND status IN ('pending','incomplete','active','trialing','past_due','unpaid','paused') LIMIT 1").bind(input.customerId).first();
  if(current){

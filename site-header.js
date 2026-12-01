@@ -15,7 +15,7 @@
     ]},
     { title: "COMPANY & PLANS", subtitle: "Choose your next step", tone: "green", links: [
       ["About Star69AI","/about.html","orbit"],["Managed service","/managed-service.html","sliders"],
-      ["Pricing","/pricing.html","credit-card",true],["Partner program","/partners/","users"],["Partner Login","/partner-portal/","users"],["Contact","/get-started.html","orbit",true]
+      ["Pricing","/pricing.html","credit-card",true],["Contact","/get-started.html","orbit",true]
     ]},
     { title: "POLICIES", subtitle: "Trust and transparency", tone: "gold", links: [
       ["Privacy","/privacy.html","lock"],["Terms","/terms.html","file-text"]
@@ -55,7 +55,6 @@
           <div class="site-global-nav-footer"><span>STAR69AI // NAVIGATION ARRAY</span><span>SECURE CONNECTION <i></i></span></div>
         </nav>
 
-        <a class="site-global-partner" href="/partner-portal/">PARTNER LOGIN <span>↗</span></a>
         <a class="site-global-login" href="/client/">CLIENT CONSOLE <span>↗</span></a>
         <a class="site-global-start" href="/get-started.html">INITIATE CONTACT <span>↗</span></a>
         <button class="site-global-cursor-toggle" type="button" data-cursor-toggle aria-pressed="true" aria-label="Turn cursor effects off"><span class="site-global-cursor-label">CURSOR FX</span><span class="site-global-cursor-state" data-cursor-state>ON</span><i aria-hidden="true"></i></button>

@@ -11,6 +11,22 @@
 
 ---
 
+## Published Insight — Managed AI receptionist without dedicated IT support — 2026-11-30
+
+- **Article:** No IT Department? You Can Still Have a Managed AI Receptionist
+- **URL/slug:** https://star69ai.com/insights/ai-receptionist-without-it-support.html
+- **Primary SEO keyword:** AI receptionist without IT support.
+- **Audience:** Small-business owners without dedicated IT staff and businesses whose internal IT resources are already occupied with core support responsibilities.
+- **Editorial angle:** Explain the hidden work behind voice-agent ownership, distinguish no-IT and overloaded-IT customer profiles, define what a genuine managed service should include, and give buyers five provider-evaluation questions.
+- **Article structure:** Byline/date/read estimate; introduction; linked table of contents; practical H2 sections; buyer checklist; five FAQs; managed-service CTA; related guides; editorial disclosure.
+- **Brand and claims:** Presents Star69AI as a managed service, not DIY software. Describes configuration, testing and maintenance within an agreed scope. Does not claim to replace an IT department, guarantee staffing savings or outcomes, or imply every integration is included.
+- **Files updated:** `insights/ai-receptionist-without-it-support.html`, `insights/index.html`, `sitemap.xml`, and this handoff.
+- **Publication:** Editorial-only content committed directly to `main` at the user's explicit request to publish now, consistent with the established article-publishing workflow. No application code, Worker, D1, authentication, billing, phone routing or customer data changed.
+- **Validation:** Canonical URL, title/description, one H1, Article and BreadcrumbList JSON-LD, TOC anchors, related internal links, Insights card and sitemap entry checked in source. No featured image was added. Live HTTP/GitHub Pages deployment, browser visual QA and measured contrast checks remain unverified and must not be inferred from source commits.
+
+---
+
+
 # Fair Pricing & Customer Control — 2026-11-30 — PLANNING / FOUNDER APPROVAL REQUIRED
 
 - Working branch: `pricing/fair-pricing-customer-control-2026-11-30`, based on current `main` at `9fd33a5be469c6a4d65484dab1497b3a4299d15b`.

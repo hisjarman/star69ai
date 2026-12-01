@@ -1,0 +1,32 @@
+name: Customer-controlled billing schema validation
+
+on:
+  pull_request:
+    paths:
+      - "cloudflare/migrations/20261201_customer_controlled_billing_foundation.sql"
+      - "cloudflare/schema.sql"
+      - "tests/customer-controlled-billing-schema.test.py"
+      - ".github/workflows/customer-controlled-billing-validation.yml"
+  push:
+    branches: [main]
+    paths:
+      - "cloudflare/migrations/20261201_customer_controlled_billing_foundation.sql"
+      - "cloudflare/schema.sql"
+      - "tests/customer-controlled-billing-schema.test.py"
+      - ".github/workflows/customer-controlled-billing-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  sqlite-migration-smoke-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate additive customer-controlled billing schema
+        run: python tests/customer-controlled-billing-schema.test.py

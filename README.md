@@ -10,7 +10,7 @@
 
 ## What Star69AI provides
 
-The managed service is designed for local-service businesses such as roofing, plumbing, HVAC, general contracting, cleaning, automotive services and real estate.
+The initial onboarding focus is U.S.-based local-service businesses such as roofing, plumbing, HVAC, general contracting, cleaning, landscaping and basic automotive services. Regulated healthcare, legal, financial, insurance and similar professional workflows are not part of standard onboarding and require separate review before any future consideration.
 
 Depending on the client's configured agent and integrations, the receptionist can:
 - Answer incoming calls around the clock.

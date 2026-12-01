@@ -151,6 +151,100 @@ async function forfeitMinuteVault(env,customerId,reason,detail={}){
  if(Number(periods?.total||0)>0)await env.DB.prepare("INSERT INTO avr_minute_vault_events(id,customer_id,event_type,minutes,detail_json) VALUES(?,?,?,?,?)").bind(crypto.randomUUID(),customerId,"forfeited_on_cancellation",Number(total?.balance||0),JSON.stringify({reason,...detail})).run();
  await env.DB.prepare("DELETE FROM avr_minute_vault_periods WHERE customer_id=?").bind(customerId).run();
 }
+async function customerControlledBillingProfile(env,customerId){
+ return await env.DB.prepare("SELECT p.*,m.membership_id,m.membership_key,m.status AS membership_status,m.stripe_subscription_id,m.current_period_end FROM avr_customer_billing_profiles p LEFT JOIN avr_customer_memberships m ON m.customer_id=p.customer_id AND m.status IN ('pending','incomplete','active','trialing','past_due','unpaid','paused') WHERE p.customer_id=? LIMIT 1").bind(customerId).first();
+}
+function customerControlledMembershipActive(profile){
+ if(!profile||profile.billing_model!=="customer_controlled_v1"||!["active","trialing"].includes(profile.membership_status))return false;
+ if(profile.current_period_end&&Date.parse(profile.current_period_end)<=Date.now())return false;
+ return true;
+}
+async function customerControlledBalance(env,customerId){
+ const row=await env.DB.prepare("SELECT available_seconds,reserved_seconds,disputed_seconds,lifetime_credited_seconds,lifetime_consumed_seconds,updated_at FROM avr_minute_balances WHERE customer_id=? LIMIT 1").bind(customerId).first();
+ return {availableSeconds:Math.max(0,Number(row?.available_seconds||0)),reservedSeconds:Math.max(0,Number(row?.reserved_seconds||0)),disputedSeconds:Math.max(0,Number(row?.disputed_seconds||0)),lifetimeCreditedSeconds:Math.max(0,Number(row?.lifetime_credited_seconds||0)),lifetimeConsumedSeconds:Math.max(0,Number(row?.lifetime_consumed_seconds||0)),updatedAt:row?.updated_at||null};
+}
+async function releaseCustomerControlledReservation(env,callId,status="released"){
+ const row=await env.DB.prepare("SELECT customer_id,reserved_seconds FROM avr_minute_reservations WHERE call_id=? AND status='reserved' LIMIT 1").bind(callId).first();
+ if(!row)return false;
+ const now=new Date().toISOString(),seconds=Math.max(0,Number(row.reserved_seconds||0));
+ const result=await env.DB.batch([
+  env.DB.prepare("UPDATE avr_minute_reservations SET status=?,updated_at=? WHERE call_id=? AND status='reserved'").bind(status,now,callId),
+  env.DB.prepare("UPDATE avr_minute_balances SET available_seconds=available_seconds+?,reserved_seconds=MAX(0,reserved_seconds-?),updated_at=? WHERE customer_id=? AND changes()=1").bind(seconds,seconds,now,row.customer_id)
+ ]);
+ return Number(result?.[0]?.meta?.changes||0)===1;
+}
+async function expireCustomerControlledReservations(env,customerId){
+ const nowSeconds=Math.floor(Date.now()/1000);
+ const rows=await env.DB.prepare("SELECT call_id FROM avr_minute_reservations WHERE customer_id=? AND status='reserved' AND expires_at<=? ORDER BY expires_at LIMIT 50").bind(customerId,nowSeconds).all();
+ for(const row of rows.results||[])await releaseCustomerControlledReservation(env,row.call_id,"expired");
+ return (rows.results||[]).length;
+}
+async function reserveCustomerControlledCall(env,customerId,callId,maxDurationMs){
+ if(!callId||!customerId)return 0;
+ const profile=await customerControlledBillingProfile(env,customerId);
+ if(!customerControlledMembershipActive(profile)||profile.service_status!=="active"||Number(profile.calls_enabled)!==1)return 0;
+ await expireCustomerControlledReservations(env,customerId);
+ const existing=await env.DB.prepare("SELECT reserved_seconds,status FROM avr_minute_reservations WHERE call_id=? AND customer_id=? LIMIT 1").bind(callId,customerId).first();
+ if(existing)return existing.status==="reserved"?Math.max(0,Number(existing.reserved_seconds||0))*1000:0;
+ const balance=await customerControlledBalance(env,customerId);
+ if(balance.disputedSeconds>0||balance.availableSeconds<1)return 0;
+ const requested=Math.min(balance.availableSeconds,Math.max(1,Math.floor(Number(maxDurationMs||0)/1000)));
+ if(requested<1)return 0;
+ const nowSeconds=Math.floor(Date.now()/1000),expires=nowSeconds+3600,now=new Date().toISOString();
+ const results=await env.DB.batch([
+  env.DB.prepare("INSERT OR IGNORE INTO avr_minute_reservations(call_id,customer_id,reserved_seconds,status,expires_at,created_at,updated_at) SELECT ?,?,?,'reserved',?,?,? FROM avr_minute_balances b WHERE b.customer_id=? AND b.available_seconds>=? AND b.disputed_seconds=0 AND EXISTS(SELECT 1 FROM avr_customer_billing_profiles p WHERE p.customer_id=b.customer_id AND p.billing_model='customer_controlled_v1' AND p.service_status='active' AND p.calls_enabled=1) AND EXISTS(SELECT 1 FROM avr_customer_memberships m WHERE m.customer_id=b.customer_id AND m.status IN ('active','trialing') AND (m.current_period_end IS NULL OR m.current_period_end>strftime('%Y-%m-%dT%H:%M:%fZ','now')))").bind(callId,customerId,requested,expires,now,now,customerId,requested),
+  env.DB.prepare("UPDATE avr_minute_balances SET available_seconds=available_seconds-?,reserved_seconds=reserved_seconds+?,updated_at=? WHERE customer_id=? AND changes()=1 AND available_seconds>=? AND disputed_seconds=0").bind(requested,requested,now,customerId,requested)
+ ]);
+ if(Number(results?.[0]?.meta?.changes||0)!==1)return 0;
+ return requested*1000;
+}
+async function settleCustomerControlledCall(env,customerId,callId,durationMs,providerEventId){
+ const reservation=await env.DB.prepare("SELECT customer_id,reserved_seconds,status FROM avr_minute_reservations WHERE call_id=? AND customer_id=? LIMIT 1").bind(callId,customerId).first();
+ if(!reservation||reservation.status!=="reserved")return {settled:false,reason:"reservation_not_active"};
+ const reserved=Math.max(0,Number(reservation.reserved_seconds||0)),actual=Math.max(0,Math.round(Number(durationMs||0)/1000));
+ if(!actual){await releaseCustomerControlledReservation(env,callId,"released");return {settled:false,reason:"zero_duration_released"};}
+ const charged=Math.min(reserved,actual),excess=Math.max(0,actual-reserved),now=new Date().toISOString(),idempotencyKey="retell:call:"+callId+":usage-debit";
+ const detail=JSON.stringify({providerEventId:providerEventId||null,actualDurationMs:Number(durationMs||0),actualSeconds:actual,reservedSeconds:reserved,debitedSeconds:charged,unreservedExcessSeconds:excess});
+ const results=await env.DB.batch([
+  env.DB.prepare("UPDATE avr_minute_reservations SET status='settled',settled_seconds=?,provider_event_id=?,updated_at=? WHERE call_id=? AND status='reserved'").bind(charged,providerEventId||null,now,callId),
+  env.DB.prepare("INSERT OR IGNORE INTO avr_minute_ledger(event_id,customer_id,event_type,delta_seconds,source_type,source_reference,idempotency_key,available_after_seconds,reserved_after_seconds,disputed_after_seconds,actor_type,actor_id,detail_json) SELECT ?,?,'usage_debit',?,'retell_call',?,?,available_seconds+?-?,MAX(0,reserved_seconds-?),disputed_seconds+?,'provider',NULL,? FROM avr_minute_balances WHERE customer_id=? AND changes()=1").bind(crypto.randomUUID(),customerId,-charged,callId,idempotencyKey,reserved,charged,reserved,excess,detail,customerId),
+  env.DB.prepare("UPDATE avr_minute_balances SET available_seconds=available_seconds+?-?,reserved_seconds=MAX(0,reserved_seconds-?),disputed_seconds=disputed_seconds+?,lifetime_consumed_seconds=lifetime_consumed_seconds+?,updated_at=? WHERE customer_id=? AND changes()=1").bind(reserved,charged,reserved,excess,charged,now,customerId)
+ ]);
+ const settled=Number(results?.[0]?.meta?.changes||0)===1&&Number(results?.[1]?.meta?.changes||0)===1;
+ if(!settled)throw Error("customer_minute_settlement_reconciliation_required");
+ return {settled:true,chargedSeconds:charged,actualSeconds:actual,disputedSeconds:excess};
+}
+async function creditCustomerControlledBundle(env,customerId,catalog,source){
+ const minutes=Math.floor(Number(catalog?.minutes_granted||0));
+ if(!customerId||catalog?.item_type!=="minute_bundle"||catalog?.status!=="active"||Number(catalog?.is_public)!==1||minutes<1)throw Error("minute_bundle_catalog_item_invalid");
+ const seconds=minutes*60,now=new Date().toISOString(),purchaseId=crypto.randomUUID(),amountCents=Math.max(0,Math.round(Number(source.amountCents||0))),currency=String(source.currency||"usd").toLowerCase();
+ const checkoutSessionId=source.checkoutSessionId||null,invoiceId=source.invoiceId||null,lineId=source.invoiceLineId||null,subscriptionId=source.subscriptionId||null,subscriptionItemId=source.subscriptionItemId||null,paymentIntentId=source.paymentIntentId||null,eventId=source.eventId||null;
+ const idempotencyKey=String(source.idempotencyKey||"");
+ if(!idempotencyKey)throw Error("minute_bundle_idempotency_key_required");
+ const purchaseType=catalog.billing_type==="recurring"?"recurring":"one_time",sourceType=lineId?"stripe_invoice_line":"stripe_checkout_session",sourceReference=lineId||checkoutSessionId||invoiceId||idempotencyKey;
+ const detail=JSON.stringify({catalogKey:catalog.catalog_key,minutesGranted:minutes,sourceType,invoiceId,lineId,checkoutSessionId,eventId});
+ const results=await env.DB.batch([
+  env.DB.prepare("INSERT OR IGNORE INTO avr_minute_balances(customer_id) VALUES(?)").bind(customerId),
+  env.DB.prepare("INSERT OR IGNORE INTO avr_minute_bundle_purchases(purchase_id,customer_id,catalog_key,purchase_type,stripe_checkout_session_id,stripe_invoice_id,stripe_invoice_line_id,stripe_subscription_id,stripe_subscription_item_id,stripe_payment_intent_id,source_event_id,idempotency_key,minutes_granted,seconds_granted,amount_cents,currency,status,purchased_at,metadata_json,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'paid',?,?,?,?)").bind(purchaseId,customerId,catalog.catalog_key,purchaseType,checkoutSessionId,invoiceId,lineId,subscriptionId,subscriptionItemId,paymentIntentId,eventId,idempotencyKey,minutes,seconds,amountCents,currency,now,detail,now,now),
+  env.DB.prepare("INSERT OR IGNORE INTO avr_minute_ledger(event_id,customer_id,event_type,delta_seconds,source_type,source_reference,idempotency_key,available_after_seconds,reserved_after_seconds,disputed_after_seconds,actor_type,actor_id,detail_json) SELECT ?,?,'bundle_credit',?,?,?,?,available_seconds+?,reserved_seconds,disputed_seconds,'provider',NULL,? FROM avr_minute_balances WHERE customer_id=? AND changes()=1").bind(crypto.randomUUID(),customerId,seconds,sourceType,sourceReference,idempotencyKey+":ledger",seconds,detail,customerId),
+  env.DB.prepare("UPDATE avr_minute_balances SET available_seconds=available_seconds+?,lifetime_credited_seconds=lifetime_credited_seconds+?,updated_at=? WHERE customer_id=? AND changes()=1").bind(seconds,seconds,now,customerId)
+ ]);
+ const purchased=Number(results?.[1]?.meta?.changes||0)===1,credited=Number(results?.[2]?.meta?.changes||0)===1;
+ if(purchased!==credited)throw Error("minute_bundle_credit_reconciliation_required");
+ return {credited,purchased,minutes,seconds};
+}
+async function forfeitCustomerControlledBalance(env,customerId,subscriptionId,reason="membership_canceled"){
+ const balance=await customerControlledBalance(env,customerId),seconds=balance.availableSeconds;
+ await env.DB.prepare("UPDATE avr_customer_billing_profiles SET service_status='canceled',calls_enabled=0,updated_at=? WHERE customer_id=? AND billing_model='customer_controlled_v1'").bind(new Date().toISOString(),customerId).run();
+ if(seconds<=0)return {forfeitedSeconds:0};
+ const now=new Date().toISOString(),key="customer-controlled:subscription:"+String(subscriptionId||customerId)+":forfeit";
+ const results=await env.DB.batch([
+  env.DB.prepare("INSERT OR IGNORE INTO avr_minute_ledger(event_id,customer_id,event_type,delta_seconds,source_type,source_reference,idempotency_key,available_after_seconds,reserved_after_seconds,disputed_after_seconds,actor_type,actor_id,detail_json) SELECT ?,?,'cancellation_forfeit',?,'system',?,?,0,reserved_seconds,disputed_seconds,'system',NULL,? FROM avr_minute_balances WHERE customer_id=? AND available_seconds>0").bind(crypto.randomUUID(),customerId,-seconds,String(subscriptionId||customerId),key,JSON.stringify({reason,forfeitedSeconds:seconds}),customerId),
+  env.DB.prepare("UPDATE avr_minute_balances SET available_seconds=0,updated_at=? WHERE customer_id=? AND changes()=1").bind(now,customerId)
+ ]);
+ return {forfeitedSeconds:Number(results?.[0]?.meta?.changes||0)===1?seconds:0};
+}
+
 async function customerFor(user,env){
  let c=await env.DB.prepare("SELECT * FROM avr_customers WHERE clerk_user_id=? LIMIT 1").bind(user.id).first();
  if(c)return c;

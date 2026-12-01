@@ -56,7 +56,7 @@
 
 <h2 id="booking-data">2. Define the booking information before connecting any APIs</h2>
 <p>Start with a small, explicit data contract. If the business has not decided how long each appointment takes, which services can be booked, or which calendar owns each service, an API connection cannot make those decisions reliably.</p>
-<div class="insight-table-wrap"><table><thead><tr><th scope="col">Information</th><th scope="col">Why it matters</th><th scope="col">Example rule</th></tr></thead><tbody>
+<div style="overflow-x:auto"><table><thead><tr><th scope="col">Information</th><th scope="col">Why it matters</th><th scope="col">Example rule</th></tr></thead><tbody>
 <tr><th scope="row">Service requested</th><td>Determines eligibility, duration and routing.</td><td>Only approved service types can be booked.</td></tr>
 <tr><th scope="row">Location or service area</th><td>Prevents offering appointments outside coverage.</td><td>Confirm the address or ZIP code before offering a visit.</td></tr>
 <tr><th scope="row">Appointment length</th><td>Defines the calendar time block.</td><td>Use the duration assigned to that service, not a guess from the conversation.</td></tr>

@@ -1795,8 +1795,10 @@ async function route(req,env){
    const intent=await env.DB.prepare("SELECT intent_id,stripe_checkout_session_id,status FROM avr_billing_checkout_intents WHERE intent_id=? AND customer_id=? LIMIT 1").bind(intentId,c.id).first();
    if(!intent||intent.status!=="pending")return json({canceled:false,status:intent?.status||"not_found"},200,origin,env);
    if(intent.stripe_checkout_session_id){
-    try{await stripeRequest(env,"checkout/sessions/"+encodeURIComponent(intent.stripe_checkout_session_id)+"/expire",{},"POST","cc-cancel-checkout-"+intentId)}
-    catch(error){if(!String(error?.message||error).toLowerCase().includes("already expired")&&!String(error?.message||error).toLowerCase().includes("not open"))throw error;}
+    const session=await stripeRequest(env,"checkout/sessions/"+encodeURIComponent(intent.stripe_checkout_session_id),{},"GET");
+    if(session.status==="complete")return json({canceled:false,status:"complete"},200,origin,env);
+    if(session.status==="open")await stripeRequest(env,"checkout/sessions/"+encodeURIComponent(intent.stripe_checkout_session_id)+"/expire",{},"POST","cc-cancel-checkout-"+intentId);
+    else if(session.status!=="expired")return json({canceled:false,status:session.status||"unknown"},200,origin,env);
    }
    await env.DB.prepare("UPDATE avr_billing_checkout_intents SET status='canceled',updated_at=? WHERE intent_id=? AND customer_id=? AND status='pending'").bind(new Date().toISOString(),intentId,c.id).run();
    return json({canceled:true,status:"canceled"},200,origin,env);

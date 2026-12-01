@@ -124,7 +124,7 @@ assert db.execute("SELECT status FROM avr_customer_memberships WHERE stripe_subs
 assert db.execute("SELECT COUNT(*) FROM avr_customer_memberships WHERE customer_id='customer-a'").fetchone()[0] == 1
 
 # A second, different current subscription is not inserted; it is recorded as a conflict and suspends service.
-db.execute("INSERT INTO avr_customers(id,business_name,stripe_customer_id) VALUES('customer-b','Conflict Test','cus_test_b')")
+db.execute("INSERT INTO avr_customers(id,business_name) VALUES('customer-b','Conflict Test')")
 db.execute("INSERT INTO avr_customer_billing_profiles(customer_id,billing_model,service_status,calls_enabled) VALUES('customer-b','customer_controlled_v1','active',1)")
 db.execute("""
 INSERT INTO avr_customer_memberships(

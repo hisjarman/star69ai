@@ -207,6 +207,19 @@ document.addEventListener("click",e=>{const link=e.target.closest(".knowledge-ca
  const addonNames={custom_ai_workflow:"Custom AI Workflow",custom_integration:"Custom Business Integration",directory_operator:"Intelligent Directory Operator"};
  function addonStatus(v){return ({requested:"Request received",approved:"Approved",in_progress:"In progress",active:"Active",declined:"Not approved",cancelled:"Cancelled"})[v]||v}
  async function loadCustomerControlledBilling(){
+  const query=new URLSearchParams(window.location.search),billingReturn=query.get("billing"),returnIntentId=query.get("intent_id");
+  if(billingReturn==="customer-controlled-cancelled"||billingReturn==="addon-cancelled"){
+   try{
+    const result=returnIntentId?await api("/api/client/billing/customer-controlled/cancel-checkout",{method:"POST",body:JSON.stringify({intentId:returnIntentId})}):{canceled:false,status:"unknown"};
+    if(result.canceled)note("Checkout canceled. No payment was taken; you can return whenever you're ready.");
+    else if(result.status==="complete")note("Stripe reports this checkout completed. We're confirming the payment and updating your account.");
+    else note("Checkout status: "+(result.status||"unknown")+". Please check your billing history or contact support if needed.");
+   }catch(error){note(error.message||"We could not confirm the checkout status. Please contact support before trying again.",true)}
+   window.history.replaceState({},document.title,window.location.pathname);
+  }else if(billingReturn==="customer-controlled-success"||billingReturn==="addon-success"){
+   note("Checkout returned successfully. Stripe's secure webhook is confirming payment and updating your account; refresh in a moment if the new details are not visible yet.");
+   window.history.replaceState({},document.title,window.location.pathname);
+  }
   const panel=$("#customer-controlled-billing-panel");if(!panel)return;
   const legacyUsage=$("#legacy-usage-panel"),legacyOnboarding=$("#legacy-onboarding-panel"),legacyBilling=$("#legacy-plan-billing-panel"),flexPanel=$("#flex-wallet-panel"),overview=$("#cc-overview-summary"),addonPanel=$("#customer-addon-marketplace");
   const restoreLegacy=()=>{panel.hidden=true;if(overview)overview.hidden=true;if(addonPanel)addonPanel.hidden=true;if(legacyUsage)legacyUsage.hidden=false;if(legacyBilling)legacyBilling.hidden=false;if(flexPanel&&customer?.plan==="flex")flexPanel.hidden=false};

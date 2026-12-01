@@ -13,8 +13,6 @@
 
 ---
 
----
-
 
 # Visitor-focused customer-first pricing explanation — 2026-12-01 — MERGED / GITHUB PAGES DEPLOYMENT SUCCESS
 

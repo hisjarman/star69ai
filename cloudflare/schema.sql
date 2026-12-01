@@ -258,7 +258,7 @@ CREATE TABLE IF NOT EXISTS avr_minute_ledger (
   customer_id TEXT NOT NULL REFERENCES avr_customers(id) ON DELETE RESTRICT,
   event_type TEXT NOT NULL CHECK(event_type IN ('bundle_credit','usage_debit','refund_reversal','chargeback_reversal','admin_credit','admin_debit','legacy_migration_credit','promotional_credit','promotional_expiry','cancellation_forfeit')),
   delta_seconds INTEGER NOT NULL CHECK(delta_seconds <> 0),
-  source_type TEXT NOT NULL CHECK(source_type IN ('stripe_invoice_line','stripe_refund','stripe_dispute','retell_call','admin','migration','promotion','system')),
+  source_type TEXT NOT NULL CHECK(source_type IN ('stripe_invoice_line','stripe_checkout_session','stripe_refund','stripe_dispute','retell_call','admin','migration','promotion','system')),
   source_reference TEXT NOT NULL,
   idempotency_key TEXT NOT NULL UNIQUE,
   available_after_seconds INTEGER NOT NULL,

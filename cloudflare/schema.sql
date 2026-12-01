@@ -243,6 +243,9 @@ CREATE TABLE IF NOT EXISTS avr_minute_bundle_subscriptions (
 );
 CREATE INDEX IF NOT EXISTS avr_minute_bundle_subscriptions_customer_idx
   ON avr_minute_bundle_subscriptions(customer_id, status, created_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS avr_minute_bundle_subscriptions_one_current_idx
+  ON avr_minute_bundle_subscriptions(customer_id, catalog_key)
+  WHERE status IN ('incomplete','active','past_due','unpaid','paused');
 
 CREATE TABLE IF NOT EXISTS avr_minute_balances (
   customer_id TEXT PRIMARY KEY REFERENCES avr_customers(id) ON DELETE RESTRICT,

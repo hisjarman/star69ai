@@ -23,7 +23,7 @@ function renderGates(data){
  const canWrite=!!data.stripeTestMode&&!!data.taxConfigured&&!!data.catalogWritesEnabled;
  $("#catalog-note").textContent=canWrite
   ?"Draft-only controls are enabled for the Stripe test account. Creating a product or price does not publish it. Activation is a separate, explicit action."
-  :"Product and price creation is locked. Confirm the company's tax collection treatment, configure the approved tax behavior, verify the Worker is using a Stripe test secret, and explicitly enable catalog administration before creating anything.";
+  :"Product/price creation and activation are locked. Confirm the company's tax collection treatment, configure the approved tax behavior, verify the Worker is using a Stripe test secret, and explicitly enable catalog administration before creating anything. Safe test-mode deactivation remains available when catalog writes are enabled.";
  return {canWrite,canDeactivate:!!data.stripeTestMode&&!!data.catalogWritesEnabled};
 }
 function card(item,canWrite,canDeactivate){

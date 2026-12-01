@@ -24,9 +24,9 @@ function renderGates(data){
  $("#catalog-note").textContent=canWrite
   ?"Draft-only controls are enabled for the Stripe test account. Creating a product or price does not publish it. Activation is a separate, explicit action."
   :"Product and price creation is locked. Confirm the company's tax collection treatment, configure the approved tax behavior, verify the Worker is using a Stripe test secret, and explicitly enable catalog administration before creating anything.";
- return canWrite;
+ return {canWrite,canDeactivate:!!data.stripeTestMode&&!!data.catalogWritesEnabled};
 }
-function card(item,canWrite){
+function card(item,canWrite,canDeactivate){
  const key=safe(item.catalog_key),isQuote=item.billing_type==="quote"||item.item_type==="one_time_service",active=item.status==="active"&&Number(item.is_public)===1;
  const productId=item.stripe_product_id||"",priceId=item.stripe_price_id||"";
  const amount=item.amount_cents===null||item.amount_cents===undefined?"":(Number(item.amount_cents)/100).toFixed(2);
@@ -36,7 +36,7 @@ function card(item,canWrite){
  if(isQuote)actions+='<p class="small">Quote-only service. Create a Stripe product for later invoicing; do not create a fixed price.</p>';
  else if(!priceId&&productId)actions+='<div class="catalog-actions"><label>Approved amount (USD)<input type="number" min="0.50" max="1000000" step="0.01" data-amount="'+key+'" value="'+safe(amount)+'" placeholder="Founder-approved price"></label><label>Stripe tax behavior<select data-tax-behavior="'+key+'"><option value="unspecified">Unspecified — only if tax treatment confirms</option><option value="exclusive">Tax added at checkout (exclusive)</option><option value="inclusive">Tax included in displayed price (inclusive)</option></select></label><button class="btn secondary" data-action="price" data-key="'+key+'" '+(!canWrite?"disabled":"")+'>Create inactive Stripe price</button></div>';
  else if(priceId)actions+='<div class="catalog-id">Price: '+safe(priceId)+' · '+money(item.amount_cents,item.currency)+'</div>';
- if(active)actions+='<button class="btn secondary" data-action="deactivate" data-key="'+key+'" '+(!canWrite?"disabled":"")+'>Hide from customer catalog</button>';
+ if(active)actions+='<button class="btn secondary" data-action="deactivate" data-key="'+key+'" '+(!canDeactivate?"disabled":"")+'>Hide from customer catalog</button>';
  else if(!isQuote&&productId&&priceId)actions+='<button class="btn" data-action="activate" data-key="'+key+'" '+(!canWrite?"disabled":"")+'>Activate customer catalog item</button>';
  return '<article class="catalog-card"><div class="eyebrow">'+safe(item.item_type)+' · '+safe(item.billing_type)+'</div><h3>'+safe(item.display_name)+'</h3><p>'+safe(item.description||"No description supplied.")+'</p><div class="catalog-meta"><span class="catalog-chip">'+safe(item.catalog_key)+'</span><span class="catalog-chip">'+safe(item.status)+(active?" · public":" · hidden")+'</span><span class="catalog-chip">'+(item.commissionable?"Commission eligible":"Not commission eligible")+'</span></div><div class="catalog-id">'+(item.interval_unit?safe(item.interval_count||1)+" "+safe(item.interval_unit)+" billing":"No recurring interval")+'</div>'+actions+'</article>';
 }
@@ -46,7 +46,7 @@ function renderCatalog(data){
  const groups=[["membership","Memberships"],["minute_bundle","Voice-minute bundles"],["recurring_addon","Recurring add-ons"],["one_time_service","Quote-only services"]];
  $("#catalog-sections").innerHTML=groups.map(([type,title])=>{
   const rows=items.filter(x=>x.item_type===type);
-  return rows.length?'<section class="catalog-section"><h2>'+title+'</h2><div class="catalog-list">'+rows.map(x=>card(x,canWrite)).join("")+'</div></section>':"";
+  return rows.length?'<section class="catalog-section"><h2>'+title+'</h2><div class="catalog-list">'+rows.map(x=>card(x,canWrite,canDeactivate)).join("")+'</div></section>':"";
  }).join("");
  $("#catalog-sections").querySelectorAll("[data-action]").forEach(button=>button.addEventListener("click",()=>runAction(button)));
 }

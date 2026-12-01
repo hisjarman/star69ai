@@ -1,3 +1,15 @@
+
+# Visitor-focused customer-first pricing explanation — 2026-12-01 — REVIEW REQUIRED
+
+- Working branch: `content/customer-first-pricing-benefits-2026-12-01`, based on current `main` at `5ebd140aeb5d8bbb0fe0b43f6dd6faf56d895267`.
+- Refined the existing public `fair-pricing.html` page rather than creating a competing pricing URL. The hero now explains the customer benefit in plain language: managed service is separate from voice usage, customers choose voice capacity, the announced model is designed to avoid forced monthly minute bundles and automatic overage surprises.
+- Added a prominent visitor-friendly benefits section covering separate membership and usage, customer-selected minute bundles, planned Minute Vault retention while eligible membership remains active and paid, planned call-stop at zero, $0 standard setup and membership-only six-/twelve-month prepayment savings.
+- Added a clearly labeled illustrative example: $39 Essential monthly membership + a separately purchased $25 50-minute bundle = $64 initial total. The page explicitly says this is an announced future-price example, not a live checkout quote; it distinguishes recurring membership from one-time bundle purchase.
+- Removed a duplicated upcoming-model disclosure while preserving the single explicit not-yet-available notice and the current published pricing section. Existing live pricing, checkout, Stripe catalog, Worker, D1, balances, subscriptions, customer data, partner commission and phone routing are unchanged.
+- Homepage already links to `fair-pricing.html`; current pricing page also links to the explainer. The page remains canonical at `https://star69ai.com/fair-pricing.html` and remains in the sitemap; no duplicate page or new sitemap entry was needed.
+- The announced model remains future-state. Do not imply new membership/bundle checkout, Minute Vault persistence, no-overage call-stop, $0 setup or prepayment offers are operational until the billing/service implementation is launched and verified. Current published offers remain the live order terms.
+- Pending review in PR; no merge or deployment performed in this change. Responsive browser QA and measured contrast checks remain to be completed.
+---
 # Announced customer-first pricing — 2026-12-01 — MERGED / DEPLOYMENT VERIFICATION PENDING
 
 - Founder instructed publication of the new customer-first price sheet. PR #355 was merged to main as squash commit 8486c547011cfe12d5002debe3e2ab1df65fb6b0.

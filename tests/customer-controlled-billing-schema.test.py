@@ -108,6 +108,33 @@ try:
 except sqlite3.IntegrityError:
     pass
 
+# Out-of-order Checkout completion must never downgrade an already-active subscription.
+db.execute("""
+INSERT INTO avr_customer_memberships(
+ membership_id,customer_id,membership_key,status,stripe_customer_id,stripe_subscription_id,stripe_price_id,amount_cents
+) VALUES ('membership-race','customer-a','membership_essential','active','cus_test_a','sub_race','price_essential',3900)
+""")
+db.execute("""
+INSERT INTO avr_customer_memberships(
+ membership_id,customer_id,membership_key,status,stripe_customer_id,stripe_subscription_id,stripe_price_id,amount_cents
+) VALUES ('membership-race-duplicate','customer-a','membership_essential','incomplete','cus_test_a','sub_race','price_essential',3900)
+ON CONFLICT(stripe_subscription_id) DO UPDATE SET
+ status=CASE WHEN avr_customer_memberships.status IN ('active','trialing') THEN avr_customer_memberships.status ELSE 'incomplete' END
+""")
+assert db.execute("SELECT status FROM avr_customer_memberships WHERE stripe_subscription_id='sub_race'").fetchone()[0] == "active"
+db.execute("""
+UPDATE avr_customer_billing_profiles
+SET service_status='active',calls_enabled=1
+WHERE customer_id='customer-a'
+""")
+db.execute("""
+UPDATE avr_customer_billing_profiles
+SET service_status='pending',calls_enabled=0
+WHERE customer_id='customer-a'
+AND NOT EXISTS(SELECT 1 FROM avr_customer_memberships WHERE customer_id='customer-a' AND status IN ('active','trialing'))
+""")
+assert db.execute("SELECT service_status,calls_enabled FROM avr_customer_billing_profiles WHERE customer_id='customer-a'").fetchone() == ("active", 1)
+
 # Add-on and recurring bundle entitlements cannot be duplicated for the same customer.
 db.execute("""
 INSERT INTO avr_minute_bundle_subscriptions(

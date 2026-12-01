@@ -1,13 +1,13 @@
-# Announced customer-first pricing — 2026-12-01 — REVIEW / PUBLICATION REQUESTED
+# Announced customer-first pricing — 2026-12-01 — MERGED / DEPLOYMENT VERIFICATION PENDING
 
-- Founder instructed publication of the new customer-first price sheet and confirmed the target price structure: Essential $39/month, Growth $89/month, Professional $149/month, Enterprise from $199/month; separate minute bundles 50/$25, 100/$45, 300/$110, 600/$160 and 1,200/$250. The 2,500-minute tier remains withheld pending verified cost/margin review.
-- New-model standard onboarding/setup is $0. Six- and twelve-month prepayment savings apply to managed-service membership only; minute bundles are excluded. Exact discount percentages were not present in the retrieved approval record, so this page does not invent or advertise a percentage.
-- Updated `fair-pricing.html` to disclose the exact target prices in a distinct “announced upcoming prices” section. The page clearly states they are not yet purchasable and that current published offers remain the live order terms until billing and service behavior are implemented and verified.
-- Reiterated separate membership vs. voice usage, no included minutes in memberships, no automatic overage, call-stop at zero, purchased-minute Vault treatment, $0 standard setup, and prepayment scope. These are future-state commitments, not claims that the new billing system is live.
-- Updated the fair-pricing metadata, table of contents and sitemap last-modified date. Existing live pricing page, checkout, Stripe catalog, Cloudflare Worker, D1, customer balances, subscriptions and partner commission rules are not changed.
-- **Not yet merged or live.** Requires source review, mobile/tablet/desktop QA, contrast validation, and founder approval to merge. Do not claim new prices are purchasable or that the new Minute Vault controls are operational.
-- Prepaid discount percentages remain unspecified in the retrieved approval; publish the exact percentage only after founder confirmation. Existing-customer transition and legacy balance protection remain separate implementation gates.
-
+- Founder instructed publication of the new customer-first price sheet. PR #355 was merged to main as squash commit 8486c547011cfe12d5002debe3e2ab1df65fb6b0.
+- The public fair-pricing page announces Essential $39/month, Growth $89/month, Professional $149/month, Enterprise from $199/month; separate minute bundles 50/$25, 100/$45, 300/$110, 600/$160 and 1,200/$250. The 2,500-minute tier remains withheld pending verified cost/margin review.
+- New-model standard onboarding/setup is $0. Six- and twelve-month prepayment savings apply to managed-service membership only; minute bundles are excluded. Exact discount percentages were not present in the retrieved approval record, so no percentage is advertised.
+- The page labels these amounts as announced upcoming prices, not yet purchasable. Existing published offers and accepted orders remain the live terms until billing and service behavior are implemented and verified.
+- The page reiterates separate membership vs. voice usage, no included minutes in memberships, no automatic overage, planned call-stop at zero, purchased-minute Vault treatment, $0 standard setup, and membership-only prepayment. These are future-state commitments, not claims that the new billing system is live.
+- Updated fair-pricing metadata, table of contents and sitemap last-modified date. Existing live pricing page, checkout, Stripe catalog, Cloudflare Worker, D1, customer balances, subscriptions and partner commission rules were not changed.
+- Source re-fetch from main confirms all announced price values and the not-yet-purchasable disclosure are present. GitHub Pages workflow/live HTTP verification could not be confirmed in this session; do not claim the custom-domain page has finished deploying.
+- Responsive browser QA and measured contrast validation remain outstanding. Prepaid discount percentages remain unspecified; existing-customer transition and legacy balance protection remain separate implementation gates.
 ---
 
 # Customer-controlled pricing explainer publication — 2026-12-01 — MERGED / DEPLOYMENT CHECK

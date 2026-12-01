@@ -1,5 +1,5 @@
 
-# Visitor-focused customer-first pricing explanation — 2026-12-01 — MERGED / DEPLOYMENT CHECK PENDING
+# Visitor-focused customer-first pricing explanation — 2026-12-01 — MERGED / GITHUB PAGES DEPLOYMENT SUCCESS
 
 - Working branch: `content/customer-first-pricing-benefits-2026-12-01`, based on current `main` at `5ebd140aeb5d8bbb0fe0b43f6dd6faf56d895267`.
 - Refined the existing public `fair-pricing.html` page rather than creating a competing pricing URL. The hero now explains the customer benefit in plain language: managed service is separate from voice usage, customers choose voice capacity, the announced model is designed to avoid forced monthly minute bundles and automatic overage surprises.
@@ -8,7 +8,7 @@
 - Removed a duplicated upcoming-model disclosure while preserving the single explicit not-yet-available notice and the current published pricing section. Existing live pricing, checkout, Stripe catalog, Worker, D1, balances, subscriptions, customer data, partner commission and phone routing are unchanged.
 - Homepage already links to `fair-pricing.html`; current pricing page also links to the explainer. The page remains canonical at `https://star69ai.com/fair-pricing.html` and remains in the sitemap; no duplicate page or new sitemap entry was needed.
 - The announced model remains future-state. Do not imply new membership/bundle checkout, Minute Vault persistence, no-overage call-stop, $0 setup or prepayment offers are operational until the billing/service implementation is launched and verified. Current published offers remain the live order terms.
-- PR #356 merged to `main` as squash commit `6becc69d4457c773118cf25a3a34ee3cf0f00f6e` after the legal-readability workflow passed. The page source is now on production branch `main`; GitHub Pages completion and live URL verification are still pending. Responsive browser QA and measured contrast checks remain to be completed.
+- PR #356 merged to `main` as squash commit `6becc69d4457c773118cf25a3a34ee3cf0f00f6e` after the legal-readability workflow passed. The follow-up handoff commit is `efe3002473730051fd971d5185e8e007c7a5b9bd`. GitHub Pages workflow run `46582794103` completed successfully, including the `Deploy to GitHub Pages` step. The source is deployed by GitHub Pages; direct custom-domain browser verification was unavailable in this check. Responsive browser QA and measured contrast checks remain to be completed.
 ---
 # Announced customer-first pricing — 2026-12-01 — MERGED / DEPLOYMENT VERIFICATION PENDING
 

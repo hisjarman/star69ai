@@ -21,7 +21,7 @@ async function clerkUser(req,env){
  return {id:c.sub,email:String(em.email_address).toLowerCase(),name:[u.first_name,u.last_name].filter(Boolean).join(" ")};
 }
 async function requireAdmin(req,env){const u=await clerkUser(req,env),allowed=(env.ADMIN_EMAILS||"").split(",").map(x=>x.trim().toLowerCase());if(!allowed.includes(u.email))throw Error("admin_access_required");return u}
-function fail(e,origin,env){const m=e?.message||"request_failed",status=m==="admin_access_required"||m==="customer_account_already_linked"?403:m==="customer_account_match_ambiguous_contact_support"?409:m==="clerk_backend_not_configured"||m==="call_email_not_configured_contact_support"||m==="email_sender_not_configured_check_resend"||m==="email_provider_temporarily_unavailable_try_again"?503:m==="email_provider_rate_limited_try_again"?429:m==="email_provider_rejected_request_contact_support"?502:m==="sign_in_required"||m.includes("session")||m.includes("signature")?401:m==="email_verification_required"?403:400;return json({error:m},status,origin,env)}
+function fail(e,origin,env){const m=e?.message||"request_failed",status=m==="admin_access_required"||m==="customer_account_already_linked"?403:m==="customer_account_match_ambiguous_contact_support"||m==="legacy_billing_migration_required"||m==="membership_status_requires_billing_action"||m==="minute_bundle_catalog_item_not_available"||m==="membership_catalog_item_not_available"?409:m==="customer_controlled_billing_not_enabled"||m==="clerk_backend_not_configured"||m==="call_email_not_configured_contact_support"||m==="email_sender_not_configured_check_resend"||m==="email_provider_temporarily_unavailable_try_again"?503:m==="email_provider_rate_limited_try_again"?429:m==="email_provider_rejected_request_contact_support"?502:m==="sign_in_required"||m.includes("session")||m.includes("signature")?401:m==="email_verification_required"?403:400;return json({error:m},status,origin,env)}
 async function body(req,max=20000){const t=await req.text();if(t.length>max)throw Error("payload_too_large");try{return JSON.parse(t)}catch{throw Error("invalid_json")}}
 const planInfo={starter:{name:"Starter",price:149,minutes:300,priceEnv:"STRIPE_PRICE_STARTER",sixMonthPriceEnv:"STRIPE_PRICE_STARTER_6MO",annualPriceEnv:"STRIPE_PRICE_STARTER_12MO"},growth:{name:"Growth",price:249,minutes:600,priceEnv:"STRIPE_PRICE_GROWTH",sixMonthPriceEnv:"STRIPE_PRICE_GROWTH_6MO",annualPriceEnv:"STRIPE_PRICE_GROWTH_12MO"},pro:{name:"Pro",price:399,minutes:1200,priceEnv:"STRIPE_PRICE_PRO",sixMonthPriceEnv:"STRIPE_PRICE_PRO_6MO",annualPriceEnv:"STRIPE_PRICE_PRO_12MO"}};
 async function clientStripePlanPrice(env,customer){
@@ -684,7 +684,7 @@ async function createCustomerControlledCheckout(user,customer,p,env){
  if(bundleMode==="recurring"&&p.recurringBundleAccepted!==true)throw Error("recurring_bundle_consent_required");
  const profile=await customerControlledBillingProfile(env,customer.id),hasControlledMembership=profile?.billing_model==="customer_controlled_v1"&&customerControlledMembershipActive(profile);
  if(!hasControlledMembership&&(customer.plan_key||customer.stripe_subscription_id||isFlexCustomer(customer)))throw Error("legacy_billing_migration_required");
- if(profile?.billing_model==="customer_controlled_v1"&&!hasControlledMembership&&["pending","incomplete"].includes(profile.membership_status))throw Error("membership_checkout_already_pending");
+ if(profile?.billing_model==="customer_controlled_v1"&&profile.membership_status&&!["active","trialing"].includes(profile.membership_status))throw Error("membership_status_requires_billing_action");
  const bundle=await env.DB.prepare("SELECT * FROM avr_billing_catalog WHERE catalog_key=? AND item_type='minute_bundle' AND status='active' AND is_public=1 AND stripe_price_id IS NOT NULL AND amount_cents IS NOT NULL LIMIT 1").bind(bundleKey).first();
  if(!bundle||bundle.billing_type!==(bundleMode==="recurring"?"recurring":"one_time"))throw Error("minute_bundle_catalog_item_not_available");
  let membership=null,intentType,mode;
@@ -1616,6 +1616,12 @@ async function route(req,env){
   if(path==="/api/client/billing/customer-controlled/checkout"&&req.method==="POST"){
    const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);
    const p=await body(req,6000);return json(await createCustomerControlledCheckout(u,c,p,env),200,origin,env);
+  }
+  if(path==="/api/client/billing/customer-controlled/catalog"&&req.method==="GET"){
+   const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);
+   if(env.CUSTOMER_CONTROLLED_BILLING_ENABLED!=="true")return json({available:false,items:[]},200,origin,env);
+   const rows=await env.DB.prepare("SELECT catalog_key,item_type,display_name,description,billing_type,amount_cents,currency,minutes_granted,interval_unit,interval_count,sort_order FROM avr_billing_catalog WHERE status='active' AND is_public=1 ORDER BY sort_order").all();
+   return json({available:(rows.results||[]).length>0,items:rows.results||[]},200,origin,env);
   }
   if(path==="/api/client/billing/customer-controlled"&&req.method==="GET"){
    const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);

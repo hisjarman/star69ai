@@ -1,3 +1,19 @@
+# Published Insight — AI receptionist pricing without surprise bills — 2026-12-01
+
+- **Article:** AI Receptionist Pricing Without Surprise Bills
+- **URL/slug:** https://star69ai.com/insights/customer-controlled-ai-receptionist-pricing.html
+- **Primary SEO keyword:** AI receptionist pricing.
+- **Audience:** Small-business owners comparing managed AI receptionist services and trying to understand recurring service fees, usage charges and billing risk.
+- **Editorial angle:** Explain the announced customer-controlled model in plain language: separate managed-service membership from purchased voice minutes; planned Minute Vault; customer-controlled spending; fair-use engineering allowances; separately quoted custom work; membership-only prepayment.
+- **Commercial accuracy:** Essential $39/month (30-minute monthly customer-requested engineering allowance); Growth $89/month (90-minute allowance); Professional $149/month (broader scope and priority, no fixed engineering-hour promise); Enterprise custom quote. Announced voice bundles: 50/$25, 100/$45, 300/$110, 600/$160, 1,200/$250, 2,500/$475. The largest bundle remains subject to actual provider-cost/configuration validation. Six months = pay for five; twelve months = pay for ten; membership only, voice bundles excluded, no stacking unless a written offer expressly permits it.
+- **Product-truth safeguards:** The article clearly labels the new model as announced future-state and not currently purchasable. Existing live checkout and accepted legacy terms remain in force. The planned Minute Vault has no balance cap or time-based expiration, but cancellation/termination treatment is not yet settled and is not promised by the article. No automatic top-up or metered overage by default. No fixed Professional engineering allowance or universal public hourly rate is claimed.
+- **Fair-use explanation:** Routine support, onboarding, maintenance and Star69AI-caused corrections are not charged against the customer-requested engineering allowance. Excess/out-of-scope work requires a written scope, estimated engineer hours, deliverables, timing and customer approval before work begins.
+- **Files updated:** `insights/customer-controlled-ai-receptionist-pricing.html`, `insights/index.html`, `sitemap.xml`, and this handoff.
+- **Validation:** Source-level checks to verify canonical URL, one H1, Article/BreadcrumbList JSON-LD, TOC anchors, internal links, announced/not-yet-purchasable disclosure, membership-only prepayment, cancellation qualification, Insights listing and sitemap entry. No live checkout, billing, Worker, D1, Stripe or customer account changes.
+- **Publication:** Editorial-only content committed to `main` at the founder's explicit request. GitHub Pages workflow and live custom-domain HTTP/browser rendering must be checked separately; do not infer deployment success from the Git commit.
+
+---
+
 
 # Visitor-focused customer-first pricing explanation — 2026-12-01 — MERGED / GITHUB PAGES DEPLOYMENT SUCCESS
 

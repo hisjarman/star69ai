@@ -329,3 +329,15 @@ Do not claim Retell's published unit price is the customer's full delivered cost
 - One-time minute bundle purchases are available. Recurring bundles, add-ons and usage-based billing require explicit opt-in.
 - Do not automatically charge for overages, SMS or other usage beyond the customer's chosen cap.
 - Any changes to this policy require an updated price book, checkout disclosure, terms, Stripe catalog and client console before publication.
+
+
+## Founder clarification — service-only prepaid membership — 2026-11-30
+
+- Six- and twelve-month prepayment in the redesigned customer-controlled model must apply to the **managed-service membership only**, never to voice-minute bundles.
+- Membership prepayment covers the included service scope for the selected term: standard onboarding/configuration, launch preparation and testing, routine monitoring/maintenance, Star69AI defect correction, and the support level expressly included in that membership.
+- Minute bundles remain separate purchases. One-time bundles do not renew automatically. Recurring bundles require a separate affirmative opt-in and must be separately itemized and authorized.
+- The membership prepayment does not include voice minutes, SMS/message segments, phone-number/carrier rental, third-party subscriptions/API/telephony charges, taxes, additional locations/agents, complex workflows, CRM/API integrations, outbound campaigns, recording/transcription, advanced analytics, custom development or out-of-scope project work unless the accepted order explicitly says otherwise.
+- Standard onboarding within the defined membership scope is intended to be $0. Out-of-scope work requires a written quote and approval before work begins.
+- Do not automatically carry the legacy bundled-plan 25% six-month / 35% twelve-month discounts into the redesigned model. The founder must approve the service-only term discounts and final membership prices; checkout must disclose exact term, discount, upfront total, term dates, renewal amount and exclusions.
+- The current published six-/twelve-month offers still apply to the legacy bundled plans until a redesigned catalog is approved and launched. Public explanatory copy must distinguish the current offer from the planned service-only prepayment.
+- Checkout must itemize membership prepayment, one-time minute bundles, recurring minute bundles, add-ons, number/carrier costs, taxes and third-party pass-through separately. No recurring bundle or add-on may be activated by implication.

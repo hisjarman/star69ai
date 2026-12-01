@@ -180,6 +180,10 @@
             <section class="panel"><div class="panel-head"><h2>Business profile</h2></div><form id="profile-form" class="form-grid"><div class="field full"><label for="business-name">Business name</label><input id="business-name" required maxlength="160"></div><div class="field"><label for="contact-name">Contact name</label><input id="contact-name" maxlength="120"></div><div class="field"><label for="contact-phone">Phone</label><input id="contact-phone" maxlength="40"></div><div class="field full"><label for="contact-email">Email (managed by Clerk)</label><input id="contact-email" disabled></div><div class="field full"><button class="btn" type="submit">Save account details</button></div></form></section>
           </section>
           <section class="client-page" data-page-panel="addons">
+  <section class="panel cc-addon-marketplace" id="customer-addon-marketplace" hidden>
+    <div class="panel-head"><div><div class="eyebrow">OPTIONAL MANAGED SERVICES</div><h2>Subscription add-ons</h2><p class="small">Choose optional services separately. Every recurring charge is shown before checkout and requires your explicit approval.</p></div><span class="pill">Optional</span></div>
+    <div id="customer-addon-marketplace-items" class="addon-grid"><div class="empty">Loading available add-ons…</div></div>
+   </section>
   <section class="panel addons-panel" id="addons">
     <div class="panel-head"><div><div class="eyebrow">OPTIONAL CUSTOM WORK</div><h2>Custom upgrades</h2><p class="small">Your plan already includes standard AI receptionist features. Request an upgrade only when you need custom development, additional AI processing or an external service with a separately billable cost. We will explain the scope and get your approval before any charge.</p></div><span class="pill">Quote before work</span></div>
     <div class="addon-grid">

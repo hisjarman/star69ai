@@ -1,3 +1,16 @@
+# Public customer-controlled pricing explainer — 2026-11-30 — REVIEW REQUIRED
+
+- Updated on existing branch: `pricing/fair-pricing-customer-control-2026-11-30`, within PR #353. No new competing pricing branch or duplicate fair-pricing page was created.
+- Expanded `fair-pricing.html` into a crawlable public explainer for the intended customer-first model: a managed-service membership separated from customer-selected voice-minute bundles; purchased service minutes retained in a Minute Vault while eligible membership remains active; no default automatic overage; clear usage and billing; and planned customer controls for membership, agents and phone numbers.
+- The page explicitly labels the new model and customer controls as planned / not yet available for purchase. It links to the existing `pricing.html` for current offers and preserves the current production prices and terms as the source of truth until a separately approved migration is implemented.
+- Added internal discovery links from the homepage's pricing journey and the current pricing page, refreshed the fair-pricing page metadata, and retained its sitemap entry with an updated last-modified date.
+- **No candidate dollar amounts were published.** Candidate membership and bundle prices remain subject to verified Retell/telephony invoices, phone-number costs, payment fees, support costs and contribution-margin review. The $99 setup fee, Flex rate, discounts, prepaid offers and partner commissions remain unchanged until separately approved.
+- No Stripe products/prices, checkout, Worker, D1 schema/data, client dashboard, partner commission engine, customer balances, subscriptions, phone numbers or production configuration changed.
+- **Not live yet:** These edits are on the existing PR branch only. GitHub Pages publication requires founder approval to merge PR #353. Browser visual QA, SEO validation and live HTTP verification remain outstanding; do not claim the page is live or that the planned model is operational.
+- Next: review the public copy and page layout; complete the commercial cost review and approve exact prices/policies; then implement and test the membership + bundle billing, Minute Vault ledger, zero-balance call-stop, customer controls, partner treatment, legal terms and legacy-customer migration in separately reviewable phases. Never merge or deploy without explicit founder approval.
+
+---
+
 # Fair Pricing & Customer Control — 2026-11-30 — PLANNING / FOUNDER APPROVAL REQUIRED
 
 - Working branch: `pricing/fair-pricing-customer-control-2026-11-30`, based on current `main` at `9fd33a5be469c6a4d65484dab1497b3a4299d15b`.
@@ -7,7 +20,7 @@
 - Existing portal exposes a Stripe Billing Portal link and view-only agent/number displays; it does not yet implement the full customer-controlled pause, agent deactivation, number release/port-out and preserved-credit workflow.
 - Candidate new pricing in the plan is explicitly **NOT APPROVED FOR PUBLICATION**. The previous unit-economics document uses an illustrative $0.17/min cost assumption, not verified current invoices; the largest candidate bundle rates may be uneconomic. Actual Retell/telephony invoices, number rental, Stripe fees, support labor and usage mix must be verified before price approval.
 - Existing customers require explicit grandfathering and an auditable Vault migration. No existing credit may be deleted or silently reduced; changed recurring prices require affirmative customer consent.
-- No public site, checkout, Stripe catalog, Worker, D1 schema/data, legal terms, customer dashboard, phone numbers, subscriptions or customer accounts changed. No deployment or production configuration change.
+- The public fair-pricing explainer is updated on this review branch only; it is informational and clearly labels the new model as planned. No live price catalog, checkout, Stripe catalog, Cloudflare Worker, D1 migration, client dashboard, phone number or customer account has changed. No deployment or production configuration change.
 - Next steps: founder approves final commercial rules and prices after cost review; then implement Worker/D1 ledger and service-control APIs, dashboard and checkout, public pricing/fair-pricing pages, legal terms and SEO as separately testable phases. Validate Stripe test-mode, provider lifecycle, ledger concurrency/reconciliation, legacy migration and responsive/accessibility behavior. Review via PR; never merge to main or deploy without explicit founder approval.
 
 ---

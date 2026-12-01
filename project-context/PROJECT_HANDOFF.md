@@ -2424,3 +2424,16 @@ This section supersedes the earlier activation-status notes above where they des
 - No changes to production pricing, Stripe products, checkout, client console, Worker, D1, customer records, phone numbers, subscriptions or live configuration. Page is on a review branch and not yet published to GitHub Pages. Do not merge to `main` or deploy without founder approval.
 
 - Added a contextual footer link from `pricing.html` to `fair-pricing.html` so visitors can discover the guide from the existing pricing page. This is on the review branch only.
+
+
+## Service-only prepaid membership clarification — 2026-11-30 — PR #353 review branch
+
+- Founder clarified that six- and twelve-month prepayment in the redesigned customer-controlled model must pay for the managed-service membership only—not minute bundles.
+- Membership prepayment is intended to cover the defined tier scope: standard onboarding/configuration, launch preparation/testing, routine maintenance/monitoring, Star69AI defect correction and the support level explicitly included in that membership.
+- Voice-minute bundles remain separate one-time or explicitly opted-in recurring purchases. No bundle renewal by default.
+- Membership prepayment excludes voice minutes, SMS, phone-number/carrier costs, third-party subscriptions/API/telephony fees, taxes, additional locations/agents, complex workflows, integrations, outbound campaigns, recording/transcription, advanced analytics and custom/out-of-scope work unless the accepted order expressly includes them.
+- Standard onboarding within the defined membership scope is intended to be $0; out-of-scope work requires a written quote and affirmative approval.
+- The legacy six-month 25% / twelve-month 35% offers apply to the existing bundled plans only. Do not silently carry those percentages into the redesigned model. Final service-only discounts and membership prices require founder approval and margin validation.
+- Updated fair-pricing.html on the existing pricing review branch to explain service-only prepayment, inclusion/exclusion boundaries and separate minute-bundle authorization. Updated the launch plan with the same commercial rule.
+- No live price catalog, Stripe, checkout, Worker, D1, customer account, production website or customer billing changed. No merge or deployment performed.
+- The current fair-pricing review branch contains the Star69AI logo but no dedicated pricing artwork assets. Visual alignment with separately generated pricing images remains to be checked against the exact image files before adding or referencing them.

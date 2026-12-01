@@ -454,6 +454,7 @@ async function startPublicCheckout(req,env,origin){
  const human=await verifyCheckoutHuman(req,p,env);
  requireCheckoutAcknowledgements(p);
  const contact=String(p.contactName||"").trim().slice(0,120),email=String(p.email||"").trim().toLowerCase(),phone=String(p.phone||"").trim().slice(0,40),business=String(p.businessName||"").trim().slice(0,160),industry=String(p.industry||"").trim().slice(0,100),plan=String(p.plan||"").toLowerCase(),cadence=String(p.cadence||"monthly"),subscribeNow=p.subscribeNow===true;
+ if(String(p.promoCode||"").trim())throw Error("promotions_not_available");
  if(contact.length<2||business.length<2||phone.length<5||! /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)||industry.length<2)throw Error("complete_contact_business_and_industry_details_required");
  if(plan==="flex"){if(String(p.promoCode||"").trim())throw Error("promotion_only_for_monthly_plans");return await startPublicFlexSignup(p,env,contact,email,phone,business,industry,req,human);}
  if(!planInfo[plan]||!["monthly","six_month","annual"].includes(cadence))throw Error("valid_subscription_plan_required");
@@ -467,11 +468,7 @@ async function startPublicCheckout(req,env,origin){
   const referral=await env.DB.prepare("SELECT a.id,r.offer_mode FROM partner_referrals r JOIN affiliate_applications a ON a.id=r.affiliate_application_id WHERE lower(r.lead_email)=? AND a.partner_code=? AND a.application_status='approved' AND r.attribution_expires_at>=? ORDER BY r.created_at DESC LIMIT 1").bind(email,partnerCode,new Date().toISOString()).first();
   if(referral){affiliateId=referral.id;offerMode=referral.offer_mode==="discount"?"discount":"standard"}
  }
- const promoCode=String(p.promoCode||"").trim().toUpperCase();
- if(promoCode&&affiliateId&&offerMode==="discount")throw Error("promotion_cannot_be_combined_with_discounted_partner_referral");
- if(promoCode&&promoCode!=="3FORFREE"&&promoCode!=="STAR15MISSION")throw Error("promotion_code_not_valid");
- if(promoCode==="3FORFREE"){const today=new Date().toISOString().slice(0,10);if(cadence!=="monthly"||today<"2026-11-01"||today>"2026-11-30")throw Error("promotion_not_available_for_selected_checkout");if(!env.STRIPE_COUPON_3FORFREE)throw Error("november_promotion_not_configured_contact_support");const promo=await stripeRequest(env,"coupons/"+encodeURIComponent(env.STRIPE_COUPON_3FORFREE),{},"GET");if(promo.valid===false||Number(promo.percent_off)!==100||promo.duration!=="once")throw Error("november_promotion_configuration_invalid");}
- if(promoCode==="STAR15MISSION"){if(cadence!=="monthly")throw Error("mission_reward_monthly_billing_only");if(affiliateId&&offerMode==="discount")throw Error("promotion_cannot_be_combined_with_discounted_partner_referral");if(!env.STRIPE_COUPON_SECRET_MISSION15)throw Error("mission_reward_not_configured_contact_support");const mission=await stripeRequest(env,"coupons/"+encodeURIComponent(env.STRIPE_COUPON_SECRET_MISSION15),{},"GET");if(mission.valid===false||Number(mission.percent_off)!==15||mission.duration!=="repeating"||Number(mission.duration_in_months)!==12)throw Error("mission_reward_configuration_invalid");}
+ const promoCode="";
  const prepaidTotals={starter:{six_month:67050,annual:116220},growth:{six_month:112050,annual:194220},pro:{six_month:179550,annual:311220}};
  const prepaidCents=cadence==="monthly"?0:Number(prepaidTotals[plan][cadence]);
  const setupCents=cadence==="monthly"?9900:0;
@@ -592,7 +589,7 @@ async function stripeWebhook(req,env){const raw=await req.text(),sig=req.headers
  
    const selectedPlan=o.metadata?.plan_key||null;
    await env.DB.prepare("UPDATE avr_customers SET stripe_customer_id=COALESCE(stripe_customer_id,?),stripe_subscription_id=?,affiliate_partner_id=COALESCE(affiliate_partner_id,?),billing_cadence=CASE WHEN ? IN ('monthly','six_month','annual') THEN ? ELSE billing_cadence END,plan_key=COALESCE(?,plan_key),included_minutes=CASE WHEN ?='starter' THEN 300 WHEN ?='growth' THEN 600 WHEN ?='pro' THEN 1200 ELSE included_minutes END,subscription_status='active',status=CASE WHEN EXISTS(SELECT 1 FROM avr_paid_onboardings po WHERE po.customer_id=avr_customers.id AND po.setup_status='pending') THEN 'pending' ELSE 'active' END,updated_at=? WHERE id=?").bind(stripeCustomer,o.subscription||null,o.metadata?.affiliate_partner_id||null,o.metadata?.billing_cadence||null,o.metadata?.billing_cadence||null,selectedPlan,selectedPlan,selectedPlan,selectedPlan,new Date().toISOString(),customerId).run();
-   // Partner discounts and AI Challenge discounts are mutually exclusive; no follow-up coupon stacking is performed.
+   // New public promotions are disabled. Previously accepted customer entitlements remain unchanged.
   }
  }
  if(ev.type==="checkout.session.completed"||ev.type==="checkout.session.async_payment_succeeded"){

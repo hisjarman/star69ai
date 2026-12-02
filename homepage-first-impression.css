@@ -428,3 +428,48 @@ body#top .s69-banner-brand-overlay{
 
 body#top .s69-home-banner__mission{margin:0;color:#d8eaff;font:600 clamp(9px,.82vw,12px)/1.5 "IBM Plex Mono",monospace;letter-spacing:.12em;text-wrap:balance;text-shadow:0 2px 12px rgba(0,0,0,.96),0 0 22px rgba(0,0,0,.7)}
 @media(max-width:620px){body#top .s69-home-banner__mission{max-width:94%;font-size:clamp(7px,2vw,9px);letter-spacing:.055em;line-height:1.35}}
+
+
+/* Pull-down rediscovery: restore the original full-height panorama on request. */
+body#top .s69-home-banner.is-arrival-complete.is-banner-revealed{
+  margin-bottom:0;
+  border-bottom-color:rgba(67,180,254,.32);
+}
+.s69-secret-transmission{
+  position:fixed;
+  z-index:1200;
+  left:50%;
+  bottom:max(22px,env(safe-area-inset-bottom));
+  display:grid;
+  gap:8px;
+  width:min(560px,calc(100% - 32px));
+  padding:16px 20px;
+  border:1px solid rgba(67,180,254,.58);
+  border-radius:13px;
+  background:linear-gradient(120deg,rgba(4,13,32,.97),rgba(10,30,55,.96));
+  box-shadow:0 14px 44px rgba(0,0,0,.48),0 0 28px rgba(67,180,254,.2);
+  color:#f4f8ff;
+  text-align:center;
+  opacity:0;
+  transform:translate(-50%,16px);
+  pointer-events:none;
+  transition:opacity .35s ease,transform .35s ease;
+}
+.s69-secret-transmission.is-active{opacity:1;transform:translate(-50%,0)}
+.s69-secret-transmission span{
+  color:#8fffb5;
+  font:700 9px/1.4 "IBM Plex Mono",monospace;
+  letter-spacing:.14em;
+}
+.s69-secret-transmission strong{
+  color:#f4f8ff;
+  font:600 14px/1.5 Manrope,sans-serif;
+}
+@media(max-width:620px){
+  .s69-secret-transmission{bottom:max(14px,env(safe-area-inset-bottom));padding:13px 15px}
+  .s69-secret-transmission span{font-size:8px;letter-spacing:.09em}
+  .s69-secret-transmission strong{font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){
+  .s69-secret-transmission{transition:none;transform:translate(-50%,0)}
+}

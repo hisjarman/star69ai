@@ -219,40 +219,6 @@ body#top .s69-home-first-impression .s69-proof{margin-top:20px}
 }
 
 
-/* Full Mission Control + live receptionist product showcase on the homepage. */
-body#top .s69-home-first-impression .s69-hero-grid{
-  width:min(1180px,calc(100% - 64px));
-  grid-template-columns:minmax(0,1fr);
-  padding:clamp(38px,5vw,66px) 0 clamp(38px,4vw,54px);
-}
-body#top .s69-home-first-impression .s69-hero-copy{max-width:920px}
-body#top .s69-home-first-impression h1{max-width:900px}
-body#top .s69-home-first-impression .s69-hero-actions{display:flex;flex-wrap:wrap;align-items:center}
-body#top .s69-home-first-impression .s69-hero-live-primary{text-decoration:none}
-.homepage-product-experience{
-  position:relative;
-  padding:clamp(48px,6vw,78px) 20px;
-  background:radial-gradient(ellipse at 50% 0%,rgba(67,180,254,.13),transparent 52%),linear-gradient(180deg,#050c1e,#030713);
-  color:#f4f8ff;
-}
-.homepage-product-experience-inner{width:min(1480px,100%);margin:0 auto}
-.homepage-product-experience-heading{max-width:850px;margin:0 auto 30px;text-align:center}
-.homepage-product-experience-heading>span,.homepage-experience-panel-heading>span{color:#8fffb5;font:800 10px 'IBM Plex Mono',monospace;letter-spacing:.15em}
-.homepage-product-experience-heading h2{margin:12px 0;font:400 clamp(30px,4vw,48px)/1.12 Michroma,sans-serif;color:#fff}
-.homepage-product-experience-heading h2 em{font-style:normal;color:#43b4fe}
-.homepage-product-experience-heading p{max-width:720px;margin:0 auto;color:#c0cde0;font-size:15px;line-height:1.65}
-.homepage-product-experience-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
-.homepage-experience-panel{min-width:0;overflow:hidden;border:1px solid #30445f;border-radius:17px;background:linear-gradient(145deg,#101d32,#07111f);box-shadow:0 22px 60px #0007}
-.homepage-experience-panel-heading{padding:18px 20px 14px;border-bottom:1px solid #2a3b55}
-.homepage-experience-panel-heading>span{font-size:9px;color:#43b4fe}
-.homepage-experience-panel-heading h3{margin:6px 0;color:#fff;font:700 21px Manrope,sans-serif}
-.homepage-experience-panel-heading p{margin:0;color:#b9c8dd;font-size:12px;line-height:1.5}
-.homepage-experience-panel iframe{display:block;width:100%;height:980px;border:0;background:#071421}
-.homepage-product-experience-note{max-width:1100px;margin:16px auto 0;color:#9eb0c9;font-size:11px;line-height:1.55;text-align:center}
-@media(max-width:1100px){.homepage-product-experience-grid{grid-template-columns:minmax(0,1fr)}.homepage-experience-panel iframe{height:980px}.homepage-experience-dashboard iframe{height:1100px}}
-@media(max-width:600px){body#top .s69-home-first-impression .s69-hero-grid{width:calc(100% - 36px)}body#top .s69-home-first-impression .s69-hero-actions{display:grid;justify-items:stretch}.homepage-product-experience{padding:42px 12px}.homepage-experience-panel-heading{padding:14px}.homepage-experience-panel-heading h3{font-size:18px}.homepage-experience-panel iframe{height:920px}.homepage-experience-dashboard iframe{height:1080px}}
-
-
 /* Owner-approved composition: pull the greeting and homepage content up to the menu.
    The full panoramic artwork remains behind the menu/greeting/hero instead of occupying
    its own vertical row. Keep the hero's own surface translucent so the artwork shows through. */
@@ -452,7 +418,7 @@ body#top .s69-home-banner.is-arrival-complete.is-banner-revealed{
   text-align:center;
   opacity:0;
   transform:translate(-50%,16px);
-  pointer-events:none;
+  pointer-events:auto;
   transition:opacity .35s ease,transform .35s ease;
 }
 .s69-secret-transmission.is-active{opacity:1;transform:translate(-50%,0)}
@@ -493,24 +459,46 @@ body#top .s69-home-banner.is-arrival-complete.is-banner-revealed{
 }
 
 
-/* Desktop-only hidden signal at the very top edge. It lights up on mouse
-   proximity; the visitor holds there briefly to reveal the classified message. */
-.s69-edge-signal{
-  position:fixed;z-index:1300;top:0;left:50%;width:min(230px,54vw);height:3px;
-  border-radius:0 0 8px 8px;
-  background:linear-gradient(90deg,transparent,#43b4fe 22%,#f461fe 50%,#34fd78 78%,transparent);
-  opacity:.12;transform:translateX(-50%);
-  box-shadow:0 0 8px rgba(67,180,254,.2);pointer-events:none;
-  transition:opacity .22s ease,height .22s ease,box-shadow .22s ease;
+
+
+/* The secondary hero action opens the same focused experience widget on every screen. */
+body#top .s69-home-first-impression .s69-hero-secondary{
+  appearance:none;
+  border:0;
+  padding:0;
+  background:transparent;
+  cursor:pointer;
+  font:inherit;
+  text-align:left;
+  text-decoration:underline;
+  text-underline-offset:4px;
 }
-.s69-edge-signal.is-detected{height:4px;opacity:1;box-shadow:0 0 12px rgba(67,180,254,.85),0 0 26px rgba(244,97,254,.4)}
-.s69-edge-signal.is-detected::after{
-  content:"SIGNAL DETECTED  //  HOLD TO DECODE";position:absolute;top:9px;left:50%;
-  transform:translateX(-50%);width:max-content;max-width:calc(100vw - 28px);
-  padding:6px 10px;border:1px solid rgba(67,180,254,.45);border-radius:5px;
-  background:rgba(3,10,25,.94);color:#c9f1ff;
-  font:700 8px/1.3 "IBM Plex Mono",monospace;letter-spacing:.12em;text-align:center;
-  box-shadow:0 5px 18px rgba(0,0,0,.35);
+.s69-experience-dialog{width:min(980px,calc(100vw - 28px))}
+.s69-experience-chooser{padding:clamp(18px,3vw,30px)}
+.s69-experience-chooser>p:first-child{margin:0 0 18px;color:#c5d5e7;font:500 14px/1.6 Manrope,sans-serif;text-align:center}
+.s69-experience-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.s69-experience-choice{
+  display:flex;min-width:0;min-height:220px;flex-direction:column;align-items:flex-start;gap:12px;
+  padding:22px;border:1px solid rgba(67,180,254,.34);border-radius:14px;
+  background:linear-gradient(145deg,#102742,#071525);color:#f4f8ff;text-align:left;cursor:pointer;
+  transition:border-color .18s ease,transform .18s ease,box-shadow .18s ease;
 }
-@media(hover:none),(max-width:620px){.s69-edge-signal{display:none}}
-@media(prefers-reduced-motion:reduce){.s69-edge-signal{transition:none}}
+.s69-experience-choice:hover{transform:translateY(-2px);border-color:#43b4fe;box-shadow:0 12px 32px rgba(67,180,254,.14)}
+.s69-experience-choice:focus-visible,.s69-experience-view-toolbar button:focus-visible{outline:3px solid #34fd78;outline-offset:3px}
+.s69-experience-choice>span{color:#8fffb5;font:700 9px/1.4 "IBM Plex Mono",monospace;letter-spacing:.13em}
+.s69-experience-choice>strong{color:#fff;font:700 clamp(20px,2.4vw,27px)/1.2 Manrope,sans-serif}
+.s69-experience-choice>small{max-width:380px;color:#bdcde0;font:400 13px/1.65 Manrope,sans-serif}
+.s69-experience-choice>b{display:flex;gap:10px;align-items:center;margin-top:auto;color:#8eeaff;font:800 10px/1.4 "IBM Plex Mono",monospace;letter-spacing:.08em}
+.s69-experience-choice>b i{color:#34fd78;font-style:normal;font-size:17px}
+.s69-experience-disclaimer{margin:18px 0 0;color:#9eb2c9;font:400 11px/1.55 Manrope,sans-serif;text-align:center}
+.s69-experience-view[hidden],.s69-experience-chooser[hidden]{display:none!important}
+.s69-experience-view-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border-bottom:1px solid #244865;background:#091a2c}
+.s69-experience-view-toolbar button{min-height:36px;padding:0 10px;border:1px solid #42617b;border-radius:8px;background:#10243a;color:#d8edff;font:700 11px Manrope,sans-serif;cursor:pointer}
+.s69-experience-view-toolbar>span{color:#8fffb5;font:700 9px "IBM Plex Mono",monospace;letter-spacing:.12em}
+.s69-experience-view iframe{display:block;width:100%;height:min(690px,calc(100dvh - 160px));border:0;background:#071421}
+@media(max-width:650px){
+  .s69-experience-choices{grid-template-columns:1fr}
+  .s69-experience-choice{min-height:168px;padding:17px}
+  .s69-experience-view-toolbar{align-items:flex-start;flex-direction:column}
+  .s69-experience-view iframe{height:calc(100dvh - 175px)}
+}

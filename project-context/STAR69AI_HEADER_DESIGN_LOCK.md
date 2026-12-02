@@ -306,3 +306,14 @@ This lock does not freeze homepage marketing copy, pricing, other page sections,
 - Only after the flag animation finishes, transition the banner's flow height smoothly to zero. Its artwork and scan/glass layer remain at their original display height, positioned behind the greeting and homepage content as those sections glide upward over it. The menu stays fixed in its normal top position and above the arrival overlay.
 - The desktop and mobile layouts use the same sequence. Reduced-motion preference skips animation while still revealing the final composition accessibly.
 - This is an explicit owner-approved revision to the previously protected arrival assets. The protection workflow fingerprints are refreshed in the same PR.
+
+
+## Owner-approved homepage panorama restoration and demo-widget cache correction — 2026-12-02
+
+- Restore the banner to the complete original 3840:1645 panorama ratio at every viewport. Do not cap the banner at 420px or use a fixed short mobile height.
+- Keep the banner artwork at full size throughout the arrival. After the spaceship flight and flag pop complete, animate only the banner's negative flow margin so the greeting and homepage content glide upward over the still-present artwork. Do not set the banner height or max-height to zero; do not clip the image as the page rises.
+- Restore the visible brand line inside the artwork: “COMMUNICATIONS, EVOLVED.” Keep it readable over the translucent glass film.
+- Keep the landing flag consistent across desktop and mobile. Synchronize the location-flag update with the arrival overlay so async location lookup cannot leave a stale or missing flag.
+- The six additional demos already have individual business names, scenario titles, subtitles and sample utterances in demo-live.js; the widget's dynamic import previously lacked a cache version. Refresh its module URL so deployed browsers receive those per-industry scenarios rather than stale three-profile code.
+- This is a narrowly scoped owner-requested correction. Protected arrival JS/CSS fingerprints are updated in the same PR. Preserve the shared header/menu and all unrelated pages.
+- Validate desktop/mobile at 360px, 768px and 1280px, reduced motion, flag timing, full banner persistence, and six distinct demo scenario prompts before declaring complete.

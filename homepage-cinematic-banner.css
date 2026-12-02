@@ -1,6 +1,18 @@
-/* Homepage-only cinematic banner. Kept separate from the shared navigation header. */
+/* Homepage-only cinematic artwork layer. It sits behind the utility menu, greeting and first hero section. */
+.site-home-page{position:relative;isolation:isolate}
+.site-home-page .site-global-header{position:relative;z-index:1000;background:transparent}
+.site-home-page .site-global-utility{
+  background:linear-gradient(90deg,rgba(3,9,24,.76),rgba(7,21,43,.62) 50%,rgba(3,9,24,.76));
+  -webkit-backdrop-filter:blur(16px) saturate(125%);
+  backdrop-filter:blur(16px) saturate(125%);
+}
+.site-home-page .s69-visitor-greeting-wrap{position:relative;z-index:2}
+.site-home-page main{position:relative;z-index:1}
 .s69-home-banner{
-  position:relative;
+  position:absolute;
+  top:0;
+  left:0;
+  z-index:0;
   isolation:isolate;
   display:block;
   width:100%;
@@ -8,6 +20,7 @@
   min-height:0;
   aspect-ratio:3840 / 1645;
   overflow:hidden;
+  pointer-events:none;
   background:#030918;
   border-bottom:1px solid rgba(67,180,254,.28);
 }

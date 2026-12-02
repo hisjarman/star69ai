@@ -1,3 +1,14 @@
+## Owner-approved visitor arrival departure and desktop discovery — 2026-12-02
+
+- After the existing spaceship arrival, planted-flag pop and homepage upward glide complete, the visitor ship must lift off and fly out of view; the planted marker fades/lifts away. Neither may remain over the homepage hero copy or calls to action.
+- The departure begins only after the banner page-rise transition completes (with a bounded fallback). Reduced-motion users receive a short, non-animated removal.
+- Desktop discovery uses a subtle top-edge signal rail. A mouse held at the top edge for 750ms reveals the same classified transmission as the mobile pull-down gesture; moving away cancels the hold. Mobile pull-down remains available after arrival.
+- Preserve the original panorama, arrival path/timing, page-rise effect, greeting, homepage copy, shared menu, normal scrolling, secret transmission content and Explorer Command Deck destination.
+- The change is limited to the homepage arrival assets and homepage first-impression interaction styles/scripts. It does not alter site-header.js, site-header.css, customer data, backend, Worker, D1, billing or provider agents.
+- This is an explicit owner-approved revision. Update the protected visitor-arrival source fingerprints in .github/workflows/protect-approved-header.yml in the same reviewed PR. Complete desktop/tablet/mobile and reduced-motion browser QA before merge/deployment.
+
+---
+
 ## Owner-approved classified transmission destination — 2026-12-02
 
 - The homepage pull-down rediscovery transmission now offers a clear, optional link to the hidden public **Explorer Command Deck** at `/command-center.html`.

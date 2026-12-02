@@ -93,3 +93,27 @@
 @media(max-width:700px){
   .s69-arrival-overlay .s69-landing-flag{font-size:clamp(25px,6vw,34px)}
 }
+
+
+/* After the homepage finishes gliding upward, the visitor ship departs and
+   the planted marker lifts away so neither can cover the hero content. */
+.s69-arrival-overlay.is-departing .s69-visitor-ship{
+  animation:s69-visitor-departure 1.65s cubic-bezier(.42,0,.78,.28) forwards!important;
+}
+.s69-arrival-overlay.is-departing .s69-landing-flag{
+  animation:s69-flag-departure .72s ease-in forwards!important;
+}
+@keyframes s69-visitor-departure{
+  0%{opacity:1;transform:translate3d(calc(50vw - 50%),-50%,0) scaleX(var(--s69-flip,1)) scale(.48)}
+  24%{opacity:1;transform:translate3d(calc(50vw - 50% + 2vw),calc(-50% - 24px),0) scaleX(var(--s69-flip,1)) rotate(-8deg) scale(.58)}
+  100%{opacity:0;transform:translate3d(calc(100vw + 240px),-135vh,0) scaleX(var(--s69-flip,1)) rotate(24deg) scale(.2)}
+}
+@keyframes s69-flag-departure{
+  0%{opacity:1;transform:translate(-50%,-82%) scale(1)}
+  100%{opacity:0;transform:translate(35%,-260%) scale(.22) rotate(22deg)}
+}
+@media(prefers-reduced-motion:reduce){
+  .s69-arrival-overlay.is-departing{opacity:0;transition:opacity .08s linear}
+  .s69-arrival-overlay.is-departing .s69-visitor-ship,
+  .s69-arrival-overlay.is-departing .s69-landing-flag{animation:none!important}
+}

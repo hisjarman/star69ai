@@ -12,7 +12,26 @@
     frame.style.height=Math.max(560,Math.min(2200,height))+"px";
   });
   const banner=document.querySelector(".s69-home-banner");
-  if(banner)banner.addEventListener("s69:arrival-complete",()=>banner.classList.add("is-arrival-complete"),{once:true});
+  if(banner)banner.addEventListener("s69:arrival-complete",()=>{
+    banner.classList.add("is-arrival-complete");
+    const overlay=document.querySelector(".s69-arrival-overlay");
+    const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let departed=false;
+    const depart=()=>{
+      if(departed)return;
+      departed=true;
+      banner.removeEventListener("transitionend",onRiseComplete);
+      if(!overlay)return;
+      overlay.classList.add("is-departing");
+      window.setTimeout(()=>overlay.remove(),reduced?80:1900);
+    };
+    const onRiseComplete=event=>{
+      if(event.target===banner&&event.propertyName==="margin-bottom")depart();
+    };
+    if(reduced){window.setTimeout(depart,80);return;}
+    banner.addEventListener("transitionend",onRiseComplete);
+    window.setTimeout(depart,2150);
+  },{once:true});
 
   // After the arrival has completed, a deliberate pull-down from the top edge
   // restores the full panorama. The interaction is touch-only and never hijacks
@@ -64,6 +83,36 @@
     },{passive:false});
     document.addEventListener("touchend",clearPull,{passive:true});
     document.addEventListener("touchcancel",clearPull,{passive:true});
+
+    // Desktop discovery: a deliberate hover at the top edge exposes the same
+    // classified transmission as the mobile pull-down gesture.
+    const edgeSignal=document.createElement("div");
+    edgeSignal.className="s69-edge-signal";
+    edgeSignal.setAttribute("aria-hidden","true");
+    document.body.appendChild(edgeSignal);
+    let edgeTimer=null;
+    const clearEdge=()=>{
+      if(edgeTimer!==null)window.clearTimeout(edgeTimer);
+      edgeTimer=null;
+      edgeSignal.classList.remove("is-detected");
+    };
+    document.addEventListener("pointermove",event=>{
+      if(event.pointerType!=="mouse"||banner.classList.contains("is-banner-revealed"))return;
+      if(event.clientY<=16){
+        edgeSignal.classList.add("is-detected");
+        if(edgeTimer===null){
+          edgeTimer=window.setTimeout(()=>{
+            edgeTimer=null;
+            revealBanner();
+            edgeSignal.classList.remove("is-detected");
+          },750);
+        }
+      }else if(event.clientY>38){
+        clearEdge();
+      }
+    },{passive:true});
+    window.addEventListener("blur",clearEdge);
+
   }
   const root=document.querySelector("[data-home-dashboard]");
   if(!root)return;

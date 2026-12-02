@@ -1,3 +1,15 @@
+# Owner-approved arrival departure and desktop Easter egg — 2026-12-02 — REVIEW REQUIRED
+
+- Founder direction: after the spaceship lands, the flag appears, and the homepage completes its slow upward glide, the spaceship must lift off and fly out of view and the planted flag must fade/lift away. Neither may remain over homepage hero text or calls to action.
+- Implementation: the arrival overlay waits for the banner page-rise transition to finish (with a bounded fallback), then animates the ship upward and off-screen and removes the overlay. The planted marker lifts/fades away at the same time. Reduced-motion users receive a brief non-animated removal.
+- Desktop discovery: hovering the mouse at the top edge for 750ms lights a subtle signal rail and reveals the same classified transmission used by mobile pull-down. Moving away cancels the hold. Mobile touch pull-down behavior remains.
+- Preserved: original ship arrival route, flag pop, 1.8-second page-rise choreography, panorama, homepage text, greeting, normal scrolling, shared navigation, Explorer Command Deck destination and 12-second transmission duration.
+- Scope: homepage arrival JS/CSS, homepage interaction JS/CSS, cache-busting references, this handoff and the protected design lock. No Worker, D1, billing, Retell, customer records or shared menu behavior changes.
+- Validation required: source checks, protected-shell workflow fingerprint update, browser QA at desktop 1280px, tablet 768px and mobile 360px; verify ship/flag departure occurs after the page rise, no hero-text obstruction, mouse-edge discovery, mobile pull-down and reduced-motion behavior. No visual or live deployment claim until these are tested.
+- Branch: fix/homepage-arrival-departure-desktop-easter-egg-2026-12-02. Review required; do not merge or deploy without explicit founder approval.
+
+---
+
 # Owner-approved hidden Explorer Command Deck and Navigator tour — 2026-12-02 — REVIEW REQUIRED
 
 - Founder direction: turn the pull-down banner discovery into a gateway to a hidden, visitor-facing Explorer Command Deck, with the existing Cloudflare AI Worker serving as the visitor's personal Navigator and tour guide.

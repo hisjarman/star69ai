@@ -46,7 +46,7 @@ jobs:
             ["site-header.css"]="55b8297fd7fc74ab27a9ef8d0f78a1b25c5e4024"
             ["homepage-cinematic-banner.css"]="6d43e62b7f05ec7873d9ba29d47e4f40ae69fd82"
             ["assets/visitor-arrival.js"]="0623a7f67742468da09990be55f04ee639f3da68"
-            ["assets/visitor-arrival.css"]="1961a7fcbce891fb2ff5b34f8ba510d7bbb3e603"
+            ["assets/visitor-arrival.css"]="f5643803aeb3d8cb85514b386b3b25402453d217"
             ["assets/visitor-welcome.js"]="5fb2102eb36140a73621db5ace4874bd971084ab"
           )
           for path in "${!expected[@]}"; do

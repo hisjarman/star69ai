@@ -1,0 +1,87 @@
+# Unified $99 Membership, Checkout & Customer Billing — Implementation Specification
+
+**Founder approval:** 2026-12-02 — implementation and review PR authorized  
+**Target model:** one managed-service membership plus separately purchased voice-minute capacity  
+**Status:** implementation in progress; NOT live, NOT billable, NOT approved for production activation
+
+## 1. Approved commercial model
+
+### Membership
+- One membership: **$99 USD per month**.
+- Each paid membership month includes **200 AI voice minutes**.
+- Monthly included minutes reset at each membership billing-period boundary. Unused included minutes do not roll over.
+- One-time setup fee: **$69 USD** for monthly membership customers.
+- Six-month prepayment: **$495 USD upfront** (pay for five months; one month free). Setup fee waived.
+- Twelve-month prepayment: **$990 USD upfront** (pay for ten months; two months free). Setup fee waived.
+- Every paid month in a prepaid term receives its own 200-minute monthly allowance. Do not grant the entire term's included minutes as one unrestricted bucket.
+- Prepayment discounts apply only to membership. They do not discount minute bundles. Do not stack with partner, game, referral or promotional discounts unless a later written offer expressly authorizes it.
+- AI Challenge remains a game only. It does not create coupons, credits or billing discounts. Partner program remains hidden from public checkout pending a separate decision.
+
+### One-time purchased minute bundles
+
+| Bundle | Price | Effective rate |
+|---|---:|---:|
+| 50 minutes | $25 | $0.50/min |
+| 100 minutes | $45 | $0.45/min |
+| 300 minutes | $110 | about $0.37/min |
+| 600 minutes | $160 | about $0.27/min |
+| 1,200 minutes | $250 | about $0.21/min |
+
+- Bundles are separate from membership and are one-time purchases by default.
+- Purchased minutes are recorded as append-only ledger credits, consumed FIFO, and displayed separately from the current month's included allowance.
+- Purchased-minute time expiry while membership is active and paid: none.
+- Cancellation/termination treatment for unused purchased minutes must be stated in the accepted order and legal terms before activation. Do not silently forfeit, delete, cash-redeem, or migrate legacy balances. Keep this rule explicitly gated until the founder approves final cancellation wording and legal review.
+- No automatic top-ups, recurring bundle renewals, automatic overages or surprise usage charges by default.
+- Calls use included monthly minutes first, then eligible purchased-minute balance. When both are exhausted, the Worker must safely reject new calls and use the configured fallback. Service resumes after a successful purchase and entitlement refresh.
+- Usage accounting should use seconds in the ledger and present customer-friendly minute equivalents. Define rounding and reservation/refund behavior in tests; do not round every call up to a whole minute unless the accepted terms explicitly say so.
+
+## 2. Current implementation checkpoint — monthly allowance and public intake foundation
+
+- Added a separate `avr_included_minute_periods` table and append-only `avr_included_minute_ledger`, distinct from purchased Minute Vault balances. Added draft six- and twelve-month prepaid membership catalog rows at $495/$990 with 200 minutes per paid month.
+- Worker can idempotently create the current 200-minute allowance period for an **active** membership using its Stripe period anchor. For multi-month subscription intervals, the grant calculation selects the current monthly slice inside the paid term; periods are created lazily when the billing balance is read, so the current month is not dependent on a cron firing at midnight.
+- The call reservation engine records the source split, reserves the current included allowance first, then reserves any remainder from the purchased Minute Vault. Settlement charges the included allocation first, returns unused reserved seconds to their original source, and keeps any unreserved overrun in the existing disputed-seconds path. Release returns each source allocation independently.
+- The Worker marks unused included seconds expired at the paid-month boundary and records the expiry in the append-only included ledger. In-progress reservations remain tracked against their original period and cannot restore expired seconds to the next month.
+- The customer billing API and client portal now display monthly included minutes and their next reset separately from purchased Minute Vault minutes; call-resume eligibility counts both eligible balances.
+- Initial monthly membership checkout now adds a $69 one-time setup line item in Stripe subscription Checkout; six-/twelve-month prepaid memberships waive it. The pre-checkout summary displays due-today totals, included setup, prepaid savings and renewal cadence. The catalog entries remain draft until real Stripe test prices are configured. Before creating Checkout, the Worker retrieves each configured Stripe Price and rejects inactive prices, mismatched amount/currency/product, or mismatched recurring interval.
+- Public `checkout.html/checkout.js` now submits a demo request only, displays the unified membership and requested billing term, and does not collect payment. `get-started.html` has been aligned. The legacy public `/api/public/checkout/start` route rejects new legacy plan purchases (HTTP 410); legacy capture/resume remain for already-started sessions.
+- This is still not launch-ready: refund/dispute reversal rules, prepaid renewal boundary and cancellation handling, admin reconciliation, authenticated Stripe/PayPal test-mode checkout, final terms, and true concurrency/replay tests remain outstanding. Feature flag stays OFF.
+
+## 3. Required end-to-end surfaces
+
+1. Public pricing page, homepage pricing snippets, fair-pricing explainer, FAQs, metadata and sitemap.
+2. Public onboarding is demo-first: collect business discovery and preferred membership term without taking payment. After demo review and authenticated account access, secure customer-controlled checkout must show the exact amount due today, renewal amount/date, $69 monthly setup or prepaid setup waiver, and optional one-time minute bundle. No bundle renewal without a separate affirmative choice.
+3. Cloudflare platform Worker: authoritative catalog validation, Stripe/PayPal payment verification, membership entitlements, idempotent webhook processing, monthly 200-minute grants, bundle credits, reservations, settlements, reversals, and safe zero-balance call rejection.
+4. D1: additive migration, append-only minute ledger, monthly allowance periods, purchase lots, billing evidence, payment/provider references, idempotency constraints and indexes.
+5. Client portal: membership status, included minutes remaining, purchased Minute Vault balance, next renewal, purchase flow, transaction history and safe pause/cancel/zero-balance status.
+6. Admin portal: read-only reconciliation and controlled support adjustments with an audit trail; no direct balance overwrite.
+7. Terms, privacy/checkout evidence and fair-use language, with versioned acceptance snapshots.
+8. Stripe and PayPal catalog/payment configuration, test-mode end-to-end verification and production configuration checklist.
+
+## 4. Existing work to reuse
+
+- PR #357 (feature/customer-controlled-billing-live-readiness-2026-12-01) contains a substantial customer-controlled billing foundation: catalog tables, customer billing profiles, membership/bundle records, an append-only seconds ledger, checkout intents, payment consent events, webhook reconciliation, reservation handling, and client APIs.
+- Reuse and reconcile this implementation with current main; do not copy an old full Worker over newer main changes or discard intervening fixes.
+- PR #357's draft catalog and feature-flag controls are not proof that the approved $99 offer is configured or usable.
+- PR #354 and PR #358 contain related earlier foundation and pricing-copy work. Review their open diffs before adopting or superseding anything.
+- Current production legacy pricing, checkout, subscriptions and accepted customer agreements remain authoritative until the new implementation is fully tested and separately approved for release.
+
+## 5. Legacy customer protection
+
+- Do not change an existing customer's Stripe subscription, price, billing cadence, plan, included-minute allowance, Minute Vault lots, payment method, phone number or call routing as part of new-customer launch work.
+- Identify legacy accounts by their existing billing model and preserve their existing entitlement path.
+- Any later migration requires a customer-by-customer preview, immutable before/after ledger records, reconciliation against provider invoices, explicit customer consent where required, rollback plan and separate founder approval.
+- Never use a new catalog price ID to reinterpret an existing legacy subscription.
+
+## 6. Safety and launch gates
+
+- **Cost/margin gate:** verify actual Retell, telephony, number rental, payment processing, tax, support and operating costs. The $250/1,200-minute bundle is approximately $0.2083/minute; an older planning document used an illustrative $0.17/minute cost, not a verified invoice. That leaves very little gross room before payment fees and labor. Do not activate the bundle catalog until actual invoices and a minimum contribution margin are reviewed.
+- **Provider configuration gate:** create and verify Stripe products/prices and PayPal checkout configuration in test mode. Never invent or hard-code unverified Price IDs.
+- **D1 gate:** apply the additive migration to a non-production database first; validate backups, constraints, idempotency and rollback.
+- **Worker gate:** feature flag remains OFF until migration, catalog, webhook verification, reservation concurrency, monthly grants, payment refunds/disputes, cancellation and zero-balance tests pass.
+- **Legal gate:** finalize cancellation treatment for purchased minutes, service suspension, prepaid refund/renewal rules, usage accounting and tax disclosures with appropriate legal review.
+- **QA gate:** automated source/unit tests, webhook replay/idempotency, concurrency tests, tenant isolation, payment failure/cancel/refund, renewal boundary, DST/timezone behavior, prepaid monthly grants, bundle FIFO, minute reservations/settlement, and responsive/keyboard QA at 360px, 768px and 1280px.
+- No merge to main, Worker deployment, D1 production migration, Stripe live-mode activation, PayPal live checkout, customer migration or phone-routing change is authorized by this implementation approval. Those remain separate explicit release decisions.
+
+## 7. Acceptance criteria
+
+The work is not complete until the public price, checkout summary, accepted terms snapshot, server catalog, payment provider amount, webhook entitlement, D1 ledger, client dashboard and call-admission logic all agree for every purchase path. A successful page render or a created Stripe session alone is not proof of a paid and entitled customer.

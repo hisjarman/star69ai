@@ -5,7 +5,7 @@
  if(desktopSiteMode) document.documentElement.classList.add("cockpit-desktop-mode");
  const API="https://api.star69ai.com", OVERAGE_RATES={starter:0.55,growth:0.45,pro:0.36};
  const $=s=>document.querySelector(s);
- let clerk=null,customer=null,loading=false,allCalls=[],callEmailDefault="",flexCanReceiveCalls=false;
+ let clerk=null,customer=null,loading=false,allCalls=[],callEmailDefault="",flexCanReceiveCalls=false,customerControlledBillingState=null,customerControlledCatalog=[];
  function note(t,e=false){const n=$("#notice");n.textContent=t;n.classList.remove("hidden","error");if(e)n.classList.add("error")}
  async function api(path,opts={}){const token=await clerk.session?.getToken();if(!token)throw Error("Please sign in again.");const r=await fetch(API+path,{...opts,headers:{Accept:"application/json",...(opts.body?{"Content-Type":"application/json"}:{}),Authorization:"Bearer "+token,...(opts.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok){const error=new Error(d.error||"Request failed ("+r.status+")");error.referenceId=d.referenceId||null;error.providerCode=d.providerCode||null;error.providerStatus=d.providerStatus||r.status;throw error}return d}
  function safe(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
@@ -206,6 +206,124 @@ document.addEventListener("click",e=>{const link=e.target.closest(".knowledge-ca
 
  const addonNames={custom_ai_workflow:"Custom AI Workflow",custom_integration:"Custom Business Integration",directory_operator:"Intelligent Directory Operator"};
  function addonStatus(v){return ({requested:"Request received",approved:"Approved",in_progress:"In progress",active:"Active",declined:"Not approved",cancelled:"Cancelled"})[v]||v}
+ async function loadCustomerControlledBilling(){
+  const query=new URLSearchParams(window.location.search),billingReturn=query.get("billing"),returnIntentId=query.get("intent_id");
+  if(billingReturn==="customer-controlled-cancelled"||billingReturn==="addon-cancelled"){
+   try{
+    const result=returnIntentId?await api("/api/client/billing/customer-controlled/cancel-checkout",{method:"POST",body:JSON.stringify({intentId:returnIntentId})}):{canceled:false,status:"unknown"};
+    if(result.canceled)note("Checkout canceled. No payment was taken; you can return whenever you're ready.");
+    else if(result.status==="complete")note("Stripe reports this checkout completed. We're confirming the payment and updating your account.");
+    else note("Checkout status: "+(result.status||"unknown")+". Please check your billing history or contact support if needed.");
+   }catch(error){note(error.message||"We could not confirm the checkout status. Please contact support before trying again.",true)}
+   window.history.replaceState({},document.title,window.location.pathname);
+  }else if(billingReturn==="customer-controlled-success"||billingReturn==="addon-success"){
+   note("Checkout returned successfully. Stripe's secure webhook is confirming payment and updating your account; refresh in a moment if the new details are not visible yet.");
+   window.history.replaceState({},document.title,window.location.pathname);
+  }
+  const panel=$("#customer-controlled-billing-panel");if(!panel)return;
+  const legacyUsage=$("#legacy-usage-panel"),legacyOnboarding=$("#legacy-onboarding-panel"),legacyBilling=$("#legacy-plan-billing-panel"),flexPanel=$("#flex-wallet-panel"),overview=$("#cc-overview-summary"),addonPanel=$("#customer-addon-marketplace");
+  const restoreLegacy=()=>{panel.hidden=true;if(overview)overview.hidden=true;if(addonPanel)addonPanel.hidden=true;if(legacyUsage)legacyUsage.hidden=false;if(legacyBilling)legacyBilling.hidden=false;if(flexPanel&&customer?.plan==="flex")flexPanel.hidden=false};
+  try{
+   const data=await api("/api/client/billing/customer-controlled");
+   if(!data.available){customerControlledBillingState=null;customerControlledCatalog=[];restoreLegacy();return}
+   customerControlledBillingState=data;
+   panel.hidden=false;if(overview)overview.hidden=false;if(addonPanel)addonPanel.hidden=false;
+   if(legacyUsage)legacyUsage.hidden=true;if(legacyOnboarding)legacyOnboarding.hidden=true;if(legacyBilling)legacyBilling.hidden=true;if(flexPanel)flexPanel.hidden=true;
+   const vault=data.minuteVault||{},availableSeconds=Math.max(0,Number(vault.availableSeconds||0)),reservedSeconds=Math.max(0,Number(vault.reservedSeconds||0)),includedAvailableSeconds=Math.max(0,Number(vault.includedAvailableSeconds||0)),includedReservedSeconds=Math.max(0,Number(vault.includedReservedSeconds||0)),disputedSeconds=Math.max(0,Number(vault.disputedSeconds||0));
+   const minutes=(availableSeconds/60).toFixed(2),reserved=(reservedSeconds/60).toFixed(2);
+   $("#cc-available-minutes").textContent=minutes;$("#cc-reserved-minutes").textContent=reserved;$("#cc-overview-minutes").textContent=minutes;$("#cc-included-minutes").textContent=(includedAvailableSeconds/60).toFixed(2);$("#cc-included-reset").textContent=vault.includedNextResetAt?"Resets "+fmtDate(vault.includedNextResetAt):"Monthly allowance · resets each paid month";
+   const membership=data.membership||null,membershipStatus=membership?.status||"not started",activeMembership=!!membership&&["active","trialing"].includes(membership.status)&&data.serviceStatus==="active",pendingMembership=!!membership&&membership.status!=="canceled"&&!activeMembership;
+   const statusLabel=data.canReceiveCalls?"READY":membershipStatus==="past_due"?"PAYMENT ACTION REQUIRED":membership&&["active","trialing"].includes(membershipStatus)&&data.serviceStatus!=="active"?"BILLING REVIEW REQUIRED":"CALLS PAUSED";
+   $("#cc-billing-status").textContent=statusLabel;
+   $("#cc-billing-status").className="pill "+(data.canReceiveCalls?"active":"");
+   $("#cc-membership-period").textContent="Status: "+membershipStatus+(membership?.currentPeriodEnd?" · Renews/ends "+fmtDate(membership.currentPeriodEnd):"");
+   $("#cc-disputed-note").hidden=disputedSeconds<=0;
+   $("#cc-calls-toggle").textContent=data.callsEnabled?"Pause incoming calls":"Resume incoming calls";
+   $("#cc-calls-toggle").disabled=!data.callsEnabled&&(!activeMembership||(availableSeconds+includedAvailableSeconds)<1||disputedSeconds>0);
+   const membershipNames={membership_standard:"Star69AI Membership",membership_prepaid_6:"Six-month prepaid membership",membership_prepaid_12:"Twelve-month prepaid membership",membership_essential:"Legacy Essential",membership_growth:"Legacy Growth",membership_professional:"Legacy Professional"};
+   $("#cc-membership-name").textContent=membership?membershipNames[membership.key]||membership.key:"Choose a membership";
+   if(customer){$("#plan-name").textContent=membership?membershipNames[membership.key]||"Managed membership":"Managed membership";$("#plan-price").textContent="Membership and purchased minutes are billed separately";$("#subscription-status").textContent=membershipStatus}
+   const catalogData=await api("/api/client/billing/customer-controlled/catalog");
+   customerControlledCatalog=Array.isArray(catalogData.items)?catalogData.items:[];
+   const membershipItems=customerControlledCatalog.filter(x=>x.item_type==="membership");
+   const addonItems=customerControlledCatalog.filter(x=>x.item_type==="recurring_addon");
+   const addonRoot=$("#customer-addon-marketplace-items"),activeEntitlements=(data.addons||[]).filter(x=>["pending","active","past_due","paused"].includes(x.status));
+   if(addonRoot){
+    if(disputedSeconds>0)addonRoot.innerHTML='<div class="empty">Your Minute Vault balance is under review. New add-on purchases are paused until the review is resolved.</div>';
+    else if(!activeMembership)addonRoot.innerHTML='<div class="empty">'+(membership?'Your membership needs attention before optional add-ons can be activated. Review your billing status or contact Star69AI support.':'Optional managed add-ons unlock after your Star69AI membership is active. Choose a membership above to get started.')+'</div>';
+    else if(!addonItems.length)addonRoot.innerHTML='<div class="empty">No optional recurring add-ons are currently published. Your standard receptionist service remains available; custom work can still be requested below.</div>';
+    else addonRoot.innerHTML=addonItems.map(item=>{
+     const entitlement=activeEntitlements.find(x=>x.catalog_key===item.catalog_key),price=money(Number(item.amount_cents||0)/100),interval=Number(item.interval_count||1)===1?"month":Number(item.interval_count||1)+" "+(item.interval_unit||"month")+"s";
+     if(entitlement){
+      const label=entitlement.status==="active"?"Active":entitlement.status==="past_due"?"Payment action required":entitlement.status==="paused"?"Paused":"Activation pending";
+      return '<article class="addon-card"><div class="addon-icon">✧</div><h3>'+safe(item.display_name)+'</h3><p>'+safe(item.description||"Optional managed service.")+'</p><strong>'+price+' / '+safe(interval)+'</strong><span class="cc-addon-state">'+safe(label)+'</span>'+(entitlement.status==="past_due"?'<button type="button" class="btn secondary" data-addon-portal>Update billing</button>':'<p class="small">Manage or cancel this recurring add-on through your billing portal.</p>')+'</article>';
+     }
+     return '<article class="addon-card"><div class="addon-icon">✧</div><h3>'+safe(item.display_name)+'</h3><p>'+safe(item.description||"Optional managed service.")+'</p><strong>'+price+' / '+safe(interval)+'</strong><label class="cc-addon-consent"><input type="checkbox" data-addon-consent="'+safe(item.catalog_key)+'"> I authorize this recurring charge and have reviewed any separately disclosed usage or provider costs.</label><button type="button" class="btn addon-request" data-addon-buy="'+safe(item.catalog_key)+'">Add this service</button></article>';
+    }).join("");
+    addonRoot.querySelectorAll("[data-addon-buy]").forEach(button=>button.addEventListener("click",async()=>{
+     const key=button.dataset.addonBuy,consent=Array.from(addonRoot.querySelectorAll("[data-addon-consent]")).find(x=>x.dataset.addonConsent===key);
+     if(!consent?.checked){note("Confirm the recurring add-on charge before continuing.",true);return}
+     button.disabled=true;const original=button.textContent;button.textContent="Preparing checkout…";
+     try{const result=await api("/api/client/billing/customer-controlled/addon-checkout",{method:"POST",body:JSON.stringify({addonKey:key,termsAccepted:true,billingAuthorizationAccepted:true,recurringAddonAccepted:true,idempotencyKey:crypto.randomUUID()})});if(!result.url)throw Error("Secure add-on checkout could not be created.");window.location.assign(result.url)}
+     catch(error){note(error.message||"Add-on checkout could not be started.",true);button.disabled=false;button.textContent=original}
+    }));
+    addonRoot.querySelectorAll("[data-addon-portal]").forEach(button=>button.addEventListener("click",async()=>{try{const portal=await api("/api/billing/portal",{method:"POST",body:"{}"});if(portal.url)window.location.assign(portal.url)}catch(error){note(error.message||"Could not open billing portal.",true)}}));
+   }
+   let bundleItems=customerControlledCatalog.filter(x=>x.item_type==="minute_bundle");
+   if(!activeMembership)bundleItems=bundleItems.filter(x=>x.billing_type==="one_time");
+   const membershipSelect=$("#cc-membership-select"),bundleSelect=$("#cc-bundle-select");
+   membershipSelect.innerHTML='<option value="">Select a membership</option>'+membershipItems.map(x=>{const count=Number(x.interval_count||1),unit=x.interval_unit||"month",period=count===1?"/ "+unit:"/ "+count+" "+unit+"s";return '<option value="'+safe(x.catalog_key)+'">'+safe(x.display_name)+' — '+money(Number(x.amount_cents||0)/100)+' '+period+'</option>'}).join("");
+   bundleSelect.innerHTML='<option value="">Select a bundle</option>'+bundleItems.map(x=>'<option value="'+safe(x.catalog_key)+'" data-billing-type="'+safe(x.billing_type)+'">'+safe(x.display_name)+' — '+money(Number(x.amount_cents||0)/100)+(x.billing_type==="recurring"?" / month":" one time")+'</option>').join("");
+   const updateCheckoutSummary=()=>{
+    const selectedMembership=membershipItems.find(x=>x.catalog_key===membershipSelect.value),selectedBundle=bundleItems.find(x=>x.catalog_key===bundleSelect.value);
+    if(activeMembership){
+     $("#cc-checkout-summary").textContent=selectedBundle?"Due today: "+money(Number(selectedBundle.amount_cents||0)/100)+" (one-time purchased minutes; no automatic renewal).":"Select a one-time minute bundle to see its exact charge.";
+     return;
+    }
+    if(!selectedMembership){$("#cc-checkout-summary").textContent="Choose a membership to see the exact amount due today, setup fee and renewal cadence.";return}
+    const months=Number(selectedMembership.interval_count||1),amount=Number(selectedMembership.amount_cents||0),monthly=selectedMembership.interval_unit==="month"&&months===1,setup=monthly?6900:0,bundleAmount=Number(selectedBundle?.amount_cents||0),due=amount+setup+bundleAmount;
+    let cadence=months===1?"Then "+money(amount/100)+" every month unless canceled.":"Prepaid for "+months+" months; renews at "+money(amount/100)+" every "+months+" months unless canceled.";
+    let benefit=months===6?" One month free.":months===12?" Two months free.":"";
+    let detail=monthly?"Includes a one-time "+money(setup/100)+" setup fee.":" Setup fee waived.";
+    if(selectedBundle)detail+=" Includes a one-time "+money(bundleAmount/100)+" minute bundle.";
+    $("#cc-checkout-summary").textContent="Due today: "+money(due/100)+". "+money(amount/100)+" membership."+detail+benefit+" "+cadence;
+   };
+   membershipSelect.addEventListener("change",updateCheckoutSummary);
+   bundleSelect.addEventListener("change",updateCheckoutSummary);
+   updateCheckoutSummary();
+   $("#cc-membership-choice").hidden=activeMembership||pendingMembership;
+   const checkoutButton=$("#cc-checkout");
+   checkoutButton.disabled=(!activeMembership&&!membershipItems.length)||(activeMembership&&!bundleItems.length)||pendingMembership||disputedSeconds>0;
+   if(pendingMembership)$("#cc-checkout-status").textContent="Your membership is "+membershipStatus+". Resolve the existing billing status before starting another membership.";
+   else if(!activeMembership&&!membershipItems.length)$("#cc-checkout-status").textContent="The approved membership catalog is not active yet. Your current billing terms remain unchanged.";
+   else $("#cc-checkout-status").textContent=activeMembership?"Choose an optional one-time minute bundle, then review its exact price in secure Stripe Checkout.":"Choose your membership. Additional minute bundles are optional; review the exact total in secure Stripe Checkout.";
+   const renderRecurringConsent=()=>{const selected=bundleSelect.selectedOptions[0],recurring=selected?.dataset.billingType==="recurring";$("#cc-recurring-choice").hidden=!recurring;if(!recurring)$("#cc-recurring-opt-in").checked=false};
+   if(!bundleSelect.dataset.bound){bundleSelect.dataset.bound="1";bundleSelect.addEventListener("change",renderRecurringConsent)}
+   renderRecurringConsent();
+   const purchases=Array.isArray(data.purchases)?data.purchases:[];
+   $("#cc-purchase-history").innerHTML=purchases.length?purchases.slice(0,10).map(x=>'<div class="cc-history-row"><div><b>'+safe(x.minutes_granted+' minutes · '+(x.purchase_type==="recurring"?"Recurring bundle":"One-time bundle"))+'</b><small>'+safe(fmtDate(x.purchased_at||x.created_at))+' · '+safe(x.status)+'</small></div><strong>'+money(Number(x.amount_cents||0)/100)+'</strong></div>').join(""):'<p class="small">No minute bundles purchased yet.</p>';
+   const ledger=Array.isArray(data.ledger)?data.ledger:[];
+   const eventNames={bundle_credit:"Bundle purchased",usage_debit:"Call usage",refund_reversal:"Refund reversal",chargeback_reversal:"Payment dispute",admin_credit:"Crew adjustment",admin_debit:"Crew adjustment",legacy_migration_credit:"Legacy balance transfer",promotional_credit:"Promotional minutes",promotional_expiry:"Promotion expired",cancellation_forfeit:"Membership cancellation"};
+   $("#cc-ledger-history").innerHTML=ledger.length?ledger.slice(0,12).map(x=>{const seconds=Number(x.delta_seconds||0),value=(Math.abs(seconds)/60).toFixed(2)+" min",positive=seconds>0;return '<div class="cc-history-row"><div><b>'+safe(eventNames[x.event_type]||x.event_type)+'</b><small>'+safe(fmtDate(x.created_at))+'</small></div><strong class="'+(positive?"cc-history-credit":"cc-history-debit")+'">'+(positive?"+":"−")+safe(value)+'</strong></div>'}).join(""):'<p class="small">Your minute activity will appear here after your first bundle purchase or call.</p>';
+   if(!checkoutButton.dataset.bound){checkoutButton.dataset.bound="1";checkoutButton.addEventListener("click",async()=>{
+    const selectedBundle=bundleSelect.selectedOptions[0],bundleKey=bundleSelect.value,mode=selectedBundle?.dataset.billingType==="recurring"?"recurring":"one_time",membershipKey=activeMembership?null:membershipSelect.value;
+    if((activeMembership&&!bundleKey)||(!activeMembership&&!membershipKey)){note(activeMembership?"Select a minute bundle before continuing.":"Select a membership; an additional minute bundle is optional.",true);return}
+    if(!$("#cc-terms-accepted").checked||!$("#cc-billing-authorized").checked){note("Please confirm the service terms and billing authorization.",true);return}
+    if(mode==="recurring"&&!$("#cc-recurring-opt-in").checked){note("Recurring minute bundles require your separate opt-in.",true);return}
+    const original=checkoutButton.textContent;checkoutButton.disabled=true;checkoutButton.textContent="Preparing secure checkout…";
+    try{const result=await api("/api/client/billing/customer-controlled/checkout",{method:"POST",body:JSON.stringify({membershipKey,bundleKey:bundleKey||null,bundlePurchaseMode:mode,termsAccepted:true,billingAuthorizationAccepted:true,recurringBundleAccepted:mode==="recurring"&&!!bundleKey,idempotencyKey:crypto.randomUUID()})});if(!result.url)throw Error("Secure checkout could not be created.");window.location.assign(result.url)}
+    catch(error){$("#cc-checkout-status").textContent=error.message||"Checkout could not be started.";note(error.message||"Checkout could not be started.",true);checkoutButton.disabled=false;checkoutButton.textContent=original}
+   })}
+   const toggle=$("#cc-calls-toggle");
+   if(!toggle.dataset.bound){toggle.dataset.bound="1";toggle.addEventListener("click",async()=>{
+    if(!customerControlledBillingState)return;
+    const next=!customerControlledBillingState.callsEnabled;toggle.disabled=true;
+    try{await api("/api/client/billing/customer-controlled/controls",{method:"PATCH",body:JSON.stringify({callsEnabled:next})});note(next?"Incoming AI calls resumed.":"New incoming AI calls paused.");await loadCustomerControlledBilling()}
+    catch(error){note(error.message||"Could not update call controls.",true);toggle.disabled=false}
+   })}
+  }catch(error){restoreLegacy();customerControlledBillingState=null;customerControlledCatalog=[];console.warn("Customer-controlled billing unavailable",error)}
+ }
+
  async function loadAddons(){
   const root=$("#addon-orders");if(!root)return;
   try{const d=await api("/api/client/addons");root.innerHTML=d.orders.length?d.orders.map(o=>'<div class="resource addon-order"><div><b>'+safe(o.addon_name||addonNames[o.addon_key]||o.addon_key)+'</b><span class="small">Requested '+safe(fmtDate(o.created_at))+'</span>'+(o.customer_note?'<p class="small">'+safe(o.customer_note)+'</p>':'')+'</div><span class="status '+safe(o.status)+'">'+safe(addonStatus(o.status))+'</span></div>').join(""):'<div class="empty">You have not requested any upgrades yet.</div>'}
@@ -393,7 +511,7 @@ function renderAgentRequests(items){
    $("#number-list").innerHTML=d.numbers.length?d.numbers.map(n=>'<div class="resource"><b>'+safe(n.phone_number)+'</b><span class="small">'+safe(n.nickname||"Business line")+'</span></div>').join(""):'<div class="empty"><b>Phone number not assigned yet</b><p class="small">That is expected at this stage. Your demo can be reviewed before a business number is assigned. We will complete number assignment and live-call testing during managed launch.</p></div>';
    renderCalls(d.calls||[],customer.email||"");
    await loadIntelligence();
-   await Promise.all([loadAddons(),loadTickets(),loadCallEmailSettings(),loadAgentConfiguration(),loadFlexWallet()]);
+   await Promise.all([loadAddons(),loadTickets(),loadCallEmailSettings(),loadAgentConfiguration(),loadFlexWallet(),loadCustomerControlledBilling()]);
    renderReceptionistStatus(d);
    renderAgentOptions();
   }catch(e){note(e.message,true)}

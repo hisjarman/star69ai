@@ -1,0 +1,51 @@
+name: Unified membership billing validation
+
+on:
+  pull_request:
+    paths:
+      - "cloudflare/migrations/20261202_unified_99_membership_billing.sql"
+      - "cloudflare/migrations/20261203_included_monthly_allowances.sql"
+      - "cloudflare/migrations/20261204_call_reservation_source_split.sql"
+      - "cloudflare/migrations/20261205_prepaid_membership_catalog.sql"
+      - "tests/unified-99-membership-billing-schema.test.py"
+      - "tests/unified-99-public-checkout.test.py"
+      - "cloudflare/platform-worker.js"
+      - "client/client.js"
+      - "checkout.html"
+      - "checkout.js"
+      - "get-started.html"
+      - "admin/billing-catalog.js"
+      - ".github/workflows/unified-99-membership-billing-validation.yml"
+  push:
+    branches:
+      - "feature/unified-99-membership-checkout-billing-2026-12-02"
+    paths:
+      - "cloudflare/migrations/20261202_unified_99_membership_billing.sql"
+      - "cloudflare/migrations/20261203_included_monthly_allowances.sql"
+      - "cloudflare/migrations/20261204_call_reservation_source_split.sql"
+      - "cloudflare/migrations/20261205_prepaid_membership_catalog.sql"
+      - "tests/unified-99-membership-billing-schema.test.py"
+      - "tests/unified-99-public-checkout.test.py"
+      - ".github/workflows/unified-99-membership-billing-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  schema-smoke-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate Worker and portal JavaScript syntax
+        run: |
+          node --check cloudflare/platform-worker.js
+          node --check client/client.js
+          node --check admin/billing-catalog.js
+          node --check checkout.js
+      - name: Validate additive billing migration and draft catalog
+        run: python tests/unified-99-membership-billing-schema.test.py
+      - name: Validate public checkout and onboarding alignment
+        run: python tests/unified-99-public-checkout.test.py

@@ -277,7 +277,7 @@ document.addEventListener("click",e=>{const link=e.target.closest(".knowledge-ca
    const updateCheckoutSummary=()=>{
     const selectedMembership=membershipItems.find(x=>x.catalog_key===membershipSelect.value),selectedBundle=bundleItems.find(x=>x.catalog_key===bundleSelect.value);
     if(activeMembership){
-     $("#cc-checkout-summary").textContent=selectedBundle?"Due today: "+money(Number(selectedBundle.amount_cents||0)/100+" (one-time purchased minutes; no automatic renewal).":"Select a one-time minute bundle to see its exact charge.";
+     $("#cc-checkout-summary").textContent=selectedBundle?"Due today: "+money(Number(selectedBundle.amount_cents||0)/100)+" (one-time purchased minutes; no automatic renewal).":"Select a one-time minute bundle to see its exact charge.";
      return;
     }
     if(!selectedMembership){$("#cc-checkout-summary").textContent="Choose a membership to see the exact amount due today, setup fee and renewal cadence.";return}

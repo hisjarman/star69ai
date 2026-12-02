@@ -1,3 +1,13 @@
+# Owner-approved removal of homepage banner tagline and supporting line — 2026-12-02 — REVIEW REQUIRED
+
+- Founder direction: remove the visible “COMMUNICATIONS, EVOLVED.” banner headline and “YOUR BUSINESS’S COMMAND DECK FOR EVERY CUSTOMER CONVERSATION.” supporting line.
+- Implementation: remove the banner signature content and its redundant accessible label from the homepage markup. Keep the panoramic artwork, glass/scan treatment, spaceship and flag arrival, greeting, pull-down rediscovery gesture and secret transmission unchanged.
+- The Star69AI wordmark and shared utility-row status remain; this request applies only to the two-line text over the homepage panorama.
+- Validation: source-level markup check only. Responsive visual QA and GitHub Pages deployment verification remain outstanding.
+- Branch: feature/pull-down-banner-easter-egg-2026-12-02. Review required; do not merge without explicit founder approval.
+
+---
+
 # Owner-approved pull-down banner rediscovery and hidden transmission — 2026-12-02 — REVIEW REQUIRED
 
 - Founder direction: after the spaceship/flag arrival and upward page glide, visitors must be able to pull down from the top edge on touch devices to restore the complete panoramic banner.

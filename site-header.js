@@ -26,7 +26,7 @@
     <header class="site-global-header" data-site-global-header>
       <div class="site-global-utility">
         <a class="site-global-utility-brand" href="/" aria-label="Star69AI home"><img src="/assets/main_logo.webp" alt="Star69AI — Communications, Evolved."></a>
-        <div class="site-global-telemetry" aria-label="Star69AI service status"><span class="site-global-system-status"><i aria-hidden="true"></i> STAR69AI SYSTEM ONLINE</span><span class="site-global-crew-status">CREW INTAKE OPEN</span></div>
+        <div class="site-global-telemetry" aria-label="Star69AI service status"><span class="site-global-system-status"><i aria-hidden="true"></i> STAR69AI SYSTEM ONLINE</span><span class="site-global-crew-status">ONBOARDING BAY OPEN</span></div>
         <button class="site-global-toggle" type="button" aria-label="Open Star69AI navigation" aria-expanded="false" aria-controls="site-global-navigation">
           <span class="site-global-toggle-label">MENU</span><span class="site-global-toggle-icon"><i></i><i></i><i></i></span>
         </button>

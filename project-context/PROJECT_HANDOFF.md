@@ -1,3 +1,14 @@
+# Owner-approved pull-down banner rediscovery and hidden transmission — 2026-12-02 — REVIEW REQUIRED
+
+- Founder direction: after the spaceship/flag arrival and upward page glide, visitors must be able to pull down from the top edge on touch devices to restore the complete panoramic banner.
+- Implementation: a deliberate vertical pull-down of at least 84px, begun within the top 150px while the page is at scroll position 0, removes the banner's negative flow margin and restores the full original panorama. Normal scrolling and gestures elsewhere remain unchanged. The interaction is available only after arrival completion and only once per page view.
+- Easter egg: successful rediscovery reveals a brief accessible “CLASSIFIED TRANSMISSION // CREW ACCESS GRANTED” message: “You found the hidden signal. Welcome aboard, explorer.”
+- Scope: homepage-only CSS/JS and asset cache-busting references in index.html. No changes to shared header/menu, visitor ship/flag animation, arrival timing, greeting logic, protected visitor-arrival assets, backend, billing, provider configuration or customer data.
+- Validation: source-level review only. Touch-device gesture QA, reduced-motion QA, desktop/tablet/mobile visual checks at 360px, 768px and 1280px, and GitHub Pages deployment verification remain outstanding. Do not claim live until verified.
+- Branch: feature/pull-down-banner-easter-egg-2026-12-02. Review required; do not merge without explicit founder approval.
+
+---
+
 # Homepage banner signature right alignment — 2026-12-02 — REVIEW REQUIRED
 
 - Founder direction: move the **COMMUNICATIONS, EVOLVED.** headline and **YOUR BUSINESS’S COMMAND DECK FOR EVERY CUSTOMER CONVERSATION.** supporting line together to the right side of the screen.

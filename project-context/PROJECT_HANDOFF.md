@@ -1,3 +1,16 @@
+# Six additional demo agents connected to Admin provisioning and live-call gallery — 2026-12-02 — IMPLEMENTATION IN PROGRESS
+
+- **Founder direction:** Add six more public live-call demo agents (pest control, locksmith, appliance repair, towing/roadside assistance, moving, and junk removal) alongside existing roofing, plumbing and HVAC demos.
+- **Root cause found:** The Admin Console already had a provisioning button and Worker endpoint, but the six hard-coded Worker profiles were roofing, plumbing, HVAC, dental, real estate and hotels. The public widget's browser profile map and visible cards recognized only roofing, plumbing and HVAC. Therefore the provisioning action did not create the six requested additional industries or expose matching cards.
+- **Implementation branch:** `feature/six-additional-live-demo-agents-2026-12-02`.
+- **Planned source changes:** Keep existing three profiles; add the six approved local-service profiles with their specific qualification sequences and safety boundaries; make the Admin action provision only the six additional profiles; show six corresponding cards in the live-call widget; improve the admin result notice to show per-agent failures and tell the administrator to reload the public demos page.
+- **Provisioning path:** Admin Console → Agents & numbers → Create six additional demo agents. The existing authenticated Worker endpoint creates Retell LLMs and voice agents, publishes them, and activates matching `avr_public_demo_agents` records. It does not buy phone numbers, create customer accounts, or activate customer production routing.
+- **Important deployment dependency:** The Worker source change must be deployed to `avr-platform-api` before the Admin action can provision the new profiles. GitHub Pages publication alone does not update the Worker.
+- **Current status:** Code changes are being prepared on a feature branch. No new Retell agents have been created or published. Do not claim live-call availability until the Worker is deployed, the Admin action reports successful provisioning, the public API returns all six active slugs, and real calls/transcripts/mute/end/error states plus mobile/responsive checks are tested.
+- **Safety:** Demo-only fictional data; no real booking, dispatch, estimates, service orders, payments, CRM updates, or business-system actions. No lock bypass, pest treatment/chemical guidance, appliance repair instructions, roadside repair guidance, or hazardous-waste handling instructions. This does not expand standard onboarding eligibility.
+
+---
+
 # Six additional service demo-agent specifications — 2026-12-01 — PLANNED, NOT PROVISIONED
 
 - **Founder approval:** Prepare demo-agent plans for pest control, locksmith, appliance repair, towing/roadside assistance, moving, and junk removal.
@@ -6,7 +19,7 @@
 - **Safety/product-truth:** No technical/professional advice, hazardous-material determinations, lock-bypass instructions, invented estimates, confirmed bookings, dispatches, or guarantees. Each demo must make clear that no real service order, booking, dispatch, estimate, payment, or business-system update is created.
 - **Provisioning gate:** Create agents only in the authorized Retell environment; keep credentials out of Git; use real provider IDs only through the approved configuration path. Add public cards only after agent publication, API mapping verification, actual call/transcript/mute/end testing, disclosure review, and responsive/accessibility QA at 360px, 768px, and 1280px.
 - **No backend changes:** This planning addition changes no Worker, D1, public demo API, provider agent, customer data, phone routing, billing, or live demo selector.
-- **Current status:** Documentation only. No new agents have been created, published, tested, or deployed. PR #364 remains open for review; do not merge or deploy without explicit founder approval.
+- **Current status:** Documentation only. No new agents have been created, published, tested, or deployed. PR #364 was merged to main as `d12ad4a2aadbea8b871cdcbe641a7513395e7f90` and GitHub Pages deployment succeeded. This handoff entry is historical; no additional demo agents were provisioned by that PR.
 
 ---
 

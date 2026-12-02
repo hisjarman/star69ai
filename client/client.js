@@ -274,6 +274,23 @@ document.addEventListener("click",e=>{const link=e.target.closest(".knowledge-ca
    const membershipSelect=$("#cc-membership-select"),bundleSelect=$("#cc-bundle-select");
    membershipSelect.innerHTML='<option value="">Select a membership</option>'+membershipItems.map(x=>{const count=Number(x.interval_count||1),unit=x.interval_unit||"month",period=count===1?"/ "+unit:"/ "+count+" "+unit+"s";return '<option value="'+safe(x.catalog_key)+'">'+safe(x.display_name)+' — '+money(Number(x.amount_cents||0)/100)+' '+period+'</option>'}).join("");
    bundleSelect.innerHTML='<option value="">Select a bundle</option>'+bundleItems.map(x=>'<option value="'+safe(x.catalog_key)+'" data-billing-type="'+safe(x.billing_type)+'">'+safe(x.display_name)+' — '+money(Number(x.amount_cents||0)/100)+(x.billing_type==="recurring"?" / month":" one time")+'</option>').join("");
+   const updateCheckoutSummary=()=>{
+    const selectedMembership=membershipItems.find(x=>x.catalog_key===membershipSelect.value),selectedBundle=bundleItems.find(x=>x.catalog_key===bundleSelect.value);
+    if(activeMembership){
+     $("#cc-checkout-summary").textContent=selectedBundle?"Due today: "+money(Number(selectedBundle.amount_cents||0)/100+" (one-time purchased minutes; no automatic renewal).":"Select a one-time minute bundle to see its exact charge.";
+     return;
+    }
+    if(!selectedMembership){$("#cc-checkout-summary").textContent="Choose a membership to see the exact amount due today, setup fee and renewal cadence.";return}
+    const months=Number(selectedMembership.interval_count||1),amount=Number(selectedMembership.amount_cents||0),monthly=selectedMembership.interval_unit==="month"&&months===1,setup=monthly?6900:0,bundleAmount=Number(selectedBundle?.amount_cents||0),due=amount+setup+bundleAmount;
+    let cadence=months===1?"Then "+money(amount/100)+" every month unless canceled.":"Prepaid for "+months+" months; renews at "+money(amount/100)+" every "+months+" months unless canceled.";
+    let benefit=months===6?" One month free.":months===12?" Two months free.":"";
+    let detail=monthly?"Includes a one-time "+money(setup/100)+" setup fee.":" Setup fee waived.";
+    if(selectedBundle)detail+=" Includes a one-time "+money(bundleAmount/100)+" minute bundle.";
+    $("#cc-checkout-summary").textContent="Due today: "+money(due/100)+". "+money(amount/100)+" membership."+detail+benefit+" "+cadence;
+   };
+   membershipSelect.addEventListener("change",updateCheckoutSummary);
+   bundleSelect.addEventListener("change",updateCheckoutSummary);
+   updateCheckoutSummary();
    $("#cc-membership-choice").hidden=activeMembership||pendingMembership;
    const checkoutButton=$("#cc-checkout");
    checkoutButton.disabled=(!activeMembership&&!membershipItems.length)||(activeMembership&&!bundleItems.length)||pendingMembership||disputedSeconds>0;

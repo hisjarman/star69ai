@@ -24,8 +24,8 @@
   },{once:true});
 
   // After the arrival has completed, a deliberate pull-down from the top edge
-  // restores the full panorama. The interaction is touch-only and never hijacks
-  // ordinary scrolling elsewhere on the page.
+  // restores the full panorama. Touch pull-down and desktop mouse drag are
+  // deliberate gestures; ordinary scrolling elsewhere remains unchanged.
   if(banner){
     let pullStartY=null,pullStartX=null;
     const pullThreshold=84;
@@ -73,6 +73,29 @@
     },{passive:false});
     document.addEventListener("touchend",clearPull,{passive:true});
     document.addEventListener("touchcancel",clearPull,{passive:true});
+    // Desktop users can perform the same intentional pull-down with a mouse:
+    // press at the very top edge, drag down at least 84px, then release.
+    let mousePullStartY=null,mousePullStartX=null;
+    const clearMousePull=()=>{mousePullStartY=null;mousePullStartX=null;};
+    document.addEventListener("pointerdown",event=>{
+      if(event.pointerType!=="mouse"||event.button!==0||window.scrollY>2||
+         !banner.classList.contains("is-arrival-complete")||banner.classList.contains("is-banner-revealed")||
+         event.clientY>24)return;
+      mousePullStartY=event.clientY;
+      mousePullStartX=event.clientX;
+    },true);
+    document.addEventListener("pointermove",event=>{
+      if(mousePullStartY===null||event.pointerType!=="mouse")return;
+      const deltaY=event.clientY-mousePullStartY;
+      const deltaX=Math.abs(event.clientX-mousePullStartX);
+      if(deltaY>12&&deltaY>deltaX){
+        event.preventDefault();
+        if(deltaY>=pullThreshold){clearMousePull();revealBanner();}
+      }else if(deltaY< -12||deltaX>40){clearMousePull();}
+    },{passive:false});
+    document.addEventListener("pointerup",clearMousePull,{passive:true});
+    document.addEventListener("pointercancel",clearMousePull,{passive:true});
+
 
 
 

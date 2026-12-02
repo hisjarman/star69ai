@@ -1,3 +1,11 @@
+## Owner-approved removal of homepage banner signature — 2026-12-02
+
+- Remove both visible text lines from the homepage panorama: “COMMUNICATIONS, EVOLVED.” and “YOUR BUSINESS’S COMMAND DECK FOR EVERY CUSTOMER CONVERSATION.”
+- Keep the original panoramic artwork and its glass/scan treatment, spaceship and flag arrival, greeting, pull-down rediscovery gesture and hidden transmission. Keep the Star69AI wordmark and utility-row status unchanged.
+- The homepage banner signature markup and redundant accessible label are removed; dormant signature styling may remain unused. This is an explicit owner-approved revision that supersedes the earlier right-alignment direction below.
+
+---
+
 ## Owner-approved right alignment of homepage banner signature — 2026-12-02
 
 - Move the two-line brand signature — “COMMUNICATIONS, EVOLVED.” and “YOUR BUSINESS’S COMMAND DECK FOR EVERY CUSTOMER CONVERSATION.” — to the right side of the viewport.

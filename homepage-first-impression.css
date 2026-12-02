@@ -338,7 +338,7 @@ body#top .s69-home-banner__image{
   inset:0;
   width:100%;
   height:100%;
-  background-size:cover;
+  background-size:100% 100%;
   background-position:center center;
   background-repeat:no-repeat;
   transform:none;
@@ -424,3 +424,6 @@ body#top .s69-banner-brand-overlay{
   overflow:visible;
   pointer-events:none;
 }
+
+body#top .s69-home-banner__mission{margin:0;color:#d8eaff;font:600 clamp(9px,.82vw,12px)/1.5 "IBM Plex Mono",monospace;letter-spacing:.12em;text-wrap:balance;text-shadow:0 2px 12px rgba(0,0,0,.96),0 0 22px rgba(0,0,0,.7)}
+@media(max-width:620px){body#top .s69-home-banner__mission{max-width:94%;font-size:clamp(7px,2vw,9px);letter-spacing:.055em;line-height:1.35}}

@@ -129,3 +129,14 @@
 @media(prefers-reduced-motion:reduce){
   .s69-home-banner__image,.s69-home-banner__scan::after,.s69-home-banner__status i{animation:none!important}
 }
+
+
+/* The visitor-arrival stylesheet also sets this selector to position:relative.
+   This homepage-scoped rule deliberately wins so the artwork is a background layer,
+   not a document-flow spacer. */
+.site-home-page .s69-home-banner{
+  position:absolute;
+  top:0;
+  left:0;
+  z-index:0;
+}

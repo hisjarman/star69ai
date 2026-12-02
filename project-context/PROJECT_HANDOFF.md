@@ -2608,3 +2608,27 @@ This section supersedes the earlier activation-status notes above where they des
 - Homepage arrival is now sequenced: decoded panorama → full ship flight → completed flag pop → 1.8-second banner-flow collapse while the full-height panorama remains visible behind the greeting and main content.
 - Release branch: `release/six-live-demo-agents-and-arrival-fix-2026-12-02`; PR #367. Deployment and live-call verification remain outstanding.
 - Demo agents remain demo-only: no production phone numbers, dispatch, booking, CRM writes, payment, or customer routing. Keep the specified safety guardrails.
+
+
+# Homepage panorama / arrival and six-demo widget follow-up — 2026-12-02 — CORRECTION IN REVIEW
+
+- Restore full 3840:1645 banner dimensions. The earlier 420px cap and zero-height collapse were incorrect: they clipped the original art and hid it after the page rise.
+- The corrected choreography keeps the banner at full height and animates only its negative bottom margin after the flag lands. This pulls the following page upward while the artwork remains behind it.
+- Restore “COMMUNICATIONS, EVOLVED.” in the banner markup; it was missing from the live markup despite dormant styling. The arrival script moves the signature into a separate overlay so the page can pass over the artwork without obscuring the brand line.
+- Synchronize the arrival flag with the location greeting event to eliminate timing differences between desktop and mobile.
+- Refresh the dynamic import URL for demo-live.js. Its six additional profiles already contain individual scenario labels, titles, subtitles and suggested caller phrases; the cache version ensures browsers load that copy.
+- Branch: fix/panorama-persistence-flag-and-demo-copy-2026-12-02. PR pending. Do not claim deployed until CI and Pages complete; perform desktop/mobile visual QA after deployment.
+
+
+## Live provider provisioning verified — 2026-12-02
+
+Cloudflare D1 now confirms all six additional public demo records are active, with provider agent IDs, and the corresponding Retell agent records report published status:
+
+- Pest Control — agent_30a7531f27ba1540e0f415e2c9
+- Locksmith — agent_328e7ebe129aea8770389a2342
+- Appliance Repair — agent_37925b50a60f8dd3db1f4bcb5b
+- Towing & Roadside — agent_6fe9e2026d37386fc651bda403
+- Moving — agent_40c6ccf02edfad53122b084da1
+- Junk Removal — agent_b47885944a938154693a332845
+
+The live widget has matching per-industry business names, scenario titles, subtitles and suggested caller phrases in demo-live.js. PR #369 adds a cache-busted dynamic import so clients receive this version. Still required after deployment: verify the six cards render their distinct prompts in a fresh desktop/mobile browser and place test calls to confirm the correct agent is selected for each slug.

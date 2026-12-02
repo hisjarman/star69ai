@@ -152,7 +152,7 @@ async function forfeitMinuteVault(env,customerId,reason,detail={}){
  await env.DB.prepare("DELETE FROM avr_minute_vault_periods WHERE customer_id=?").bind(customerId).run();
 }
 async function customerControlledBillingProfile(env,customerId){
- return await env.DB.prepare("SELECT p.*,m.membership_id,m.membership_key,m.status AS membership_status,m.stripe_subscription_id,m.current_period_end FROM avr_customer_billing_profiles p LEFT JOIN avr_customer_memberships m ON m.customer_id=p.customer_id AND m.status IN ('pending','incomplete','active','trialing','past_due','unpaid','paused') WHERE p.customer_id=? LIMIT 1").bind(customerId).first();
+ return await env.DB.prepare("SELECT p.*,m.membership_id,m.membership_key,m.status AS membership_status,m.stripe_subscription_id,m.current_period_start,m.current_period_end,m.interval_unit,m.interval_count FROM avr_customer_billing_profiles p LEFT JOIN avr_customer_memberships m ON m.customer_id=p.customer_id AND m.status IN ('pending','incomplete','active','trialing','past_due','unpaid','paused') WHERE p.customer_id=? LIMIT 1").bind(customerId).first();
 }
 async function ensureCustomerControlledSubscriptionLinked(env,subscriptionId,stripeCustomerId){
  if(env.CUSTOMER_CONTROLLED_BILLING_ENABLED!=="true"||!subscriptionId)return null;

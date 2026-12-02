@@ -1,3 +1,16 @@
+# Backend deployment preflight — 2026-12-02 — BLOCKED BEFORE PRODUCTION CHANGE
+
+- Founder requested the backend deployment after PR #375 was merged. Production deployment has not yet been performed.
+- Cloudflare production Worker `avr-platform-api` is currently deployed with source annotation commit `8393a20b1d2f9acb6757a580b47360215b355e0e` and is bound to D1 database `avr-trust-lab` (`6cf68b12-2aa8-4ed4-9f92-8a7824520d1a`). The latest merged Worker source in GitHub main is `cloudflare/platform-worker.js`, blob SHA `4356a9d5433359db1f0f8b2349303b13d463f586`; it has not been uploaded to production.
+- Production D1 inspection confirms the new billing tables are absent: `avr_billing_catalog`, `avr_customer_memberships`, `avr_included_minute_periods`, `avr_included_minute_ledger`, and `avr_minute_reservations`. The three new commission columns are also absent. The production database currently has 47 tables and retains the legacy schema.
+- The Worker setting `CUSTOMER_CONTROLLED_BILLING_ENABLED` is not configured, so the feature remains OFF. No Stripe/PayPal price IDs for the new catalog are configured; no payment activation occurred.
+- Created isolated D1 database `avr-trust-lab-billing-staging-20261202` (`5857fd69-d3a7-4b6b-b9ff-f9c978dbf250`) with no production data. Applied all four billing migrations there against minimal prerequisite stub tables (`avr_customers`, `partner_commissions`); all four DDL runs succeeded. This verifies migration syntax and basic DDL ordering only; it is NOT a full clone of production schema or an end-to-end Worker integration test.
+- Captured production D1 Time Travel bookmark before any production change: `00000202-00000000-00005135-a06bc270f6b36bfc1c8024fb31fb6a42`.
+- Stopped before production migration/deployment because the approved release handoff requires a full compatibility test against the existing schema, reservation/concurrency/replay validation, and a rollback-ready release. The current staging database does not contain the full production schema or Worker bindings. Deploying the new Worker against production D1 now would expose unverified paths and could break the client billing API.
+- Next required: create a production-schema staging clone (schema-only export/import or equivalent), run full migrations and Worker compatibility/tenant-isolation/reservation tests, prepare a reviewed rollback, then apply production migrations and deploy the Worker with the feature flag OFF. After authenticated customer dashboard QA, separately decide whether to expose the new customer-controlled dashboard to new accounts. Do not enable live checkout or migrate existing customers.
+
+---
+
 # Merge and release status — 2026-12-02 — PR #375 MERGED
 
 - Founder explicitly authorized merge and deployment. PR #375 was squash-merged to `main` as commit `e348a2fbae4ced7c445e8addb05fcd5e3ab01885`.

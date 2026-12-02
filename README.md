@@ -8,6 +8,10 @@
 - **Founder:** Solomon Jarman
 - **Business/operator disclosure:** SIMIAPP CLOUD
 
+## Current pricing implementation status
+
+The approved unified $99 membership and customer-controlled minute-bundle model is under implementation review. It is not yet the live checkout or production billing catalog. See [Unified $99 Membership, Checkout & Customer Billing](docs/UNIFIED_99_MEMBERSHIP_BILLING_IMPLEMENTATION.md). Existing production offers and accepted customer agreements remain in force until the new flow is fully tested and separately released.
+
 ## What Star69AI provides
 
 The initial onboarding focus is U.S.-based local-service businesses such as roofing, plumbing, HVAC, general contracting, cleaning, landscaping and basic automotive services. Regulated healthcare, legal, financial, insurance and similar professional workflows are not part of standard onboarding and require separate review before any future consideration.

@@ -1,3 +1,12 @@
+## Owner-approved classified transmission destination — 2026-12-02
+
+- The homepage pull-down rediscovery transmission now offers a clear, optional link to the hidden public **Explorer Command Deck** at `/command-center.html`.
+- The transmission remains a temporary, accessible status message and stays visible for 12 seconds so the visitor can choose to enter. It does not auto-redirect, block the homepage, or alter the shared menu.
+- The Explorer Command Deck is a separate noindex visitor experience. Its AI guide is named **Navigator** and uses the existing Star69AI Concierge Worker; the public-facing page is called Explorer Command Deck to preserve **Command Center** for the internal admin interface.
+- Preserve the homepage panorama, visitor ship/flag animation, arrival timing, greeting, pull-down gesture and normal navigation. No new global navigation item or public menu route is added.
+
+---
+
 ## Owner-approved removal of homepage banner signature — 2026-12-02
 
 - Remove both visible text lines from the homepage panorama: “COMMUNICATIONS, EVOLVED.” and “YOUR BUSINESS’S COMMAND DECK FOR EVERY CUSTOMER CONVERSATION.”

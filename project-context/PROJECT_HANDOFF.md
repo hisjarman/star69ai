@@ -1,3 +1,17 @@
+# Unified $99 membership and customer-controlled billing — 2026-12-02 — IMPLEMENTATION / REVIEW REQUIRED
+
+- Founder approved coordinated implementation of the $99/month membership with 200 included minutes per paid month, $69 monthly setup, $495 six-month prepayment, $990 twelve-month prepayment, and separately purchased 50/100/300/600/1,200-minute bundles at $25/$45/$110/$160/$250.
+- Exact rules and release gates: docs/UNIFIED_99_MEMBERSHIP_BILLING_IMPLEMENTATION.md.
+- Dedicated working branch: feature/unified-99-membership-checkout-billing-2026-12-02, created from current main. Initial specification committed; no production files, provider catalog, Worker, D1 database, Stripe/PayPal configuration, customer account, balance or phone routing changed yet.
+- Existing PR #357 is the customer-controlled billing foundation to reconcile and reuse. Its draft catalog/feature flag is not proof that the approved $99 model is live. Do not overwrite newer main Worker changes by copying its full historical Worker file.
+- Required implementation scope: public pricing and checkout; Worker-authoritative membership, payment and minute entitlements; additive D1 ledger/migration; client and admin dashboard; legal/checkout evidence; provider test-mode configuration; end-to-end validation.
+- Legacy customers, accepted agreements and existing Minute Vault balances must remain untouched. New catalog is for new eligible enrollments only until a separate, consented migration is approved.
+- Open release gates: verify actual provider/telephony costs and margin (especially the $250/1,200-minute bundle); confirm cancellation treatment for unused purchased minutes; confirm payment provider catalog/Price IDs; test webhook idempotency, monthly 200-minute grants across prepaid terms, second-level usage accounting, FIFO bundle deductions, reservations, refunds, zero-balance call rejection, tenant isolation and responsive/accessibility QA.
+- Implementation approval does NOT authorize merge to main, Worker deployment, production D1 migration, Stripe live-mode activation, PayPal live checkout, customer migration or phone-routing changes. Those require separate explicit founder approval.
+- Do not claim the new model is published, purchasable, billable or active until every acceptance criterion is verified.
+
+---
+
 # Owner correction — pull-down only, working Explorer link and single-experience widget — 2026-12-02 — REVIEW REQUIRED
 
 - Remove the desktop top-edge hover timer and signal rail. Discovery is a deliberate pull-down, not mouse proximity. Touch users pull down at the top edge after arrival; desktop users can click-drag down from the top edge. Both require a downward movement of at least 84px and reveal the same classified transmission.

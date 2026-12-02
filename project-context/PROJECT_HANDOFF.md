@@ -1,3 +1,15 @@
+# Merge and release status — 2026-12-02 — PR #375 MERGED
+
+- Founder explicitly authorized merge and deployment. PR #375 was squash-merged to `main` as commit `e348a2fbae4ced7c445e8addb05fcd5e3ab01885`.
+- GitHub Pages is configured in this repository to publish the repository root from `main`; the merge therefore triggers the normal Pages publish path. The live custom-domain content could not be independently fetched/verified during this session, so do not claim browser-level deployment verification.
+- This merge does NOT deploy `cloudflare/platform-worker.js` or apply D1 migrations. Keep production Worker deployment and D1 migrations gated until schema compatibility, migration review, reservation/concurrency/replay tests and rollback readiness are established. In particular, do not deploy the Worker against production D1 before the additive migrations are applied in a controlled release.
+- `CUSTOMER_CONTROLLED_BILLING_ENABLED` remains OFF; catalog entries remain DRAFT/non-public with no Stripe price IDs. No Stripe/PayPal live activation, customer migration, balance adjustment, or phone-routing change was performed.
+- The public checkout remains demo-request-only; it does not collect payment or activate subscriptions. Existing customer offers, accepted agreements and legacy balances remain unchanged.
+- Pre-merge checks passed on PR #375: Unified membership billing validation, Legal readability checks, and CodeQL. Post-merge push-triggered Legal readability and CodeQL runs were still in progress at the time of this note.
+- Follow-up: verify GitHub Pages deployment and run responsive/browser QA; complete Stripe test-mode checkout, prepaid allowance, refunds/disputes, webhook replay and concurrency acceptance before any billing launch.
+
+---
+
 # Unified $99 membership and customer-controlled billing — 2026-12-02 — IMPLEMENTATION / REVIEW REQUIRED
 
 - Founder approved coordinated implementation of the $99/month membership with 200 included minutes per paid month, $69 monthly setup, $495 six-month prepayment, $990 twelve-month prepayment, and separately purchased 50/100/300/600/1,200-minute bundles at $25/$45/$110/$160/$250.

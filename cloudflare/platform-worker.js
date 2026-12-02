@@ -1614,7 +1614,7 @@ async function route(req,env){
    return page("You are unsubscribed","This email address has been removed from Star69AI marketing outreach. No further marketing emails will be sent to this address.");
   }
 
-  if(path==="/api/public/checkout/start"&&req.method==="POST")return json(await startPublicCheckout(req,env,origin),201,origin,env);
+  if(path==="/api/public/checkout/start"&&req.method==="POST")return json({error:"legacy_public_checkout_disabled_use_demo_request"},410,origin,env);
   if(path==="/api/public/checkout/capture"&&req.method==="POST")return json(await capturePublicSetup(req,env,origin),200,origin,env);
   if(path==="/api/public/checkout/resume"&&req.method==="POST")return json(await resumePublicCheckout(req,env,origin),200,origin,env);
   if(path==="/api/public/checkout/status"&&req.method==="GET")return json(await publicCheckoutStatus(url,env),200,origin,env);

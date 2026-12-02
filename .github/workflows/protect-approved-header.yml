@@ -45,9 +45,9 @@ jobs:
             ["site-header.js"]="a791086a8771a07a8ca1a67d912082a2c8d3c17c"
             ["site-header.css"]="3fc73c1ed637fe9dca97d8dec823ce58b853661f"
             ["homepage-cinematic-banner.css"]="e8ff99d42b1abb9c6fd9d4cac6805c1c723abec8"
-            ["assets/visitor-arrival.js"]="7345e48335299defd6a5b8a64810a2f49322cba3"
-            ["assets/visitor-arrival.css"]="1271294260b0c2e0b070527702f5666ade5b46d0"
-            ["assets/visitor-welcome.js"]="36bfac8399a9c57d0632fb0ea49dd97de0566571"
+            ["assets/visitor-arrival.js"]="47292a1d195589381b0d481c9fa6cb34688cbd7f"
+            ["assets/visitor-arrival.css"]="6fe56973fcc393e8d7f5d64ba382538697209688"
+            ["assets/visitor-welcome.js"]="418299d4818df319cdedaeb851024ee8abae3a8b"
           )
           for path in "${!expected[@]}"; do
             actual="$(git rev-parse "HEAD:$path")"

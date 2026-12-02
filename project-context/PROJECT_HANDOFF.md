@@ -2577,3 +2577,34 @@ This section supersedes the earlier activation-status notes above where they des
 - Files changed: challenge/index.html, secret-mission.js, pricing.html, checkout.html, checkout.js, index.html, get-started.html, site-header.js, partners/index.html, sitemap.xml, cloudflare/platform-worker.js, project-context/STAR69AI_HEADER_DESIGN_LOCK.md, .github/workflows/protect-approved-header.yml, and this handoff.
 - Release scope: website content, static checkout UI, shared navigation visibility and the public Worker validation gate only. No Worker deployment, D1 migration, database edits, Stripe/PayPal catalog changes, coupon deletion, customer migration or production deployment performed.
 - Validation required before merge: challenge and Secret Mission source checks; ensure no public AI Challenge/Secret Mission discount claims or checkout promo input remain; verify the public API rejects newly supplied promo codes while partner attribution still functions; verify existing partner portal remains reachable by direct URL; check sitemap XML and partner-page noindex; run JS syntax, legal/readability, SEO and protected-header workflows; visually inspect desktop/tablet/mobile. GitHub Pages and Worker deployment are not implied by this PR.
+
+
+# Six additional live demo agents and homepage arrival sequencing — 2026-12-02 — RELEASE BRANCH PREPARED
+
+- **Six additional public live-call demos:** Pest Control, Locksmith, Appliance Repair, Towing & Roadside, Moving, and Junk Removal, supplementing the existing Roofing, Plumbing, and HVAC demos.
+- **Root cause:** The prior Admin action provisioned the old set (Roofing, Plumbing, HVAC, Dental, Real Estate, Hotels), while the public browser map recognized only Roofing, Plumbing and HVAC. The six requested additional profiles had not been provisioned or exposed.
+- **Implementation:** Admin provisioning button now requests only the six additional industries and reports individual failures; Worker profile configuration creates/publishes their Retell agents and activates matching public records; public demos page adds six cards and browser profiles so each selected card resolves to its matching public API agent ID/session.
+- **Homepage arrival correction:** Wait for the panoramic `image_hero.webp` to decode, allow two paint frames plus a 900 ms display pause, then animate the ship. The flag is planted only after ship-flight animation ends. Ship/flag are rendered in a body-level overlay above hero content and below the global menu, avoiding the desktop stacking-context bug. The location flag updates the new overlay node.
+- **Cache bust:** Homepage references updated visitor-arrival CSS/JS, welcome JS and first-impression JS assets.
+- **Deployment sequence:** Merge and publish GitHub Pages; deploy `cloudflare/platform-worker.js` to Cloudflare Worker `avr-platform-api`; then use Admin Console → Agents & numbers → Create six additional demo agents. Confirm six real active public API records with provider IDs before announcing live availability.
+- **Current status:** Source is on `release/six-live-demo-agents-and-arrival-fix-2026-12-02`; no new Retell agents have yet been created/published. The code release is not equivalent to provider provisioning. Test all six calls, transcripts, mute/end/error handling, plus desktop/mobile flag visibility and the artwork → ship → flag timing after deployment.
+- **Safety boundary:** Demo-only fictional data. No real appointments, service orders, dispatches, estimates, payments, CRM changes or production routing. Do not provide lock-bypass, pest-treatment/chemical, appliance-repair, roadside-repair or hazardous-waste instructions.
+
+
+# Founder-approved arrival choreography — 2026-12-02
+
+- The homepage must initially show the full panoramic banner in normal document flow, directly below the Mission Control menu. Do not pull the greeting and page content up immediately on initial load.
+- Wait for the hero artwork to decode and paint. Keep it visible while the spaceship performs its complete flight and the landing flag completes its pop animation.
+- Only after the flag animation finishes, transition the banner's flow height smoothly to zero. Its artwork and scan/glass layer remain at their original display height, positioned behind the greeting and homepage content as those sections glide upward over it. The menu stays fixed in its normal top position and above the arrival overlay.
+- The desktop and mobile layouts use the same sequence. Reduced-motion preference skips animation while still revealing the final composition accessibly.
+- This is an explicit owner-approved revision to the previously protected arrival assets. The protection workflow fingerprints are refreshed in the same PR.
+
+
+# Six additional live demo agents and arrival choreography — 2026-12-02 — RELEASE PREPARED
+
+- Add six additional public live-call demo agents: Pest Control, Locksmith, Appliance Repair, Towing & Roadside, Moving, and Junk Removal, alongside the existing Roofing, Plumbing and HVAC demos.
+- Admin Console action creates only the six additional agents; Worker creates and publishes Retell LLM/voice agents and activates matching D1 public records; six public cards and browser profiles resolve their slugs to matching real agent IDs.
+- Worker deployment must precede the authenticated Admin Console provisioning action. No Retell agents are considered live until the action succeeds and the public directory API returns six active records with real agent IDs.
+- Homepage arrival is now sequenced: decoded panorama → full ship flight → completed flag pop → 1.8-second banner-flow collapse while the full-height panorama remains visible behind the greeting and main content.
+- Release branch: `release/six-live-demo-agents-and-arrival-fix-2026-12-02`; PR #367. Deployment and live-call verification remain outstanding.
+- Demo agents remain demo-only: no production phone numbers, dispatch, booking, CRM writes, payment, or customer routing. Keep the specified safety guardrails.

@@ -12,16 +12,7 @@
     frame.style.height=Math.max(560,Math.min(2200,height))+"px";
   });
   const banner=document.querySelector(".s69-home-banner");
-  if(banner){
-    const finishArrival=()=>banner.classList.add("is-arrival-complete");
-    const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const ship=banner.querySelector(".s69-visitor-ship");
-    if(reduced)window.setTimeout(finishArrival,900);
-    else{
-      if(ship)ship.addEventListener("animationend",finishArrival,{once:true});
-      window.setTimeout(finishArrival,6500);
-    }
-  }
+  if(banner)banner.addEventListener("s69:arrival-complete",()=>banner.classList.add("is-arrival-complete"),{once:true});
   const root=document.querySelector("[data-home-dashboard]");
   if(!root)return;
   const tabs=[...root.querySelectorAll("[data-home-dashboard-tab]")];

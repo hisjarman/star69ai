@@ -1,6 +1,18 @@
-/* Homepage-only cinematic banner. Kept separate from the shared navigation header. */
+/* Homepage-only cinematic artwork layer. It sits behind the utility menu, greeting and first hero section. */
+.site-home-page{position:relative;isolation:isolate}
+.site-home-page .site-global-header{position:relative;z-index:1000;background:transparent}
+.site-home-page .site-global-utility{
+  background:linear-gradient(90deg,rgba(3,9,24,.76),rgba(7,21,43,.62) 50%,rgba(3,9,24,.76));
+  -webkit-backdrop-filter:blur(16px) saturate(125%);
+  backdrop-filter:blur(16px) saturate(125%);
+}
+.site-home-page .s69-visitor-greeting-wrap{position:relative;z-index:2}
+.site-home-page main{position:relative;z-index:1}
 .s69-home-banner{
-  position:relative;
+  position:absolute;
+  top:0;
+  left:0;
+  z-index:0;
   isolation:isolate;
   display:block;
   width:100%;
@@ -8,6 +20,7 @@
   min-height:0;
   aspect-ratio:3840 / 1645;
   overflow:hidden;
+  pointer-events:none;
   background:#030918;
   border-bottom:1px solid rgba(67,180,254,.28);
 }
@@ -27,10 +40,14 @@
   z-index:-2;
   inset:0;
   pointer-events:none;
+  /* A light, translucent glass film keeps the original artwork visible beneath it. */
+  -webkit-backdrop-filter:blur(1.2px) saturate(118%);
+  backdrop-filter:blur(1.2px) saturate(118%);
   background:
-    linear-gradient(90deg,rgba(2,8,22,.78) 0%,rgba(2,8,22,.34) 36%,rgba(2,8,22,.08) 72%,rgba(2,8,22,.24) 100%),
-    linear-gradient(180deg,rgba(2,8,22,.12),transparent 45%,rgba(2,8,22,.55)),
-    repeating-linear-gradient(0deg,transparent 0 3px,rgba(160,218,255,.025) 4px);
+    linear-gradient(135deg,rgba(238,247,255,.20) 0%,rgba(180,211,238,.09) 48%,rgba(244,248,255,.16) 100%),
+    linear-gradient(90deg,rgba(2,8,22,.66) 0%,rgba(2,8,22,.28) 36%,rgba(2,8,22,.06) 72%,rgba(2,8,22,.18) 100%),
+    linear-gradient(180deg,rgba(2,8,22,.10),transparent 45%,rgba(2,8,22,.42)),
+    repeating-linear-gradient(0deg,transparent 0 3px,rgba(220,238,255,.025) 4px);
 }
 .s69-home-banner__scan::after{
   content:"";
@@ -98,9 +115,12 @@
   .s69-home-banner{height:auto;min-height:0;aspect-ratio:3840 / 1645}
   .s69-home-banner__image{background-position:center center;background-size:100% 100%}
   .s69-home-banner__scan{
+    -webkit-backdrop-filter:blur(1px) saturate(116%);
+    backdrop-filter:blur(1px) saturate(116%);
     background:
-      linear-gradient(90deg,rgba(2,8,22,.66),rgba(2,8,22,.16) 80%),
-      linear-gradient(180deg,rgba(2,8,22,.08),transparent 42%,rgba(2,8,22,.52));
+      linear-gradient(135deg,rgba(238,247,255,.18),rgba(180,211,238,.08) 52%,rgba(244,248,255,.14)),
+      linear-gradient(90deg,rgba(2,8,22,.58),rgba(2,8,22,.12) 80%),
+      linear-gradient(180deg,rgba(2,8,22,.08),transparent 42%,rgba(2,8,22,.40));
   }
   .s69-home-banner__content{gap:8px;padding:22px 20px}
   .s69-home-banner__status{font-size:9px;letter-spacing:.14em}
@@ -108,4 +128,15 @@
 }
 @media(prefers-reduced-motion:reduce){
   .s69-home-banner__image,.s69-home-banner__scan::after,.s69-home-banner__status i{animation:none!important}
+}
+
+
+/* The visitor-arrival stylesheet also sets this selector to position:relative.
+   This homepage-scoped rule deliberately wins so the artwork is a background layer,
+   not a document-flow spacer. */
+.site-home-page .s69-home-banner{
+  position:absolute;
+  top:0;
+  left:0;
+  z-index:0;
 }

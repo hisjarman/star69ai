@@ -32,13 +32,17 @@
       eyebrow.textContent="CLASSIFIED TRANSMISSION  //  CREW ACCESS GRANTED";
       const message=document.createElement("strong");
       message.textContent="You found the hidden signal. Welcome aboard, explorer.";
-      transmission.append(eyebrow,message);
+      const entry=document.createElement("a");
+      entry.className="s69-transmission-entry";
+      entry.href="/command-center.html";
+      entry.textContent="ENTER THE EXPLORER COMMAND DECK";
+      transmission.append(eyebrow,message,entry);
       document.body.appendChild(transmission);
       requestAnimationFrame(()=>transmission.classList.add("is-active"));
       window.setTimeout(()=>{
         transmission.classList.remove("is-active");
         window.setTimeout(()=>transmission.remove(),500);
-      },6500);
+      },12000);
     };
     document.addEventListener("touchstart",event=>{
       if(!banner.classList.contains("is-arrival-complete")||banner.classList.contains("is-banner-revealed")||window.scrollY>2)return;

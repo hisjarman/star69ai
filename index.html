@@ -47,7 +47,7 @@
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
 </script>
-<link rel="stylesheet" href="/site-header.css"><link rel="stylesheet" href="/phone-evolution.css"><link rel="stylesheet" href="/homepage-cinematic-banner.css?v=20261202-4"><link rel="stylesheet" href="/assets/visitor-arrival.css?v=20261202-4">
+<link rel="stylesheet" href="/site-header.css"><link rel="stylesheet" href="/phone-evolution.css"><link rel="stylesheet" href="/hero-live-demo.css?v=20261202-2"><link rel="stylesheet" href="/homepage-cinematic-banner.css?v=20261202-4"><link rel="stylesheet" href="/assets/visitor-arrival.css?v=20261202-4">
 
 
 <script defer src="/site-header.js"></script><script defer src="/phone-evolution.js"></script>
@@ -124,7 +124,7 @@ html{scroll-behavior:smooth;background:var(--s69-deep)}body.multi-page{margin:0;
           <span class="s69-live-button-icon" aria-hidden="true">✦</span>
           <span>Discover Your Business <b aria-hidden="true">↗</b></span>
         </a>
-        <a class="s69-hero-secondary" href="#homepage-live-experience">Explore Mission Control + live call <span aria-hidden="true">→</span></a>
+        <button class="s69-hero-secondary" id="homepage-experience-open" type="button" aria-haspopup="dialog" aria-controls="homepage-experience-dialog">Explore Mission Control + live call <span aria-hidden="true">→</span></button>
       </div>
       <p class="s69-cta-note">Tell us how your business works. We’ll review your fit and prepare a receptionist demonstration around your call flow.</p>
       <div class="s69-mission-stamp" aria-label="Managed service process"><span>DISCOVER YOUR WORKFLOW</span><i aria-hidden="true"></i><span>CONFIGURE &amp; TEST</span><i aria-hidden="true"></i><span>MAINTAIN &amp; IMPROVE</span></div>
@@ -138,26 +138,7 @@ html{scroll-behavior:smooth;background:var(--s69-deep)}body.multi-page{margin:0;
   </div>
   <div class="s69-hero-divider"></div>
 </section>
-<section class="homepage-product-experience" id="homepage-live-experience" aria-labelledby="homepage-product-experience-title">
-  <div class="homepage-product-experience-inner">
-    <header class="homepage-product-experience-heading">
-      <span>THE STAR69AI CLIENT EXPERIENCE</span>
-      <h2 id="homepage-product-experience-title">See Mission Control.<br><em>Hear the receptionist.</em></h2>
-      <p>Explore the full client workspace beside a live AI receptionist demonstration. Both previews use fictional sample businesses and illustrative data.</p>
-    </header>
-    <div class="homepage-product-experience-grid">
-      <article class="homepage-experience-panel homepage-experience-dashboard">
-        <div class="homepage-experience-panel-heading"><span>01 / CLIENT WORKSPACE</span><h3>Mission Control</h3><p>The full interactive tour, following the real client portal navigation.</p></div>
-        <iframe data-experience-frame data-experience-view="dashboard" src="./demos.html?embed=dashboard" title="Full interactive Star69AI Mission Control client dashboard preview" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
-      </article>
-      <article class="homepage-experience-panel homepage-experience-call">
-        <div class="homepage-experience-panel-heading"><span>02 / LIVE RECEPTIONIST</span><h3>Try a live AI call</h3><p>Choose a local service example, allow microphone access and speak with the AI receptionist.</p></div>
-        <iframe data-experience-frame data-experience-view="call" src="./demos.html?embed=call" title="Live Star69AI AI receptionist call demonstration" loading="lazy" allow="microphone" referrerpolicy="strict-origin-when-cross-origin"></iframe>
-      </article>
-    </div>
-    <p class="homepage-product-experience-note">Demonstrations only: no real customer account, booking, dispatch, payment, or business system is connected. Call availability depends on the live demo service and microphone permission.</p>
-  </div>
-</section>
+
 <section class="call-rescue" id="call-rescue" aria-labelledby="cr-title" data-call-rescue>
   <div class="cr-inner">
     <div class="cr-copy">
@@ -404,6 +385,35 @@ html{scroll-behavior:smooth;background:var(--s69-deep)}body.multi-page{margin:0;
 <a class="home-path-card" href="./demos.html"><span>06 / EXPERIENCE</span><h3>Listen to demos</h3><p>Hear sample calls and explore the dashboard preview.</p><b>See demos ↗</b></a>
 <a class="home-path-card" href="./insights/"><span>07 / KNOWLEDGE</span><h3>Insights &amp; guides</h3><p>Practical research on AI receptionists, voice technology, pricing and missed calls.</p><b>Explore the guides ↗</b></a><a class="home-path-card" href="./get-started.html"><span>08 / NEXT STEP</span><h3>Get started</h3><p>Tell us about your business so we can prepare a tailored demo.</p><b>Request your demo ↗</b></a>
 </div></div></section></div></details><section class="story-promo"><div class="section-wrap story-promo-inner"><div class="story-promo-copy"><span class="story-eyebrow">A LITTLE BUSINESS COMEDY, EVERY FRIDAY</span><h2>Saved by the AI Receptionist!</h2><p>Funny, fictional stories about real business headaches — and how a better front desk can help.</p><a class="story-text-link" href="./blog/">Explore the story series ↗</a></div><form class="story-subscribe story-subscribe-compact" data-story-subscribe><label for="home-story-email">Get the free weekly story drop</label><div class="story-subscribe-fields"><input id="home-story-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required><button type="submit">Subscribe ↗</button></div><label class="story-consent"><input type="checkbox" name="consent" required><span>Yes, email me one free story each week. I can unsubscribe at any time.</span></label><input class="story-honeypot" name="website" tabindex="-1" autocomplete="off" aria-hidden="true"><p class="story-form-status" role="status" aria-live="polite"></p><small>Only the weekly story email. No unrelated marketing.</small></form></div></section></main>
+<dialog class="s69-hero-demo-dialog s69-experience-dialog" id="homepage-experience-dialog" aria-labelledby="homepage-experience-title">
+  <div class="s69-hero-demo-dialog-head">
+    <div><span>STAR69AI / EXPLORE THE EXPERIENCE</span><h2 id="homepage-experience-title">Choose your experience.</h2></div>
+    <button type="button" id="homepage-experience-close" aria-label="Close experience widget">×</button>
+  </div>
+  <div class="s69-experience-chooser" id="homepage-experience-chooser">
+    <p>Open one experience at a time. You can switch whenever you like.</p>
+    <div class="s69-experience-choices">
+      <button class="s69-experience-choice" type="button" data-experience-choice="dashboard">
+        <span>01 / CLIENT WORKSPACE</span><strong>Mission Control</strong>
+        <small>Explore the interactive client-portal preview and its real navigation areas.</small>
+        <b>OPEN MISSION CONTROL <i aria-hidden="true">↗</i></b>
+      </button>
+      <button class="s69-experience-choice" type="button" data-experience-choice="call">
+        <span>02 / LIVE RECEPTIONIST</span><strong>Live AI call</strong>
+        <small>Choose a local-service example, allow microphone access and speak with the receptionist.</small>
+        <b>START A LIVE CALL <i aria-hidden="true">↗</i></b>
+      </button>
+    </div>
+    <p class="s69-experience-disclaimer">Demonstrations use fictional examples. No real customer account, booking, dispatch, payment or business system is connected.</p>
+  </div>
+  <div class="s69-experience-view" id="homepage-experience-view" hidden>
+    <div class="s69-experience-view-toolbar">
+      <button type="button" id="homepage-experience-back">← Choose another experience</button>
+      <span id="homepage-experience-current">MISSION CONTROL</span>
+    </div>
+    <iframe id="homepage-experience-frame" src="about:blank" title="Star69AI experience preview" loading="lazy" allow="microphone; autoplay" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+  </div>
+</dialog>
 <div class="home-assistant" id="home-assistant">
   <button class="home-assistant-toggle" id="home-assistant-toggle" type="button" aria-expanded="false" aria-controls="home-assistant-panel">
     <span class="home-assistant-icon" aria-hidden="true">✦</span><span><b>Ask the AI Assistant</b><small>Questions about Star69AI?</small></span><span class="home-assistant-chevron" aria-hidden="true">⌃</span>
@@ -462,5 +472,5 @@ html{scroll-behavior:smooth;background:var(--s69-deep)}body.multi-page{margin:0;
 <script defer src="./app.js"></script><script defer src="./story-series.js"></script><script defer src="./experience.js"></script>
 <script defer src="/call-rescue-simulator.js?v=20261118-1"></script>
 <script defer src="/secret-mission.js"></script>
-<script defer src="/assets/visitor-arrival.js?v=20261202-4"></script><script defer src="/assets/visitor-welcome.js?v=20261202-3"></script><script defer src="./homepage-first-impression.js?v=20261202-5"></script>
+<script defer src="/assets/visitor-arrival.js?v=20261202-4"></script><script defer src="/assets/visitor-welcome.js?v=20261202-3"></script><script defer src="./homepage-first-impression.js?v=20261202-6"></script>
 </body></html>

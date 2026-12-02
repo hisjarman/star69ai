@@ -1,3 +1,14 @@
+## Founder-approved Starfleet status and expanded brand signature — 2026-12-02
+
+- The owner explicitly requested a sitewide top utility-row status immediately after the Star69AI wordmark: a green indicator with **STAR69AI SYSTEM ONLINE**, followed by the cyan-accented **ONBOARDING BAY OPEN** onboarding status.
+- The homepage banner signature is **COMMUNICATIONS, EVOLVED.** followed by **YOUR BUSINESS’S COMMAND DECK FOR EVERY CUSTOMER CONVERSATION.** This keeps the science-fiction command-deck theme connected to the managed receptionist service.
+- Preserve all existing navigation labels, routes, button actions, client login, utility links, menu behavior, footer and interior-page structure. The added telemetry is informational only; it does not claim real-time agent uptime or live seat availability.
+- Keep the status compact and readable at desktop, tablet and mobile widths. The green dot is the sole system-online indicator; crew intake uses a blue/cyan outlined status treatment.
+- The homepage panorama source asset remains unchanged at its existing 3840:1645 ratio. Remove blur from the glass overlay while retaining its translucent tint and saturation so the original artwork stays sharp. Render the image at its matching intrinsic ratio without crop.
+- This is an explicit owner-requested revision to protected header and banner presentation. Update site-header.js, site-header.css, homepage-cinematic-banner.css, their source fingerprints in the protection workflow, this design lock and the project handoff together. Review the final diff and responsive behavior before merge.
+
+---
+
 ## Owner correction — homepage greeting and page overlap the banner — 2026-12-02
 
 - The owner clarified the intended composition: the **greeting starts immediately after the compact Mission Control menu line**, and the homepage content is pulled upward over the panoramic banner. The banner is not a separate flow block that pushes the greeting and page down.

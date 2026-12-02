@@ -13,6 +13,54 @@
   });
   const banner=document.querySelector(".s69-home-banner");
   if(banner)banner.addEventListener("s69:arrival-complete",()=>banner.classList.add("is-arrival-complete"),{once:true});
+
+  // After the arrival has completed, a deliberate pull-down from the top edge
+  // restores the full panorama. The interaction is touch-only and never hijacks
+  // ordinary scrolling elsewhere on the page.
+  if(banner){
+    let pullStartY=null,pullStartX=null;
+    const pullThreshold=84;
+    const clearPull=()=>{pullStartY=null;pullStartX=null;};
+    const revealBanner=()=>{
+      if(!banner.classList.contains("is-arrival-complete")||banner.classList.contains("is-banner-revealed"))return;
+      banner.classList.add("is-banner-revealed");
+      const transmission=document.createElement("div");
+      transmission.className="s69-secret-transmission";
+      transmission.setAttribute("role","status");
+      transmission.setAttribute("aria-live","polite");
+      const eyebrow=document.createElement("span");
+      eyebrow.textContent="CLASSIFIED TRANSMISSION  //  CREW ACCESS GRANTED";
+      const message=document.createElement("strong");
+      message.textContent="You found the hidden signal. Welcome aboard, explorer.";
+      transmission.append(eyebrow,message);
+      document.body.appendChild(transmission);
+      requestAnimationFrame(()=>transmission.classList.add("is-active"));
+      window.setTimeout(()=>{
+        transmission.classList.remove("is-active");
+        window.setTimeout(()=>transmission.remove(),500);
+      },6500);
+    };
+    document.addEventListener("touchstart",event=>{
+      if(!banner.classList.contains("is-arrival-complete")||banner.classList.contains("is-banner-revealed")||window.scrollY>2)return;
+      const touch=event.touches[0];
+      if(!touch||touch.clientY>150)return;
+      pullStartY=touch.clientY;
+      pullStartX=touch.clientX;
+    },{passive:true});
+    document.addEventListener("touchmove",event=>{
+      if(pullStartY===null)return;
+      const touch=event.touches[0];
+      if(!touch){clearPull();return;}
+      const deltaY=touch.clientY-pullStartY;
+      const deltaX=Math.abs(touch.clientX-pullStartX);
+      if(deltaY>12&&deltaY>deltaX){
+        event.preventDefault();
+        if(deltaY>=pullThreshold){clearPull();revealBanner();}
+      }else if(deltaY< -12||deltaX>40){clearPull();}
+    },{passive:false});
+    document.addEventListener("touchend",clearPull,{passive:true});
+    document.addEventListener("touchcancel",clearPull,{passive:true});
+  }
   const root=document.querySelector("[data-home-dashboard]");
   if(!root)return;
   const tabs=[...root.querySelectorAll("[data-home-dashboard-tab]")];

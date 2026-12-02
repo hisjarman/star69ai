@@ -251,3 +251,14 @@ body#top .s69-home-first-impression .s69-hero-live-primary{text-decoration:none}
 .homepage-product-experience-note{max-width:1100px;margin:16px auto 0;color:#9eb0c9;font-size:11px;line-height:1.55;text-align:center}
 @media(max-width:1100px){.homepage-product-experience-grid{grid-template-columns:minmax(0,1fr)}.homepage-experience-panel iframe{height:980px}.homepage-experience-dashboard iframe{height:1100px}}
 @media(max-width:600px){body#top .s69-home-first-impression .s69-hero-grid{width:calc(100% - 36px)}body#top .s69-home-first-impression .s69-hero-actions{display:grid;justify-items:stretch}.homepage-product-experience{padding:42px 12px}.homepage-experience-panel-heading{padding:14px}.homepage-experience-panel-heading h3{font-size:18px}.homepage-experience-panel iframe{height:920px}.homepage-experience-dashboard iframe{height:1080px}}
+
+
+/* Owner-approved composition: pull the greeting and homepage content up to the menu.
+   The full panoramic artwork remains behind the menu/greeting/hero instead of occupying
+   its own vertical row. Keep the hero's own surface translucent so the artwork shows through. */
+body#top.site-home-page .s69-home-first-impression{
+  background:
+    radial-gradient(ellipse at 82% 38%,rgba(67,180,254,.13),transparent 34%),
+    radial-gradient(ellipse at 10% 90%,rgba(244,97,254,.08),transparent 38%),
+    linear-gradient(180deg,rgba(7,19,44,.34) 0%,rgba(4,11,29,.66) 58%,#040b1d 100%);
+}

@@ -792,6 +792,17 @@ async function publicCheckoutStatus(url,env){
  return {status:ob.status,setupStatus:ob.setup_status,planPaymentStatus:ob.plan_payment_status,planPaymentProvider:ob.plan_payment_provider,accountDeliveryStatus:ob.account_delivery_status||"pending",agentReady:!!ob.agent_id,demoApproved:Number(ob.demo_approved||0)===1,setupAmountCents:Number(ob.setup_amount_cents||0),businessName:ob.customer_id?(await env.DB.prepare("SELECT business_name FROM avr_customers WHERE id=?").bind(ob.customer_id).first())?.business_name:null,plan:ob.plan_key,cadence:ob.billing_cadence};
 }
 
+async function verifyCustomerControlledStripePrice(env,catalog){
+ if(!catalog?.stripe_price_id||!Number.isInteger(Number(catalog.amount_cents)))throw Error("catalog_stripe_price_not_configured");
+ const price=await stripeRequest(env,"prices/"+encodeURIComponent(catalog.stripe_price_id),{},"GET");
+ if(!price?.active||String(price.currency||"").toLowerCase()!==String(catalog.currency||"usd").toLowerCase()||Number(price.unit_amount)!==Number(catalog.amount_cents))throw Error("catalog_stripe_price_amount_mismatch");
+ if(catalog.stripe_product_id&&String(price.product?.id||price.product)!==String(catalog.stripe_product_id))throw Error("catalog_stripe_product_mismatch");
+ if(catalog.billing_type==="recurring"){
+  const recurring=price.recurring||{};
+  if(recurring.interval!==catalog.interval_unit||Number(recurring.interval_count||1)!==Number(catalog.interval_count||1))throw Error("catalog_stripe_price_interval_mismatch");
+ }else if(price.recurring)throw Error("catalog_stripe_price_must_be_one_time");
+ return price;
+}
 async function createCustomerControlledCheckout(user,customer,p,env){
  if(env.CUSTOMER_CONTROLLED_BILLING_ENABLED!=="true")throw Error("customer_controlled_billing_not_enabled");
  if(p.termsAccepted!==true||p.billingAuthorizationAccepted!==true)throw Error("billing_consent_required");
@@ -832,6 +843,8 @@ async function createCustomerControlledCheckout(user,customer,p,env){
   if(!["membership_standard","membership_prepaid_6","membership_prepaid_12"].includes(membership.catalog_key))throw Error("membership_catalog_key_not_supported");
   intentType=bundle?"membership_and_bundle":"initial_membership";mode="subscription";
  }
+ if(membership)await verifyCustomerControlledStripePrice(env,membership);
+ if(bundle)await verifyCustomerControlledStripePrice(env,bundle);
  if(membership&&customer.affiliate_partner_id&&customer.affiliate_offer_mode==="discount")throw Error("partner_discount_catalog_not_configured_for_customer_controlled_model");
  const promo=String(p.promoCode||"").trim().toUpperCase();
  if(promo)throw Error("promotion_catalog_not_configured_for_customer_controlled_model");

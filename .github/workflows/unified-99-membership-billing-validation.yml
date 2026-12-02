@@ -1,0 +1,29 @@
+name: Unified membership billing validation
+
+on:
+  pull_request:
+    paths:
+      - "cloudflare/migrations/20261202_unified_99_membership_billing.sql"
+      - "tests/unified-99-membership-billing-schema.test.py"
+      - ".github/workflows/unified-99-membership-billing-validation.yml"
+  push:
+    branches:
+      - "feature/unified-99-membership-checkout-billing-2026-12-02"
+    paths:
+      - "cloudflare/migrations/20261202_unified_99_membership_billing.sql"
+      - "tests/unified-99-membership-billing-schema.test.py"
+      - ".github/workflows/unified-99-membership-billing-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  schema-smoke-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate additive billing migration and draft catalog
+        run: python tests/unified-99-membership-billing-schema.test.py

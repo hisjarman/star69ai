@@ -39,7 +39,8 @@
 
 - Added a separate `avr_included_minute_periods` table and append-only `avr_included_minute_ledger`, distinct from purchased Minute Vault balances.
 - Worker can idempotently create the current 200-minute allowance period for an **active** membership using its Stripe period anchor. For multi-month subscription intervals, the grant calculation selects the current monthly slice inside the paid term; periods are created lazily when the billing balance is read, so the current month is not dependent on a cron firing at midnight.
-- This is only the grant/record foundation. It is **not yet consumed by call reservations**, and expired-period cleanup, refund/dispute reversal, prepaid renewal boundary handling, and client/admin display are not complete. The existing call admission path still checks purchased balance only. Feature flag stays OFF.
+- The call reservation engine now records the source split, reserves the current included allowance first, then reserves any remainder from the purchased Minute Vault. Settlement charges the included allocation first, returns unused reserved seconds to their original source, and keeps any unreserved overrun in the existing disputed-seconds path. Release/expiry of an uncompleted call reservation returns each source allocation independently.
+- This is still not launch-ready: period expiry/reversal/refund rules, prepaid renewal boundary and cancellation handling, client/admin display, end-to-end payment hooks, and true concurrency/replay tests remain outstanding. Feature flag stays OFF.
 
 ## 3. Required end-to-end surfaces
 

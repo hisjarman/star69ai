@@ -352,7 +352,8 @@ body#top .s69-home-banner__content{
   left:0;
   display:flex;
   flex-direction:column;
-  align-items:flex-start;
+  align-items:flex-end;
+  text-align:right;
   gap:clamp(8px,1.1vw,14px);
   width:min(1360px,100%);
   margin:0 auto;

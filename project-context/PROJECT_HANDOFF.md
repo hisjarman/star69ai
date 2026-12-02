@@ -2614,7 +2614,7 @@ This section supersedes the earlier activation-status notes above where they des
 
 - Restore full 3840:1645 banner dimensions. The earlier 420px cap and zero-height collapse were incorrect: they clipped the original art and hid it after the page rise.
 - The corrected choreography keeps the banner at full height and animates only its negative bottom margin after the flag lands. This pulls the following page upward while the artwork remains behind it.
-- Restore “COMMUNICATIONS, EVOLVED.” in the banner markup; it was missing from the live markup despite dormant styling.
+- Restore “COMMUNICATIONS, EVOLVED.” in the banner markup; it was missing from the live markup despite dormant styling. The arrival script moves the signature into a separate overlay so the page can pass over the artwork without obscuring the brand line.
 - Synchronize the arrival flag with the location greeting event to eliminate timing differences between desktop and mobile.
 - Refresh the dynamic import URL for demo-live.js. Its six additional profiles already contain individual scenario labels, titles, subtitles and suggested caller phrases; the cache version ensures browsers load that copy.
 - Branch: fix/panorama-persistence-flag-and-demo-copy-2026-12-02. PR pending. Do not claim deployed until CI and Pages complete; perform desktop/mobile visual QA after deployment.

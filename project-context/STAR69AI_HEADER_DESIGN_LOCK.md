@@ -335,3 +335,12 @@ This lock does not freeze homepage marketing copy, pricing, other page sections,
 - The six additional demos already have individual business names, scenario titles, subtitles and sample utterances in demo-live.js; the widget's dynamic import previously lacked a cache version. Refresh its module URL so deployed browsers receive those per-industry scenarios rather than stale three-profile code.
 - This is a narrowly scoped owner-requested correction. Protected arrival JS/CSS fingerprints are updated in the same PR. Preserve the shared header/menu and all unrelated pages.
 - Validate desktop/mobile at 360px, 768px and 1280px, reduced motion, flag timing, full banner persistence, and six distinct demo scenario prompts before declaring complete.
+
+
+## Owner-approved pull-down panorama rediscovery and secret transmission — 2026-12-02
+
+- After the arrival sequence completes and the homepage glides upward, allow a deliberate touch pull-down from the top edge (at scroll position zero) to restore the complete original panorama in document flow.
+- Trigger only after arrival completion; require a clear vertical gesture of at least 84px beginning within the top 150px. Do not interfere with ordinary page scrolling or horizontal gestures. Reveal once per page view.
+- On reveal, show a short, accessible classified Starship transmission as a playful Easter egg. Respect reduced-motion preferences.
+- Preserve the shared header/menu, ship and flag animation, arrival timing, greeting, original panorama artwork/aspect ratio and all interior pages. Do not change the protected visitor-arrival JS/CSS assets.
+- This is a homepage-only behavior revision. Browser touch QA at 360px, 768px and 1280px and actual GitHub Pages verification remain required before release.

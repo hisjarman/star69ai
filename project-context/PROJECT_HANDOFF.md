@@ -1,17 +1,17 @@
 # Unified $99 membership and customer-controlled billing — 2026-12-02 — IMPLEMENTATION / REVIEW REQUIRED
 
 - Founder approved coordinated implementation of the $99/month membership with 200 included minutes per paid month, $69 monthly setup, $495 six-month prepayment, $990 twelve-month prepayment, and separately purchased 50/100/300/600/1,200-minute bundles at $25/$45/$110/$160/$250.
-- Exact rules and release gates: docs/UNIFIED_99_MEMBERSHIP_BILLING_IMPLEMENTATION.md.
-- Dedicated working branch: feature/unified-99-membership-checkout-billing-2026-12-02, created from current main. Initial specification committed; no production files, provider catalog, Worker, D1 database, Stripe/PayPal configuration, customer account, balance or phone routing changed yet.
-- Existing PR #357 is the customer-controlled billing foundation to reconcile and reuse. Its draft catalog/feature flag is not proof that the approved $99 model is live. Do not overwrite newer main Worker changes by copying its full historical Worker file.
-- Required implementation scope: public pricing and checkout; Worker-authoritative membership, payment and minute entitlements; additive D1 ledger/migration; client and admin dashboard; legal/checkout evidence; provider test-mode configuration; end-to-end validation.
-- Legacy customers, accepted agreements and existing Minute Vault balances must remain untouched. New catalog is for new eligible enrollments only until a separate, consented migration is approved.
-- Open release gates: verify actual provider/telephony costs and margin (especially the $250/1,200-minute bundle); confirm cancellation treatment for unused purchased minutes; confirm payment provider catalog/Price IDs; test webhook idempotency, monthly 200-minute grants across prepaid terms, second-level usage accounting, FIFO bundle deductions, reservations, refunds, zero-balance call rejection, tenant isolation and responsive/accessibility QA.
-- Implementation approval does NOT authorize merge to main, Worker deployment, production D1 migration, Stripe live-mode activation, PayPal live checkout, customer migration or phone-routing changes. Those require separate explicit founder approval.
+- Governing commercial specification and launch gates: docs/UNIFIED_99_MEMBERSHIP_BILLING_IMPLEMENTATION.md.
+- Dedicated working branch: feature/unified-99-membership-checkout-billing-2026-12-02; draft PR #375. Based on current main. No merge or deployment.
+- Reconciled and three-way ported the non-conflicting customer-controlled billing foundation from PR #357 onto current main, preserving newer main changes. Worker, client JS/CSS, client billing panel, admin catalog page/JS, and admin navigation were integrated. PR #357 remains open; do not merge it independently while this successor PR is under review.
+- Added additive D1 schema/migration with one $99/200-minute membership and five founder-approved one-time bundle prices. All catalog records are deliberately DRAFT/non-public with no Stripe IDs. Added SQLite schema smoke test and GitHub Actions workflow; the initial migration/catalog smoke test run passed. A later JavaScript syntax-check workflow update has not yet been confirmed by a run.
+- Updated the pricing and fair-pricing pages on this branch to present the approved target model. These pages are not live. Public checkout.html/checkout.js still uses the legacy flow and has not yet been converted.
+- Worker feature flag CUSTOMER_CONTROLLED_BILLING_ENABLED remains OFF. The existing billing foundation now supports membership-only checkout initiation and preserves purchased-minute balances on cancellation pending final accepted-order wording. This is not yet the completed $99 billing implementation.
+- Critical remaining work: implement the 200-minute monthly allowance as a distinct expiring entitlement consumed before purchased Minute Vault minutes; grant monthly allowances throughout six-/twelve-month prepaid terms; add the $69 monthly setup line item and prepaid setup waiver; implement exact six-/twelve-month catalog/checkout and recurring-renewal consent; reconcile webhook grants, refunds/disputes and usage reservations; finish public checkout, terms, client/admin billing UX; and test Stripe/PayPal test-mode end to end.
+- Existing customers, accepted agreements, subscriptions, balances, phone numbers and routing remain on their legacy path. No migration or balance adjustment is authorized.
+- Cost/margin review for the $250/1,200-minute bundle and legal confirmation of cancellation treatment for unused purchased minutes remain launch gates.
+- Implementation approval does NOT authorize merge to main, Worker deployment, production D1 migration, Stripe live-mode activation, PayPal live checkout, customer migration, balance adjustment or phone-routing changes. Those require separate explicit founder approval.
 - Do not claim the new model is published, purchasable, billable or active until every acceptance criterion is verified.
-- Added an additive D1 migration and SQLite smoke test for the approved $99/200-minute catalog. Catalog records intentionally remain DRAFT/non-public and have no Stripe IDs; this is schema preparation only, not a chargeable checkout. Added a focused GitHub Actions workflow. `cloudflare/schema.sql` mirrors the migration. The Worker, public checkout, client/admin billing surfaces and provider catalog are still not yet integrated; do not activate or merge.
-
-
 ---
 
 # Owner correction — pull-down only, working Explorer link and single-experience widget — 2026-12-02 — REVIEW REQUIRED

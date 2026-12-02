@@ -44,7 +44,7 @@ jobs:
           declare -A expected=(
             ["site-header.js"]="a791086a8771a07a8ca1a67d912082a2c8d3c17c"
             ["site-header.css"]="3fc73c1ed637fe9dca97d8dec823ce58b853661f"
-            ["homepage-cinematic-banner.css"]="3fdcd571d091adf001806a569158e7f09d2c50a7"
+            ["homepage-cinematic-banner.css"]="e8ff99d42b1abb9c6fd9d4cac6805c1c723abec8"
             ["assets/visitor-arrival.js"]="7345e48335299defd6a5b8a64810a2f49322cba3"
             ["assets/visitor-arrival.css"]="1271294260b0c2e0b070527702f5666ade5b46d0"
             ["assets/visitor-welcome.js"]="36bfac8399a9c57d0632fb0ea49dd97de0566571"

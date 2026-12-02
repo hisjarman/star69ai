@@ -290,19 +290,15 @@ async function creditCustomerControlledBundle(env,customerId,catalog,source){
  return {credited,purchased,minutes,seconds};
 }
 async function forfeitCustomerControlledBalance(env,customerId,subscriptionId,reason="membership_canceled"){
- const balance=await customerControlledBalance(env,customerId),seconds=balance.availableSeconds;
+ // Cancellation disables service, but purchased-minute treatment remains subject to
+ // the customer's accepted order. Preserve the ledger balance until that rule is
+ // finalized and a customer-specific entitlement decision is recorded.
  const now=new Date().toISOString(),subscriptionRef=String(subscriptionId||customerId);
  await env.DB.batch([
   env.DB.prepare("UPDATE avr_customer_billing_profiles SET service_status='canceled',calls_enabled=0,updated_at=? WHERE customer_id=? AND billing_model='customer_controlled_v1'").bind(now,customerId),
-  env.DB.prepare("INSERT OR IGNORE INTO avr_billing_consent_events(event_id,customer_id,event_type,affirmative_action,terms_version,related_entity_type,related_entity_id,actor_type,request_reference,payload_json) VALUES(?,?,'membership_canceled','Stripe confirmed membership cancellation; unused purchased minutes are forfeited under the disclosed membership terms',?,'stripe_subscription',?,'system',?,?)").bind(crypto.randomUUID(),customerId,"Stripe confirmed membership cancellation; unused purchased minutes were forfeited under the disclosed terms",String(env.CUSTOMER_CONTROLLED_TERMS_VERSION||"customer-controlled-draft-v1"),subscriptionRef,subscriptionRef,JSON.stringify({reason,forfeitedSeconds:seconds}))
+  env.DB.prepare("INSERT OR IGNORE INTO avr_billing_consent_events(event_id,customer_id,event_type,affirmative_action,terms_version,related_entity_type,related_entity_id,actor_type,request_reference,payload_json) VALUES(?,?,'membership_canceled','Stripe confirmed membership cancellation; purchased-minute balance preserved pending the cancellation terms in the accepted customer order',?,'stripe_subscription',?,'system',?,?)").bind(crypto.randomUUID(),customerId,"Stripe confirmed membership cancellation; purchased-minute balance was preserved pending the accepted order's cancellation rule",String(env.CUSTOMER_CONTROLLED_TERMS_VERSION||"customer-controlled-draft-v1"),subscriptionRef,subscriptionRef,JSON.stringify({reason,purchasedMinuteBalancePreserved:true}))
  ]);
- if(seconds<=0)return {forfeitedSeconds:0};
- const key="customer-controlled:subscription:"+subscriptionRef+":forfeit";
- const results=await env.DB.batch([
-  env.DB.prepare("INSERT OR IGNORE INTO avr_minute_ledger(event_id,customer_id,event_type,delta_seconds,source_type,source_reference,idempotency_key,available_after_seconds,reserved_after_seconds,disputed_after_seconds,actor_type,actor_id,detail_json) SELECT ?,?,'cancellation_forfeit',?,'system',?,?,0,reserved_seconds,disputed_seconds,'system',NULL,? FROM avr_minute_balances WHERE customer_id=? AND available_seconds>0").bind(crypto.randomUUID(),customerId,-seconds,String(subscriptionId||customerId),key,JSON.stringify({reason,forfeitedSeconds:seconds}),customerId),
-  env.DB.prepare("UPDATE avr_minute_balances SET available_seconds=0,updated_at=? WHERE customer_id=? AND changes()=1").bind(now,customerId)
- ]);
- return {forfeitedSeconds:Number(results?.[0]?.meta?.changes||0)===1?seconds:0};
+ return {forfeitedSeconds:0,balancePreserved:true};
 }
 
 async function customerFor(user,env){

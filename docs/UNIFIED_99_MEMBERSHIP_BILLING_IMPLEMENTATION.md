@@ -37,11 +37,12 @@
 
 ## 2. Current implementation checkpoint — monthly allowance foundation
 
-- Added a separate `avr_included_minute_periods` table and append-only `avr_included_minute_ledger`, distinct from purchased Minute Vault balances.
+- Added a separate `avr_included_minute_periods` table and append-only `avr_included_minute_ledger`, distinct from purchased Minute Vault balances. Added draft six- and twelve-month prepaid membership catalog rows at $495/$990 with 200 minutes per paid month.
 - Worker can idempotently create the current 200-minute allowance period for an **active** membership using its Stripe period anchor. For multi-month subscription intervals, the grant calculation selects the current monthly slice inside the paid term; periods are created lazily when the billing balance is read, so the current month is not dependent on a cron firing at midnight.
 - The call reservation engine records the source split, reserves the current included allowance first, then reserves any remainder from the purchased Minute Vault. Settlement charges the included allocation first, returns unused reserved seconds to their original source, and keeps any unreserved overrun in the existing disputed-seconds path. Release returns each source allocation independently.
 - The Worker marks unused included seconds expired at the paid-month boundary and records the expiry in the append-only included ledger. In-progress reservations remain tracked against their original period and cannot restore expired seconds to the next month.
 - The customer billing API and client portal now display monthly included minutes and their next reset separately from purchased Minute Vault minutes; call-resume eligibility counts both eligible balances.
+- Initial monthly membership checkout now adds a $69 one-time setup line item in Stripe subscription Checkout; six-/twelve-month prepaid memberships waive it. The pre-checkout summary displays due-today totals, included setup, prepaid savings and renewal cadence. The catalog entries remain draft until real Stripe test prices are configured.
 - This is still not launch-ready: refund/dispute reversal rules, prepaid renewal boundary and cancellation handling, admin reconciliation, end-to-end payment hooks, and true concurrency/replay tests remain outstanding. Feature flag stays OFF.
 
 ## 3. Required end-to-end surfaces

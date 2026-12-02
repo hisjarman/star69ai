@@ -5,6 +5,9 @@ on:
     paths:
       - "cloudflare/migrations/20261202_unified_99_membership_billing.sql"
       - "tests/unified-99-membership-billing-schema.test.py"
+      - "cloudflare/platform-worker.js"
+      - "client/client.js"
+      - "admin/billing-catalog.js"
       - ".github/workflows/unified-99-membership-billing-validation.yml"
   push:
     branches:
@@ -25,5 +28,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Validate Worker and portal JavaScript syntax
+        run: |
+          node --check cloudflare/platform-worker.js
+          node --check client/client.js
+          node --check admin/billing-catalog.js
       - name: Validate additive billing migration and draft catalog
         run: python tests/unified-99-membership-billing-schema.test.py

@@ -24,7 +24,13 @@ import { RetellClient } from "https://esm.sh/retell-client-js-sdk@3";
   const profiles={
     roofing:{label:"ROOFING",title:"Storm damage & roof inspection",subtitle:"A live AI receptionist handles a storm-damage inquiry.",business:"NORTHLINE ROOFING",greeting:"Try saying: “A storm damaged my roof. Can you help?”"},
     plumbing:{label:"PLUMBING",title:"Urgent leak & service request",subtitle:"A live AI receptionist identifies urgency and captures a service request.",business:"CLEARFLOW PLUMBING",greeting:"Try saying: “There’s a leak under my kitchen sink.”"},
-    hvac:{label:"HVAC",title:"Air conditioning not cooling",subtitle:"A live AI receptionist qualifies an HVAC service inquiry.",business:"BREEZEPOINT HVAC",greeting:"Try saying: “My air conditioner stopped cooling.”"}
+    hvac:{label:"HVAC",title:"Air conditioning not cooling",subtitle:"A live AI receptionist qualifies an HVAC service inquiry.",business:"BREEZEPOINT HVAC",greeting:"Try saying: “My air conditioner stopped cooling.”"},
+    "pest-control":{label:"PEST CONTROL",title:"Pest concern & inspection request",subtitle:"A live AI receptionist gathers a discreet, non-technical pest-service inquiry.",business:"CLEARGUARD PEST SERVICES",greeting:"Try saying: “I’ve noticed ants near my kitchen pantry.”"},
+    locksmith:{label:"LOCKSMITH",title:"Lockout & service intake",subtitle:"A live AI receptionist captures a locksmith request and authorization context.",business:"RAPIDKEY LOCKSMITH",greeting:"Try saying: “I’m locked out of my home.”"},
+    "appliance-repair":{label:"APPLIANCE REPAIR",title:"Appliance issue & service request",subtitle:"A live AI receptionist records the appliance and caller-described issue without troubleshooting.",business:"HOMETECH APPLIANCE REPAIR",greeting:"Try saying: “My dryer isn’t heating.”"},
+    towing:{label:"TOWING & ROADSIDE",title:"Roadside assistance request",subtitle:"A live AI receptionist checks safety first and captures a fictional roadside request.",business:"NORTHSTAR ROADSIDE & TOWING",greeting:"Try saying: “My car broke down, but I’m safely away from traffic.”"},
+    moving:{label:"MOVING",title:"Moving inquiry & estimate request",subtitle:"A live AI receptionist gathers move details for human review.",business:"BLUEROUTE MOVING CO.",greeting:"Try saying: “I’m planning a two-bedroom move next month.”"},
+    "junk-removal":{label:"JUNK REMOVAL",title:"Pickup request & item review",subtitle:"A live AI receptionist captures an ordinary-item pickup inquiry and flags restricted materials for human review.",business:"CLEARSPACE JUNK REMOVAL",greeting:"Try saying: “I have a couch and some boxes to remove.”"}
   };
   let current="roofing",agents={},publicKey="",session=null,muted=false,elapsed=0,timerId=null,ready=false;
 
@@ -204,7 +210,7 @@ import { RetellClient } from "https://esm.sh/retell-client-js-sdk@3";
       if(!publicKey&&Object.keys(agents).length)console.warn("Retell public key is not configured; live transcript streaming is disabled.");
       cards.forEach(card=>{const available=Boolean(agents[card.dataset.industry]);card.classList.toggle("demo-unavailable",!available);card.setAttribute("aria-disabled",String(!available));});
       setIndustry(current);
-      if(!Object.keys(agents).length)message("The live demo agents have not been provisioned yet. The administrator can create all six from Command Center → Retell resources.");
+      if(!Object.keys(agents).length)message("The live demo agents have not been provisioned yet. The administrator can create the six additional industries from Command Center → Retell resources.");
     }catch(e){
       ready=false;start.disabled=true;setStatus("OFFLINE");state.textContent="DEMO SERVICE UNAVAILABLE";
       message(String(e?.message||"The live demo service is temporarily unavailable."));

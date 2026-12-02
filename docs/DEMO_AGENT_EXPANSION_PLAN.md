@@ -1,8 +1,8 @@
-# Star69AI Demo-Agent Expansion Plan — 2026-12-01 — PLANNED, NOT PROVISIONED
+# Star69AI Demo-Agent Expansion Plan — 2026-12-02 — IMPLEMENTATION IN PROGRESS
 
 ## Purpose and release boundary
 
-Prepare six additional U.S. local-service demonstration profiles: pest control, locksmith, appliance repair, towing/roadside assistance, moving, and junk removal. This is a specification only. The current public live-call demos remain roofing, plumbing, and HVAC. Do not add a selectable live-call card until its matching provider agent is provisioned, published, tested through the public demo endpoint, and approved for release. Never fabricate agent IDs, credentials, call results, bookings, dispatches, quotes, integrations, or customer outcomes.
+Prepare six additional U.S. local-service demonstration profiles: pest control, locksmith, appliance repair, towing/roadside assistance, moving, and junk removal. The six profile specifications are being connected to the existing Admin Console provisioning endpoint and public live-call selector. The three existing public demos remain roofing, plumbing, and HVAC. Do not add a selectable live-call card until its matching provider agent is provisioned, published, tested through the public demo endpoint, and approved for release. Never fabricate agent IDs, credentials, call results, bookings, dispatches, quotes, integrations, or customer outcomes.
 
 All demos illustrate administrative call handling. They must disclose that no real appointment, service order, dispatch, estimate, payment, or business-system update is created.
 
@@ -123,4 +123,4 @@ Example: Caller has a couch and boxes inside a first-floor home. Agent asks abou
 - [ ] Public cards added only for profiles that pass all preceding checks.
 - [ ] Handoff updated with evidence; no merge or deployment without founder approval.
 
-**Current status:** Specification prepared only. No new Retell agents have been created or published; no API, Worker, D1, customer data, phone routing, or public live-demo selector changes are included in this plan.
+**Implementation status:** Source changes are being prepared to provision these six profiles from Command Center → Retell resources and expose matching live-call cards. No Retell agents have been created or published by this code change. After the source PR is reviewed and merged, the Cloudflare Worker must be deployed before the Admin Console action can provision the agents. Actual provider creation, public API mapping, live-call tests, and responsive/accessibility QA remain outstanding.

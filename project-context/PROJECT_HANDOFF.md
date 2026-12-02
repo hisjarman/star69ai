@@ -1,3 +1,17 @@
+# Owner-approved hidden Explorer Command Deck and Navigator tour — 2026-12-02 — REVIEW REQUIRED
+
+- Founder direction: turn the pull-down banner discovery into a gateway to a hidden, visitor-facing Explorer Command Deck, with the existing Cloudflare AI Worker serving as the visitor's personal Navigator and tour guide.
+- Entry: the classified transmission now includes an **ENTER THE EXPLORER COMMAND DECK** link to `/command-center.html`. The transmission remains temporary but stays visible for 12 seconds to allow time to choose the link. The normal homepage and shared menu remain unchanged.
+- Experience: the new noindex page presents four interactive stations—Communications, Intelligence, Call Shield and Operations—plus direct links to live demos and a custom demo request. It uses the existing Star69AI visual system and existing Navigator/receptionist artwork.
+- AI: the page posts visitor questions to the existing `https://concierge.star69ai.com/api/chat` endpoint. The Worker source now supports a server-side `command-center-tour` mode that gives Navigator a grounded tour persona and verified capability boundaries. Chat history is held in page memory only and is not persisted by the page. Existing Worker rate limiting (8 requests per 10 minutes) remains in effect.
+- Brand language: the public experience is named **Explorer Command Deck** to distinguish it from the internal-only **Command Center** term. **Navigator** is the AI guide; the Star69AI AI receptionist remains the service being demonstrated.
+- Deployment boundary: website files publish with GitHub Pages after an approved merge. The Worker source change is separate and must be deployed to the existing Concierge Worker in Cloudflare before the dedicated tour-mode system prompt is active. Until that Worker deployment, the page still sends a clear tour instruction to the existing concierge endpoint, but the server-side tour-mode guardrails are not active.
+- Scope: public static page and its CSS/JS, homepage transmission CTA, homepage asset cache-busting, and Concierge Worker source only. No D1 schema/data, customer records, authentication, billing, Retell agents, phone routing, or customer settings are changed.
+- Validation: source-level inspection only. Browser QA at 360px, 768px and 1280px, real Worker endpoint test, keyboard/accessibility review, reduced-motion review, and post-merge Pages/Worker deployment verification remain outstanding. Do not claim the page or tour is live until both deployment paths and end-to-end chat are verified.
+- Branch: `feature/pull-down-banner-easter-egg-2026-12-02`; PR #372. Review required; do not merge without explicit founder approval.
+
+---
+
 # Owner-approved removal of homepage banner tagline and supporting line — 2026-12-02 — REVIEW REQUIRED
 
 - Founder direction: remove the visible “COMMUNICATIONS, EVOLVED.” banner headline and “YOUR BUSINESS’S COMMAND DECK FOR EVERY CUSTOMER CONVERSATION.” supporting line.

@@ -4,7 +4,7 @@
 - Homepage banner signature: **COMMUNICATIONS, EVOLVED.** followed by **YOUR BUSINESS’S COMMAND DECK FOR EVERY CUSTOMER CONVERSATION.**
 - Preserve the approved full 3840:1645 assets/image_hero.webp artwork and the PR #369 arrival sequence. The image file is unchanged from the prior revision; the glass overlay blur was removed to prevent softening the artwork, while its translucent tint remains. The image layer now uses the matching full-image aspect ratio rather than a crop.
 - The top status row is an explicit owner-requested change to protected shared header presentation. The existing menu, destinations, login controls, footer and interior-page behavior must remain unchanged. Update the protected file fingerprints in the same PR.
-- Branch: design/crew-intake-header-and-crisp-panorama-2026-12-02. Changes are review-only until founder approval. Do not merge or deploy without explicit approval.
+- Branch: design/crew-intake-header-and-crisp-panorama-2026-12-02; PR #370 (https://github.com/hisjarman/star69ai/pull/370). Changes are review-only until founder approval. Do not merge or deploy without explicit approval.
 - Required QA: 360px, 380px, 700px, 768px and 1280px; verify logo/status/menu/login fit, no horizontal overflow, contrast, full panorama sharpness, flag/ship sequence, reduced-motion behavior and Pages deployment. Browser/device QA has not yet been performed.
 
 ---

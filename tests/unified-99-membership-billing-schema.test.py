@@ -7,6 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MIGRATION = ROOT / "cloudflare" / "migrations" / "20261202_unified_99_membership_billing.sql"
 ALLOWANCE_MIGRATION = ROOT / "cloudflare" / "migrations" / "20261203_included_monthly_allowances.sql"
 RESERVATION_MIGRATION = ROOT / "cloudflare" / "migrations" / "20261204_call_reservation_source_split.sql"
+PREPAID_MIGRATION = ROOT / "cloudflare" / "migrations" / "20261205_prepaid_membership_catalog.sql"
 
 db = sqlite3.connect(":memory:")
 db.execute("PRAGMA foreign_keys = ON")
@@ -28,18 +29,21 @@ VALUES ('legacy-commission',10000,0.10,1000);
 db.executescript(MIGRATION.read_text(encoding="utf-8"))
 db.executescript(ALLOWANCE_MIGRATION.read_text(encoding="utf-8"))
 db.executescript(RESERVATION_MIGRATION.read_text(encoding="utf-8"))
+db.executescript(PREPAID_MIGRATION.read_text(encoding="utf-8"))
 
 catalog = db.execute("""
 SELECT catalog_key,item_type,amount_cents,minutes_granted,status,is_public,
        stripe_product_id,stripe_price_id
 FROM avr_billing_catalog ORDER BY sort_order
 """).fetchall()
-assert len(catalog) == 6, catalog
+assert len(catalog) == 8, catalog
 membership = [row for row in catalog if row[1] == "membership"]
 bundles = [row for row in catalog if row[1] == "minute_bundle"]
-assert membership == [(
-    "membership_standard", "membership", 9900, 200, "draft", 0, None, None
-)], membership
+assert [(r[0], r[2], r[3], r[4], r[5]) for r in membership] == [
+    ("membership_standard", 9900, 200, "draft", 0),
+    ("membership_prepaid_6", 49500, 200, "draft", 0),
+    ("membership_prepaid_12", 99000, 200, "draft", 0),
+], membership
 assert [(r[0], r[2], r[3]) for r in bundles] == [
     ("minutes_50", 2500, 50),
     ("minutes_100", 4500, 100),

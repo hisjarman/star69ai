@@ -224,7 +224,7 @@ function addUtcMonthsClamped(date,months){
  return first;
 }
 async function grantCustomerControlledIncludedAllowance(env,profile){
- if(!profile||profile.billing_model!=="customer_controlled_v1"||!["active","trialing"].includes(profile.membership_status))return null;
+ if(!profile||profile.billing_model!=="customer_controlled_v1"||profile.membership_status!=="active")return null;
  const anchor=Date.parse(profile.current_period_start||"");
  const termEnd=Date.parse(profile.current_period_end||"");
  const now=Date.now();

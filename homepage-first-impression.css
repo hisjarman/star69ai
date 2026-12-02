@@ -256,7 +256,7 @@ body#top .s69-home-first-impression .s69-hero-live-primary{text-decoration:none}
 /* Owner-approved composition: pull the greeting and homepage content up to the menu.
    The full panoramic artwork remains behind the menu/greeting/hero instead of occupying
    its own vertical row. Keep the hero's own surface translucent so the artwork shows through. */
-body#top.site-home-page .s69-home-first-impression{
+body#top .s69-home-first-impression{
   background:
     radial-gradient(ellipse at 82% 38%,rgba(67,180,254,.13),transparent 34%),
     radial-gradient(ellipse at 10% 90%,rgba(244,97,254,.08),transparent 38%),
@@ -268,7 +268,7 @@ body#top.site-home-page .s69-home-first-impression{
    Then collapse only the spacer while its artwork layer remains full-height behind
    the greeting and homepage content. This makes the content glide upward over the
    still-visible panorama instead of shrinking the artwork out of view. */
-body#top.site-home-page .s69-home-banner{
+body#top .s69-home-banner{
   position:relative;
   top:auto;
   left:auto;
@@ -284,36 +284,31 @@ body#top.site-home-page .s69-home-banner{
   transition:height 1.8s cubic-bezier(.22,.72,.24,1),max-height 1.8s cubic-bezier(.22,.72,.24,1),border-color .6s ease;
   will-change:height;
 }
-body#top.site-home-page .s69-home-banner__image{
+body#top .s69-home-banner__image{
   inset:auto;
   top:0;
   left:0;
   width:100%;
   height:clamp(145px,29.2vw,420px);
 }
-body#top.site-home-page .s69-home-banner__scan{
+body#top .s69-home-banner__scan{
   inset:0 auto auto 0;
   width:100%;
   height:clamp(145px,29.2vw,420px);
 }
-body#top.site-home-page .s69-home-banner.is-arrival-complete{
+body#top .s69-home-banner.is-arrival-complete{
   height:0;
   max-height:0;
   border-bottom-color:transparent;
 }
-body#top.site-home-page .s69-home-banner.is-arrival-complete .s69-home-banner__edge{opacity:0}
-body#top.site-home-page .s69-visitor-greeting-wrap,
-body#top.site-home-page main{
-  position:relative;
-  transition:transform 1.8s cubic-bezier(.22,.72,.24,1);
-}
+body#top .s69-home-banner.is-arrival-complete .s69-home-banner__edge{opacity:0}
 @media(max-width:620px){
-  body#top.site-home-page .s69-home-banner{height:clamp(126px,42vw,178px);max-height:178px}
-  body#top.site-home-page .s69-home-banner__image,
-  body#top.site-home-page .s69-home-banner__scan{height:clamp(126px,42vw,178px)}
+  body#top .s69-home-banner{height:clamp(126px,42vw,178px);max-height:178px}
+  body#top .s69-home-banner__image,
+  body#top .s69-home-banner__scan{height:clamp(126px,42vw,178px)}
 }
 @media(prefers-reduced-motion:reduce){
-  body#top.site-home-page .s69-home-banner{transition:none}
-  body#top.site-home-page .s69-visitor-greeting-wrap,
-  body#top.site-home-page main{transition:none}
+  body#top .s69-home-banner{transition:none}
+  body#top .s69-visitor-greeting-wrap,
+  body#top main{transition:none}
 }

@@ -145,22 +145,22 @@
           </section>
           <section class="client-page" data-page-panel="billing">
             <section class="panel cc-billing-panel" id="customer-controlled-billing-panel" hidden aria-labelledby="cc-billing-title">
-              <div class="panel-head"><div><div class="eyebrow">STAR69AI CUSTOMER-CONTROLLED BILLING</div><h2 id="cc-billing-title">Your membership &amp; Minute Vault</h2><p class="small">Your managed service membership is separate from the voice minutes you choose to purchase. No automatic overage is enabled.</p></div><span class="pill" id="cc-billing-status">Loading</span></div>
+              <div class="panel-head"><div><div class="eyebrow">STAR69AI CUSTOMER-CONTROLLED BILLING</div><h2 id="cc-billing-title">Your membership &amp; Minute Vault</h2><p class="small">Your $99 membership includes 200 voice minutes each paid month. Additional purchased minutes are tracked separately in your Minute Vault. No automatic overage is enabled.</p></div><span class="pill" id="cc-billing-status">Loading</span></div>
               <div class="cc-billing-metrics">
-               <article class="cc-billing-metric"><small>AVAILABLE MINUTES</small><strong id="cc-available-minutes">0.00</strong><span>Purchased service time available to use</span></article>
+               <article class="cc-billing-metric"><small>AVAILABLE MINUTES</small><strong id="cc-available-minutes">0.00</strong><span>Purchased Minute Vault balance</span></article>
                <article class="cc-billing-metric"><small>RESERVED FOR ACTIVE CALLS</small><strong id="cc-reserved-minutes">0.00</strong><span>Temporarily reserved while calls are in progress</span></article>
                <article class="cc-billing-metric"><small>MANAGED MEMBERSHIP</small><strong id="cc-membership-name">—</strong><span id="cc-membership-period">Membership status —</span></article>
               </div>
               <p class="cc-billing-alert" id="cc-disputed-note" role="status" hidden>A usage adjustment needs review. New calls are paused until it is resolved.</p>
               <div class="cc-billing-controls"><div><h3>Incoming call control</h3><p class="small">Pause or resume new inbound AI calls without deleting your receptionist configuration.</p></div><button class="btn secondary" id="cc-calls-toggle" type="button">Pause incoming calls</button></div>
               <div class="cc-bundle-purchase">
-               <div class="panel-head"><div><div class="eyebrow">BUY ONLY WHAT YOU NEED</div><h3>Purchase voice minutes</h3><p class="small">Choose a bundle separately from your membership. Recurring bundles are optional and require a separate opt-in.</p></div></div>
+               <div class="panel-head"><div><div class="eyebrow">BUY ONLY WHAT YOU NEED</div><h3>Purchase voice minutes</h3><p class="small">Your membership includes 200 minutes each paid month. Add a one-time bundle only when you need more capacity.</p></div></div>
                <div class="form-grid">
                 <div class="field" id="cc-membership-choice"><label for="cc-membership-select">Managed-service membership</label><select id="cc-membership-select"><option value="">Select a membership</option></select><span class="small">Required when starting the customer-controlled model.</span></div>
-                <div class="field"><label for="cc-bundle-select">Voice-minute bundle</label><select id="cc-bundle-select"><option value="">Select a bundle</option></select><span class="small">One-time purchases do not renew automatically.</span></div>
+                <div class="field"><label for="cc-bundle-select">Voice-minute bundle</label><select id="cc-bundle-select"><option value="">No additional bundle (optional)</option></select><span class="small">One-time purchases do not renew automatically.</span></div>
                 <div class="field full cc-consent-list">
                  <label><input type="checkbox" id="cc-terms-accepted"> I have reviewed and agree to the applicable <a href="../terms.html" target="_blank" rel="noopener">Terms of Service</a>.</label>
-                 <label><input type="checkbox" id="cc-billing-authorized"> I authorize the exact membership and bundle charges shown in secure checkout.</label>
+                 <label><input type="checkbox" id="cc-billing-authorized"> I authorize the exact membership, setup and any optional bundle charges shown in secure checkout.</label>
                  <label id="cc-recurring-choice" hidden><input type="checkbox" id="cc-recurring-opt-in"> I explicitly opt into monthly recurring minute-bundle renewal until I cancel it.</label>
                 </div>
                 <div class="field full"><button class="btn" id="cc-checkout" type="button" disabled>Continue to secure checkout</button><p class="small" id="cc-checkout-status" role="status">Approved membership and bundle prices will appear here when the catalog is activated.</p></div>

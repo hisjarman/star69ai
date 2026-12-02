@@ -16,3 +16,7 @@
 .s69-hero-demo-dialog iframe{display:block;width:100%;height:min(690px,calc(100dvh - 105px));border:0;background:#071421}
 @media(max-width:650px){.s69-hero-demo-launch{margin-top:13px}.s69-hero-demo-dialog{width:calc(100vw - 14px);max-height:calc(100dvh - 14px);border-radius:13px}.s69-hero-demo-dialog-head{padding:12px}.s69-hero-demo-dialog-head h2{font-size:15px}.s69-hero-demo-dialog iframe{height:calc(100dvh - 86px)}}
 @media(prefers-reduced-motion:reduce){.s69-hero-demo-launch{transition:none}}
+
+
+/* Homepage Mission Control / live-call choice widget. */
+.s69-experience-dialog .s69-hero-demo-dialog-head h2{font-weight:700}

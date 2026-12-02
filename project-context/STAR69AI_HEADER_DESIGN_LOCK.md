@@ -1,3 +1,10 @@
+## Owner-approved right alignment of homepage banner signature — 2026-12-02
+
+- Move the two-line brand signature — “COMMUNICATIONS, EVOLVED.” and “YOUR BUSINESS’S COMMAND DECK FOR EVERY CUSTOMER CONVERSATION.” — to the right side of the viewport.
+- Keep the headline and supporting line grouped, right-aligned, and positioned within the existing high-layer banner-signature overlay. Preserve its existing vertical placement, sizing, responsive spacing and readability.
+- Do not change the shared Mission Control header/menu, spaceship or flag, animation sequence/timing, panorama, page-rise choreography, visitor greeting or main-page content.
+- This is a narrowly scoped, explicitly owner-approved homepage presentation change in homepage-first-impression.css. Visual QA at 360px, 768px and 1280px and live Pages verification remain required.
+
 ## Founder-approved Starfleet status and expanded brand signature — 2026-12-02
 
 - The owner explicitly requested a sitewide top utility-row status immediately after the Star69AI wordmark: a green indicator with **STAR69AI SYSTEM ONLINE**, followed by the cyan-accented **ONBOARDING BAY OPEN** onboarding status.

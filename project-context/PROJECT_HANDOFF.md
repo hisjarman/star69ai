@@ -1,3 +1,38 @@
+# Owner-approved hidden Explorer Command Deck and Navigator tour — 2026-12-02 — REVIEW REQUIRED
+
+- Founder direction: turn the pull-down banner discovery into a gateway to a hidden, visitor-facing Explorer Command Deck, with the existing Cloudflare AI Worker serving as the visitor's personal Navigator and tour guide.
+- Entry: the classified transmission now includes an **ENTER THE EXPLORER COMMAND DECK** link to `/command-center.html`. The transmission remains temporary but stays visible for 12 seconds to allow time to choose the link. The normal homepage and shared menu remain unchanged.
+- Experience: the new noindex page presents four interactive stations—Communications, Intelligence, Call Shield and Operations—plus direct links to live demos and a custom demo request. It uses the existing Star69AI visual system and existing Navigator/receptionist artwork.
+- AI: the page posts visitor questions to the existing `https://concierge.star69ai.com/api/chat` endpoint. The Worker source now supports a server-side `command-center-tour` mode that gives Navigator a grounded tour persona and verified capability boundaries. Chat history is held in page memory only and is not persisted by the page. Existing Worker rate limiting (8 requests per 10 minutes) remains in effect.
+- Brand language: the public experience is named **Explorer Command Deck** to distinguish it from the internal-only **Command Center** term. **Navigator** is the AI guide; the Star69AI AI receptionist remains the service being demonstrated.
+- Deployment boundary: website files publish with GitHub Pages after an approved merge. The Worker source change is separate and must be deployed to the existing Concierge Worker in Cloudflare before the dedicated tour-mode system prompt is active. Until that Worker deployment, the page still sends a clear tour instruction to the existing concierge endpoint, but the server-side tour-mode guardrails are not active.
+- Scope: public static page and its CSS/JS, homepage transmission CTA, homepage asset cache-busting, and Concierge Worker source only. No D1 schema/data, customer records, authentication, billing, Retell agents, phone routing, or customer settings are changed.
+- Validation: source-level inspection only. Browser QA at 360px, 768px and 1280px, real Worker endpoint test, keyboard/accessibility review, reduced-motion review, and post-merge Pages/Worker deployment verification remain outstanding. Do not claim the page or tour is live until both deployment paths and end-to-end chat are verified.
+- Branch: `feature/pull-down-banner-easter-egg-2026-12-02`; PR #372. Review required; do not merge without explicit founder approval.
+
+---
+
+# Owner-approved removal of homepage banner tagline and supporting line — 2026-12-02 — REVIEW REQUIRED
+
+- Founder direction: remove the visible “COMMUNICATIONS, EVOLVED.” banner headline and “YOUR BUSINESS’S COMMAND DECK FOR EVERY CUSTOMER CONVERSATION.” supporting line.
+- Implementation: remove the banner signature content and its redundant accessible label from the homepage markup. Keep the panoramic artwork, glass/scan treatment, spaceship and flag arrival, greeting, pull-down rediscovery gesture and secret transmission unchanged.
+- The Star69AI wordmark and shared utility-row status remain; this request applies only to the two-line text over the homepage panorama.
+- Validation: source-level markup check only. Responsive visual QA and GitHub Pages deployment verification remain outstanding.
+- Branch: feature/pull-down-banner-easter-egg-2026-12-02. Review required; do not merge without explicit founder approval.
+
+---
+
+# Owner-approved pull-down banner rediscovery and hidden transmission — 2026-12-02 — REVIEW REQUIRED
+
+- Founder direction: after the spaceship/flag arrival and upward page glide, visitors must be able to pull down from the top edge on touch devices to restore the complete panoramic banner.
+- Implementation: a deliberate vertical pull-down of at least 84px, begun within the top 150px while the page is at scroll position 0, removes the banner's negative flow margin and restores the full original panorama. Normal scrolling and gestures elsewhere remain unchanged. The interaction is available only after arrival completion and only once per page view.
+- Easter egg: successful rediscovery reveals a brief accessible “CLASSIFIED TRANSMISSION // CREW ACCESS GRANTED” message: “You found the hidden signal. Welcome aboard, explorer.”
+- Scope: homepage-only CSS/JS and asset cache-busting references in index.html. No changes to shared header/menu, visitor ship/flag animation, arrival timing, greeting logic, protected visitor-arrival assets, backend, billing, provider configuration or customer data.
+- Validation: source-level review only. Touch-device gesture QA, reduced-motion QA, desktop/tablet/mobile visual checks at 360px, 768px and 1280px, and GitHub Pages deployment verification remain outstanding. Do not claim live until verified.
+- Branch: feature/pull-down-banner-easter-egg-2026-12-02. Review required; do not merge without explicit founder approval.
+
+---
+
 # Homepage banner signature right alignment — 2026-12-02 — REVIEW REQUIRED
 
 - Founder direction: move the **COMMUNICATIONS, EVOLVED.** headline and **YOUR BUSINESS’S COMMAND DECK FOR EVERY CUSTOMER CONVERSATION.** supporting line together to the right side of the screen.

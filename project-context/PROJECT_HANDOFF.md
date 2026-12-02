@@ -2618,3 +2618,17 @@ This section supersedes the earlier activation-status notes above where they des
 - Synchronize the arrival flag with the location greeting event to eliminate timing differences between desktop and mobile.
 - Refresh the dynamic import URL for demo-live.js. Its six additional profiles already contain individual scenario labels, titles, subtitles and suggested caller phrases; the cache version ensures browsers load that copy.
 - Branch: fix/panorama-persistence-flag-and-demo-copy-2026-12-02. PR pending. Do not claim deployed until CI and Pages complete; perform desktop/mobile visual QA after deployment.
+
+
+## Live provider provisioning verified — 2026-12-02
+
+Cloudflare D1 now confirms all six additional public demo records are active, with provider agent IDs, and the corresponding Retell agent records report published status:
+
+- Pest Control — agent_30a7531f27ba1540e0f415e2c9
+- Locksmith — agent_328e7ebe129aea8770389a2342
+- Appliance Repair — agent_37925b50a60f8dd3db1f4bcb5b
+- Towing & Roadside — agent_6fe9e2026d37386fc651bda403
+- Moving — agent_40c6ccf02edfad53122b084da1
+- Junk Removal — agent_b47885944a938154693a332845
+
+The live widget has matching per-industry business names, scenario titles, subtitles and suggested caller phrases in demo-live.js. PR #369 adds a cache-busted dynamic import so clients receive this version. Still required after deployment: verify the six cards render their distinct prompts in a fresh desktop/mobile browser and place test calls to confirm the correct agent is selected for each slug.

@@ -4,6 +4,24 @@
   if(homePath!=="/")return;
   const banner=document.querySelector(".s69-home-banner");
   if(!banner||document.querySelector(".s69-arrival-overlay"))return;
+
+  // Lift the brand line into its own overlay so it stays legible above the
+  // homepage content after the page glides upward over the full-size artwork.
+  const bannerBrand=banner.querySelector(".s69-home-banner__content");
+  let brandOverlay=null;
+  if(bannerBrand){
+    brandOverlay=document.createElement("div");
+    brandOverlay.className="s69-banner-brand-overlay";
+    brandOverlay.appendChild(bannerBrand);
+    document.body.appendChild(brandOverlay);
+    const positionBrand=()=>{
+      const brandRect=banner.getBoundingClientRect();
+      brandOverlay.style.top=(brandRect.top+window.scrollY)+"px";
+      brandOverlay.style.height=brandRect.height+"px";
+    };
+    positionBrand();
+    window.addEventListener("resize",positionBrand,{passive:true});
+  }
   const routes=[
     {startX:"calc(100vw + 180px)",startY:"-38px",midX:"calc(72vw - 50%)",midY:"-52px",flip:"1",duration:"4.2s"},
     {startX:"-190px",startY:"34px",midX:"calc(27vw - 50%)",midY:"-46px",flip:"-1",duration:"4.5s"},

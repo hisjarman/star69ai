@@ -35,7 +35,7 @@
 - Calls use included monthly minutes first, then eligible purchased-minute balance. When both are exhausted, the Worker must safely reject new calls and use the configured fallback. Service resumes after a successful purchase and entitlement refresh.
 - Usage accounting should use seconds in the ledger and present customer-friendly minute equivalents. Define rounding and reservation/refund behavior in tests; do not round every call up to a whole minute unless the accepted terms explicitly say so.
 
-## 2. Current implementation checkpoint — monthly allowance foundation
+## 2. Current implementation checkpoint — monthly allowance and public intake foundation
 
 - Added a separate `avr_included_minute_periods` table and append-only `avr_included_minute_ledger`, distinct from purchased Minute Vault balances. Added draft six- and twelve-month prepaid membership catalog rows at $495/$990 with 200 minutes per paid month.
 - Worker can idempotently create the current 200-minute allowance period for an **active** membership using its Stripe period anchor. For multi-month subscription intervals, the grant calculation selects the current monthly slice inside the paid term; periods are created lazily when the billing balance is read, so the current month is not dependent on a cron firing at midnight.
@@ -43,12 +43,13 @@
 - The Worker marks unused included seconds expired at the paid-month boundary and records the expiry in the append-only included ledger. In-progress reservations remain tracked against their original period and cannot restore expired seconds to the next month.
 - The customer billing API and client portal now display monthly included minutes and their next reset separately from purchased Minute Vault minutes; call-resume eligibility counts both eligible balances.
 - Initial monthly membership checkout now adds a $69 one-time setup line item in Stripe subscription Checkout; six-/twelve-month prepaid memberships waive it. The pre-checkout summary displays due-today totals, included setup, prepaid savings and renewal cadence. The catalog entries remain draft until real Stripe test prices are configured. Before creating Checkout, the Worker retrieves each configured Stripe Price and rejects inactive prices, mismatched amount/currency/product, or mismatched recurring interval.
-- This is still not launch-ready: refund/dispute reversal rules, prepaid renewal boundary and cancellation handling, admin reconciliation, end-to-end payment hooks, and true concurrency/replay tests remain outstanding. Feature flag stays OFF.
+- Public `checkout.html/checkout.js` now submits a demo request only, displays the unified membership and requested billing term, and does not collect payment. `get-started.html` has been aligned. The legacy public `/api/public/checkout/start` route rejects new legacy plan purchases (HTTP 410); legacy capture/resume remain for already-started sessions.
+- This is still not launch-ready: refund/dispute reversal rules, prepaid renewal boundary and cancellation handling, admin reconciliation, authenticated Stripe/PayPal test-mode checkout, final terms, and true concurrency/replay tests remain outstanding. Feature flag stays OFF.
 
 ## 3. Required end-to-end surfaces
 
 1. Public pricing page, homepage pricing snippets, fair-pricing explainer, FAQs, metadata and sitemap.
-2. Secure checkout: membership cadence, exact amount due today, next billing date/amount, $69 monthly setup or prepaid setup waiver, and optional one-time minute bundle. No bundle renewal without a separate affirmative choice.
+2. Public onboarding is demo-first: collect business discovery and preferred membership term without taking payment. After demo review and authenticated account access, secure customer-controlled checkout must show the exact amount due today, renewal amount/date, $69 monthly setup or prepaid setup waiver, and optional one-time minute bundle. No bundle renewal without a separate affirmative choice.
 3. Cloudflare platform Worker: authoritative catalog validation, Stripe/PayPal payment verification, membership entitlements, idempotent webhook processing, monthly 200-minute grants, bundle credits, reservations, settlements, reversals, and safe zero-balance call rejection.
 4. D1: additive migration, append-only minute ledger, monthly allowance periods, purchase lots, billing evidence, payment/provider references, idempotency constraints and indexes.
 5. Client portal: membership status, included minutes remaining, purchased Minute Vault balance, next renewal, purchase flow, transaction history and safe pause/cancel/zero-balance status.

@@ -78,3 +78,18 @@
 .s69-arrival-overlay .s69-landing-flag.is-planted{animation:s69-flag-pop .58s cubic-bezier(.16,1.55,.42,1) forwards}
 @media(max-width:700px){.s69-arrival-overlay .s69-visitor-ship{width:clamp(88px,24vw,124px)}.s69-arrival-overlay .s69-landing-flag{font-size:21px}}
 @media(prefers-reduced-motion:reduce){.s69-arrival-overlay .s69-visitor-ship{left:50%;top:50%;width:clamp(88px,10vw,136px);opacity:.92;transform:translate(-50%,-50%);animation:none!important}.s69-arrival-overlay .s69-landing-flag{opacity:1;transform:translate(-50%,-82%) scale(1);animation:none!important}}
+
+
+/* Keep the arrival marker equally legible on desktop and mobile platforms. */
+.s69-arrival-overlay .s69-landing-flag{
+  display:block;
+  min-width:1.35em;
+  text-align:center;
+  font-family:"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif;
+  font-size:clamp(25px,2.8vw,38px);
+  line-height:1;
+  filter:drop-shadow(0 2px 4px rgba(0,0,0,.9)) drop-shadow(0 0 12px rgba(67,180,254,.75));
+}
+@media(max-width:700px){
+  .s69-arrival-overlay .s69-landing-flag{font-size:clamp(25px,6vw,34px)}
+}

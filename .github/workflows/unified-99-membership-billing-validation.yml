@@ -44,6 +44,7 @@ jobs:
           node --check cloudflare/platform-worker.js
           node --check client/client.js
           node --check admin/billing-catalog.js
+          node --check checkout.js
       - name: Validate additive billing migration and draft catalog
         run: python tests/unified-99-membership-billing-schema.test.py
       - name: Validate public checkout and onboarding alignment

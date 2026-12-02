@@ -1,3 +1,13 @@
+# Homepage banner signature right alignment — 2026-12-02 — REVIEW REQUIRED
+
+- Founder direction: move the **COMMUNICATIONS, EVOLVED.** headline and **YOUR BUSINESS’S COMMAND DECK FOR EVERY CUSTOMER CONVERSATION.** supporting line together to the right side of the screen.
+- Implementation: right-align the banner signature within its existing full-width content frame, including right-aligned text and right-edge flex alignment. Keep its existing banner-relative vertical position, high-layer overlay, typography, contrast treatment and responsive padding.
+- Preserve the shared header/menu, spaceship and flag animation, arrival timing, panorama dimensions/artwork, page-rise choreography, greeting and all other homepage content.
+- Changed file: homepage-first-impression.css. No HTML, JavaScript, backend, provider, billing or customer-data changes.
+- Validation: source-level selector review only; desktop/mobile browser visual QA at 360px, 768px and 1280px and post-merge Pages verification remain outstanding. Do not claim deployed until verified.
+
+---
+
 # Star69AI homepage telemetry, brand signature and panorama sharpness — 2026-12-02 — REVIEW REQUIRED
 
 - Founder direction: place **● STAR69AI SYSTEM ONLINE** immediately after the logo in the top shared utility header, followed by **ONBOARDING BAY OPEN**. The wording is a Starfleet-inspired onboarding invitation, not a claim of measured agent uptime or guaranteed availability.

@@ -70,6 +70,7 @@
         flag.hidden = false;
         const landingFlag = document.querySelector(".s69-arrival-overlay .s69-landing-flag");
         if (landingFlag) landingFlag.textContent = emoji;
+        document.dispatchEvent(new CustomEvent("s69:visitor-flag-updated", { detail: { flag: emoji } }));
       }
     }
     wrap.classList.add("is-visible");

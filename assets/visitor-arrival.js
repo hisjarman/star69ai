@@ -27,7 +27,8 @@
     overlay.style.top=(rect.top+window.scrollY)+"px";overlay.style.height=height+"px";overlay.style.setProperty("--s69-banner-height",height+"px");
     const ship=document.createElement("img");ship.className="s69-visitor-ship";ship.src="/assets/visitorspaceship.png";ship.alt="";ship.draggable=false;ship.decoding="async";
     ship.style.setProperty("--s69-start-x",route.startX);ship.style.setProperty("--s69-start-y",route.startY);ship.style.setProperty("--s69-mid-x",route.midX);ship.style.setProperty("--s69-mid-y",route.midY);ship.style.setProperty("--s69-flip",route.flip);ship.style.setProperty("--s69-duration",route.duration);
-    const flag=document.createElement("span");flag.className="s69-landing-flag";flag.textContent="🚩";flag.style.setProperty("--s69-duration",route.duration);
+    const flag=document.createElement("span");flag.className="s69-landing-flag";const visitorFlag=document.querySelector(".site-global-arrival-flag");flag.textContent=visitorFlag&&!visitorFlag.hidden&&visitorFlag.textContent.trim()?visitorFlag.textContent.trim():"🚩";flag.style.setProperty("--s69-duration",route.duration);
+    document.addEventListener("s69:visitor-flag-updated",event=>{if(event.detail?.flag)flag.textContent=String(event.detail.flag)});
     overlay.append(ship,flag);document.body.appendChild(overlay);
     const plant=()=>{flag.classList.add("is-planted");if(reduced){complete();return}flag.addEventListener("animationend",e=>{if(e.animationName==="s69-flag-pop")complete()},{once:true});window.setTimeout(complete,1100)};
     if(reduced){ship.classList.add("is-flying");flag.classList.add("is-planted");complete();return}

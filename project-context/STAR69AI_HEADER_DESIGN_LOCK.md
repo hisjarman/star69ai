@@ -277,3 +277,12 @@ This lock does not freeze homepage marketing copy, pricing, other page sections,
 - This is a narrowly scoped visibility change only. Preserve the partner portal route, authenticated partner accounts, referral attribution, commission records, partner terms and existing partner entitlements. Existing partners may continue using a saved direct portal URL; the program is not advertised in public navigation while paused.
 - The shared header layout, typography, colors, menu behavior, responsive behavior, accessibility behavior, homepage banner, visitor arrival and footer remain unchanged.
 - The protected `site-header.js` fingerprint is updated in the same reviewed pull request. No other protected source files are changed.
+
+
+## Owner-approved homepage glass-film banner treatment — 2026-12-02
+
+- The owner requested that the original homepage panoramic banner remain visible at its existing full-width aspect ratio, with a translucent glass-like film layered over the artwork rather than minimizing/collapsing the banner to pull the next section upward.
+- Apply a restrained pale glass tint and subtle backdrop blur to the existing homepage-only scan/overlay layer. Keep the image visible beneath the film; retain the existing image asset, sizing, aspect ratio, edge treatment, visitor-arrival structure, motion and reduced-motion behavior.
+- Keep the banner separate from the shared navigation/header. Do not change the global menu, utility row, footer, interior-page headers, banner markup, visitor ship or greeting.
+- This narrowly scoped owner-approved presentation change is implemented only in `homepage-cinematic-banner.css`. Update its protected source fingerprint in `.github/workflows/protect-approved-header.yml` in the same reviewed pull request.
+- Browser visual QA at 360px, 768px and 1280px and GitHub Pages deployment verification remain required. Do not claim the live appearance changed until the PR is approved, merged and deployed.

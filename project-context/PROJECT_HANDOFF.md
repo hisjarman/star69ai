@@ -1,3 +1,14 @@
+# Star69AI homepage telemetry, brand signature and panorama sharpness — 2026-12-02 — REVIEW REQUIRED
+
+- Founder direction: place **● STAR69AI SYSTEM ONLINE** immediately after the logo in the top shared utility header, followed by **CREW INTAKE OPEN**. The wording is a Starfleet-inspired onboarding invitation, not a claim of measured agent uptime or guaranteed availability.
+- Homepage banner signature: **COMMUNICATIONS, EVOLVED.** followed by **YOUR BUSINESS’S COMMAND DECK FOR EVERY CUSTOMER CONVERSATION.**
+- Preserve the approved full 3840:1645 assets/image_hero.webp artwork and the PR #369 arrival sequence. The image file is unchanged from the prior revision; the glass overlay blur was removed to prevent softening the artwork, while its translucent tint remains. The image layer now uses the matching full-image aspect ratio rather than a crop.
+- The top status row is an explicit owner-requested change to protected shared header presentation. The existing menu, destinations, login controls, footer and interior-page behavior must remain unchanged. Update the protected file fingerprints in the same PR.
+- Branch: design/crew-intake-header-and-crisp-panorama-2026-12-02. Changes are review-only until founder approval. Do not merge or deploy without explicit approval.
+- Required QA: 360px, 380px, 700px, 768px and 1280px; verify logo/status/menu/login fit, no horizontal overflow, contrast, full panorama sharpness, flag/ship sequence, reduced-motion behavior and Pages deployment. Browser/device QA has not yet been performed.
+
+---
+
 # Homepage greeting pulled up over panoramic banner — 2026-12-02 — REVIEW REQUIRED
 
 - **Owner direction:** Move the visitor greeting up so it begins immediately after the compact Mission Control menu line. Pull the homepage content upward over the banner; do not leave the panoramic banner as a separate block that pushes the page down.

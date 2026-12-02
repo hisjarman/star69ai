@@ -6,6 +6,7 @@ on:
       - "cloudflare/migrations/20261202_unified_99_membership_billing.sql"
       - "cloudflare/migrations/20261203_included_monthly_allowances.sql"
       - "cloudflare/migrations/20261204_call_reservation_source_split.sql"
+      - "cloudflare/migrations/20261205_prepaid_membership_catalog.sql"
       - "tests/unified-99-membership-billing-schema.test.py"
       - "cloudflare/platform-worker.js"
       - "client/client.js"
@@ -18,6 +19,7 @@ on:
       - "cloudflare/migrations/20261202_unified_99_membership_billing.sql"
       - "cloudflare/migrations/20261203_included_monthly_allowances.sql"
       - "cloudflare/migrations/20261204_call_reservation_source_split.sql"
+      - "cloudflare/migrations/20261205_prepaid_membership_catalog.sql"
       - "tests/unified-99-membership-billing-schema.test.py"
       - ".github/workflows/unified-99-membership-billing-validation.yml"
 

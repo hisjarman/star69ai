@@ -751,3 +751,33 @@ body.site-interior-page .site-global-utility{
   box-shadow:0 0 22px rgba(67,223,255,.34)!important;
 }
 .site-global-nav-legend .key-blue{color:#8bd6ff!important;text-shadow:0 0 7px rgba(67,180,254,.28)}
+
+
+/* Founder-approved Starfleet-style status telemetry beside the canonical wordmark. */
+.site-global-utility{justify-content:flex-start!important;gap:clamp(8px,1.1vw,16px)!important}
+.site-global-utility-brand{flex:0 0 auto!important;width:min(210px,28vw)!important;min-width:120px!important;margin-right:0!important}
+.site-global-telemetry{display:flex;flex:1 1 auto;min-width:0;align-items:center;justify-content:flex-start;gap:clamp(8px,1.2vw,16px);margin-right:auto;padding:0 8px 0 2px}
+.site-global-system-status{display:inline-flex;align-items:center;gap:8px;min-width:0;color:#edfff4;font:700 9px/1.25 "IBM Plex Mono",monospace;letter-spacing:.09em;white-space:nowrap;text-shadow:0 0 10px rgba(52,253,120,.16)}
+.site-global-system-status i{display:block;width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:#34fd78;box-shadow:0 0 8px #34fd78,0 0 18px rgba(52,253,120,.7);animation:star69Pulse 1.8s ease-in-out infinite}
+.site-global-crew-status{display:inline-flex;align-items:center;min-height:25px;padding:5px 9px;border:1px solid rgba(67,180,254,.48);border-radius:5px;background:linear-gradient(110deg,rgba(67,180,254,.10),rgba(244,97,254,.06));color:#bfeaff;font:700 8px/1.2 "IBM Plex Mono",monospace;letter-spacing:.09em;white-space:nowrap}
+@media(max-width:700px){
+  .site-global-utility{flex-wrap:nowrap!important;gap:5px!important;padding:5px 8px!important;height:auto!important;min-height:50px!important}
+  .site-global-utility-brand{flex:0 0 108px!important;width:108px!important;min-width:108px!important;max-width:108px!important;padding:0!important}
+  .site-global-utility-brand img{max-width:108px!important;max-height:31px!important}
+  .site-global-telemetry{flex:1 1 96px;min-width:88px;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;margin:0;padding:0 2px}
+  .site-global-system-status{gap:5px;font-size:7px;letter-spacing:.015em}
+  .site-global-system-status i{width:6px;height:6px;flex-basis:6px}
+  .site-global-crew-status{min-height:18px;padding:3px 5px;font-size:6.5px;letter-spacing:.015em}
+  .site-global-utility .site-global-toggle{flex:0 0 auto;min-height:32px!important;height:32px!important;padding:7px 8px!important}
+  .site-global-utility .site-global-login{flex:0 0 auto;min-height:30px!important;height:30px!important;padding:6px 6px!important;font-size:7px!important;letter-spacing:.2px!important}
+}
+@media(max-width:380px){
+  .site-global-utility{gap:4px!important;padding-inline:6px!important}
+  .site-global-utility-brand{flex-basis:90px!important;width:90px!important;min-width:90px!important;max-width:90px!important}
+  .site-global-utility-brand img{max-width:90px!important}
+  .site-global-telemetry{min-width:82px;flex-basis:82px;gap:2px}
+  .site-global-system-status{font-size:6.5px}
+  .site-global-crew-status{font-size:6px;padding:3px 4px}
+  .site-global-utility .site-global-toggle{padding-inline:7px!important}
+  .site-global-utility .site-global-login{font-size:6.5px!important;padding-inline:5px!important}
+}

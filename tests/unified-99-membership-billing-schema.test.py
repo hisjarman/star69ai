@@ -5,6 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MIGRATION = ROOT / "cloudflare" / "migrations" / "20261202_unified_99_membership_billing.sql"
+ALLOWANCE_MIGRATION = ROOT / "cloudflare" / "migrations" / "20261203_included_monthly_allowances.sql"
 
 db = sqlite3.connect(":memory:")
 db.execute("PRAGMA foreign_keys = ON")
@@ -24,6 +25,7 @@ INSERT INTO partner_commissions(id,invoice_amount_cents,commission_rate,commissi
 VALUES ('legacy-commission',10000,0.10,1000);
 """)
 db.executescript(MIGRATION.read_text(encoding="utf-8"))
+db.executescript(ALLOWANCE_MIGRATION.read_text(encoding="utf-8"))
 
 catalog = db.execute("""
 SELECT catalog_key,item_type,amount_cents,minutes_granted,status,is_public,
@@ -69,4 +71,11 @@ columns = {r[1] for r in db.execute("PRAGMA table_info(avr_minute_ledger)")}
 assert {"event_id", "customer_id", "delta_seconds", "available_after_seconds"} <= columns
 assert db.execute("SELECT COUNT(*) FROM avr_billing_consent_events").fetchone()[0] == 0
 
-print("PASS: one $99 membership with 200 minutes; five approved one-time bundle prices; catalog remains draft/non-public; legacy customer and commission unchanged.")
+# Monthly included minutes have their own expiring period ledger, separate from purchased bundles.
+columns = {r[1] for r in db.execute("PRAGMA table_info(avr_included_minute_periods)")}
+assert {"customer_id", "membership_id", "starts_at", "ends_at", "granted_seconds", "available_seconds"} <= columns
+ledger_columns = {r[1] for r in db.execute("PRAGMA table_info(avr_included_minute_ledger)")}
+assert {"event_type", "delta_seconds", "idempotency_key"} <= ledger_columns
+assert db.execute("SELECT COUNT(*) FROM avr_included_minute_periods").fetchone()[0] == 0
+
+print("PASS: $99 draft catalog, separate expiring included-minute ledger schema, no customer grants or legacy changes.")

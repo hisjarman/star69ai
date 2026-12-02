@@ -215,9 +215,46 @@ function customerControlledMembershipActive(profile){
  if(profile.current_period_end){const periodEnd=Date.parse(profile.current_period_end);if(!Number.isFinite(periodEnd)||periodEnd<=Date.now())return false;}
  return true;
 }
+function addUtcMonthsClamped(date,months){
+ const y=date.getUTCFullYear(),m=date.getUTCMonth()+months,d=date.getUTCDate();
+ const first=new Date(Date.UTC(y,m,1));
+ const lastDay=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+1,0)).getUTCDate();
+ first.setUTCDate(Math.min(d,lastDay));
+ first.setUTCHours(date.getUTCHours(),date.getUTCMinutes(),date.getUTCSeconds(),date.getUTCMilliseconds());
+ return first;
+}
+async function grantCustomerControlledIncludedAllowance(env,profile){
+ if(!profile||profile.billing_model!=="customer_controlled_v1"||!["active","trialing"].includes(profile.membership_status))return null;
+ const anchor=Date.parse(profile.current_period_start||"");
+ const termEnd=Date.parse(profile.current_period_end||"");
+ const now=Date.now();
+ if(!Number.isFinite(anchor)||!Number.isFinite(termEnd)||termEnd<=now||anchor>now)return null;
+ const intervalUnit=String(profile.interval_unit||"month"),termMonths=intervalUnit==="month"?Math.max(1,Math.min(12,Number(profile.interval_count||1))):1;
+ const anchorDate=new Date(anchor);
+ let monthIndex=(new Date(now).getUTCFullYear()-anchorDate.getUTCFullYear())*12+(new Date(now).getUTCMonth()-anchorDate.getUTCMonth());
+ while(monthIndex>0&&addUtcMonthsClamped(anchorDate,monthIndex).getTime()>now)monthIndex--;
+ while(addUtcMonthsClamped(anchorDate,monthIndex+1).getTime()<=now)monthIndex++;
+ if(monthIndex<0||monthIndex>=termMonths)return null;
+ const starts=addUtcMonthsClamped(anchorDate,monthIndex),ends=addUtcMonthsClamped(anchorDate,monthIndex+1);
+ if(starts.getTime()>=termEnd||ends.getTime()<=starts.getTime())return null;
+ const catalog=await env.DB.prepare("SELECT minutes_granted FROM avr_billing_catalog WHERE catalog_key=? AND item_type='membership' LIMIT 1").bind(profile.membership_key).first();
+ const minutes=Math.max(0,Math.floor(Number(catalog?.minutes_granted||0)));
+ if(minutes!==200)return null;
+ const periodStart=starts.toISOString(),periodEnd=new Date(Math.min(ends.getTime(),termEnd)).toISOString();
+ const periodKey=periodStart.slice(0,10),idempotencyKey="included:"+profile.membership_id+":"+periodKey,nowIso=new Date(now).toISOString();
+ const periodId=crypto.randomUUID(),seconds=minutes*60;
+ await env.DB.prepare("INSERT OR IGNORE INTO avr_included_minute_periods(period_id,customer_id,membership_id,period_key,starts_at,ends_at,granted_seconds,available_seconds,reserved_seconds,consumed_seconds,status,idempotency_key,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,0,0,'active',?,?,?)")
+  .bind(periodId,profile.customer_id,profile.membership_id,periodKey,periodStart,periodEnd,seconds,seconds,idempotencyKey,nowIso,nowIso).run();
+ await env.DB.prepare("INSERT OR IGNORE INTO avr_included_minute_ledger(event_id,customer_id,membership_id,period_key,event_type,delta_seconds,idempotency_key,available_after_seconds,reserved_after_seconds,detail_json,created_at) SELECT ?,?,?,?,?,?,?,available_seconds,reserved_seconds,?,? FROM avr_included_minute_periods WHERE customer_id=? AND membership_id=? AND period_key=?")
+  .bind(crypto.randomUUID(),profile.customer_id,profile.membership_id,periodKey,"monthly_grant",seconds,idempotencyKey+":ledger",JSON.stringify({minutes,startsAt:periodStart,endsAt:periodEnd}),nowIso,profile.customer_id,profile.membership_id,periodKey).run();
+ return {periodKey,startsAt:periodStart,endsAt:periodEnd,grantedSeconds:seconds};
+}
 async function customerControlledBalance(env,customerId){
+ const profile=await customerControlledBillingProfile(env,customerId);
+ if(profile?.billing_model==="customer_controlled_v1")await grantCustomerControlledIncludedAllowance(env,profile);
  const row=await env.DB.prepare("SELECT available_seconds,reserved_seconds,disputed_seconds,lifetime_credited_seconds,lifetime_consumed_seconds,updated_at FROM avr_minute_balances WHERE customer_id=? LIMIT 1").bind(customerId).first();
- return {availableSeconds:Math.max(0,Number(row?.available_seconds||0)),reservedSeconds:Math.max(0,Number(row?.reserved_seconds||0)),disputedSeconds:Math.max(0,Number(row?.disputed_seconds||0)),lifetimeCreditedSeconds:Math.max(0,Number(row?.lifetime_credited_seconds||0)),lifetimeConsumedSeconds:Math.max(0,Number(row?.lifetime_consumed_seconds||0)),updatedAt:row?.updated_at||null};
+ const included=await env.DB.prepare("SELECT COALESCE(SUM(available_seconds),0) AS available_seconds,COALESCE(SUM(reserved_seconds),0) AS reserved_seconds,MIN(ends_at) AS next_reset_at FROM avr_included_minute_periods WHERE customer_id=? AND status='active' AND ends_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')").bind(customerId).first();
+ return {availableSeconds:Math.max(0,Number(row?.available_seconds||0)),reservedSeconds:Math.max(0,Number(row?.reserved_seconds||0)),includedAvailableSeconds:Math.max(0,Number(included?.available_seconds||0)),includedReservedSeconds:Math.max(0,Number(included?.reserved_seconds||0)),includedNextResetAt:included?.next_reset_at||null,disputedSeconds:Math.max(0,Number(row?.disputed_seconds||0)),lifetimeCreditedSeconds:Math.max(0,Number(row?.lifetime_credited_seconds||0)),lifetimeConsumedSeconds:Math.max(0,Number(row?.lifetime_consumed_seconds||0)),updatedAt:row?.updated_at||null};
 }
 async function releaseCustomerControlledReservation(env,callId,status="released"){
  const row=await env.DB.prepare("SELECT customer_id,reserved_seconds FROM avr_minute_reservations WHERE call_id=? AND status='reserved' LIMIT 1").bind(callId).first();

@@ -1,3 +1,14 @@
+# Owner correction — pull-down only, working Explorer link and single-experience widget — 2026-12-02 — REVIEW REQUIRED
+
+- Remove the desktop top-edge hover timer and signal rail. Discovery is a deliberate pull-down, not mouse proximity. Touch users pull down at the top edge after arrival; desktop users can click-drag down from the top edge. Both require a downward movement of at least 84px and reveal the same classified transmission.
+- The classified transmission must be clickable. Its prior CSS set `pointer-events:none` on the entire message, which prevented the Explorer Command Deck link from receiving clicks. Set pointer events to auto on the transmission surface and preserve the link's normal navigation to `/command-center.html`.
+- Replace the long side-by-side homepage Mission Control/live-call embeds with one **Explore Mission Control + live call** action. It opens a focused dialog offering two choices; only the selected Mission Control or live-call iframe loads. Visitors can return to the choices and switch experiences without showing both widgets at once.
+- Scope: homepage markup, homepage interaction JS/CSS, the existing live-demo dialog stylesheet, this handoff and the protected header design lock. No shared menu, arrival artwork/timing, Worker, D1, billing, Retell, phone routing or customer data changes.
+- Validation still required: source assertions and GitHub Actions; browser QA at 360px, 768px and 1280px; verify touch pull-down, desktop mouse drag, transmission link navigation, both widget choices, microphone permission, close/back behavior and reduced-motion handling. No browser or live Pages deployment is claimed before verification.
+- Branch: `fix/homepage-pulldown-and-experience-widget-2026-12-02`. Review required; do not merge without explicit founder approval.
+
+---
+
 # Owner-approved arrival departure and desktop Easter egg — 2026-12-02 — REVIEW REQUIRED
 
 - Founder direction: after the spaceship lands, the flag appears, and the homepage completes its slow upward glide, the spaceship must lift off and fly out of view and the planted flag must fade/lift away. Neither may remain over homepage hero text or calls to action.

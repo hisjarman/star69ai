@@ -1,3 +1,13 @@
+## Owner correction — pull-down discovery and focused experience widget — 2026-12-02
+
+- Discovery must use an intentional downward pull, not mouse hover or a short dwell timer. Touch devices use the top-edge touch pull-down; desktop users may click-drag down from the top edge. The threshold is at least 84px of predominantly vertical downward movement, begun at the top edge after arrival completion.
+- The classified transmission is interactive: its container must accept pointer events so the **ENTER THE EXPLORER COMMAND DECK** link can navigate to `/command-center.html`.
+- The homepage **Explore Mission Control + live call** action opens one modal widget with two explicit choices. Load either Mission Control or the live receptionist call, never both side by side. Include a way to return to the choice screen and close the widget.
+- Preserve the ship/flag arrival and departure choreography, panorama, greeting, homepage copy, shared menu and all normal navigation.
+- Browser QA at 360px, 768px and 1280px, real microphone permission/call, link navigation, mouse-drag and touch gesture, keyboard and reduced-motion checks are release requirements.
+
+---
+
 ## Owner-approved visitor arrival departure and desktop discovery — 2026-12-02
 
 - After the existing spaceship arrival, planted-flag pop and homepage upward glide complete, the visitor ship must lift off and fly out of view; the planted marker fades/lifts away. Neither may remain over the homepage hero copy or calls to action.

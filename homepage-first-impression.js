@@ -1,16 +1,6 @@
 /* Homepage interactive client-portal preview. All displayed figures are illustrative sample data. */
 (() => {
   "use strict";
-  const experienceFrames=[...document.querySelectorAll("[data-experience-frame]")];
-  window.addEventListener("message",event=>{
-    if(event.origin!==window.location.origin)return;
-    if(event.data?.type!=="star69ai:demo-embed-height")return;
-    const frame=experienceFrames.find(item=>item.contentWindow===event.source);
-    if(!frame||frame.dataset.experienceView!==event.data.view)return;
-    const height=Number(event.data.height);
-    if(!Number.isFinite(height))return;
-    frame.style.height=Math.max(560,Math.min(2200,height))+"px";
-  });
   const banner=document.querySelector(".s69-home-banner");
   if(banner)banner.addEventListener("s69:arrival-complete",()=>{
     banner.classList.add("is-arrival-complete");
@@ -34,8 +24,8 @@
   },{once:true});
 
   // After the arrival has completed, a deliberate pull-down from the top edge
-  // restores the full panorama. The interaction is touch-only and never hijacks
-  // ordinary scrolling elsewhere on the page.
+  // restores the full panorama. Touch pull-down and desktop mouse drag are
+  // deliberate gestures; ordinary scrolling elsewhere remains unchanged.
   if(banner){
     let pullStartY=null,pullStartX=null;
     const pullThreshold=84;
@@ -83,37 +73,76 @@
     },{passive:false});
     document.addEventListener("touchend",clearPull,{passive:true});
     document.addEventListener("touchcancel",clearPull,{passive:true});
-
-    // Desktop discovery: a deliberate hover at the top edge exposes the same
-    // classified transmission as the mobile pull-down gesture.
-    const edgeSignal=document.createElement("div");
-    edgeSignal.className="s69-edge-signal";
-    edgeSignal.setAttribute("aria-hidden","true");
-    document.body.appendChild(edgeSignal);
-    let edgeTimer=null;
-    const clearEdge=()=>{
-      if(edgeTimer!==null)window.clearTimeout(edgeTimer);
-      edgeTimer=null;
-      edgeSignal.classList.remove("is-detected");
-    };
+    // Desktop users can perform the same intentional pull-down with a mouse:
+    // press at the very top edge, drag down at least 84px, then release.
+    let mousePullStartY=null,mousePullStartX=null;
+    const clearMousePull=()=>{mousePullStartY=null;mousePullStartX=null;};
+    document.addEventListener("pointerdown",event=>{
+      if(event.pointerType!=="mouse"||event.button!==0||window.scrollY>2||
+         !banner.classList.contains("is-arrival-complete")||banner.classList.contains("is-banner-revealed")||
+         event.clientY>24)return;
+      mousePullStartY=event.clientY;
+      mousePullStartX=event.clientX;
+    },true);
     document.addEventListener("pointermove",event=>{
-      if(event.pointerType!=="mouse"||banner.classList.contains("is-banner-revealed"))return;
-      if(event.clientY<=16){
-        edgeSignal.classList.add("is-detected");
-        if(edgeTimer===null){
-          edgeTimer=window.setTimeout(()=>{
-            edgeTimer=null;
-            revealBanner();
-            edgeSignal.classList.remove("is-detected");
-          },750);
-        }
-      }else if(event.clientY>38){
-        clearEdge();
-      }
-    },{passive:true});
-    window.addEventListener("blur",clearEdge);
+      if(mousePullStartY===null||event.pointerType!=="mouse")return;
+      const deltaY=event.clientY-mousePullStartY;
+      const deltaX=Math.abs(event.clientX-mousePullStartX);
+      if(deltaY>12&&deltaY>deltaX){
+        event.preventDefault();
+        if(deltaY>=pullThreshold){clearMousePull();revealBanner();}
+      }else if(deltaY< -12||deltaX>40){clearMousePull();}
+    },{passive:false});
+    document.addEventListener("pointerup",clearMousePull,{passive:true});
+    document.addEventListener("pointercancel",clearMousePull,{passive:true});
+
+
+
 
   }
+
+  // The homepage Explore action opens a single-choice widget. Only the selected
+  // Mission Control or live-call experience is loaded into the dialog.
+  const experienceDialog=document.getElementById("homepage-experience-dialog");
+  const experienceOpen=document.getElementById("homepage-experience-open");
+  const experienceClose=document.getElementById("homepage-experience-close");
+  const experienceChooser=document.getElementById("homepage-experience-chooser");
+  const experienceView=document.getElementById("homepage-experience-view");
+  const experienceFrame=document.getElementById("homepage-experience-frame");
+  const experienceTitle=document.getElementById("homepage-experience-title");
+  const experienceCurrent=document.getElementById("homepage-experience-current");
+  const experienceBack=document.getElementById("homepage-experience-back");
+  if(experienceDialog&&experienceOpen&&experienceClose&&experienceChooser&&experienceView&&experienceFrame){
+    const resetExperience=()=>{
+      experienceFrame.src="about:blank";
+      experienceView.hidden=true;
+      experienceChooser.hidden=false;
+      experienceTitle.textContent="Choose your experience.";
+      experienceCurrent.textContent="";
+    };
+    experienceOpen.addEventListener("click",()=>{
+      if(typeof experienceDialog.showModal==="function")experienceDialog.showModal();
+      else window.location.href="./demos.html";
+    });
+    experienceClose.addEventListener("click",()=>experienceDialog.close());
+    experienceDialog.addEventListener("click",event=>{if(event.target===experienceDialog)experienceDialog.close();});
+    experienceDialog.addEventListener("close",resetExperience);
+    experienceChooser.addEventListener("click",event=>{
+      const choice=event.target.closest("[data-experience-choice]");
+      if(!choice)return;
+      const view=choice.dataset.experienceChoice;
+      if(view!=="dashboard"&&view!=="call")return;
+      const isCall=view==="call";
+      experienceTitle.textContent=isCall?"Talk to the live AI receptionist.":"Explore Mission Control.";
+      experienceCurrent.textContent=isCall?"LIVE AI RECEPTIONIST":"MISSION CONTROL";
+      experienceFrame.title=isCall?"Live Star69AI AI receptionist call demonstration":"Interactive Star69AI Mission Control preview";
+      experienceFrame.src="./demos.html?embed="+view;
+      experienceChooser.hidden=true;
+      experienceView.hidden=false;
+    });
+    if(experienceBack)experienceBack.addEventListener("click",resetExperience);
+  }
+
   const root=document.querySelector("[data-home-dashboard]");
   if(!root)return;
   const tabs=[...root.querySelectorAll("[data-home-dashboard-tab]")];

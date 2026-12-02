@@ -6,6 +6,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 MIGRATION = ROOT / "cloudflare" / "migrations" / "20261202_unified_99_membership_billing.sql"
 ALLOWANCE_MIGRATION = ROOT / "cloudflare" / "migrations" / "20261203_included_monthly_allowances.sql"
+RESERVATION_MIGRATION = ROOT / "cloudflare" / "migrations" / "20261204_call_reservation_source_split.sql"
 
 db = sqlite3.connect(":memory:")
 db.execute("PRAGMA foreign_keys = ON")
@@ -26,6 +27,7 @@ VALUES ('legacy-commission',10000,0.10,1000);
 """)
 db.executescript(MIGRATION.read_text(encoding="utf-8"))
 db.executescript(ALLOWANCE_MIGRATION.read_text(encoding="utf-8"))
+db.executescript(RESERVATION_MIGRATION.read_text(encoding="utf-8"))
 
 catalog = db.execute("""
 SELECT catalog_key,item_type,amount_cents,minutes_granted,status,is_public,
@@ -74,6 +76,8 @@ assert db.execute("SELECT COUNT(*) FROM avr_billing_consent_events").fetchone()[
 # Monthly included minutes have their own expiring period ledger, separate from purchased bundles.
 columns = {r[1] for r in db.execute("PRAGMA table_info(avr_included_minute_periods)")}
 assert {"customer_id", "membership_id", "starts_at", "ends_at", "granted_seconds", "available_seconds"} <= columns
+reservation_columns = {r[1] for r in db.execute("PRAGMA table_info(avr_minute_reservations)")}
+assert {"included_period_id", "included_reserved_seconds", "bundle_reserved_seconds"} <= reservation_columns
 ledger_columns = {r[1] for r in db.execute("PRAGMA table_info(avr_included_minute_ledger)")}
 assert {"event_type", "delta_seconds", "idempotency_key"} <= ledger_columns
 assert db.execute("SELECT COUNT(*) FROM avr_included_minute_periods").fetchone()[0] == 0

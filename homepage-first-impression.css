@@ -411,3 +411,16 @@ body#top .s69-home-first-impression{
 @media(prefers-reduced-motion:reduce){
   body#top .s69-home-banner{transition:none;will-change:auto}
 }
+
+
+/* Keep the banner signature above the rising page while the artwork remains behind it. */
+body#top .s69-banner-brand-overlay{
+  position:absolute;
+  top:0;
+  left:0;
+  z-index:850;
+  width:100%;
+  height:0;
+  overflow:visible;
+  pointer-events:none;
+}

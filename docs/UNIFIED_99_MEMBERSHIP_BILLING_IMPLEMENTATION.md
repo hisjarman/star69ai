@@ -35,7 +35,13 @@
 - Calls use included monthly minutes first, then eligible purchased-minute balance. When both are exhausted, the Worker must safely reject new calls and use the configured fallback. Service resumes after a successful purchase and entitlement refresh.
 - Usage accounting should use seconds in the ledger and present customer-friendly minute equivalents. Define rounding and reservation/refund behavior in tests; do not round every call up to a whole minute unless the accepted terms explicitly say so.
 
-## 2. Required end-to-end surfaces
+## 2. Current implementation checkpoint — monthly allowance foundation
+
+- Added a separate `avr_included_minute_periods` table and append-only `avr_included_minute_ledger`, distinct from purchased Minute Vault balances.
+- Worker can idempotently create the current 200-minute allowance period for an **active** membership using its Stripe period anchor. For multi-month subscription intervals, the grant calculation selects the current monthly slice inside the paid term; periods are created lazily when the billing balance is read, so the current month is not dependent on a cron firing at midnight.
+- This is only the grant/record foundation. It is **not yet consumed by call reservations**, and expired-period cleanup, refund/dispute reversal, prepaid renewal boundary handling, and client/admin display are not complete. The existing call admission path still checks purchased balance only. Feature flag stays OFF.
+
+## 3. Required end-to-end surfaces
 
 1. Public pricing page, homepage pricing snippets, fair-pricing explainer, FAQs, metadata and sitemap.
 2. Secure checkout: membership cadence, exact amount due today, next billing date/amount, $69 monthly setup or prepaid setup waiver, and optional one-time minute bundle. No bundle renewal without a separate affirmative choice.
@@ -46,7 +52,7 @@
 7. Terms, privacy/checkout evidence and fair-use language, with versioned acceptance snapshots.
 8. Stripe and PayPal catalog/payment configuration, test-mode end-to-end verification and production configuration checklist.
 
-## 3. Existing work to reuse
+## 4. Existing work to reuse
 
 - PR #357 (feature/customer-controlled-billing-live-readiness-2026-12-01) contains a substantial customer-controlled billing foundation: catalog tables, customer billing profiles, membership/bundle records, an append-only seconds ledger, checkout intents, payment consent events, webhook reconciliation, reservation handling, and client APIs.
 - Reuse and reconcile this implementation with current main; do not copy an old full Worker over newer main changes or discard intervening fixes.
@@ -54,14 +60,14 @@
 - PR #354 and PR #358 contain related earlier foundation and pricing-copy work. Review their open diffs before adopting or superseding anything.
 - Current production legacy pricing, checkout, subscriptions and accepted customer agreements remain authoritative until the new implementation is fully tested and separately approved for release.
 
-## 4. Legacy customer protection
+## 5. Legacy customer protection
 
 - Do not change an existing customer's Stripe subscription, price, billing cadence, plan, included-minute allowance, Minute Vault lots, payment method, phone number or call routing as part of new-customer launch work.
 - Identify legacy accounts by their existing billing model and preserve their existing entitlement path.
 - Any later migration requires a customer-by-customer preview, immutable before/after ledger records, reconciliation against provider invoices, explicit customer consent where required, rollback plan and separate founder approval.
 - Never use a new catalog price ID to reinterpret an existing legacy subscription.
 
-## 5. Safety and launch gates
+## 6. Safety and launch gates
 
 - **Cost/margin gate:** verify actual Retell, telephony, number rental, payment processing, tax, support and operating costs. The $250/1,200-minute bundle is approximately $0.2083/minute; an older planning document used an illustrative $0.17/minute cost, not a verified invoice. That leaves very little gross room before payment fees and labor. Do not activate the bundle catalog until actual invoices and a minimum contribution margin are reviewed.
 - **Provider configuration gate:** create and verify Stripe products/prices and PayPal checkout configuration in test mode. Never invent or hard-code unverified Price IDs.
@@ -71,6 +77,6 @@
 - **QA gate:** automated source/unit tests, webhook replay/idempotency, concurrency tests, tenant isolation, payment failure/cancel/refund, renewal boundary, DST/timezone behavior, prepaid monthly grants, bundle FIFO, minute reservations/settlement, and responsive/keyboard QA at 360px, 768px and 1280px.
 - No merge to main, Worker deployment, D1 production migration, Stripe live-mode activation, PayPal live checkout, customer migration or phone-routing change is authorized by this implementation approval. Those remain separate explicit release decisions.
 
-## 6. Acceptance criteria
+## 7. Acceptance criteria
 
 The work is not complete until the public price, checkout summary, accepted terms snapshot, server catalog, payment provider amount, webhook entitlement, D1 ledger, client dashboard and call-admission logic all agree for every purchase path. A successful page render or a created Stripe session alone is not proof of a paid and entitled customer.

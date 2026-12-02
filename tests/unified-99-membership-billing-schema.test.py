@@ -44,6 +44,15 @@ assert [(r[0], r[2], r[3], r[4], r[5]) for r in membership] == [
     ("membership_prepaid_6", 49500, 200, "draft", 0),
     ("membership_prepaid_12", 99000, 200, "draft", 0),
 ], membership
+intervals = db.execute("""
+SELECT catalog_key,interval_unit,interval_count
+FROM avr_billing_catalog WHERE item_type='membership' ORDER BY sort_order
+""").fetchall()
+assert intervals == [
+    ("membership_standard", "month", 1),
+    ("membership_prepaid_6", "month", 6),
+    ("membership_prepaid_12", "month", 12),
+], intervals
 assert [(r[0], r[2], r[3]) for r in bundles] == [
     ("minutes_50", 2500, 50),
     ("minutes_100", 4500, 100),

@@ -491,3 +491,26 @@ body#top .s69-home-banner.is-arrival-complete.is-banner-revealed{
 @media(prefers-reduced-motion:reduce){
   .s69-secret-transmission{transition:none;transform:translate(-50%,0)}
 }
+
+
+/* Desktop-only hidden signal at the very top edge. It lights up on mouse
+   proximity; the visitor holds there briefly to reveal the classified message. */
+.s69-edge-signal{
+  position:fixed;z-index:1300;top:0;left:50%;width:min(230px,54vw);height:3px;
+  border-radius:0 0 8px 8px;
+  background:linear-gradient(90deg,transparent,#43b4fe 22%,#f461fe 50%,#34fd78 78%,transparent);
+  opacity:.12;transform:translateX(-50%);
+  box-shadow:0 0 8px rgba(67,180,254,.2);pointer-events:none;
+  transition:opacity .22s ease,height .22s ease,box-shadow .22s ease;
+}
+.s69-edge-signal.is-detected{height:4px;opacity:1;box-shadow:0 0 12px rgba(67,180,254,.85),0 0 26px rgba(244,97,254,.4)}
+.s69-edge-signal.is-detected::after{
+  content:"SIGNAL DETECTED  //  HOLD TO DECODE";position:absolute;top:9px;left:50%;
+  transform:translateX(-50%);width:max-content;max-width:calc(100vw - 28px);
+  padding:6px 10px;border:1px solid rgba(67,180,254,.45);border-radius:5px;
+  background:rgba(3,10,25,.94);color:#c9f1ff;
+  font:700 8px/1.3 "IBM Plex Mono",monospace;letter-spacing:.12em;text-align:center;
+  box-shadow:0 5px 18px rgba(0,0,0,.35);
+}
+@media(hover:none),(max-width:620px){.s69-edge-signal{display:none}}
+@media(prefers-reduced-motion:reduce){.s69-edge-signal{transition:none}}

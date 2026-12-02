@@ -249,9 +249,24 @@ async function grantCustomerControlledIncludedAllowance(env,profile){
   .bind(crypto.randomUUID(),profile.customer_id,profile.membership_id,periodKey,"monthly_grant",seconds,idempotencyKey+":ledger",JSON.stringify({minutes,startsAt:periodStart,endsAt:periodEnd}),nowIso,profile.customer_id,profile.membership_id,periodKey).run();
  return {periodKey,startsAt:periodStart,endsAt:periodEnd,grantedSeconds:seconds};
 }
+async function expireCustomerControlledIncludedPeriods(env,customerId){
+ const now=new Date().toISOString();
+ const rows=await env.DB.prepare("SELECT period_id,customer_id,membership_id,period_key,available_seconds FROM avr_included_minute_periods WHERE customer_id=? AND status='active' AND ends_at<=? AND available_seconds>0 ORDER BY ends_at LIMIT 100").bind(customerId,now).all();
+ for(const row of rows.results||[]){
+  const expired=Math.max(0,Number(row.available_seconds||0));
+  await env.DB.batch([
+   env.DB.prepare("UPDATE avr_included_minute_periods SET available_seconds=0,status='expired',updated_at=? WHERE period_id=? AND status='active' AND ends_at<=?").bind(now,row.period_id,now),
+   env.DB.prepare("INSERT OR IGNORE INTO avr_included_minute_ledger(event_id,customer_id,membership_id,period_key,event_type,delta_seconds,idempotency_key,available_after_seconds,reserved_after_seconds,detail_json,created_at) SELECT ?,?,?,?,'expiry',?,?,0,reserved_seconds,?,? FROM avr_included_minute_periods WHERE period_id=? AND changes()=1").bind(crypto.randomUUID(),row.customer_id,row.membership_id,row.period_key,-expired,"included-expiry:"+row.period_id,JSON.stringify({expiredSeconds:expired}),now,row.period_id)
+  ]);
+ }
+ return (rows.results||[]).length;
+}
 async function customerControlledBalance(env,customerId){
  const profile=await customerControlledBillingProfile(env,customerId);
- if(profile?.billing_model==="customer_controlled_v1")await grantCustomerControlledIncludedAllowance(env,profile);
+ if(profile?.billing_model==="customer_controlled_v1"){
+  await expireCustomerControlledIncludedPeriods(env,customerId);
+  await grantCustomerControlledIncludedAllowance(env,profile);
+ }
  const row=await env.DB.prepare("SELECT available_seconds,reserved_seconds,disputed_seconds,lifetime_credited_seconds,lifetime_consumed_seconds,updated_at FROM avr_minute_balances WHERE customer_id=? LIMIT 1").bind(customerId).first();
  const included=await env.DB.prepare("SELECT COALESCE(SUM(available_seconds),0) AS available_seconds,COALESCE(SUM(reserved_seconds),0) AS reserved_seconds,MIN(ends_at) AS next_reset_at FROM avr_included_minute_periods WHERE customer_id=? AND status='active' AND ends_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')").bind(customerId).first();
  return {availableSeconds:Math.max(0,Number(row?.available_seconds||0)),reservedSeconds:Math.max(0,Number(row?.reserved_seconds||0)),includedAvailableSeconds:Math.max(0,Number(included?.available_seconds||0)),includedReservedSeconds:Math.max(0,Number(included?.reserved_seconds||0)),includedNextResetAt:included?.next_reset_at||null,disputedSeconds:Math.max(0,Number(row?.disputed_seconds||0)),lifetimeCreditedSeconds:Math.max(0,Number(row?.lifetime_credited_seconds||0)),lifetimeConsumedSeconds:Math.max(0,Number(row?.lifetime_consumed_seconds||0)),updatedAt:row?.updated_at||null};
@@ -261,7 +276,7 @@ async function releaseCustomerControlledReservation(env,callId,status="released"
  if(!row)return false;
  const now=new Date().toISOString(),included=Math.max(0,Number(row.included_reserved_seconds||0)),bundle=Math.max(0,Number(row.bundle_reserved_seconds||0))||Math.max(0,Number(row.reserved_seconds||0)-included);
  const statements=[env.DB.prepare("UPDATE avr_minute_reservations SET status=?,updated_at=? WHERE call_id=? AND status='reserved'").bind(status,now,callId)];
- if(included>0)statements.push(env.DB.prepare("UPDATE avr_included_minute_periods SET available_seconds=available_seconds+?,reserved_seconds=MAX(0,reserved_seconds-?),updated_at=? WHERE period_id=? AND changes()=1").bind(included,included,now,row.included_period_id));
+ if(included>0)statements.push(env.DB.prepare("UPDATE avr_included_minute_periods SET available_seconds=available_seconds+CASE WHEN status='active' AND ends_at>strftime('%Y-%m-%dT%H:%M:%fZ','now') THEN ? ELSE 0 END,reserved_seconds=MAX(0,reserved_seconds-?),updated_at=? WHERE period_id=? AND changes()=1").bind(included,included,now,row.included_period_id));
  statements.push(env.DB.prepare("UPDATE avr_minute_balances SET available_seconds=available_seconds+?,reserved_seconds=MAX(0,reserved_seconds-?),updated_at=? WHERE customer_id=? AND changes()=1").bind(bundle,bundle,now,row.customer_id));
  const result=await env.DB.batch(statements);
  return Number(result?.[0]?.meta?.changes||0)===1;
@@ -309,7 +324,7 @@ async function settleCustomerControlledCall(env,customerId,callId,durationMs,pro
  const releaseIncluded=includedReserved-chargedIncluded,releaseBundle=bundleReserved-chargedBundle,excess=Math.max(0,actual-reserved),now=new Date().toISOString();
  const statements=[env.DB.prepare("UPDATE avr_minute_reservations SET status='settled',settled_seconds=?,provider_event_id=?,updated_at=? WHERE call_id=? AND status='reserved'").bind(charged,providerEventId||null,now,callId)];
  if(includedReserved>0){
-  statements.push(env.DB.prepare("UPDATE avr_included_minute_periods SET available_seconds=available_seconds+?,reserved_seconds=MAX(0,reserved_seconds-?),consumed_seconds=consumed_seconds+?,updated_at=? WHERE period_id=? AND changes()=1").bind(releaseIncluded,includedReserved,chargedIncluded,now,reservation.included_period_id));
+  statements.push(env.DB.prepare("UPDATE avr_included_minute_periods SET available_seconds=available_seconds+CASE WHEN status='active' AND ends_at>strftime('%Y-%m-%dT%H:%M:%fZ','now') THEN ? ELSE 0 END,reserved_seconds=MAX(0,reserved_seconds-?),consumed_seconds=consumed_seconds+?,updated_at=? WHERE period_id=? AND changes()=1").bind(releaseIncluded,includedReserved,chargedIncluded,now,reservation.included_period_id));
   if(chargedIncluded>0)statements.push(env.DB.prepare("INSERT INTO avr_included_minute_ledger(event_id,customer_id,membership_id,period_key,event_type,delta_seconds,idempotency_key,available_after_seconds,reserved_after_seconds,detail_json) SELECT ?,customer_id,membership_id,period_key,'usage_debit',?,?,available_seconds,reserved_seconds,? FROM avr_included_minute_periods WHERE period_id=? AND changes()=1").bind(crypto.randomUUID(),-chargedIncluded,"retell:call:"+callId+":included-debit",JSON.stringify({callId,providerEventId:providerEventId||null,actualSeconds:actual}),reservation.included_period_id));
  }
  statements.push(env.DB.prepare("UPDATE avr_minute_balances SET available_seconds=available_seconds+?,reserved_seconds=MAX(0,reserved_seconds-?),disputed_seconds=disputed_seconds+?,lifetime_consumed_seconds=lifetime_consumed_seconds+?,updated_at=? WHERE customer_id=? AND changes()=1").bind(releaseBundle,bundleReserved,excess,chargedBundle,now,customerId));

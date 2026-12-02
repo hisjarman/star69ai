@@ -6,7 +6,7 @@
 - Preserve the shared menu's labels, routes, button styling, dimensions, responsive behavior, dropdown interaction, utility actions, footer, interior-page headers and visitor greeting/ship logic. The only shared-header appearance change is the homepage-only translucent utility-row surface needed to reveal the banner behind it.
 - The visitor greeting remains optional and location-aware. It appears in its existing slot when available; the visitor spaceship and planted flag remain attached to the panoramic artwork. Reduced-motion behavior remains unchanged.
 - This correction supersedes the separate-flow banner/glass-film treatment described immediately above. The pale glass film remains, but it is now part of a layered composition behind the menu and greeting rather than a standalone banner row.
-- Implementation is limited to homepage-cinematic-banner.css, homepage-first-impression.css, the protection workflow fingerprint, this lock and the project handoff. No shared header JavaScript/CSS, visitor scripts, routes, Worker, D1, billing or customer data are changed.
+- Implementation is limited to index.html stylesheet cache-busting references, homepage-cinematic-banner.css, homepage-first-impression.css, the protection workflow fingerprint, this lock and the project handoff. No shared header JavaScript/CSS, visitor scripts, routes, Worker, D1, billing or customer data are changed.
 - Review desktop/tablet/mobile visual behavior at 1280px, 768px and 360px, verify the greeting and visitor ship, and verify GitHub Pages after an approved merge. No browser visual QA or production deployment is claimed by this source change alone.
 
 # Star69AI Approved Header & Navigation — Design Lock

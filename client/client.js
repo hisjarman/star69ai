@@ -240,7 +240,7 @@ document.addEventListener("click",e=>{const link=e.target.closest(".knowledge-ca
    $("#cc-disputed-note").hidden=disputedSeconds<=0;
    $("#cc-calls-toggle").textContent=data.callsEnabled?"Pause incoming calls":"Resume incoming calls";
    $("#cc-calls-toggle").disabled=!data.callsEnabled&&(!activeMembership||availableSeconds<1||disputedSeconds>0);
-   const membershipNames={membership_essential:"Essential",membership_growth:"Growth",membership_professional:"Professional"};
+   const membershipNames={membership_standard:"Star69AI Membership",membership_prepaid_6:"Six-month prepaid membership",membership_prepaid_12:"Twelve-month prepaid membership",membership_essential:"Legacy Essential",membership_growth:"Legacy Growth",membership_professional:"Legacy Professional"};
    $("#cc-membership-name").textContent=membership?membershipNames[membership.key]||membership.key:"Choose a membership";
    if(customer){$("#plan-name").textContent=membership?membershipNames[membership.key]||"Managed membership":"Managed membership";$("#plan-price").textContent="Membership and purchased minutes are billed separately";$("#subscription-status").textContent=membershipStatus}
    const catalogData=await api("/api/client/billing/customer-controlled/catalog");
@@ -272,14 +272,14 @@ document.addEventListener("click",e=>{const link=e.target.closest(".knowledge-ca
    let bundleItems=customerControlledCatalog.filter(x=>x.item_type==="minute_bundle");
    if(!activeMembership)bundleItems=bundleItems.filter(x=>x.billing_type==="one_time");
    const membershipSelect=$("#cc-membership-select"),bundleSelect=$("#cc-bundle-select");
-   membershipSelect.innerHTML='<option value="">Select a membership</option>'+membershipItems.map(x=>'<option value="'+safe(x.catalog_key)+'">'+safe(x.display_name)+' — '+money(Number(x.amount_cents||0)/100)+' / month</option>').join("");
+   membershipSelect.innerHTML='<option value="">Select a membership</option>'+membershipItems.map(x=>{const count=Number(x.interval_count||1),unit=x.interval_unit||"month",period=count===1?"/ "+unit:"/ "+count+" "+unit+"s";return '<option value="'+safe(x.catalog_key)+'">'+safe(x.display_name)+' — '+money(Number(x.amount_cents||0)/100)+' '+period+'</option>'}).join("");
    bundleSelect.innerHTML='<option value="">Select a bundle</option>'+bundleItems.map(x=>'<option value="'+safe(x.catalog_key)+'" data-billing-type="'+safe(x.billing_type)+'">'+safe(x.display_name)+' — '+money(Number(x.amount_cents||0)/100)+(x.billing_type==="recurring"?" / month":" one time")+'</option>').join("");
    $("#cc-membership-choice").hidden=activeMembership||pendingMembership;
    const checkoutButton=$("#cc-checkout");
-   checkoutButton.disabled=!bundleItems.length||(!activeMembership&&!membershipItems.length)||pendingMembership||disputedSeconds>0;
+   checkoutButton.disabled=(!activeMembership&&!membershipItems.length)||(activeMembership&&!bundleItems.length)||pendingMembership||disputedSeconds>0;
    if(pendingMembership)$("#cc-checkout-status").textContent="Your membership is "+membershipStatus+". Resolve the existing billing status before starting another membership.";
-   else if(!bundleItems.length)$("#cc-checkout-status").textContent="The approved minute-bundle catalog is not active yet. Your current billing terms remain unchanged.";
-   else $("#cc-checkout-status").textContent="Review the exact prices in secure Stripe Checkout before authorizing payment.";
+   else if(!activeMembership&&!membershipItems.length)$("#cc-checkout-status").textContent="The approved membership catalog is not active yet. Your current billing terms remain unchanged.";
+   else $("#cc-checkout-status").textContent=activeMembership?"Choose an optional one-time minute bundle, then review its exact price in secure Stripe Checkout.":"Choose your membership. Additional minute bundles are optional; review the exact total in secure Stripe Checkout.";
    const renderRecurringConsent=()=>{const selected=bundleSelect.selectedOptions[0],recurring=selected?.dataset.billingType==="recurring";$("#cc-recurring-choice").hidden=!recurring;if(!recurring)$("#cc-recurring-opt-in").checked=false};
    if(!bundleSelect.dataset.bound){bundleSelect.dataset.bound="1";bundleSelect.addEventListener("change",renderRecurringConsent)}
    renderRecurringConsent();
@@ -290,11 +290,11 @@ document.addEventListener("click",e=>{const link=e.target.closest(".knowledge-ca
    $("#cc-ledger-history").innerHTML=ledger.length?ledger.slice(0,12).map(x=>{const seconds=Number(x.delta_seconds||0),value=(Math.abs(seconds)/60).toFixed(2)+" min",positive=seconds>0;return '<div class="cc-history-row"><div><b>'+safe(eventNames[x.event_type]||x.event_type)+'</b><small>'+safe(fmtDate(x.created_at))+'</small></div><strong class="'+(positive?"cc-history-credit":"cc-history-debit")+'">'+(positive?"+":"−")+safe(value)+'</strong></div>'}).join(""):'<p class="small">Your minute activity will appear here after your first bundle purchase or call.</p>';
    if(!checkoutButton.dataset.bound){checkoutButton.dataset.bound="1";checkoutButton.addEventListener("click",async()=>{
     const selectedBundle=bundleSelect.selectedOptions[0],bundleKey=bundleSelect.value,mode=selectedBundle?.dataset.billingType==="recurring"?"recurring":"one_time",membershipKey=activeMembership?null:membershipSelect.value;
-    if(!bundleKey||(!activeMembership&&!membershipKey)){note("Select a membership and minute bundle before continuing.",true);return}
+    if((activeMembership&&!bundleKey)||(!activeMembership&&!membershipKey)){note(activeMembership?"Select a minute bundle before continuing.":"Select a membership; an additional minute bundle is optional.",true);return}
     if(!$("#cc-terms-accepted").checked||!$("#cc-billing-authorized").checked){note("Please confirm the service terms and billing authorization.",true);return}
     if(mode==="recurring"&&!$("#cc-recurring-opt-in").checked){note("Recurring minute bundles require your separate opt-in.",true);return}
     const original=checkoutButton.textContent;checkoutButton.disabled=true;checkoutButton.textContent="Preparing secure checkout…";
-    try{const result=await api("/api/client/billing/customer-controlled/checkout",{method:"POST",body:JSON.stringify({membershipKey,bundleKey,bundlePurchaseMode:mode,termsAccepted:true,billingAuthorizationAccepted:true,recurringBundleAccepted:mode==="recurring",idempotencyKey:crypto.randomUUID()})});if(!result.url)throw Error("Secure checkout could not be created.");window.location.assign(result.url)}
+    try{const result=await api("/api/client/billing/customer-controlled/checkout",{method:"POST",body:JSON.stringify({membershipKey,bundleKey:bundleKey||null,bundlePurchaseMode:mode,termsAccepted:true,billingAuthorizationAccepted:true,recurringBundleAccepted:mode==="recurring"&&!!bundleKey,idempotencyKey:crypto.randomUUID()})});if(!result.url)throw Error("Secure checkout could not be created.");window.location.assign(result.url)}
     catch(error){$("#cc-checkout-status").textContent=error.message||"Checkout could not be started.";note(error.message||"Checkout could not be started.",true);checkoutButton.disabled=false;checkoutButton.textContent=original}
    })}
    const toggle=$("#cc-calls-toggle");

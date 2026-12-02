@@ -77,7 +77,7 @@ async function handle(request,env){
   if(url.pathname!=="/api/chat"||request.method!=="POST")return json({error:"not_found"},404,origin);
   const length=Number(request.headers.get("Content-Length")||0);if(length>10000)return json({error:"request_too_large"},413,origin);
   let payload;try{payload=await request.json()}catch{return json({error:"invalid_json"},400,origin)}
-  const message=String(payload?.message||"").trim().slice(0,700);if(message.length<2)return json({error:"Please enter a little more detail."},400,origin);
+  const message=String(payload?.message||"").trim().slice(0,payload?.mode==="command-center-tour"?1400:700);if(message.length<2)return json({error:"Please enter a little more detail."},400,origin);
   if(!(await rateLimit(request,env)))return json({error:"You've reached the short-term chat limit. Please wait a few minutes and try again."},429,origin);
   const history=Array.isArray(payload.history)?payload.history.slice(-6).map(m=>({role:m?.role==="assistant"?"assistant":"user",content:String(m?.content||"").slice(0,700)})).filter(m=>m.content):[];
   const contextInput=payload?.context&&typeof payload.context==="object"?payload.context:{};

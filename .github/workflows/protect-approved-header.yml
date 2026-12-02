@@ -42,9 +42,9 @@ jobs:
         run: |
           set -euo pipefail
           declare -A expected=(
-            ["site-header.js"]="a791086a8771a07a8ca1a67d912082a2c8d3c17c"
-            ["site-header.css"]="3fc73c1ed637fe9dca97d8dec823ce58b853661f"
-            ["homepage-cinematic-banner.css"]="e8ff99d42b1abb9c6fd9d4cac6805c1c723abec8"
+            ["site-header.js"]="624616c4eea51baf78e24b70dbac7d836bc39f9c"
+            ["site-header.css"]="55b8297fd7fc74ab27a9ef8d0f78a1b25c5e4024"
+            ["homepage-cinematic-banner.css"]="6d43e62b7f05ec7873d9ba29d47e4f40ae69fd82"
             ["assets/visitor-arrival.js"]="0623a7f67742468da09990be55f04ee639f3da68"
             ["assets/visitor-arrival.css"]="1961a7fcbce891fb2ff5b34f8ba510d7bbb3e603"
             ["assets/visitor-welcome.js"]="5fb2102eb36140a73621db5ace4874bd971084ab"

@@ -229,9 +229,9 @@ document.addEventListener("click",e=>{const link=e.target.closest(".knowledge-ca
    customerControlledBillingState=data;
    panel.hidden=false;if(overview)overview.hidden=false;if(addonPanel)addonPanel.hidden=false;
    if(legacyUsage)legacyUsage.hidden=true;if(legacyOnboarding)legacyOnboarding.hidden=true;if(legacyBilling)legacyBilling.hidden=true;if(flexPanel)flexPanel.hidden=true;
-   const vault=data.minuteVault||{},availableSeconds=Math.max(0,Number(vault.availableSeconds||0)),reservedSeconds=Math.max(0,Number(vault.reservedSeconds||0)),disputedSeconds=Math.max(0,Number(vault.disputedSeconds||0));
+   const vault=data.minuteVault||{},availableSeconds=Math.max(0,Number(vault.availableSeconds||0)),reservedSeconds=Math.max(0,Number(vault.reservedSeconds||0)),includedAvailableSeconds=Math.max(0,Number(vault.includedAvailableSeconds||0)),includedReservedSeconds=Math.max(0,Number(vault.includedReservedSeconds||0)),disputedSeconds=Math.max(0,Number(vault.disputedSeconds||0));
    const minutes=(availableSeconds/60).toFixed(2),reserved=(reservedSeconds/60).toFixed(2);
-   $("#cc-available-minutes").textContent=minutes;$("#cc-reserved-minutes").textContent=reserved;$("#cc-overview-minutes").textContent=minutes;
+   $("#cc-available-minutes").textContent=minutes;$("#cc-reserved-minutes").textContent=reserved;$("#cc-overview-minutes").textContent=minutes;$("#cc-included-minutes").textContent=(includedAvailableSeconds/60).toFixed(2);$("#cc-included-reset").textContent=vault.includedNextResetAt?"Resets "+fmtDate(vault.includedNextResetAt):"Monthly allowance · resets each paid month";
    const membership=data.membership||null,membershipStatus=membership?.status||"not started",activeMembership=!!membership&&["active","trialing"].includes(membership.status)&&data.serviceStatus==="active",pendingMembership=!!membership&&membership.status!=="canceled"&&!activeMembership;
    const statusLabel=data.canReceiveCalls?"READY":membershipStatus==="past_due"?"PAYMENT ACTION REQUIRED":membership&&["active","trialing"].includes(membershipStatus)&&data.serviceStatus!=="active"?"BILLING REVIEW REQUIRED":"CALLS PAUSED";
    $("#cc-billing-status").textContent=statusLabel;
@@ -239,7 +239,7 @@ document.addEventListener("click",e=>{const link=e.target.closest(".knowledge-ca
    $("#cc-membership-period").textContent="Status: "+membershipStatus+(membership?.currentPeriodEnd?" · Renews/ends "+fmtDate(membership.currentPeriodEnd):"");
    $("#cc-disputed-note").hidden=disputedSeconds<=0;
    $("#cc-calls-toggle").textContent=data.callsEnabled?"Pause incoming calls":"Resume incoming calls";
-   $("#cc-calls-toggle").disabled=!data.callsEnabled&&(!activeMembership||availableSeconds<1||disputedSeconds>0);
+   $("#cc-calls-toggle").disabled=!data.callsEnabled&&(!activeMembership||(availableSeconds+includedAvailableSeconds)<1||disputedSeconds>0);
    const membershipNames={membership_standard:"Star69AI Membership",membership_prepaid_6:"Six-month prepaid membership",membership_prepaid_12:"Twelve-month prepaid membership",membership_essential:"Legacy Essential",membership_growth:"Legacy Growth",membership_professional:"Legacy Professional"};
    $("#cc-membership-name").textContent=membership?membershipNames[membership.key]||membership.key:"Choose a membership";
    if(customer){$("#plan-name").textContent=membership?membershipNames[membership.key]||"Managed membership":"Managed membership";$("#plan-price").textContent="Membership and purchased minutes are billed separately";$("#subscription-status").textContent=membershipStatus}

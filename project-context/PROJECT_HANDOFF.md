@@ -9,6 +9,8 @@
 - Open release gates: verify actual provider/telephony costs and margin (especially the $250/1,200-minute bundle); confirm cancellation treatment for unused purchased minutes; confirm payment provider catalog/Price IDs; test webhook idempotency, monthly 200-minute grants across prepaid terms, second-level usage accounting, FIFO bundle deductions, reservations, refunds, zero-balance call rejection, tenant isolation and responsive/accessibility QA.
 - Implementation approval does NOT authorize merge to main, Worker deployment, production D1 migration, Stripe live-mode activation, PayPal live checkout, customer migration or phone-routing changes. Those require separate explicit founder approval.
 - Do not claim the new model is published, purchasable, billable or active until every acceptance criterion is verified.
+- Added an additive D1 migration and SQLite smoke test for the approved $99/200-minute catalog. Catalog records intentionally remain DRAFT/non-public and have no Stripe IDs; this is schema preparation only, not a chargeable checkout. Added a focused GitHub Actions workflow. `cloudflare/schema.sql` mirrors the migration. The Worker, public checkout, client/admin billing surfaces and provider catalog are still not yet integrated; do not activate or merge.
+
 
 ---
 

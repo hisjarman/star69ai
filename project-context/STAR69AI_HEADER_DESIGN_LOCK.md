@@ -297,3 +297,12 @@ This lock does not freeze homepage marketing copy, pricing, other page sections,
 - Keep the banner separate from the shared navigation/header. Do not change the global menu, utility row, footer, interior-page headers, banner markup, visitor ship or greeting.
 - This narrowly scoped owner-approved presentation change is implemented only in `homepage-cinematic-banner.css`. Update its protected source fingerprint in `.github/workflows/protect-approved-header.yml` in the same reviewed pull request.
 - Browser visual QA at 360px, 768px and 1280px and GitHub Pages deployment verification remain required. Do not claim the live appearance changed until the PR is approved, merged and deployed.
+
+
+# Founder-approved arrival choreography — 2026-12-02
+
+- The homepage must initially show the full panoramic banner in normal document flow, directly below the Mission Control menu. Do not pull the greeting and page content up immediately on initial load.
+- Wait for the hero artwork to decode and paint. Keep it visible while the spaceship performs its complete flight and the landing flag completes its pop animation.
+- Only after the flag animation finishes, transition the banner's flow height smoothly to zero. Its artwork and scan/glass layer remain at their original display height, positioned behind the greeting and homepage content as those sections glide upward over it. The menu stays fixed in its normal top position and above the arrival overlay.
+- The desktop and mobile layouts use the same sequence. Reduced-motion preference skips animation while still revealing the final composition accessibly.
+- This is an explicit owner-approved revision to the previously protected arrival assets. The protection workflow fingerprints are refreshed in the same PR.

@@ -1684,8 +1684,11 @@ async function route(req,env){
    const statusToken=crypto.randomUUID()+crypto.randomUUID();
    await env.DB.prepare("UPDATE avr_paid_onboardings SET public_token_hash=?,updated_at=? WHERE id=?").bind(await sha256Hex(statusToken),new Date().toISOString(),ob.id).run();
    const fresh=await env.DB.prepare("SELECT * FROM avr_paid_onboardings WHERE id=?").bind(ob.id).first();
-   const checkout=ob.plan_payment_provider==="stripe"?await createPublicStripeSession(env,fresh,c,statusToken):await createPublicPaypalOrder(env,fresh,c,statusToken);
-   return json({approvalUrl:checkout.approvalUrl||null,stripeUrl:checkout.stripeUrl||null,completeUrl:checkout.completeUrl||null,paymentStep:ob.plan_payment_provider==="stripe"?"subscription":"prepaid_plan"},200,origin,env);
+   if(fresh.plan_payment_provider==="stripe"&&fresh.billing_cadence==="monthly"&&fresh.setup_status!=="paid"){
+    throw Error("paypal_setup_payment_required_before_subscription");
+   }
+   const checkout=fresh.plan_payment_provider==="stripe"?await createPublicStripeSession(env,fresh,c,statusToken):await createPublicPaypalOrder(env,fresh,c,statusToken);
+   return json({approvalUrl:checkout.approvalUrl||null,stripeUrl:checkout.stripeUrl||null,completeUrl:checkout.completeUrl||null,paymentStep:fresh.plan_payment_provider==="stripe"?"subscription":"prepaid_plan"},200,origin,env);
   }
   if(path==="/api/client/setup-payment/start"&&req.method==="POST"){
    const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)throw Error("customer_account_not_found");

@@ -968,10 +968,84 @@ async function createCustomerControlledAddonCheckout(user,customer,p,env){
  return {url:session.url,sessionId:session.id,intentId};
 }
 
+async function applyCustomerControlledBundleRefund(env,ev,charge){
+ const rawPi=charge.payment_intent||charge.payment_intent_id||null,paymentIntentId=typeof rawPi==="string"?rawPi:rawPi?.id||null;
+ const amount=Math.max(0,Math.round(Number(charge.amount||0))),refunded=Math.max(0,Math.round(Number(charge.amount_refunded||0)));
+ if(!paymentIntentId||amount<1||refunded<1)return {handled:false,reason:"no_bundle_payment_reference"};
+ const now=new Date().toISOString(),chargeId=String(charge.id||paymentIntentId),idempotencyKey="stripe:refund:"+ev.id;
+ const detail=JSON.stringify({stripeEventId:ev.id,chargeId,paymentIntentId,amountCents:amount,amountRefundedCents:refunded});
+ await env.DB.batch([
+  env.DB.prepare("INSERT OR IGNORE INTO avr_minute_bundle_payment_adjustments(adjustment_id,purchase_id,customer_id,adjustment_type,external_reference,source_event_id,amount_cents,reversed_seconds,idempotency_key,status,detail_json,created_at) SELECT ?,p.purchase_id,p.customer_id,'refund',?,?,?,?,MAX(0,MIN(p.seconds_granted,CAST((p.seconds_granted*MIN(?,p.amount_cents))/p.amount_cents AS INTEGER))-COALESCE((SELECT SUM(a.reversed_seconds) FROM avr_minute_bundle_payment_adjustments a WHERE a.purchase_id=p.purchase_id AND a.adjustment_type='refund'),0)),?,'applied',?,? FROM avr_minute_bundle_purchases p WHERE p.stripe_payment_intent_id=? AND p.amount_cents>0 AND p.seconds_granted>0")
+   .bind(crypto.randomUUID(),chargeId,ev.id,refunded,idempotencyKey,detail,now,paymentIntentId),
+  env.DB.prepare("UPDATE avr_minute_balances SET available_seconds=MAX(0,available_seconds-(SELECT reversed_seconds FROM avr_minute_bundle_payment_adjustments WHERE source_event_id=?)),disputed_seconds=disputed_seconds+MAX(0,(SELECT reversed_seconds FROM avr_minute_bundle_payment_adjustments WHERE source_event_id=?)-available_seconds),updated_at=? WHERE customer_id=(SELECT customer_id FROM avr_minute_bundle_payment_adjustments WHERE source_event_id=?) AND changes()=1 AND EXISTS(SELECT 1 FROM avr_minute_bundle_payment_adjustments WHERE source_event_id=? AND reversed_seconds>0)")
+   .bind(ev.id,ev.id,now,ev.id,ev.id),
+  env.DB.prepare("INSERT OR IGNORE INTO avr_minute_ledger(event_id,customer_id,event_type,delta_seconds,source_type,source_reference,idempotency_key,available_after_seconds,reserved_after_seconds,disputed_after_seconds,actor_type,detail_json,created_at) SELECT ?,b.customer_id,'refund_reversal',-a.reversed_seconds,'stripe_refund',a.external_reference,a.idempotency_key||':ledger',b.available_seconds,b.reserved_seconds,b.disputed_seconds,'provider',?,? FROM avr_minute_balances b JOIN avr_minute_bundle_payment_adjustments a ON a.customer_id=b.customer_id WHERE a.source_event_id=? AND a.reversed_seconds>0 AND changes()=1")
+   .bind(crypto.randomUUID(),detail,now,ev.id),
+  env.DB.prepare("UPDATE avr_minute_bundle_purchases SET status=CASE WHEN ?>=amount_cents THEN 'refunded' ELSE 'partially_refunded' END,refunded_at=CASE WHEN ?>=amount_cents THEN ? ELSE refunded_at END,updated_at=? WHERE stripe_payment_intent_id=?")
+   .bind(refunded,refunded,now,now,paymentIntentId)
+ ]);
+ return {handled:true,paymentIntentId,amountRefundedCents:refunded};
+}
+async function stripeDisputeChargeDetails(env,dispute){
+ let charge=dispute.charge&&typeof dispute.charge==="object"?dispute.charge:null;
+ const chargeId=typeof dispute.charge==="string"?dispute.charge:charge?.id||null;
+ if(!charge&&chargeId){try{charge=await stripeRequest(env,"charges/"+encodeURIComponent(chargeId),{},"GET")}catch{}}
+ const rawPi=dispute.payment_intent||charge?.payment_intent||null;
+ return {chargeId,paymentIntentId:typeof rawPi==="string"?rawPi:rawPi?.id||null,stripeCustomerId:typeof charge?.customer==="string"?charge.customer:charge?.customer?.id||null};
+}
+async function handleStripeDisputeEvent(env,ev,dispute){
+ const details=await stripeDisputeChargeDetails(env,dispute),disputeId=String(dispute.id||"");
+ if(!disputeId)return {handled:false,reason:"dispute_id_missing"};
+ let customer=null;
+ if(details.stripeCustomerId)customer=await env.DB.prepare("SELECT id FROM avr_customers WHERE stripe_customer_id=? LIMIT 1").bind(details.stripeCustomerId).first();
+ if(!customer&&details.paymentIntentId)customer=await env.DB.prepare("SELECT customer_id AS id FROM avr_minute_bundle_purchases WHERE stripe_payment_intent_id=? LIMIT 1").bind(details.paymentIntentId).first();
+ if(ev.type==="charge.dispute.created"){
+  if(!customer)return {handled:false,reason:"customer_not_found"};
+  const profile=await customerControlledBillingProfile(env,customer.id),now=new Date().toISOString();
+  const priorStatus=profile?.billing_model==="customer_controlled_v1"?profile.service_status:null,priorCalls=profile?.billing_model==="customer_controlled_v1"?Number(profile.calls_enabled||0):null;
+  const detail=JSON.stringify({stripeEventId:ev.id,paymentIntentId:details.paymentIntentId,chargeId:details.chargeId,amountCents:Number(dispute.amount||0),reason:dispute.reason||null});
+  await env.DB.batch([
+   env.DB.prepare("INSERT OR IGNORE INTO avr_stripe_dispute_cases(dispute_id,customer_id,charge_id,payment_intent_id,status,prior_service_status,prior_calls_enabled,source_event_id,detail_json,created_at,updated_at) VALUES(?,?,?,?, 'open',?,?,?,?,?,?)")
+    .bind(disputeId,customer.id,details.chargeId,details.paymentIntentId,priorStatus,priorCalls,ev.id,detail,now,now),
+   env.DB.prepare("UPDATE avr_customer_billing_profiles SET service_status='suspended',calls_enabled=0,updated_at=? WHERE customer_id=? AND billing_model='customer_controlled_v1' AND changes()=1").bind(now,customer.id),
+   env.DB.prepare("INSERT OR IGNORE INTO avr_billing_events(event_id,customer_id,event_type,event_created,payload_json) VALUES(?,?,?,?,?)").bind(ev.id,customer.id,"stripe_dispute_created",ev.created,detail)
+  ]);
+  return {handled:true,customerId:customer.id,status:"suspended_pending_dispute"};
+ }
+ if(ev.type==="charge.dispute.closed"){
+  const existing=await env.DB.prepare("SELECT * FROM avr_stripe_dispute_cases WHERE dispute_id=? LIMIT 1").bind(disputeId).first();
+  if(!existing){
+   if(!customer)return {handled:false,reason:"unmatched_dispute_close"};
+   const now=new Date().toISOString(),detail=JSON.stringify({stripeEventId:ev.id,unmatchedCreatedEvent:true,paymentIntentId:details.paymentIntentId,chargeId:details.chargeId});
+   await env.DB.prepare("INSERT OR IGNORE INTO avr_stripe_dispute_cases(dispute_id,customer_id,charge_id,payment_intent_id,status,source_event_id,detail_json,created_at,updated_at) VALUES(?,?,?,?, 'needs_review',?,?,?,?)").bind(disputeId,customer.id,details.chargeId,details.paymentIntentId,ev.id,detail,now,now).run();
+   return {handled:true,status:"needs_review"};
+  }
+  const outcome=String(dispute.status||"").toLowerCase(),now=new Date().toISOString();
+  if(outcome!=="won"&&outcome!=="lost")return {handled:false,reason:"dispute_not_final"};
+  const profile=await customerControlledBillingProfile(env,existing.customer_id);
+  if(outcome==="won"&&profile?.billing_model==="customer_controlled_v1"){
+   const lastControl=await env.DB.prepare("SELECT event_type,server_timestamp FROM avr_billing_consent_events WHERE customer_id=? AND event_type IN ('service_calls_disabled','service_calls_enabled') ORDER BY server_timestamp DESC LIMIT 1").bind(existing.customer_id).first();
+   const manuallyDisabled=lastControl?.event_type==="service_calls_disabled"&&String(lastControl.server_timestamp||"")>String(existing.created_at||"");
+   const membershipValid=["active","trialing"].includes(profile.membership_status)&&Date.parse(profile.current_period_end||"")>Date.now();
+   const restoreActive=existing.prior_service_status==="active"&&Number(existing.prior_calls_enabled)===1&&membershipValid&&!manuallyDisabled;
+   const restoreStatus=manuallyDisabled?"suspended":restoreActive?"active":(existing.prior_service_status||"suspended");
+   await env.DB.prepare("UPDATE avr_customer_billing_profiles SET service_status=?,calls_enabled=?,updated_at=? WHERE customer_id=? AND billing_model='customer_controlled_v1'").bind(restoreStatus,restoreActive?1:0,now,existing.customer_id).run();
+  }
+  const detail=JSON.stringify({stripeEventId:ev.id,disputeId,outcome,paymentIntentId:details.paymentIntentId,chargeId:details.chargeId,serviceRestored:outcome==="won"&&profile?.billing_model==="customer_controlled_v1"});
+  await env.DB.batch([
+   env.DB.prepare("UPDATE avr_stripe_dispute_cases SET status=?,source_event_id=?,detail_json=?,updated_at=? WHERE dispute_id=?").bind(outcome,ev.id,detail,now,disputeId),
+   env.DB.prepare("INSERT OR IGNORE INTO avr_billing_events(event_id,customer_id,event_type,event_created,payload_json) VALUES(?,?,?,?,?)").bind(ev.id,existing.customer_id,"stripe_dispute_"+outcome,ev.created,detail)
+  ]);
+  return {handled:true,customerId:existing.customer_id,status:outcome};
+ }
+ return {handled:false,reason:"unsupported_dispute_event"};
+}
 async function stripeWebhook(req,env){const raw=await req.text(),sig=req.headers.get("Stripe-Signature")||"",secret=env.STRIPE_WEBHOOK_SECRET;if(!secret)throw Error("stripe_webhook_secret_missing");const parts=Object.fromEntries(sig.split(",").map(x=>x.split("=").map(y=>y.trim()))),ts=parts.t;if(!ts||!parts.v1||Math.abs(Date.now()/1000-Number(ts))>300)throw Error("invalid_stripe_signature");const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);const mac=new Uint8Array(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(ts+"."+raw)));const hex=Array.from(mac,x=>x.toString(16).padStart(2,"0")).join("");if(hex!==parts.v1)throw Error("invalid_stripe_signature");
  const ev=JSON.parse(raw);const seen=await env.DB.prepare("SELECT event_id FROM avr_webhook_events WHERE provider='stripe' AND event_id=?").bind(ev.id).first();if(seen)return {received:true,duplicate:true};
  
  const o=ev.data?.object||{},customerId=o.metadata?.avr_customer_id||null,stripeCustomer=o.customer||o.customer_id||null;
+ if(ev.type==="charge.refunded")await applyCustomerControlledBundleRefund(env,ev,o);
+ if(ev.type==="charge.dispute.created"||ev.type==="charge.dispute.closed")await handleStripeDisputeEvent(env,ev,o);
  if((ev.type==="checkout.session.expired"||ev.type==="checkout.session.async_payment_failed")&&o.metadata?.billing_intent_id){
   const expiredStatus=ev.type==="checkout.session.expired"?"expired":"failed",now=new Date().toISOString(),subId=typeof o.subscription==="string"?o.subscription:o.subscription?.id||null;
   await env.DB.prepare("UPDATE avr_billing_checkout_intents SET status=?,updated_at=? WHERE intent_id=? AND status='pending'").bind(expiredStatus,now,o.metadata.billing_intent_id).run();

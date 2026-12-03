@@ -25,13 +25,14 @@ A customer submission immediately changes the customer workspace to suspended, d
 - [ ] Confirm new inbound calls are rejected. In Retell, inspect every assigned phone number and agent; disable or release routing and phone-number resources according to the customer's porting/retention request and provider rules.
 - [ ] Revoke connected CRM, calendar, automation, OAuth, API-token, and other third-party authorizations. Remove stored credentials/tokens and customer-specific provider resources where supported.
 - [ ] Review Resend recipient/audience records and call-summary email recipient settings. Remove or anonymize customer contact data where appropriate.
+- [ ] In Stripe, remove the customer profile and saved payment methods where permitted after all subscriptions, invoices, refunds and disputes have been resolved; preserve only the minimum transaction evidence required for accounting or legal retention.
 - [ ] Review D1 customer-linked data, including call records/transcripts/recording references, call intelligence, agent and number assignments, Minute Vault and ledger, support tickets, add-on and agent-change requests, integration requests, call-email settings, and customer profile fields. Delete or anonymize eligible personal data using a reviewed, customer-scoped procedure; do not use broad unqualified deletes.
 - [ ] Review remote recordings and transcripts held by Retell or other providers. Delete them where supported and permitted, or document provider retention limits and deletion status.
 - [ ] Identify records that must be retained for accounting, payment reconciliation, tax, chargebacks/disputes, security, fraud prevention, contractual evidence, or legal obligations. Retain only the minimum necessary, restrict access, and remove direct identifiers where legally and operationally appropriate.
 - [ ] Review backup and log retention. Record when retained copies are expected to expire; do not claim immediate removal from immutable backups.
 - [ ] After provider and data cleanup, delete the customer's Clerk user identity and revoke remaining sessions. Confirm the identity can no longer authenticate.
 - [ ] Send the customer a final confirmation describing the completed deletion and any narrowly retained data/categories and retention reasons.
-- [ ] In the admin **Account lifecycle** tab, set the request to **Completed — verified** only after all applicable steps are complete. The admin action requires an explicit confirmation and at least 40 characters of fulfillment evidence.
+- [ ] In the admin **Account lifecycle** tab, set the request to **Completed — verified** only after all applicable steps are complete. The admin action requires an explicit confirmation and at least 40 characters of fulfillment evidence. This final action anonymizes the D1 customer profile and scrubs the request email, Clerk ID and Stripe provider identifiers from the lifecycle request; the lifecycle record remains as a minimal audit tombstone.
 
 ## Evidence and audit
 

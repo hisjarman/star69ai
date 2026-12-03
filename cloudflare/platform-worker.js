@@ -2191,7 +2191,7 @@ async function route(req,env){
     const p=await body(req,4000),status=String(p.status||""),evidence=String(p.fulfillmentEvidence||"").trim();
     if(!["processing","needs_review","completed"].includes(status))throw Error("account_lifecycle_status_not_allowed");
     if(status==="completed"&&(p.confirmErasure!==true||evidence.length<40))throw Error("deletion_fulfillment_confirmation_and_evidence_required");
-    const requestId=decodeURIComponent(lifecycleStatusMatch[1]),request=await env.DB.prepare("SELECT request_id,customer_id,request_type,status FROM avr_account_lifecycle_requests WHERE request_id=? LIMIT 1").bind(requestId).first();
+    const requestId=decodeURIComponent(lifecycleStatusMatch[1]),request=await env.DB.prepare("SELECT request_id,customer_id,request_type,status,requested_email FROM avr_account_lifecycle_requests WHERE request_id=? LIMIT 1").bind(requestId).first();
     if(!request)throw Error("account_lifecycle_request_not_found");
     if(request.request_type!=="account_deletion"||!["pending","processing","needs_review"].includes(request.status))throw Error("account_lifecycle_request_not_open");
     const now=new Date().toISOString();
@@ -2199,8 +2199,16 @@ async function route(req,env){
      env.DB.prepare("UPDATE avr_account_lifecycle_requests SET status=?,fulfillment_evidence=?,requested_email=CASE WHEN ?='completed' THEN 'deleted' ELSE requested_email END,clerk_user_id=CASE WHEN ?='completed' THEN 'deleted' ELSE clerk_user_id END,provider_action_json=CASE WHEN ?='completed' THEN '{\"providerIdentifiers\":\"minimized-after-fulfillment\"}' ELSE provider_action_json END,updated_at=?,completed_at=CASE WHEN ?='completed' THEN ? ELSE completed_at END WHERE request_id=?").bind(status,status==="completed"?evidence:null,status,status,status,now,status,now,requestId),
      env.DB.prepare("UPDATE avr_customers SET business_name='Deleted account',contact_name=NULL,email='deleted+'||replace(id,'-','')||'@privacy.star69ai.invalid',phone=NULL,clerk_user_id=NULL,status='closed',plan_key=NULL,included_minutes=0,stripe_customer_id=NULL,stripe_subscription_id=NULL,admin_notes=NULL,updated_at=? WHERE id=? AND ?='completed'").bind(now,request.customer_id,status)
     ]);
-    await audit(env,u,"account_deletion_request_status_updated",request.customer_id,{requestId,status,fulfillmentEvidenceRecorded:status==="completed",customerProfileAnonymized:status==="completed"});
-    return json({updated:true,requestId,status,completedAt:status==="completed"?now:null},200,origin,env);
+    let finalNoticeSent=false;
+    if(status==="completed"&&request.requested_email&&request.requested_email!=="deleted"&&env.RESEND_API_KEY&&env.RESEND_FROM_EMAIL){
+     try{
+      const finalHtml="<div style='font-family:Arial,sans-serif;max-width:620px;margin:auto;color:#20343b'><h2>Your Star69AI account deletion has been completed</h2><p>We completed the account cleanup and retention review for your request.</p><p>Some limited transaction, accounting, dispute, security or legal records may be retained where required. Provider backups may expire under their separate retention schedules.</p><p>If you have questions about this confirmation, contact support@star69ai.com and include reference "+requestId+".</p></div>";
+      const delivery=await sendResendEmail(env,{payload:{from:resendFrom(env),to:[request.requested_email],subject:"Star69AI account deletion completed",html:brandEmail(finalHtml),text:"Your Star69AI account deletion has been completed. Limited transaction, accounting, dispute, security or legal records may be retained where required; provider backups may expire under separate schedules. Reference: "+requestId},idempotencyKey:"account-deletion-completed/"+requestId,eventName:"account_deletion_completed"});
+      finalNoticeSent=!!delivery.ok;
+     }catch(emailError){console.error("account_deletion_completion_email_error",requestId,String(emailError?.message||emailError))}
+    }
+    await audit(env,u,"account_deletion_request_status_updated",request.customer_id,{requestId,status,fulfillmentEvidenceRecorded:status==="completed",customerProfileAnonymized:status==="completed",finalNoticeSent});
+    return json({updated:true,requestId,status,completedAt:status==="completed"?now:null,finalNoticeSent},200,origin,env);
    }
    if(path==="/api/admin/billing/catalog"&&req.method==="GET"){
     const result=await env.DB.prepare("SELECT catalog_key,item_type,billing_type,display_name,description,amount_cents,currency,interval_unit,interval_count,stripe_product_id,stripe_price_id,status,is_public,commissionable,metadata_json,updated_at FROM avr_billing_catalog ORDER BY CASE item_type WHEN 'membership' THEN 1 WHEN 'minute_bundle' THEN 2 WHEN 'recurring_addon' THEN 3 ELSE 4 END,sort_order,catalog_key").all();

@@ -245,7 +245,7 @@ assert 'api("/api/admin/account-lifecycle")' in admin_script
 assert "deletion_fulfillment_confirmation_and_evidence_required" in worker
 assert 'status==="completed"&&(!confirm(' in admin_script
 assert 'fulfillmentEvidence,confirmErasure:status==="completed"' in admin_script
-assert "ACCOUNT_LIFECYCLE_FULFILLMENT_RUNBOOK.md" in (ROOT / "docs" / "ACCOUNT_LIFECYCLE_FULFILLMENT_RUNBOOK.md").read_text(encoding="utf-8")
+assert "Fulfillment checklist" in (ROOT / "docs" / "ACCOUNT_LIFECYCLE_FULFILLMENT_RUNBOOK.md").read_text(encoding="utf-8")
 
 assert 'stripe_pending_subscription_cancel_not_confirmed' in worker
 assert 'stripe_checkout_session_id FROM avr_billing_checkout_intents WHERE customer_id=? AND status=\'pending\'' in worker

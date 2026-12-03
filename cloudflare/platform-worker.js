@@ -1019,7 +1019,7 @@ async function handleStripeDisputeEvent(env,ev,dispute){
    const now=new Date().toISOString(),detail=JSON.stringify({stripeEventId:ev.id,unmatchedCreatedEvent:true,paymentIntentId:details.paymentIntentId,chargeId:details.chargeId});
    const profile=await customerControlledBillingProfile(env,customer.id);
    await env.DB.batch([
-    env.DB.prepare("INSERT OR IGNORE INTO avr_stripe_dispute_cases(dispute_id,customer_id,charge_id,payment_intent_id,status,source_event_id,detail_json,created_at,updated_at) VALUES(?,?,?,?, 'needs_review',?,?,?,?)").bind(disputeId,customer.id,details.chargeId,details.paymentIntentId,ev.id,detail,now,now),
+    env.DB.prepare("INSERT OR IGNORE INTO avr_stripe_dispute_cases(dispute_id,customer_id,charge_id,payment_intent_id,status,source_event_id,detail_json,created_at,updated_at) VALUES(?,?,?,?, 'needs_review',NULL,NULL,?,?,?,?)").bind(disputeId,customer.id,details.chargeId,details.paymentIntentId,ev.id,detail,now,now),
     env.DB.prepare("UPDATE avr_customer_billing_profiles SET service_status='suspended',calls_enabled=0,updated_at=? WHERE customer_id=? AND billing_model='customer_controlled_v1' AND changes()=1").bind(now,customer.id)
    ]);
    return {handled:true,status:"needs_review",customerId:customer.id};

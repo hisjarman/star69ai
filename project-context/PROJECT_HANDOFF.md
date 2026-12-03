@@ -1,3 +1,16 @@
+# Live Stripe catalog reconciliation — 2026-12-03 — MAPPED / BILLING STILL GATED
+
+- Read-only live Stripe reconciliation matched six active provider prices to the approved single-membership and one-time minute-bundle catalog. Production D1 `avr_billing_catalog` now stores the exact Stripe product and price IDs for `membership_standard` ($99/month, 200 included minutes) and `minutes_50`, `minutes_100`, `minutes_300`, `minutes_600`, and `minutes_1200` ($25/$45/$110/$160/$250 one-time).
+- Verified all six live Stripe prices are active, USD, and match the catalog amount; the membership is monthly recurring and the five bundles are one-time. Product metadata confirms no automatic bundle replenishment.
+- The production D1 update changed only the six `stripe_product_id`/`stripe_price_id` mappings and `updated_at`. All eight catalog entries remain `status='draft'` and `is_public=0`; the two PayPal prepaid memberships ($495/$990) intentionally have no Stripe IDs. No checkout was enabled, no price was created, and no customer/subscription/balance was changed.
+- Live Stripe currently reports zero subscriptions. The six mapped prices are live-mode objects; test-mode prices currently returned by Stripe are still the retired Starter/Growth/Pro catalog and do not validate the new $99 model.
+- Production Worker settings currently do not include `STRIPE_PRICE_MEMBERSHIP_MONTHLY`, which PR #377's monthly onboarding checkout expects. Existing legacy price bindings are present but their secret values are not readable through the Cloudflare settings API. Do not assume the new membership checkout can work until the correct test/live binding is configured and verified.
+- The production Stripe webhook is enabled, but its subscribed events do not include `charge.refunded`, `charge.dispute.created`, or `charge.dispute.closed`; PR #377 contains refund/dispute reconciliation code that will not receive those events until webhook configuration is updated and tested.
+- `CUSTOMER_CONTROLLED_BILLING_ENABLED` remains OFF, all catalog items remain draft/non-public, and public onboarding remains demo-first. No production checkout activation, Worker deployment, webhook change, PayPal payment, customer migration or live subscription was performed.
+- Next gates: create/verify new-model Stripe test-mode prices; configure the test Worker with the membership price binding; test PayPal setup-first and 6-/12-month prepaid capture; exercise Stripe subscription and one-time bundle checkout, webhooks, duplicate/replay, refunds/disputes, entitlement ledger, cancellation and tenant isolation; then review live secrets/webhook events and do separate production acceptance. Do not publish catalog rows or enable the feature flag until all gates pass.
+
+---
+
 # Public pricing and legal alignment — 2026-12-02 — REVIEW REQUIRED
 
 - Updated homepage pricing disclosure, pricing-page footer/meta description, fair-pricing guide, FAQ, Terms of Service, and get-started disclosure to the current single-membership model: $99/month, 200 minutes per paid month, $69 one-time PayPal setup for monthly customers, $495 six-month prepaid and $990 twelve-month prepaid through PayPal with setup waived.

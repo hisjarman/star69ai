@@ -153,7 +153,7 @@ async function forfeitMinuteVault(env,customerId,reason,detail={}){
  await env.DB.prepare("DELETE FROM avr_minute_vault_periods WHERE customer_id=?").bind(customerId).run();
 }
 async function customerControlledBillingProfile(env,customerId){
- return await env.DB.prepare("SELECT p.*,m.membership_id,m.membership_key,m.status AS membership_status,m.stripe_subscription_id,m.current_period_start,m.current_period_end,m.interval_unit,m.interval_count FROM avr_customer_billing_profiles p LEFT JOIN avr_customer_memberships m ON m.customer_id=p.customer_id AND m.status IN ('pending','incomplete','active','trialing','past_due','unpaid','paused') WHERE p.customer_id=? LIMIT 1").bind(customerId).first();
+ return await env.DB.prepare("SELECT p.*,m.membership_id,m.membership_key,CASE WHEN pt.status='active' AND pt.ends_at>strftime('%Y-%m-%dT%H:%M:%fZ','now') THEN 'active' WHEN pt.status IN ('expired','refunded','disputed','canceled') THEN 'canceled' ELSE m.status END AS membership_status,m.stripe_subscription_id,COALESCE(pt.starts_at,m.current_period_start) AS current_period_start,COALESCE(pt.ends_at,m.current_period_end) AS current_period_end,m.interval_unit,COALESCE(pt.prepaid_months,m.interval_count) AS interval_count,pt.status AS prepaid_term_status,pt.payment_provider AS membership_payment_provider FROM avr_customer_billing_profiles p LEFT JOIN avr_customer_memberships m ON m.customer_id=p.customer_id AND m.status IN ('pending','incomplete','active','trialing','past_due','unpaid','paused') LEFT JOIN avr_prepaid_membership_terms pt ON pt.membership_id=m.membership_id WHERE p.customer_id=? LIMIT 1").bind(customerId).first();
 }
 async function ensureCustomerControlledSubscriptionLinked(env,subscriptionId,stripeCustomerId){
  if(env.CUSTOMER_CONTROLLED_BILLING_ENABLED!=="true"||!subscriptionId)return null;
@@ -306,7 +306,7 @@ async function reserveCustomerControlledCall(env,customerId,callId,maxDurationMs
  await env.DB.prepare("INSERT OR IGNORE INTO avr_minute_balances(customer_id) VALUES(?)").bind(customerId).run();
  const nowSeconds=Math.floor(Date.now()/1000),expires=nowSeconds+3600,now=new Date().toISOString(),periodId=activePeriod?.period_id||null;
  const statements=[
-  env.DB.prepare("INSERT OR IGNORE INTO avr_minute_reservations(call_id,customer_id,reserved_seconds,status,expires_at,included_period_id,included_reserved_seconds,bundle_reserved_seconds,created_at,updated_at) SELECT ?,?,?, 'reserved',?,?,?,?,?,? FROM avr_minute_balances b WHERE b.customer_id=? AND b.available_seconds>=? AND b.disputed_seconds=0 AND EXISTS(SELECT 1 FROM avr_customer_billing_profiles p WHERE p.customer_id=b.customer_id AND p.billing_model='customer_controlled_v1' AND p.service_status='active' AND p.calls_enabled=1) AND EXISTS(SELECT 1 FROM avr_customer_memberships m WHERE m.customer_id=b.customer_id AND m.status='active' AND m.current_period_end>strftime('%Y-%m-%dT%H:%M:%fZ','now')) AND (?=0 OR EXISTS(SELECT 1 FROM avr_included_minute_periods ip WHERE ip.period_id=? AND ip.customer_id=b.customer_id AND ip.status='active' AND ip.ends_at>strftime('%Y-%m-%dT%H:%M:%fZ','now') AND ip.available_seconds>=?))")
+  env.DB.prepare("INSERT OR IGNORE INTO avr_minute_reservations(call_id,customer_id,reserved_seconds,status,expires_at,included_period_id,included_reserved_seconds,bundle_reserved_seconds,created_at,updated_at) SELECT ?,?,?, 'reserved',?,?,?,?,?,? FROM avr_minute_balances b WHERE b.customer_id=? AND b.available_seconds>=? AND b.disputed_seconds=0 AND EXISTS(SELECT 1 FROM avr_customer_billing_profiles p WHERE p.customer_id=b.customer_id AND p.billing_model='customer_controlled_v1' AND p.service_status='active' AND p.calls_enabled=1) AND EXISTS(SELECT 1 FROM avr_customer_memberships m WHERE m.customer_id=b.customer_id AND m.current_period_end>strftime('%Y-%m-%dT%H:%M:%fZ','now') AND (m.status IN ('active','trialing') OR EXISTS(SELECT 1 FROM avr_prepaid_membership_terms pt WHERE pt.membership_id=m.membership_id AND pt.status='active' AND pt.ends_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')))) AND (?=0 OR EXISTS(SELECT 1 FROM avr_included_minute_periods ip WHERE ip.period_id=? AND ip.customer_id=b.customer_id AND ip.status='active' AND ip.ends_at>strftime('%Y-%m-%dT%H:%M:%fZ','now') AND ip.available_seconds>=?))")
    .bind(callId,customerId,requested,expires,periodId,includedReserved,bundleReserved,now,now,customerId,bundleReserved,includedReserved,periodId,includedReserved)
  ];
  if(includedReserved>0)statements.push(env.DB.prepare("UPDATE avr_included_minute_periods SET available_seconds=available_seconds-?,reserved_seconds=reserved_seconds+?,updated_at=? WHERE period_id=? AND changes()=1 AND available_seconds>=?").bind(includedReserved,includedReserved,now,periodId,includedReserved));
@@ -504,6 +504,29 @@ async function recordPrepaidPartnerCommission(env,customer,captureId,amountCents
  const activeCount=Number(active?.total||0),rate=activeCount>=15?0.20:activeCount>=5?0.15:0.10;
  const commissionCents=Math.round(Number(amountCents)*rate),validationUntil=new Date(Date.parse(paidAt)+30*86400000).toISOString();
  await env.DB.prepare("INSERT OR IGNORE INTO partner_commissions(id,affiliate_application_id,customer_id,stripe_invoice_id,stripe_subscription_id,invoice_amount_cents,commission_rate,commission_amount_cents,currency,status,invoice_paid_at,validation_until,payment_provider,payment_reference,admin_note) VALUES(?,?,?, ?,NULL,?,?,?,'usd','pending',?,?,'paypal',?,?)").bind(crypto.randomUUID(),partnerId,customer.id,externalId,Number(amountCents),rate,commissionCents,paidAt,validationUntil,String(captureId),"Prepaid subscription paid through PayPal; commission is based on the collected subscription amount, excluding the waived setup fee.").run();
+}
+async function recordCustomerControlledPrepaidMembership(env,onboarding,capture,orderId,amountCents){
+ const months=onboarding.billing_cadence==="six_month"?6:onboarding.billing_cadence==="annual"?12:0;
+ const catalogKey=months===6?"membership_prepaid_6":months===12?"membership_prepaid_12":null;
+ const captureId=String(capture?.id||"").trim(),paypalOrderId=String(orderId||"").trim();
+ if(!catalogKey||!captureId||!paypalOrderId)throw Error("prepaid_membership_payment_reference_invalid");
+ const catalog=await env.DB.prepare("SELECT * FROM avr_billing_catalog WHERE catalog_key=? AND item_type='membership' LIMIT 1").bind(catalogKey).first();
+ if(!catalog||Number(catalog.amount_cents)!==Number(amountCents)||Number(catalog.minutes_granted)!==200||Number(catalog.interval_count)!==months)throw Error("prepaid_membership_catalog_mismatch");
+ const prior=await env.DB.prepare("SELECT term_id,membership_id,customer_id FROM avr_prepaid_membership_terms WHERE paypal_capture_id=? OR paypal_order_id=? LIMIT 1").bind(captureId,paypalOrderId).first();
+ if(prior){if(prior.customer_id!==onboarding.customer_id)throw Error("prepaid_payment_already_linked_to_another_customer");return {membershipId:prior.membership_id,duplicate:true};}
+ const profile=await env.DB.prepare("SELECT billing_model FROM avr_customer_billing_profiles WHERE customer_id=? LIMIT 1").bind(onboarding.customer_id).first();
+ if(profile&&profile.billing_model!=="customer_controlled_v1")throw Error("legacy_billing_profile_conflict_prepaid_membership");
+ const current=await env.DB.prepare("SELECT membership_id FROM avr_customer_memberships WHERE customer_id=? AND status IN ('pending','incomplete','active','trialing','past_due','unpaid','paused') LIMIT 1").bind(onboarding.customer_id).first();
+ if(current)throw Error("existing_membership_requires_billing_reconciliation");
+ const now=new Date().toISOString(),end=addMonthsIso(months),membershipId="paypal_"+captureId.replace(/[^a-zA-Z0-9_-]/g,"").slice(0,80),termId=crypto.randomUUID();
+ await env.DB.batch([
+  env.DB.prepare("INSERT OR IGNORE INTO avr_customer_billing_profiles(customer_id,billing_model,service_status,calls_enabled,overage_enabled,overage_cap_cents,updated_by_type,created_at,updated_at) VALUES(?,'customer_controlled_v1','pending',0,0,0,'system',?,?)").bind(onboarding.customer_id,now,now),
+  env.DB.prepare("INSERT OR IGNORE INTO avr_customer_memberships(membership_id,customer_id,membership_key,status,stripe_customer_id,stripe_subscription_id,stripe_price_id,amount_cents,currency,interval_unit,interval_count,current_period_start,current_period_end,cancel_at_period_end,metadata_json,created_at,updated_at) VALUES(?,?,?,'pending',NULL,NULL,NULL,?,'usd','month',?,?,?,0,?,?,?)").bind(membershipId,onboarding.customer_id,catalogKey,Number(amountCents),months,now,end,JSON.stringify({paymentProvider:"paypal",paypalOrderId,paypalCaptureId:captureId,prepaidMonths:months}),now,now),
+  env.DB.prepare("INSERT OR IGNORE INTO avr_prepaid_membership_terms(term_id,customer_id,membership_id,payment_provider,paypal_order_id,paypal_capture_id,amount_cents,currency,prepaid_months,starts_at,ends_at,status,idempotency_key,metadata_json,created_at,updated_at) VALUES(?,?,?,'paypal',?,?,?,'usd',?,?,?,'active',?,?,?,?)").bind(termId,onboarding.customer_id,membershipId,paypalOrderId,captureId,Number(amountCents),months,now,end,"paypal-prepaid:"+captureId,JSON.stringify({catalogKey,minutesPerMonth:200,onboardingId:onboarding.id}),now,now)
+ ]);
+ const saved=await env.DB.prepare("SELECT membership_id FROM avr_prepaid_membership_terms WHERE paypal_capture_id=? AND customer_id=? LIMIT 1").bind(captureId,onboarding.customer_id).first();
+ if(!saved)throw Error("prepaid_membership_entitlement_not_recorded");
+ return {membershipId:saved.membership_id,duplicate:false,startsAt:now,endsAt:end,months,minutesPerMonth:200};
 }
 async function sendMonthlySubscriptionFollowup(env,customer,onboarding,statusToken){
  if(!env.RESEND_API_KEY||!env.RESEND_FROM_EMAIL||!customer?.email)return false;
@@ -757,7 +780,8 @@ async function capturePublicSetup(req,env,origin){
    return {captured:true,completeUrl:"https://star69ai.com/client/"};
   }else{
    await env.DB.prepare("UPDATE avr_paid_onboardings SET plan_payment_status='paid',paypal_capture_id=?,status='awaiting_provisioning',updated_at=? WHERE id=?").bind(capture.id||null,now,ob.id).run();
-   const months=ob.billing_cadence==="six_month"?6:12,plan=planInfo[ob.plan_key];
+   const months=ob.billing_cadence==="six_month"?6:12;
+   await recordCustomerControlledPrepaidMembership(env,ob,capture,orderId,expectedCents);
    await env.DB.prepare("UPDATE avr_customers SET status='active',subscription_status='active',plan_key='membership_99',included_minutes=200,billing_cadence=?,current_period_end=?,updated_at=? WHERE id=?").bind(ob.billing_cadence,addMonthsIso(months),now,ob.customer_id).run();
    await maybeProvisionPaidOnboarding(env,ob.id);
    return {captured:true,completeUrl:"https://star69ai.com/checkout-complete.html?onboarding_id="+encodeURIComponent(ob.id)+"&status_token="+encodeURIComponent(p.statusToken)};

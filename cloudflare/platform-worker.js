@@ -2075,11 +2075,24 @@ async function route(req,env){
    for(const subscriptionId of linkedSubscriptions){
     const current=await stripeRequest(env,"subscriptions/"+encodeURIComponent(subscriptionId),{},"GET");
     if(current.status==="canceled"){canceledSubscriptions.push({subscriptionId,status:"canceled"});continue}
+    if(current.status==="incomplete"){
+     const canceled=await stripeRequest(env,"subscriptions/"+encodeURIComponent(subscriptionId),{},"DELETE","star69ai-delete-incomplete-"+subscriptionId);
+     if(canceled.status!=="canceled")throw Error("stripe_pending_subscription_cancel_not_confirmed");
+     canceledSubscriptions.push({subscriptionId,status:"canceled",pendingCheckoutCanceled:true});continue;
+    }
     const updated=await stripeRequest(env,"subscriptions/"+encodeURIComponent(subscriptionId),{cancel_at_period_end:"true"},"POST","star69ai-delete-cancel-"+subscriptionId);
     if(updated.cancel_at_period_end!==true&&updated.status!=="canceled")throw Error("stripe_cancellation_not_confirmed");
     canceledSubscriptions.push({subscriptionId,status:updated.status,cancelAtPeriodEnd:!!updated.cancel_at_period_end,currentPeriodEnd:updated.current_period_end?new Date(updated.current_period_end*1000).toISOString():null});
    }
    if(canceledSubscriptions.length)stripeAction={provider:"stripe",recurringCanceled:true,canceledSubscriptions};
+   if(env.STRIPE_SECRET_KEY){
+    const pendingIntents=await env.DB.prepare("SELECT intent_id,stripe_checkout_session_id FROM avr_billing_checkout_intents WHERE customer_id=? AND status='pending' AND stripe_checkout_session_id IS NOT NULL").bind(c.id).all();
+    for(const intent of (pendingIntents.results||[])){
+     const session=await stripeRequest(env,"checkout/sessions/"+encodeURIComponent(intent.stripe_checkout_session_id),{},"GET");
+     if(session.status==="open")await stripeRequest(env,"checkout/sessions/"+encodeURIComponent(intent.stripe_checkout_session_id)+"/expire",{},"POST","star69ai-delete-expire-checkout-"+intent.intent_id);
+     if(session.status!=="complete")await env.DB.prepare("UPDATE avr_billing_checkout_intents SET status='canceled',updated_at=? WHERE intent_id=? AND status='pending'").bind(new Date().toISOString(),intent.intent_id).run();
+    }
+   }
    const now=new Date().toISOString(),requestId=crypto.randomUUID(),retention="This is a deletion request, not instant erasure. New calls are disabled and future Stripe renewals are stopped where applicable. Star69AI will review phone-provider resources, integrations, backups and legally required financial/dispute records, then erase or anonymize eligible personal data and send confirmation.";
    await env.DB.batch([
     env.DB.prepare("UPDATE avr_customers SET status='suspended',updated_at=? WHERE id=?").bind(now,c.id),

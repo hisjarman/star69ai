@@ -1,3 +1,20 @@
+# Optional Retell add-on catalog and competitive pricing — 2026-12-02 — DRAFT / REVIEW REQUIRED
+
+- Founder requested a competitive optional-products catalog for Retell AI capabilities and confirmed the payment split: PayPal exclusively for the $69 one-time setup fee and 6-/12-month prepaid memberships; Stripe for monthly membership, minute bundles and every add-on.
+- Working branch: feature/retell-optional-addons-catalog-2026-12-02, created from current main.
+- Added additive migration cloudflare/migrations/20261206_optional_retell_addons_catalog.sql with 13 proposed recurring add-ons and five quote-only service entries. All entries are intentionally DRAFT/non-public with no Stripe IDs; migration is not applied to production.
+- Proposed recurring prices: SMS Automation $9/mo; Website AI Chat $19/mo; Additional Phone Number $7/mo; Additional Concurrent Call $12/mo; Additional Knowledge Base $10/mo; Additional AI Receptionist $19/mo; Additional Business Location $29/mo; Calendar & Appointment Integration $19/mo; CRM Integration $39/mo; Intelligent Directory Operator $29/mo; Advanced Intelligence Reports $9/mo; Payment-Link Workflow $9/mo; Outbound Follow-Up Management $29/mo.
+- Quote-only services cover voice cloning, custom AI workflows, custom business/API integrations, complex multi-location routing, and advanced Retell usage features (denoising, guardrails, PII removal, QA, batch outbound, branded outbound and verified phone numbers).
+- Updated the pricing page add-on section to distinguish included membership capabilities, proposed priced extensions, usage-dependent Retell features and quote-only engineering. The page does not claim that the new add-ons are live or purchasable.
+- Competitive benchmarks used: Rosie website texting $50/mo (25 conversations, then $1/conversation); Dialzara SMS agent $19/mo + $0.05/message; SimplAssist website chat $15/mo and SMS+chat $49/mo; extra phone number examples around $9-$10/mo. Retell public costs include $2/month phone number, $8/month extra concurrency, $8/month extra KB, $0.01/SMS, and per-use advanced feature costs.
+- Important discrepancy discovered: current Worker monthly onboarding flow creates Stripe membership checkout before PayPal setup; /api/client/setup-payment/start requires plan_payment_status='paid'. This conflicts with the founder's requirement that monthly customers pay the $69 PayPal setup first and only then unlock Stripe membership checkout. It requires a separately tested Worker flow correction.
+- Recurring add-on Stripe Checkout and entitlement reconciliation already exist in the Worker, but only for active memberships and recurring_addon catalog entries. The admin catalog tool can create inactive Stripe test products/prices and activate catalog items only after test-mode, tax and catalog-write gates are configured.
+- Usage-priced items, fixed-price one-time service checkout, SMS usage metering, outbound usage metering and provider-cost reconciliation are not implemented by the current generic add-on checkout. Keep those services quote-only or unavailable until their billing/entitlement flows are built.
+- Do not apply migration to production, create Stripe products/prices, enable catalog items, enable CUSTOMER_CONTROLLED_BILLING_ENABLED, deploy Worker, merge main or claim the new catalog is purchasable. Complete Stripe test-mode, provider-cost, tax, entitlement, webhook replay, refund/dispute, cancellation and browser QA gates first.
+- Current Worker feature flag remains OFF and public onboarding remains demo-first. Existing customers, subscriptions, balances, legacy offers and phone routing remain untouched.
+
+---
+
 # Backend release completed — 2026-12-03 — WORKER DEPLOYED / BILLING GATED
 
 - Founder explicitly requested the backend deployment after PR #375 was merged.

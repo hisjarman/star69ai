@@ -1,3 +1,17 @@
+# PayPal prepaid monthly entitlement integration — 2026-12-02 — REVIEW REQUIRED
+
+- Added additive migration `cloudflare/migrations/20261207_paypal_prepaid_membership_terms.sql`. It records the PayPal order/capture, amount, six-/twelve-month term, start/end, status and idempotency key, with unique provider references and a foreign key to the membership record.
+- Added Worker helper `recordCustomerControlledPrepaidMembership`. After PayPal confirms the exact $495/$990 capture, it validates the matching draft catalog row and 200-minute monthly allowance, creates a provider-neutral prepaid term, creates a pending membership record without fabricated Stripe identifiers, and ensures a customer-controlled billing profile exists. Duplicate capture/order references resolve idempotently; conflicting legacy/current memberships are rejected for reconciliation.
+- Updated the billing-profile lookup to expose an active prepaid entitlement and its true term anchors to the existing lazy monthly allowance grant helper. The grant helper therefore creates one 200-minute allowance per month inside the six-/twelve-month prepaid term, rather than granting 1,200/2,400 minutes upfront.
+- Updated the call reservation membership guard to recognize a valid active PayPal prepaid term. Service remains disabled (`service_status='pending'`, `calls_enabled=0`) until live agent/number setup is explicitly completed; prepaid payment alone does not connect production calls.
+- Added regression assertions and an in-memory SQLite migration/uniqueness test to `tests/unified-99-public-checkout.test.py`.
+- Validation workflow run 73 (`47026888682`) passed: Worker/client JavaScript syntax, additive migration/catalog smoke checks, public checkout/onboarding assertions, and the prepaid migration/unique-capture test. CodeQL run 282 (`47026888732`) was still in progress at last check.
+- Latest branch commit at this checkpoint: `b5892dae8217335e564545b30c4e50e727490bc8` (subsequent handoff update commit may advance the head).
+- No production migration applied, Worker deployed, feature flag enabled, catalog published, live PayPal/Stripe transaction performed, customer changed, PR merged or main branch changed.
+- Still outstanding: Stripe bundle refund/dispute reversal and webhook event coverage; provider test-mode transactions and webhook replay/idempotency; PayPal OAuth/order/capture verification with test credentials; D1 staging integration tests against the deployed schema; service activation/admin reconciliation path; full dashboard/public/legal pricing cleanup; authenticated browser and tenant-isolation/concurrency QA; Stripe Worker price binding/catalog mapping; margin validation. Do not enable checkout or call the system launch-ready until these gates pass.
+
+---
+
 # PayPal-first monthly onboarding correction — 2026-12-02 — REVIEW REQUIRED
 
 - Updated the authenticated client subscription-start route to reject monthly Stripe Checkout unless the $69 PayPal setup payment has already been confirmed (setup_status='paid'). This closes the direct-route bypass that could previously create Stripe subscription checkout before setup payment.

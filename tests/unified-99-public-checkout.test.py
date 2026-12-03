@@ -31,3 +31,140 @@ assert "$495 upfront" in get_started and "$990 upfront" in get_started
 assert "200 voice minutes" in get_started
 
 print("Unified public checkout and guided onboarding assertions passed.")
+# New unified-membership accounts are isolated from legacy automatic overages.
+assert 'membership_99:{name:"Star69AI Membership",price:99,minutes:200' in worker
+assert 'customer?.plan_key==="membership_99"' in worker
+assert 'unified_membership_overage_disabled' in worker
+assert 'if(customer?.plan_key==="membership_99")return 0' in worker
+assert 'automatic_overages_not_available_for_unified_membership' in worker
+assert "VALUES(?,?,?,?,?,'pending','membership_99'," in worker
+assert "plan_key='membership_99',included_minutes=200" in worker
+assert "overageRate:null,overageCapPercent:0" in worker
+
+# New-customer billing must use one $99 / 200-minute membership, with PayPal setup first.
+assert 'price:99,minutes:200,priceEnv:"STRIPE_PRICE_MEMBERSHIP_MONTHLY"' in worker
+assert 'six_month:49500,annual:99000' in worker
+assert 'const setupCents=cadence==="monthly"?6900:0' in worker
+assert 'amountCents=6900' in worker
+assert 'const expectedSetupCents=6900' in worker
+assert 'const base=6900,discount=0,reason="none"' in worker
+assert 'const initialStatus=paymentProvider==="stripe"?"awaiting_setup":"awaiting_plan_payment"' in worker
+assert 'if(ob.setup_status==="pending"&&ob.plan_payment_status!=="paid"&&ob.plan_payment_provider==="stripe")' in worker
+assert 'if(ob.plan_payment_provider==="stripe"&&ob.setup_status==="paid"&&ob.plan_payment_status!=="paid")' in worker
+assert 'if(fresh.plan_payment_provider==="stripe"&&fresh.billing_cadence==="monthly"&&fresh.setup_status!=="paid")' in worker
+assert 'paypal_setup_payment_required_before_subscription' in worker
+# Stripe checkout follows the PayPal setup capture and must not bill the $69 twice.
+assert 'const setupFeeCents=0; // $69 setup is collected and verified by PayPal before Stripe membership checkout.' in worker
+assert "paypal_order_purpose='setup_fee' AND setup_status='paid' AND paypal_capture_id IS NOT NULL" in worker
+assert 'Star69AI one-time setup' not in worker
+assert 'line_items["+nextLineIndex+"][price_data][unit_amount]' not in worker
+assert 'const paymentSteps=monthly?[["PayPal setup payment confirmed",setupPaid],["Monthly membership payment confirmed",paid]]' in (ROOT / "client" / "client.js").read_text(encoding="utf-8")
+dashboard = (ROOT / "client" / "index.html").read_text(encoding="utf-8")
+assert 'id="customer-controlled-billing-panel"' in dashboard
+assert '$99 membership includes 200 voice minutes each paid month' in dashboard
+assert 'data-plan="starter"' in dashboard and 'data-plan="growth"' in dashboard and 'data-plan="pro"' in dashboard
+client_js = (ROOT / "client" / "client.js").read_text(encoding="utf-8")
+assert 'if(legacyUsage)legacyUsage.hidden=true' in client_js and 'if(legacyBilling)legacyBilling.hidden=true' in client_js
+assert 'const restoreLegacy=()=>{panel.hidden=true' in client_js
+assert 'subscription_payment_required_first' not in worker
+assert "Complete your $99/month membership checkout to activate service." in (ROOT / "client" / "client.js").read_text(encoding="utf-8")
+assert "setup_fee" in worker and "/api/public/checkout/resume" in (ROOT / "client" / "client.js").read_text(encoding="utf-8")
+assert "amountCents=9900" not in worker
+assert "expectedSetupCents=9900" not in worker
+assert 'const setupCents=cadence==="monthly"?9900:0' not in worker
+assert "six_month:67050" not in worker and "annual:116220" not in worker
+
+# Public pricing and legal copy must match the approved single-membership offer.
+home = (ROOT / "index.html").read_text(encoding="utf-8")
+fair = (ROOT / "fair-pricing.html").read_text(encoding="utf-8")
+faq = (ROOT / "faq.html").read_text(encoding="utf-8")
+terms = (ROOT / "terms.html").read_text(encoding="utf-8")
+assert "$99/month" in home and "$69 setup fee" in home and "$495" in home and "$990" in home
+assert "$149/month" not in fair and "$249/month" not in fair and "$399/month" not in fair
+assert "No automatic overages" in fair and "200 AI voice minutes" in fair
+assert "75%" not in fair and "50% of unused included minutes" not in fair
+get_started = (ROOT / "get-started.html").read_text(encoding="utf-8")
+assert "$69 setup fee" in get_started and "$495" in get_started and "$990" in get_started
+assert "$99 one-time setup fee" not in get_started
+assert "$69" in faq and "$99" in faq and "3FORFREE" not in faq
+assert "$149/month" not in terms and "$249/month" not in terms and "$399/month" not in terms
+assert "does not automatically top up minutes" in terms and "automatically renew minute bundles" in terms
+
+
+# PayPal prepaid terms must be represented in the customer-controlled membership
+# model, not only in legacy avr_customers.plan_key/current_period_end fields.
+prepaid_migration = (ROOT / "cloudflare" / "migrations" / "20261207_paypal_prepaid_membership_terms.sql").read_text(encoding="utf-8")
+assert "CREATE TABLE IF NOT EXISTS avr_prepaid_membership_terms" in prepaid_migration
+assert "paypal_order_id TEXT NOT NULL UNIQUE" in prepaid_migration
+assert "paypal_capture_id TEXT NOT NULL UNIQUE" in prepaid_migration
+assert "prepaid_months INTEGER NOT NULL CHECK(prepaid_months IN (6,12))" in prepaid_migration
+assert "async function recordCustomerControlledPrepaidMembership" in worker
+assert "await recordCustomerControlledPrepaidMembership(env,ob,capture,orderId,expectedCents)" in worker
+assert "SET service_status='active',calls_enabled=0,updated_by_type='system'" in worker
+assert "billing_model='customer_controlled_v1'" in worker
+assert "LEFT JOIN avr_prepaid_membership_terms pt ON pt.membership_id=m.membership_id" in worker
+assert "COALESCE(pt.starts_at,m.current_period_start)" in worker
+assert "COALESCE(pt.prepaid_months,m.interval_count)" in worker
+assert "pt.status='active' AND pt.ends_at>" in worker
+assert "pt.membership_id=m.membership_id AND pt.status='active'" in worker
+
+# Exercise the additive prepaid-term migration and its payment-reference uniqueness.
+import sqlite3
+db = sqlite3.connect(":memory:")
+db.execute("PRAGMA foreign_keys=ON")
+db.executescript("""
+CREATE TABLE avr_customers(id TEXT PRIMARY KEY);
+CREATE TABLE avr_customer_memberships(membership_id TEXT PRIMARY KEY, customer_id TEXT NOT NULL REFERENCES avr_customers(id));
+""")
+db.executescript(prepaid_migration)
+db.execute("INSERT INTO avr_customers(id) VALUES('customer-test')")
+db.execute("INSERT INTO avr_customer_memberships(membership_id,customer_id) VALUES('paypal-capture-test','customer-test')")
+db.execute("""INSERT INTO avr_prepaid_membership_terms
+(term_id,customer_id,membership_id,payment_provider,paypal_order_id,paypal_capture_id,amount_cents,currency,prepaid_months,starts_at,ends_at,status,idempotency_key)
+VALUES('term-test','customer-test','paypal-capture-test','paypal','ORDER-TEST','CAPTURE-TEST',49500,'usd',6,'2026-12-03T00:00:00Z','2027-06-03T00:00:00Z','active','paypal-prepaid:CAPTURE-TEST')""")
+assert db.execute("SELECT prepaid_months,amount_cents,status FROM avr_prepaid_membership_terms").fetchone() == (6,49500,"active")
+try:
+    db.execute("""INSERT INTO avr_prepaid_membership_terms
+    (term_id,customer_id,membership_id,payment_provider,paypal_order_id,paypal_capture_id,amount_cents,currency,prepaid_months,starts_at,ends_at,status,idempotency_key)
+    VALUES('term-duplicate','customer-test','paypal-capture-test','paypal','ORDER-OTHER','CAPTURE-TEST',49500,'usd',6,'2026-12-03T00:00:00Z','2027-06-03T00:00:00Z','active','paypal-prepaid:CAPTURE-TEST-2')""")
+    raise AssertionError("duplicate PayPal capture was accepted")
+except sqlite3.IntegrityError:
+    pass
+db.close()
+
+# Stripe refund/dispute reconciliation is implemented but remains gated until
+# the matching webhook event types are enabled and test-mode scenarios pass.
+payment_adjustment_migration = (ROOT / "cloudflare" / "migrations" / "20261208_stripe_bundle_payment_adjustments.sql").read_text(encoding="utf-8")
+assert "CREATE TABLE IF NOT EXISTS avr_minute_bundle_payment_adjustments" in payment_adjustment_migration
+assert "source_event_id TEXT NOT NULL UNIQUE" in payment_adjustment_migration
+assert "CREATE TABLE IF NOT EXISTS avr_stripe_dispute_cases" in payment_adjustment_migration
+assert 'async function applyCustomerControlledBundleRefund' in worker
+assert 'async function handleStripeDisputeEvent' in worker
+assert 'if(ev.type==="charge.refunded")await applyCustomerControlledBundleRefund(env,ev,o)' in worker
+assert 'ev.type==="charge.dispute.created"||ev.type==="charge.dispute.closed"' in worker
+assert '"stripe_refund_needs_review"' in worker
+assert 'reconciliationRequired:true' in worker and "service_status='suspended',calls_enabled=0" in worker
+assert '"stripe_dispute_created"' in worker and '"stripe_dispute_"+outcome' in worker
+
+db2 = sqlite3.connect(":memory:")
+db2.execute("PRAGMA foreign_keys=ON")
+db2.executescript("""
+CREATE TABLE avr_customers(id TEXT PRIMARY KEY);
+CREATE TABLE avr_minute_bundle_purchases(purchase_id TEXT PRIMARY KEY, customer_id TEXT NOT NULL REFERENCES avr_customers(id));
+""")
+db2.executescript(payment_adjustment_migration)
+db2.execute("INSERT INTO avr_customers(id) VALUES('customer-test')")
+db2.execute("INSERT INTO avr_minute_bundle_purchases(purchase_id,customer_id) VALUES('purchase-test','customer-test')")
+db2.execute("""INSERT INTO avr_minute_bundle_payment_adjustments
+(adjustment_id,purchase_id,customer_id,adjustment_type,external_reference,source_event_id,amount_cents,reversed_seconds,idempotency_key,status)
+VALUES('adjust-test','purchase-test','customer-test','refund','ch-test','evt-test',2500,3000,'stripe:refund:evt-test','applied')""")
+assert db2.execute("SELECT reversed_seconds FROM avr_minute_bundle_payment_adjustments WHERE source_event_id='evt-test'").fetchone() == (3000,)
+try:
+    db2.execute("""INSERT INTO avr_minute_bundle_payment_adjustments
+    (adjustment_id,purchase_id,customer_id,adjustment_type,external_reference,source_event_id,amount_cents,reversed_seconds,idempotency_key,status)
+    VALUES('adjust-duplicate','purchase-test','customer-test','refund','ch-test','evt-test',2500,3000,'stripe:refund:evt-test-2','applied')""")
+    raise AssertionError("duplicate Stripe refund event was accepted")
+except sqlite3.IntegrityError:
+    pass
+db2.close()
+

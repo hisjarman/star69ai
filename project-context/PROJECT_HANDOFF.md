@@ -1,3 +1,111 @@
+# Billing checkout correction — 2026-12-03 — DUPLICATE SETUP CHARGE BLOCKED
+
+- Found a critical mismatch in the customer-controlled initial membership Stripe Checkout: it was adding a $69 Stripe setup line item even though the approved flow collects the setup fee separately through PayPal first.
+- Corrected `cloudflare/platform-worker.js`: initial monthly membership checkout now requires a matching paid PayPal setup onboarding record with a non-null capture ID; Stripe checkout setup fee is zero and no setup line item is created.
+- Added regression assertions to `tests/unified-99-public-checkout.test.py` to prevent the duplicate charge from returning.
+- GitHub Actions after the correction: unified billing validation passed (JavaScript syntax, D1 migration/catalog smoke test and public checkout assertions); optional add-on catalog validation passed; protected homepage shell passed; legal readability passed. CodeQL was cancelled by workflow concurrency and has been re-run; confirm its new result before considering checks complete.
+- Production Cloudflare Worker settings were inspected read-only. They still lack `STRIPE_PRICE_MEMBERSHIP_MONTHLY` and `CUSTOMER_CONTROLLED_BILLING_ENABLED`. Existing Stripe secret bindings are present but their values are intentionally not readable. PayPal client ID/secret bindings are present, but no test-mode PayPal lifecycle has been executed.
+- Do not enable checkout, publish catalog rows, deploy this branch, or claim production-ready until test-mode Stripe and PayPal checkout/webhook/refund/dispute/replay tests, prepaid monthly grant tests, and authenticated client/admin QA pass. Production live catalog remains mapped but draft/non-public; legacy customers and routing remain untouched.
+- Commit sequence: Worker correction `dc51f906b772bb97f6c81f4eb36f3d5bea75d9a9`; regression tests `7076ab5caa10e301f5711405c28536fd50808589`.
+
+---
+
+# Billing launch work — 2026-12-03 — provider prep completed, activation still gated
+
+- Created six NEW Stripe TEST-MODE products with default prices matching the approved model. These are test-only and must never be copied into production D1:
+  - Membership $99/month, 200 included minutes: product `prod_Vk4Ijuv1p8P9dn`, price `price_1Uia9rHY3UnchZwdZu2gbfXO`.
+  - 50 minutes/$25: product `prod_Vk4IYjeQswzvF2`, price `price_1Uia9tHY3UnchZwdzJOQBPeg`.
+  - 100 minutes/$45: product `prod_Vk4IadEudP0Wuo`, price `price_1Uia9vHY3UnchZwdDeMaC2oh`.
+  - 300 minutes/$110: product `prod_Vk4ImEVYChZvWn`, price `price_1Uia9xHY3UnchZwdefscf16X`.
+  - 600 minutes/$160: product `prod_Vk4INZ5KLGzp6P`, price `price_1Uia9zHY3UnchZwdqDIsZwOh`.
+  - 1,200 minutes/$250: product `prod_Vk4IkdbcOPERgv`, price `price_1UiaA0HY3UnchZwdIw4GZRk9`.
+- Updated existing LIVE Stripe webhook `we_1UXkHiHY3UnchZwdkwxWfqQe` at the existing production Worker URL, preserving its event list and adding `charge.refunded`, `charge.dispute.created`, and `charge.dispute.closed`. Endpoint remains enabled.
+- No live price/product/customer/subscription/payment was created or changed. No test price IDs were written into production D1. No checkout feature flag was enabled and no Worker deployment/merge occurred.
+- Remaining launch gates are real: the production Worker currently lacks the `STRIPE_PRICE_MEMBERSHIP_MONTHLY` secret binding expected by the public onboarding checkout path; customer-controlled billing feature flag is not present in production settings; test-mode provider prices have not yet been exercised through actual Checkout and webhook deliveries; PayPal test credentials/webhook capture and complete prepaid flow have not been verified; refund/dispute event delivery must be tested; minute-bundle cancellation treatment and final customer-facing terms are unresolved in the implementation spec. The spec explicitly prohibits activation until these gates pass.
+- Do not enable production checkout or activate the catalog while the feature flag and the full end-to-end acceptance tests remain incomplete.
+
+---
+
+# Live Stripe catalog reconciliation — 2026-12-03 — MAPPED / BILLING STILL GATED
+
+- Read-only live Stripe reconciliation matched six active provider prices to the approved single-membership and one-time minute-bundle catalog. Production D1 `avr_billing_catalog` now stores the exact Stripe product and price IDs for `membership_standard` ($99/month, 200 included minutes) and `minutes_50`, `minutes_100`, `minutes_300`, `minutes_600`, and `minutes_1200` ($25/$45/$110/$160/$250 one-time).
+- Verified all six live Stripe prices are active, USD, and match the catalog amount; the membership is monthly recurring and the five bundles are one-time. Product metadata confirms no automatic bundle replenishment.
+- The production D1 update changed only the six `stripe_product_id`/`stripe_price_id` mappings and `updated_at`. All eight catalog entries remain `status='draft'` and `is_public=0`; the two PayPal prepaid memberships ($495/$990) intentionally have no Stripe IDs. No checkout was enabled, no price was created, and no customer/subscription/balance was changed.
+- Live Stripe currently reports zero subscriptions. The six mapped prices are live-mode objects; test-mode prices currently returned by Stripe are still the retired Starter/Growth/Pro catalog and do not validate the new $99 model.
+- Production Worker settings currently do not include `STRIPE_PRICE_MEMBERSHIP_MONTHLY`, which PR #377's monthly onboarding checkout expects. Existing legacy price bindings are present but their secret values are not readable through the Cloudflare settings API. Do not assume the new membership checkout can work until the correct test/live binding is configured and verified.
+- The production Stripe webhook is enabled, but its subscribed events do not include `charge.refunded`, `charge.dispute.created`, or `charge.dispute.closed`; PR #377 contains refund/dispute reconciliation code that will not receive those events until webhook configuration is updated and tested.
+- `CUSTOMER_CONTROLLED_BILLING_ENABLED` remains OFF, all catalog items remain draft/non-public, and public onboarding remains demo-first. No production checkout activation, Worker deployment, webhook change, PayPal payment, customer migration or live subscription was performed.
+- Next gates: create/verify new-model Stripe test-mode prices; configure the test Worker with the membership price binding; test PayPal setup-first and 6-/12-month prepaid capture; exercise Stripe subscription and one-time bundle checkout, webhooks, duplicate/replay, refunds/disputes, entitlement ledger, cancellation and tenant isolation; then review live secrets/webhook events and do separate production acceptance. Do not publish catalog rows or enable the feature flag until all gates pass.
+
+---
+
+# Public pricing and legal alignment — 2026-12-02 — REVIEW REQUIRED
+
+- Updated homepage pricing disclosure, pricing-page footer/meta description, fair-pricing guide, FAQ, Terms of Service, and get-started disclosure to the current single-membership model: $99/month, 200 minutes per paid month, $69 one-time PayPal setup for monthly customers, $495 six-month prepaid and $990 twelve-month prepaid through PayPal with setup waived.
+- Public copy now states that included monthly minutes reset and do not roll over; prepaid terms grant 200 minutes each paid month rather than all term minutes upfront; additional bundles are one-time customer-initiated purchases; no automatic top-ups, recurring minute-bundle renewals or overage charges; calls stop when available minutes are exhausted.
+- Removed expired 3FORFREE, old 25%/35% prepaid discount, old 5/10/15% AI Challenge discount and partner-discount claims from the FAQ/Terms disclosures. The AI Challenge is described as a learning game only.
+- Preserved the legacy client dashboard's old plan and overage interface for existing customers with historical agreements. The customer-controlled billing panel remains the new-model interface; when the API reports it available, client JavaScript hides legacy usage/billing UI. This avoids rewriting legacy customer agreements while the new billing feature flag remains disabled.
+- The approved homepage header/banner/navigation fingerprints were not changed; the protected-shell workflow passed. Legal readability checks passed.
+- Unified membership validation workflow run 98 (`47028835757`) passed, including JavaScript syntax, migration/catalog smoke checks, prepaid and refund/dispute schema checks, and public pricing assertions. Legal readability workflow run 517 (`47028835755`) passed. Homepage protected-shell workflow run 168 (`47028835816`) passed. Optional add-on catalog validation run 47 (`47028835791`) passed. CodeQL run 307 (`47028835808`) was canceled during initialization; obtain a fresh completed CodeQL result before merge.
+- Latest code/test checkpoint: `63b77b2e20570b1ed4995e6307a7bbecab28d7d6`; latest handoff update checkpoint: `0bf5e934d9bf82b6e6fa5e2c1c498dbfbc7f64c9`; implementation documentation update: `d0727411ff1514d1f794c45415cf81f9bcbe84b9`.
+- No production Worker deploy, D1 migration, Stripe webhook configuration change, feature-flag activation, catalog publication, live payment, customer migration, PR merge or main-branch modification performed.
+- Still not launch-ready: purchase-specific minute-lot accounting is required before automatic minute reversal on bundle refunds; refund cases are safely suspended for manual reconciliation in the meantime. Test-mode PayPal and Stripe end-to-end lifecycle tests, Stripe webhook event enablement, full-schema staging migration tests, Worker price binding/catalog mapping, prepaid period/entitlement tests against staging, service activation controls, browser/tenant-isolation/concurrency QA and unit-economics validation remain required.
+
+---
+
+# Stripe bundle refund and dispute handling — 2026-12-02 — REVIEW REQUIRED
+
+- Added additive migration `cloudflare/migrations/20261208_stripe_bundle_payment_adjustments.sql` for idempotent minute-bundle refund adjustments and Stripe dispute case state.
+- Added `charge.refunded` handling for customer-controlled charges. A refund is recorded against the matching minute-bundle purchase when available, the affected customer-controlled service is suspended, and the case is marked for manual reconciliation. The Worker deliberately does NOT debit the aggregate minute balance automatically because the current ledger does not yet track purchase-specific minute lots; subtracting from the aggregate could incorrectly consume minutes bought in a different transaction. Duplicate Stripe events are guarded by unique source-event/idempotency keys.
+- Added `charge.dispute.created` and `charge.dispute.closed` handling. An open dispute suspends customer-controlled service and records the previous service/call state. A won dispute restores the prior state only if membership is still valid and the customer did not subsequently disable calls. A lost or unmatched dispute remains suspended/needs-review for manual reconciliation; it does not silently re-enable service.
+- Stripe webhook endpoint configuration has NOT been changed. Before this code can receive these events, the Stripe endpoint must explicitly subscribe to `charge.refunded`, `charge.dispute.created`, and `charge.dispute.closed` in test mode first, then production only after separate approval.
+- Added SQLite migration/uniqueness checks and regression assertions to `tests/unified-99-public-checkout.test.py`.
+- Validation workflow run 82 (`47027727899`) passed: Worker/client JavaScript syntax, migration/catalog smoke checks, public checkout/onboarding tests, prepaid term migration and refund/dispute schema tests. CodeQL run 291 (`47027727915`) was in progress at last check.
+- Latest implementation commit: `c4d476bc1dd57bab75dcc6587aa73e445fa7a361` (handoff documentation commit may advance the branch head).
+- No production migration, Worker deployment, Stripe webhook change, feature-flag change, catalog publication, live payment, D1 production write, customer migration, PR merge or main-branch change performed.
+- Remaining release gates: apply migrations 20261207 and 20261208 in isolated full-schema staging and test Worker integration; run Stripe test-mode refund/partial-refund/dispute lifecycle scenarios including consumed-minute shortfall and duplicate/out-of-order webhooks; configure/test PayPal OAuth/order/capture; configure Stripe membership price binding and D1 catalog mapping; finish admin service activation/reconciliation; complete pricing/legal cleanup and authenticated browser, tenant-isolation and concurrency tests; validate unit economics. Do not enable billing or claim launch readiness until these gates pass.
+
+---
+
+# PayPal prepaid monthly entitlement integration — 2026-12-02 — REVIEW REQUIRED
+
+- Added additive migration `cloudflare/migrations/20261207_paypal_prepaid_membership_terms.sql`. It records the PayPal order/capture, amount, six-/twelve-month term, start/end, status and idempotency key, with unique provider references and a foreign key to the membership record.
+- Added Worker helper `recordCustomerControlledPrepaidMembership`. After PayPal confirms the exact $495/$990 capture, it validates the matching draft catalog row and 200-minute monthly allowance, creates a provider-neutral prepaid term, creates a pending membership record without fabricated Stripe identifiers, and ensures a customer-controlled billing profile exists. Duplicate capture/order references resolve idempotently; conflicting legacy/current memberships are rejected for reconciliation.
+- Updated the billing-profile lookup to expose an active prepaid entitlement and its true term anchors to the existing lazy monthly allowance grant helper. The grant helper therefore creates one 200-minute allowance per month inside the six-/twelve-month prepaid term, rather than granting 1,200/2,400 minutes upfront.
+- Updated the call reservation membership guard to recognize a valid active PayPal prepaid term. Service remains disabled (`service_status='pending'`, `calls_enabled=0`) until live agent/number setup is explicitly completed; prepaid payment alone does not connect production calls.
+- Added regression assertions and an in-memory SQLite migration/uniqueness test to `tests/unified-99-public-checkout.test.py`.
+- Validation workflow run 73 (`47026888682`) passed: Worker/client JavaScript syntax, additive migration/catalog smoke checks, public checkout/onboarding assertions, and the prepaid migration/unique-capture test. CodeQL run 282 (`47026888732`) was still in progress at last check.
+- Latest branch commit at this checkpoint: `b5892dae8217335e564545b30c4e50e727490bc8` (subsequent handoff update commit may advance the head).
+- No production migration applied, Worker deployed, feature flag enabled, catalog published, live PayPal/Stripe transaction performed, customer changed, PR merged or main branch changed.
+- Still outstanding: Stripe bundle refund/dispute reversal and webhook event coverage; provider test-mode transactions and webhook replay/idempotency; PayPal OAuth/order/capture verification with test credentials; D1 staging integration tests against the deployed schema; service activation/admin reconciliation path; full dashboard/public/legal pricing cleanup; authenticated browser and tenant-isolation/concurrency QA; Stripe Worker price binding/catalog mapping; margin validation. Do not enable checkout or call the system launch-ready until these gates pass.
+
+---
+
+# PayPal-first monthly onboarding correction — 2026-12-02 — REVIEW REQUIRED
+
+- Updated the authenticated client subscription-start route to reject monthly Stripe Checkout unless the $69 PayPal setup payment has already been confirmed (setup_status='paid'). This closes the direct-route bypass that could previously create Stripe subscription checkout before setup payment.
+- Updated the client onboarding checklist so monthly customers pay the $69 setup fee through PayPal first, then proceed to the $99/month Stripe membership checkout. Six-/twelve-month prepaid customers remain on the PayPal prepaid path with setup waived.
+- Replaced the three stale Starter/Growth/Pro dashboard purchase buttons with the single $99/month Star69AI Membership button and updated the customer-facing payment explanation.
+- Added regression assertions for backend setup gating, monthly checklist order, and the single-membership dashboard display.
+- Working branch: fix/production-membership-pricing-and-checkout-2026-12-02; PR #377 remains the review vehicle. Latest patch commit: b1139e51df2ef8dfe609233c5938a2be876477a6.
+- No merge, Worker deployment, D1 write, feature-flag change, Stripe/PayPal live payment, or production customer change performed.
+- Validation status: GitHub Actions results are not yet available for the latest patch; no local browser test or live provider transaction was performed. The test file was extended but must still run in CI.
+- Remaining launch blockers are unchanged: production Worker monthly Stripe price binding, billing catalog mapping/publication decision, prepaid monthly allowance scheduling/ledger integration, full membership/bundle reconciliation, Stripe refund/dispute handling, PayPal live OAuth/order/capture verification, Stripe test-mode checkout and webhook replay/idempotency, tenant isolation/concurrency tests, complete public/legal/dashboard pricing cleanup, and browser QA. Do not merge, deploy, enable checkout, or claim launch readiness until all gates pass.
+- Existing legacy customer agreements, plans, balances, subscriptions and phone routing remain untouched.
+
+---
+
+# Unified membership legacy-overage isolation — 2026-12-02 — REVIEW REQUIRED
+
+- New unified-membership onboarding records use the explicit `membership_99` customer plan key. Historical `starter`, `growth` and `pro` keys remain intact for legacy customers.
+- Stripe subscription events identify the configured unified membership price as `membership_99`; webhook updates preserve that marker and its 200-minute allowance. PayPal prepaid capture activates the same marker and 200-minute allowance.
+- The legacy overage invoice function refuses to create invoice items for `membership_99`. Its call-reservation overage cap is zero, and the legacy overage-card setup endpoint is blocked for unified members.
+- New checkout acceptance evidence records no automatic overage rate or cap. Existing legacy customers are not mass-migrated.
+- The public legacy checkout start route remains HTTP 410/demo-request-only. This hardens retained onboarding/webhook paths but does not make checkout live.
+- Regression assertions added to `tests/unified-99-public-checkout.test.py`. No merge, Worker deployment, D1 write, feature-flag change or payment activation performed. Browser/provider acceptance remains outstanding.
+
+---
+
 # Optional Retell add-on catalog and competitive pricing — 2026-12-02 — DRAFT / REVIEW REQUIRED
 
 - Founder requested a competitive optional-products catalog for Retell AI capabilities and confirmed the payment split: PayPal exclusively for the $69 one-time setup fee and 6-/12-month prepaid memberships; Stripe for monthly membership, minute bundles and every add-on.
@@ -2806,3 +2914,43 @@ The live widget has matching per-industry business names, scenario titles, subti
 - Public pricing page now describes all 13 optional extensions, separates fixed management work from metered provider costs, states the cost-plus-15% rule, and invites customers to request an add-on consultation. It explicitly says add-on checkout is not enabled; no purchase or charge is implied.
 - Updated pricing specification and validation test to enforce no unverified add-on retail prices and the cost-plus-15% rule.
 - This publication does NOT resolve the PayPal-first $69 monthly setup flow. Existing Worker checkout ordering still conflicts with the required PayPal setup capture before Stripe membership checkout. Do not enable CUSTOMER_CONTROLLED_BILLING_ENABLED, create live Stripe prices, apply the add-on migration, or claim that membership/add-on checkout is live until the separate Worker/payment-flow correction and acceptance tests are complete.
+
+
+# Single-membership pricing and PayPal-first correction — 2026-12-02 — WORK IN PROGRESS
+
+- Founder confirmed there are no paying customers and directed that only the current approved offer remain purchasable. Stripe live subscription query returned no subscriptions. Production D1 currently has one customer row, zero active subscriptions and zero paid-onboarding rows; this is not evidence of a paying customer.
+- Approved public model remains one $99/month membership with 200 minutes per paid month; $69 one-time setup collected by PayPal before Stripe subscription checkout; PayPal prepaid terms are $495 for six months and $990 for twelve months, with setup waived; Stripe one-time minute bundles remain $25/$45/$110/$160/$250 for 50/100/300/600/1,200 minutes.
+- Working branch: fix/production-membership-pricing-and-checkout-2026-12-02, based on main commit 3f5c7b36d69046d4b9bb094dc60c157608280818.
+- Corrected Worker plan aliases to one $99/200-minute membership, corrected PayPal setup fee and prepaid amounts, made monthly signup begin with PayPal setup, made resume unlock Stripe subscription only after verified setup capture, and updated the client return handler to continue to Stripe after server verification.
+- These changes are branch-only and not merged, deployed or enabled. The new customer-controlled billing feature flag remains OFF. Stripe live catalog has not yet been changed; five minute bundle prices already match the approved amounts. Existing incorrect/legacy Stripe prices remain active pending coordinated provider/catalog release.
+- Important remaining gates: add regression tests for setup-first sequencing, confirm no setup amount is sent through Stripe, wire prepaid PayPal capture to monthly 200-minute allowance grants (not one unrestricted 200-minute balance for the full term), reconcile the catalog and Worker environment price ID, test payment failure/replay/refund/cancellation/zero-balance and tenant isolation, and update the governing pricing/terms/checkout acceptance evidence.
+- Do not claim the billing journey is production-ready or activate checkout until those gates pass. No D1 production writes, Stripe product/price mutations, Worker deployment or feature-flag activation have been performed in this work.
+
+
+# Stripe live catalog aligned to approved offers — 2026-12-02 — PROVIDER CATALOG UPDATED / APP RELEASE PENDING
+
+- Stripe live account verified zero subscriptions (all statuses). The five existing active minute-bundle prices were already correct and remain active: 50/$25, 100/$45, 300/$110, 600/$160, 1,200/$250.
+- Created the single active monthly membership price: $99 USD/month, Price ID `price_1UiOscHY3UnchZwdx5vDRrPU`, on Product ID `prod_VjCfx5gl4xrU1p` (renamed `Star69AI Membership`; this is the only active membership product and its default price is the new $99 price).
+- Deactivated the incorrect $39/$89/$149 monthly prices, incorrect multi-month/annual membership prices, old $149/$249/$399 legacy plans, and old overage price. Deactivated obsolete Growth/Professional membership products and all legacy plan/overage products. The only active Stripe products/prices after verification are the one $99 monthly membership and the five approved one-time minute bundles.
+- Prepaid $495/$990 and the $69 setup fee are PayPal-only; no prepaid membership prices were created in Stripe.
+- This is a Stripe catalog change only. It does not make the website or Worker ready to collect payment: production Worker still needs the merged code, `STRIPE_PRICE_MEMBERSHIP_MONTHLY=price_1UiOscHY3UnchZwdx5vDRrPU`, D1 catalog reconciliation, PayPal prepaid monthly allowance grant integration, and the full release gates. Do not enable checkout or deploy until those are complete.
+- GitHub PR #377: branch `fix/production-membership-pricing-and-checkout-2026-12-02`. Unified membership billing workflow passed (JavaScript syntax, schema smoke test and public checkout assertions); CodeQL passed. PR remains draft/open and not merged.
+
+
+# Billing release audit and isolated D1 staging validation — 2026-12-03
+
+- Re-read the governing unified membership specification and design/content standards before continuing PR #377. PR #377 remains draft/open and is not merged.
+- GitHub Actions for PR head `a873e44143616ef6c298bd7ad507eedffd5a6bc9`: Unified membership billing validation passed (Worker/client/admin/public checkout JavaScript syntax, additive schema smoke test and public checkout assertions); CodeQL passed; protected homepage shell, legal readability and optional add-on catalog validation also passed.
+- Read-only Cloudflare production audit: Worker `avr-platform-api` last deployed 2026-12-02T23:59:25Z. Downloaded deployed Worker source does **not** contain the PR #377 PayPal-first correction, prepaid-membership table integration or `STRIPE_PRICE_MEMBERSHIP_MONTHLY` reference; PR #377 is therefore not deployed to the production Worker.
+- Production Worker bindings do not include `CUSTOMER_CONTROLLED_BILLING_ENABLED` or `STRIPE_PRICE_MEMBERSHIP_MONTHLY`. Existing legacy Stripe price bindings remain present. Do not enable the feature flag or change live bindings before release approval and test-mode validation.
+- Production D1 `avr-trust-lab`: zero customer-controlled membership rows and zero paid-onboarding rows; one customer row. The new prepaid-term, minute-bundle-adjustment and dispute-case tables are absent. Production catalog rows for the new membership and five bundles remain `draft` / non-public. No production D1, Worker, Stripe, PayPal, customer, or feature-flag writes were made during this audit.
+- Applied the two PR #377 additive D1 migrations only to isolated staging database `avr-trust-lab-billing-fullstage-20261202`: prepaid membership table/indexes, minute-bundle payment-adjustment table/indexes, and Stripe dispute-case table/index all created successfully. Staging constraint checks accepted a valid prepaid term and refund adjustment, rejected duplicate PayPal capture and duplicate refund source-event IDs, and all synthetic validation rows were deleted afterward. The separate `avr-trust-lab-billing-staging-20261202` database was not changed.
+- Remaining release blockers: configure a dedicated Stripe test-mode secret for the staging Worker; execute authenticated Stripe/PayPal test-mode checkout and webhook lifecycle tests; verify monthly 200-minute grants across six-/twelve-month prepaid periods; test failure/cancel/replay/refund/dispute/cancellation and tenant isolation; reconcile production catalog and Worker bindings; complete client/admin reconciliation and responsive browser QA. Production migrations, Worker deployment, catalog activation, live checkout and feature-flag enablement remain separate release approvals.
+
+
+## Prepaid service eligibility correction — 2026-12-03 — PR #377 follow-up
+
+- Code review found that a successful PayPal prepaid capture created a valid prepaid membership term and monthly allowance anchor, but left `avr_customer_billing_profiles.service_status='pending'`. The client call-enable endpoint requires an active service status, so prepaid members would remain unable to enable calls even after paid onboarding and operational setup.
+- Updated the prepaid capture path to set the customer-controlled billing profile to `service_status='active'` after verified PayPal capture while explicitly keeping `calls_enabled=0`. This makes the paid membership eligible for the same post-setup customer call-enable action as a Stripe monthly member without turning on production call routing automatically.
+- Added regression assertions to `tests/unified-99-public-checkout.test.py`. Unified membership billing validation passed on the new head commit `1f946f7340f3cc8823f0dcc9d83b75e64e202cc3`; CodeQL and legal readability checks were still running at the time of this handoff update.
+- This correction is branch-only. No Worker deployment, D1 production change, live payment, or phone-routing change was made.

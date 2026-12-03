@@ -42,7 +42,7 @@
 - The call reservation engine records the source split, reserves the current included allowance first, then reserves any remainder from the purchased Minute Vault. Settlement charges the included allocation first, returns unused reserved seconds to their original source, and keeps any unreserved overrun in the existing disputed-seconds path. Release returns each source allocation independently.
 - The Worker marks unused included seconds expired at the paid-month boundary and records the expiry in the append-only included ledger. In-progress reservations remain tracked against their original period and cannot restore expired seconds to the next month.
 - The customer billing API and client portal now display monthly included minutes and their next reset separately from purchased Minute Vault minutes; call-resume eligibility counts both eligible balances.
-- Initial monthly membership checkout now adds a $69 one-time setup line item in Stripe subscription Checkout; six-/twelve-month prepaid memberships waive it. The pre-checkout summary displays due-today totals, included setup, prepaid savings and renewal cadence. The catalog entries remain draft until real Stripe test prices are configured. Before creating Checkout, the Worker retrieves each configured Stripe Price and rejects inactive prices, mismatched amount/currency/product, or mismatched recurring interval.
+- Monthly membership setup is a separate $69 PayPal payment and must be verified before Stripe subscription Checkout is unlocked. The setup fee must never appear as a Stripe line item. Six-/twelve-month prepaid memberships are paid in full through PayPal at $495/$990 and waive setup. The pre-checkout summary displays due-today totals, included setup, prepaid savings and renewal cadence. The catalog entries remain draft until real Stripe test prices are configured. Before creating Checkout, the Worker retrieves each configured Stripe Price and rejects inactive prices, mismatched amount/currency/product, or mismatched recurring interval.
 - Public `checkout.html/checkout.js` now submits a demo request only, displays the unified membership and requested billing term, and does not collect payment. `get-started.html` has been aligned. The legacy public `/api/public/checkout/start` route rejects new legacy plan purchases (HTTP 410); legacy capture/resume remain for already-started sessions.
 - This is still not launch-ready: refund/dispute reversal rules, prepaid renewal boundary and cancellation handling, admin reconciliation, authenticated Stripe/PayPal test-mode checkout, final terms, and true concurrency/replay tests remain outstanding. Feature flag stays OFF.
 
@@ -85,3 +85,30 @@
 ## 7. Acceptance criteria
 
 The work is not complete until the public price, checkout summary, accepted terms snapshot, server catalog, payment provider amount, webhook entitlement, D1 ledger, client dashboard and call-admission logic all agree for every purchase path. A successful page render or a created Stripe session alone is not proof of a paid and entitled customer.
+
+
+## PayPal prepaid entitlement and Stripe payment adjustments — 2026-12-02
+
+### Prepaid membership records
+
+The six- and twelve-month PayPal memberships are represented in `avr_prepaid_membership_terms`, linked to a customer membership record without fabricating Stripe subscription identifiers. Each verified PayPal capture creates a term with the order/capture references, amount, month count, start/end dates and idempotency key. The membership profile exposes the prepaid term's anchors to the existing included-minute period grant logic. The intended entitlement is 200 minutes per paid membership month, not 1,200 or 2,400 minutes at purchase time.
+
+The membership row is initially pending and the billing profile remains `service_status='pending'`, `calls_enabled=0`. Successful payment alone does not put a receptionist on a production phone number. Live service activation follows completed agent/number setup and explicit operational approval.
+
+### Refunds and disputes
+
+Migration `20261208_stripe_bundle_payment_adjustments.sql` adds idempotent refund adjustment records and Stripe dispute case records.
+
+- `charge.refunded`: customer-controlled service is suspended and the refund is recorded for manual reconciliation. The current minute ledger aggregates purchased minutes and does not yet track purchase-specific lots, so the Worker intentionally does not debit the aggregate balance automatically. Doing so could subtract minutes from a different purchase. Build purchase-lot accounting before automating refund minute reversals.
+- `charge.dispute.created`: affected customer-controlled service is suspended and the prior service/call state is recorded.
+- `charge.dispute.closed`: a won dispute restores the prior service state only if the membership remains valid and the customer did not subsequently disable calls. Lost or unmatched disputes remain suspended for manual review.
+- Stripe webhook endpoint event subscriptions have not been changed. Enable `charge.refunded`, `charge.dispute.created` and `charge.dispute.closed` in test mode and verify their lifecycle before any production webhook change.
+
+These migrations and Worker changes are branch-only and have not been applied to production. They require full-schema staging tests, provider test-mode transactions, duplicate/out-of-order webhook tests and manual reconciliation UX before billing activation.
+
+
+## Provider setup update — 2026-12-03
+
+- New Stripe test-mode product/price records were created for the approved $99 monthly membership and five one-time minute bundles. Their IDs are recorded in `project-context/PROJECT_HANDOFF.md`; they are test-only and are not production price references.
+- Production Stripe webhook endpoint `we_1UXkHiHY3UnchZwdkwxWfqQe` now includes `charge.refunded`, `charge.dispute.created`, and `charge.dispute.closed` in addition to its prior event subscriptions. This only prepares delivery; it does not prove handler correctness or safe refund/dispute behavior. Verify test-mode delivery/replay before launch.
+- Production checkout remains disabled. The test provider records are not wired into a test Worker because no test Stripe secret key is available through the current connected Stripe API, and the production Worker settings do not expose the secret value. Do not copy test price IDs into production bindings or D1.

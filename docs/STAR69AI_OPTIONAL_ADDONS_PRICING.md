@@ -19,8 +19,8 @@
 | SMS Automation | $9/month | Managed SMS workflow/configuration only; message/carrier usage separately disclosed and not yet automatically metered |
 | Website AI Chat | $19/month | Managed website chat; conversation cap and AI-message cost validation required before activation |
 | Additional Phone Number | $7/month | One additional managed Retell number; porting/carrier charges confirmed separately |
-| Additional Concurrent Call | $12/month per slot | Only above Retell's first 20 included concurrency slots |
-| Additional Knowledge Base | $10/month each | Only beyond Retell's first 10 included knowledge bases |
+| Additional Concurrent Call | $8/month per slot | Only above Retell's first 20 included concurrency slots |
+| Additional Knowledge Base | $8/month each | Only beyond Retell's first 10 included knowledge bases |
 | Additional AI Receptionist | $19/month | One additional managed agent; exceptional setup/number cost disclosed |
 | Additional Business Location | $29/month | Location-specific hours, routing and knowledge |
 | Calendar & Appointment Integration | $19/month | One supported standard connector; custom work quoted |

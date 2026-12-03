@@ -178,6 +178,7 @@ assert "CREATE TABLE IF NOT EXISTS avr_account_lifecycle_requests" in lifecycle_
 assert "request_type IN ('membership_cancel','account_deletion')" in lifecycle_migration
 assert "status IN ('pending','processing','completed','rejected','needs_review')" in lifecycle_migration
 assert "avr_account_lifecycle_one_open_request_idx" in lifecycle_migration
+assert "fulfillment_evidence TEXT" in lifecycle_migration
 assert 'path==="/api/client/billing/cancel-membership"' in worker
 assert 'cancel_at_period_end:"true"' in worker
 assert 'subscriptions?customer="+encodeURIComponent(c.stripe_customer_id)+"&status=all&limit=100' in worker
@@ -240,3 +241,8 @@ assert 'data-tab="account-lifecycle"' in admin_dashboard
 assert 'id="admin-account-lifecycle"' in admin_dashboard
 assert 'async function loadAccountLifecycleAdmin()' in admin_script
 assert 'api("/api/admin/account-lifecycle")' in admin_script
+
+assert "deletion_fulfillment_confirmation_and_evidence_required" in worker
+assert 'status==="completed"&&(!confirm(' in admin_script
+assert 'fulfillmentEvidence,confirmErasure:status==="completed"' in admin_script
+assert "ACCOUNT_LIFECYCLE_FULFILLMENT_RUNBOOK.md" in (ROOT / "docs" / "ACCOUNT_LIFECYCLE_FULFILLMENT_RUNBOOK.md").read_text(encoding="utf-8")

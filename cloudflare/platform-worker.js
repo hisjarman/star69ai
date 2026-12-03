@@ -421,7 +421,12 @@ async function billSubscriptionOverage(env,customer,usage){
  }
 }
 
+async function assertCustomerNotDeleting(env,customer){
+ const pending=await env.DB.prepare("SELECT request_id FROM avr_account_lifecycle_requests WHERE customer_id=? AND request_type='account_deletion' AND status IN ('pending','processing','needs_review') LIMIT 1").bind(customer.id).first();
+ if(pending)throw Error("account_deletion_pending");
+}
 async function createCheckout(user,c,plan,env,cadence="monthly",promoCode="",options={}){
+ await assertCustomerNotDeleting(env,c);
  const p=planInfo[plan];if(!p)throw Error("invalid_plan");
  if(!["monthly","six_month","annual"].includes(cadence))throw Error("invalid_billing_cadence");const selected=cadence;if(selected!=="monthly")throw Error("prepaid_terms_are_paid_in_full_through_paypal_not_stripe");
  const price=env[p.priceEnv];if(!price||price==="price_replace_me")throw Error("stripe_price_id_missing_"+plan);
@@ -799,6 +804,7 @@ async function resumePublicCheckout(req,env,origin){
  const p=await body(req,5000),ob=await publicOnboardingAuth(env,p.onboardingId,p.statusToken);
  const customer=await env.DB.prepare("SELECT * FROM avr_customers WHERE id=?").bind(ob.customer_id).first();
  if(!customer)throw Error("customer_not_found");
+ await assertCustomerNotDeleting(env,customer);
  await assertCurrentCheckoutAcceptance(env,ob,customer);
  if(Number(ob.demo_approved||0)!==1)throw Error("demo_approval_required");
  if(ob.setup_status==="pending"&&ob.plan_payment_status!=="paid"&&ob.plan_payment_provider==="stripe"){
@@ -833,6 +839,7 @@ async function verifyCustomerControlledStripePrice(env,catalog){
  return price;
 }
 async function createCustomerControlledCheckout(user,customer,p,env){
+ await assertCustomerNotDeleting(env,customer);
  if(env.CUSTOMER_CONTROLLED_BILLING_ENABLED!=="true")throw Error("customer_controlled_billing_not_enabled");
  if(p.termsAccepted!==true||p.billingAuthorizationAccepted!==true)throw Error("billing_consent_required");
  const bundleKey=String(p.bundleKey||"").trim(),bundleMode=String(p.bundlePurchaseMode||"one_time").trim();
@@ -923,6 +930,7 @@ async function createCustomerControlledCheckout(user,customer,p,env){
 }
 
 async function createCustomerControlledAddonCheckout(user,customer,p,env){
+ await assertCustomerNotDeleting(env,customer);
  if(env.CUSTOMER_CONTROLLED_BILLING_ENABLED!=="true")throw Error("customer_controlled_billing_not_enabled");
  if(p.termsAccepted!==true||p.billingAuthorizationAccepted!==true||p.recurringAddonAccepted!==true)throw Error("recurring_addon_consent_required");
  const profile=await customerControlledBillingProfile(env,customer.id);
@@ -1089,7 +1097,7 @@ async function stripeWebhook(req,env){const raw=await req.text(),sig=req.headers
    }
   }else if(paymentConfirmed){
    const selectedPlan=o.metadata?.plan_key||null;
-   await env.DB.prepare("UPDATE avr_customers SET stripe_customer_id=COALESCE(stripe_customer_id,?),stripe_subscription_id=?,affiliate_partner_id=COALESCE(affiliate_partner_id,?),billing_cadence=CASE WHEN ? IN ('monthly','six_month','annual') THEN ? ELSE billing_cadence END,plan_key=CASE WHEN plan_key='membership_99' THEN 'membership_99' ELSE COALESCE(?,plan_key) END,included_minutes=CASE WHEN plan_key='membership_99' THEN 200 WHEN ?='starter' THEN 300 WHEN ?='growth' THEN 600 WHEN ?='pro' THEN 1200 ELSE included_minutes END,subscription_status='active',status=CASE WHEN EXISTS(SELECT 1 FROM avr_paid_onboardings po WHERE po.customer_id=avr_customers.id AND po.setup_status='pending') THEN 'pending' ELSE 'active' END,updated_at=? WHERE id=?").bind(stripeCustomer,o.subscription||null,o.metadata?.affiliate_partner_id||null,o.metadata?.billing_cadence||null,o.metadata?.billing_cadence||null,selectedPlan,selectedPlan,selectedPlan,selectedPlan,new Date().toISOString(),customerId).run();
+   await env.DB.prepare("UPDATE avr_customers SET stripe_customer_id=COALESCE(stripe_customer_id,?),stripe_subscription_id=?,affiliate_partner_id=COALESCE(affiliate_partner_id,?),billing_cadence=CASE WHEN ? IN ('monthly','six_month','annual') THEN ? ELSE billing_cadence END,plan_key=CASE WHEN plan_key='membership_99' THEN 'membership_99' ELSE COALESCE(?,plan_key) END,included_minutes=CASE WHEN plan_key='membership_99' THEN 200 WHEN ?='starter' THEN 300 WHEN ?='growth' THEN 600 WHEN ?='pro' THEN 1200 ELSE included_minutes END,subscription_status='active',status=CASE WHEN EXISTS(SELECT 1 FROM avr_account_lifecycle_requests dlr WHERE dlr.customer_id=avr_customers.id AND dlr.request_type='account_deletion' AND dlr.status IN ('pending','processing','needs_review')) THEN 'suspended' WHEN EXISTS(SELECT 1 FROM avr_paid_onboardings po WHERE po.customer_id=avr_customers.id AND po.setup_status='pending') THEN 'pending' ELSE 'active' END,updated_at=? WHERE id=?").bind(stripeCustomer,o.subscription||null,o.metadata?.affiliate_partner_id||null,o.metadata?.billing_cadence||null,o.metadata?.billing_cadence||null,selectedPlan,selectedPlan,selectedPlan,selectedPlan,new Date().toISOString(),customerId).run();
    // New public promotions are disabled. Previously accepted customer entitlements remain unchanged.
   }
  }
@@ -1142,7 +1150,7 @@ async function stripeWebhook(req,env){const raw=await req.text(),sig=req.headers
     else await env.DB.prepare("INSERT INTO avr_customer_addon_entitlements(entitlement_id,customer_id,catalog_key,status,stripe_subscription_id,stripe_subscription_item_id,stripe_price_id,current_period_end,activated_at,canceled_at,metadata_json,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),cid,addonKey,addonStatus,sid,itemId,addonCatalog.stripe_price_id,period,addonStatus==="active"?now:null,addonStatus==="canceled"?now:null,JSON.stringify({stripeEventId:ev.id}),now,now).run();
    }
   }else{
-   await env.DB.prepare("UPDATE avr_customers SET stripe_subscription_id=?,stripe_payment_method_id=COALESCE(?,stripe_payment_method_id),subscription_status=?,billing_cadence=CASE WHEN ? IN ('monthly','six_month','annual') THEN ? ELSE billing_cadence END,plan_key=CASE WHEN plan_key='membership_99' OR ?='membership_99' THEN 'membership_99' ELSE COALESCE(?,plan_key) END,included_minutes=CASE WHEN plan_key='membership_99' OR ?='membership_99' THEN 200 WHEN ?='starter' THEN 300 WHEN ?='growth' THEN 600 WHEN ?='pro' THEN 1200 ELSE included_minutes END,current_period_end=?,status=CASE WHEN (?='active' OR ?='trialing') AND NOT EXISTS(SELECT 1 FROM avr_paid_onboardings po WHERE po.customer_id=avr_customers.id AND po.setup_status='pending') THEN 'active' WHEN ?='canceled' THEN 'suspended' ELSE status END,updated_at=? WHERE stripe_customer_id=?").bind(sid,(typeof o.default_payment_method==="string"?o.default_payment_method:o.default_payment_method?.id)||null,status,o.metadata?.billing_cadence||null,o.metadata?.billing_cadence||null,plan,plan,plan,plan,plan,plan,period,status,status,status,new Date().toISOString(),scid).run();
+   await env.DB.prepare("UPDATE avr_customers SET stripe_subscription_id=?,stripe_payment_method_id=COALESCE(?,stripe_payment_method_id),subscription_status=?,billing_cadence=CASE WHEN ? IN ('monthly','six_month','annual') THEN ? ELSE billing_cadence END,plan_key=CASE WHEN plan_key='membership_99' OR ?='membership_99' THEN 'membership_99' ELSE COALESCE(?,plan_key) END,included_minutes=CASE WHEN plan_key='membership_99' OR ?='membership_99' THEN 200 WHEN ?='starter' THEN 300 WHEN ?='growth' THEN 600 WHEN ?='pro' THEN 1200 ELSE included_minutes END,current_period_end=?,status=CASE WHEN EXISTS(SELECT 1 FROM avr_account_lifecycle_requests dlr WHERE dlr.customer_id=avr_customers.id AND dlr.request_type='account_deletion' AND dlr.status IN ('pending','processing','needs_review')) THEN 'suspended' WHEN (?='active' OR ?='trialing') AND NOT EXISTS(SELECT 1 FROM avr_paid_onboardings po WHERE po.customer_id=avr_customers.id AND po.setup_status='pending') THEN 'active' WHEN ?='canceled' THEN 'suspended' ELSE status END,updated_at=? WHERE stripe_customer_id=?").bind(sid,(typeof o.default_payment_method==="string"?o.default_payment_method:o.default_payment_method?.id)||null,status,o.metadata?.billing_cadence||null,o.metadata?.billing_cadence||null,plan,plan,plan,plan,plan,plan,period,status,status,status,new Date().toISOString(),scid).run();
    if(["active","trialing"].includes(status)){
     const paidOnboarding=await env.DB.prepare("SELECT id FROM avr_paid_onboardings WHERE customer_id=(SELECT id FROM avr_customers WHERE stripe_customer_id=? LIMIT 1) LIMIT 1").bind(scid).first();
     if(paidOnboarding){
@@ -1762,7 +1770,7 @@ async function route(req,env){
   }
   if(path==="/api/me"&&req.method==="GET"){const u=await clerkUser(req,env);return json({user:u},200,origin,env)}
   if(path==="/api/client/demo/approve"&&req.method==="POST"){
-   const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)throw Error("customer_account_not_found");
+   const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)throw Error("customer_account_not_found");await assertCustomerNotDeleting(env,c);
    const ob=await env.DB.prepare("SELECT * FROM avr_paid_onboardings WHERE customer_id=? ORDER BY created_at DESC LIMIT 1").bind(c.id).first();
    if(!ob||!ob.agent_id||ob.status!=="provisioned")throw Error("demo_not_ready_for_approval");
    await env.DB.prepare("UPDATE avr_paid_onboardings SET demo_approved=1,updated_at=? WHERE id=?").bind(new Date().toISOString(),ob.id).run();
@@ -1794,7 +1802,7 @@ async function route(req,env){
    return json({approvalUrl:checkout.approvalUrl||null,stripeUrl:checkout.stripeUrl||null,completeUrl:checkout.completeUrl||null,paymentStep:fresh.plan_payment_provider==="stripe"?"subscription":"prepaid_plan"},200,origin,env);
   }
   if(path==="/api/client/setup-payment/start"&&req.method==="POST"){
-   const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)throw Error("customer_account_not_found");
+   const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)throw Error("customer_account_not_found");await assertCustomerNotDeleting(env,c);
    const ob=await env.DB.prepare("SELECT * FROM avr_paid_onboardings WHERE customer_id=? ORDER BY created_at DESC LIMIT 1").bind(c.id).first();
    if(!ob||Number(ob.demo_approved||0)!==1)throw Error("demo_approval_required");
    await assertCurrentCheckoutAcceptance(env,ob,c);
@@ -1807,7 +1815,7 @@ async function route(req,env){
    return json({approvalUrl:order.approvalUrl,setupAmountCents:Number(ob.setup_amount_cents),paymentStep:"setup_fee"},200,origin,env);
   }
   if(path==="/api/client/payg-wallet/topup"&&req.method==="POST"){
-   const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)throw Error("customer_account_not_found");if(!isFlexCustomer(c))throw Error("flex_wallet_only");
+   const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)throw Error("customer_account_not_found");await assertCustomerNotDeleting(env,c);if(!isFlexCustomer(c))throw Error("flex_wallet_only");
    const p=await body(req,2000),amount=Number(p.amount),amountCents=Math.round(amount*100);
    if(!Number.isFinite(amount)||!Number.isInteger(amountCents)||amountCents<500||amountCents%500!==0)throw Error("topup_must_be_in_5_dollar_increments_between_5_and_500");
    if(!env.PAYPAL_CLIENT_ID||!env.PAYPAL_CLIENT_SECRET)throw Error("paypal_not_configured");
@@ -1988,6 +1996,122 @@ async function route(req,env){
    return json({sent:true,emailId:delivery.result.id||null},200,origin,env);
   }
   if(path==="/api/client/profile"&&req.method==="PATCH"){const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);const p=await body(req),name=String(p.businessName||"").trim().slice(0,160),contact=String(p.contactName||"").trim().slice(0,120),phone=String(p.phone||"").trim().slice(0,40);if(name.length<2)throw Error("business_name_required");await env.DB.prepare("UPDATE avr_customers SET business_name=?,contact_name=?,phone=?,updated_at=? WHERE id=?").bind(name,contact,phone,new Date().toISOString(),c.id).run();return json({saved:true},200,origin,env)}
+  if(path==="/api/client/account/lifecycle"&&req.method==="GET"){
+   const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);
+   const r=await env.DB.prepare("SELECT request_id,request_type,status,retention_notice,created_at,updated_at,completed_at FROM avr_account_lifecycle_requests WHERE customer_id=? ORDER BY created_at DESC LIMIT 20").bind(c.id).all();
+   return json({requests:r.results||[]},200,origin,env);
+  }
+  if(path==="/api/client/account/export"&&req.method==="GET"){
+   const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);
+   const [calls,callIntelligence,agents,numbers,memberships,prepaid,billingProfile,balance,purchases,ledger,tickets,addons,consents]=await Promise.all([
+    env.DB.prepare("SELECT call_id,agent_id,phone_number,from_number,to_number,direction,call_status,duration_ms,start_timestamp,end_timestamp,transcript,recording_url,call_summary,user_sentiment,disconnection_reason,created_at FROM avr_calls WHERE customer_id=? ORDER BY start_timestamp DESC LIMIT 5000").bind(c.id).all(),
+    env.DB.prepare("SELECT i.* FROM avr_call_intelligence i JOIN avr_calls x ON x.call_id=i.call_id WHERE x.customer_id=? ORDER BY i.analyzed_at DESC LIMIT 5000").bind(c.id).all(),
+    env.DB.prepare("SELECT agent_id,agent_name,voice_id,language,status,synced_at FROM avr_agents WHERE customer_id=?").bind(c.id).all(),
+    env.DB.prepare("SELECT phone_number,nickname,phone_number_type,synced_at FROM avr_numbers WHERE customer_id=?").bind(c.id).all(),
+    env.DB.prepare("SELECT membership_id,membership_key,status,amount_cents,currency,interval_unit,interval_count,current_period_start,current_period_end,cancel_at_period_end,canceled_at,created_at,updated_at FROM avr_customer_memberships WHERE customer_id=? ORDER BY created_at DESC").bind(c.id).all(),
+    env.DB.prepare("SELECT term_id,amount_cents,currency,prepaid_months,starts_at,ends_at,status,created_at,updated_at FROM avr_prepaid_membership_terms WHERE customer_id=? ORDER BY created_at DESC").bind(c.id).all(),
+    env.DB.prepare("SELECT billing_model,service_status,calls_enabled,overage_enabled,overage_cap_cents,auto_bundle_renewal_enabled,created_at,updated_at FROM avr_customer_billing_profiles WHERE customer_id=?").bind(c.id).first(),
+    env.DB.prepare("SELECT available_seconds,reserved_seconds,disputed_seconds,lifetime_credited_seconds,lifetime_consumed_seconds,updated_at FROM avr_minute_balances WHERE customer_id=?").bind(c.id).first(),
+    env.DB.prepare("SELECT purchase_id,catalog_key,purchase_type,minutes_granted,seconds_granted,amount_cents,currency,status,purchased_at,created_at FROM avr_minute_bundle_purchases WHERE customer_id=? ORDER BY created_at DESC LIMIT 1000").bind(c.id).all(),
+    env.DB.prepare("SELECT event_id,event_type,delta_seconds,available_after_seconds,reserved_after_seconds,disputed_after_seconds,source_type,source_reference,detail_json,created_at FROM avr_minute_ledger WHERE customer_id=? ORDER BY created_at DESC LIMIT 5000").bind(c.id).all(),
+    env.DB.prepare("SELECT id,category,subject,description,priority,status,admin_reply,created_at,updated_at FROM avr_support_tickets WHERE customer_id=? ORDER BY created_at DESC LIMIT 1000").bind(c.id).all(),
+    env.DB.prepare("SELECT id,addon_key,addon_name,billing_type,status,customer_note,created_at,updated_at FROM avr_addon_orders WHERE customer_id=? ORDER BY created_at DESC LIMIT 1000").bind(c.id).all(),
+    env.DB.prepare("SELECT event_id,event_type,affirmative_action,terms_version,related_entity_type,related_entity_id,actor_type,request_reference,payload_json,created_at FROM avr_billing_consent_events WHERE customer_id=? ORDER BY created_at DESC LIMIT 2000").bind(c.id).all()
+   ]);
+   return json({exportVersion:1,exportedAt:new Date().toISOString(),account:{businessName:c.business_name,contactName:c.contact_name,email:c.email,phone:c.phone,status:c.status,createdAt:c.created_at,updatedAt:c.updated_at},calls:calls.results||[],callIntelligence:callIntelligence.results||[],agents:agents.results||[],phoneNumbers:numbers.results||[],memberships:memberships.results||[],prepaidMemberships:prepaid.results||[],billingProfile:billingProfile||null,minuteBalance:balance||null,minutePurchases:purchases.results||[],minuteLedger:ledger.results||[],supportTickets:tickets.results||[],addonRequests:addons.results||[],billingConsents:consents.results||[],notice:"This export includes account and call data available in Star69AI D1. Provider-held copies, email delivery logs, and legally retained financial records may be held separately."},200,origin,env);
+  }
+  if(path==="/api/client/billing/cancel-membership"&&req.method==="POST"){
+   const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);
+   const adminEmails=(env.ADMIN_EMAILS||"").split(",").map(x=>x.trim().toLowerCase()).filter(Boolean);if(adminEmails.includes(u.email))throw Error("owner_account_cancellation_requires_support");
+   const deletion=await env.DB.prepare("SELECT request_id FROM avr_account_lifecycle_requests WHERE customer_id=? AND request_type='account_deletion' AND status IN ('pending','processing','needs_review') LIMIT 1").bind(c.id).first();if(deletion)throw Error("account_deletion_already_requested");
+   const controlled=await env.DB.prepare("SELECT membership_id,stripe_subscription_id,status,current_period_end,cancel_at_period_end FROM avr_customer_memberships WHERE customer_id=? AND status IN ('active','trialing','past_due','unpaid','paused') AND stripe_subscription_id IS NOT NULL ORDER BY created_at DESC LIMIT 1").bind(c.id).first();
+   const subscriptionIds=[];
+   if(c.stripe_customer_id){
+    if(!env.STRIPE_SECRET_KEY)throw Error("stripe_not_configured");
+    const listed=await stripeRequest(env,"subscriptions?customer="+encodeURIComponent(c.stripe_customer_id)+"&status=all&limit=100",{},"GET");
+    for(const item of (listed.data||[]))if(item.id&&["active","trialing","past_due","unpaid","paused"].includes(item.status))subscriptionIds.push(item.id);
+   }
+   if(!subscriptionIds.length&&controlled?.stripe_subscription_id)subscriptionIds.push(controlled.stripe_subscription_id);
+   if(!subscriptionIds.length&&c.stripe_subscription_id)subscriptionIds.push(c.stripe_subscription_id);
+   if(!subscriptionIds.length){
+    const prepaid=await env.DB.prepare("SELECT ends_at,status FROM avr_prepaid_membership_terms WHERE customer_id=? AND status='active' AND ends_at>? ORDER BY ends_at DESC LIMIT 1").bind(c.id,new Date().toISOString()).first();
+    if(prepaid)return json({canceled:false,prepaid:true,autoRenewal:false,effectiveAt:prepaid.ends_at,message:"Your prepaid membership does not automatically renew. It remains active through the paid term; contact support about an early service stop or refund request."},200,origin,env);
+    return json({canceled:false,recurring:false,message:"No active recurring Stripe membership was found."},200,origin,env);
+   }
+   const canceledSubscriptions=[];
+   for(const subscriptionId of subscriptionIds){
+    const current=await stripeRequest(env,"subscriptions/"+encodeURIComponent(subscriptionId),{},"GET");
+    if(current.status==="canceled"||current.cancel_at_period_end===true){canceledSubscriptions.push({subscriptionId,status:current.status,alreadyScheduled:current.cancel_at_period_end===true,currentPeriodEnd:current.current_period_end?new Date(current.current_period_end*1000).toISOString():null});continue}
+    const updated=await stripeRequest(env,"subscriptions/"+encodeURIComponent(subscriptionId),{cancel_at_period_end:"true"},"POST","star69ai-cancel-membership-"+subscriptionId);
+    if(updated.cancel_at_period_end!==true&&updated.status!=="canceled")throw Error("stripe_cancellation_not_confirmed");
+    canceledSubscriptions.push({subscriptionId,status:updated.status,cancelAtPeriodEnd:!!updated.cancel_at_period_end,currentPeriodEnd:updated.current_period_end?new Date(updated.current_period_end*1000).toISOString():null});
+   }
+   const now=new Date().toISOString(),effectiveAt=canceledSubscriptions.map(x=>x.currentPeriodEnd).filter(Boolean).sort().at(-1)||null;
+   const alreadyScheduled=canceledSubscriptions.every(x=>x.alreadyScheduled||x.status==="canceled");
+   await env.DB.batch([
+    env.DB.prepare("UPDATE avr_customer_memberships SET cancel_at_period_end=1,updated_at=? WHERE customer_id=? AND stripe_subscription_id IS NOT NULL AND status IN ('active','trialing','past_due','unpaid','paused')").bind(now,c.id),
+    env.DB.prepare("UPDATE avr_minute_bundle_subscriptions SET cancel_at_period_end=1,updated_at=? WHERE customer_id=? AND status IN ('active','trialing','past_due','unpaid','paused')").bind(now,c.id)
+   ]);
+   const requestId=crypto.randomUUID();
+   await env.DB.prepare("INSERT INTO avr_account_lifecycle_requests(request_id,customer_id,clerk_user_id,request_type,status,requested_email,provider_action_json,retention_notice,idempotency_key,created_at,updated_at,completed_at) VALUES(?,?,?,'membership_cancel','completed',?,?,?,?,?,?,?)").bind(requestId,c.id,u.id,u.email,JSON.stringify({provider:"stripe",subscriptions:canceledSubscriptions,effectiveAt}),"Cancellation stops future renewals. Service remains available through the confirmed paid-through date unless separately paused.", "membership-cancel:"+requestId,now,now,now).run();
+   return json({canceled:true,alreadyScheduled,effectiveAt,subscriptions:canceledSubscriptions,message:alreadyScheduled?"Your recurring Stripe subscriptions were already scheduled to end. No further renewals will be collected.":"Stripe confirmed cancellation of your recurring subscriptions. Your current paid periods remain active through their respective end dates."},200,origin,env);
+  }
+  if(path==="/api/client/account/deletion-request"&&req.method==="POST"){
+   const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);
+   const adminEmails=(env.ADMIN_EMAILS||"").split(",").map(x=>x.trim().toLowerCase()).filter(Boolean);if(adminEmails.includes(u.email))throw Error("owner_account_deletion_requires_support");
+   const p=await body(req,3000),confirmEmail=String(p.confirmEmail||"").trim().toLowerCase(),phrase=String(p.confirmation||"").trim();
+   if(confirmEmail!==u.email)throw Error("account_email_confirmation_mismatch");
+   if(phrase!=="DELETE MY ACCOUNT")throw Error("account_deletion_confirmation_phrase_required");
+   const existing=await env.DB.prepare("SELECT request_id,status FROM avr_account_lifecycle_requests WHERE customer_id=? AND request_type='account_deletion' AND status IN ('pending','processing','needs_review') LIMIT 1").bind(c.id).first();
+   if(existing)return json({requested:true,duplicate:true,requestId:existing.request_id,status:existing.status},200,origin,env);
+   let stripeAction={provider:"none",recurringCanceled:false,canceledSubscriptions:[]};
+   const linkedSubscriptions=[];
+   if(c.stripe_subscription_id)linkedSubscriptions.push(c.stripe_subscription_id);
+   if(c.stripe_customer_id){
+    if(!env.STRIPE_SECRET_KEY)throw Error("stripe_not_configured");
+    const listed=await stripeRequest(env,"subscriptions?customer="+encodeURIComponent(c.stripe_customer_id)+"&status=all&limit=100",{},"GET");
+    for(const item of (listed.data||[]))if(item.id&&!linkedSubscriptions.includes(item.id))linkedSubscriptions.push(item.id);
+   }
+   const canceledSubscriptions=[];
+   for(const subscriptionId of linkedSubscriptions){
+    const current=await stripeRequest(env,"subscriptions/"+encodeURIComponent(subscriptionId),{},"GET");
+    if(current.status==="canceled"){canceledSubscriptions.push({subscriptionId,status:"canceled"});continue}
+    if(current.status==="incomplete"){
+     const canceled=await stripeRequest(env,"subscriptions/"+encodeURIComponent(subscriptionId),{},"DELETE","star69ai-delete-incomplete-"+subscriptionId);
+     if(canceled.status!=="canceled")throw Error("stripe_pending_subscription_cancel_not_confirmed");
+     canceledSubscriptions.push({subscriptionId,status:"canceled",pendingCheckoutCanceled:true});continue;
+    }
+    const updated=await stripeRequest(env,"subscriptions/"+encodeURIComponent(subscriptionId),{cancel_at_period_end:"true"},"POST","star69ai-delete-cancel-"+subscriptionId);
+    if(updated.cancel_at_period_end!==true&&updated.status!=="canceled")throw Error("stripe_cancellation_not_confirmed");
+    canceledSubscriptions.push({subscriptionId,status:updated.status,cancelAtPeriodEnd:!!updated.cancel_at_period_end,currentPeriodEnd:updated.current_period_end?new Date(updated.current_period_end*1000).toISOString():null});
+   }
+   if(canceledSubscriptions.length)stripeAction={provider:"stripe",recurringCanceled:true,canceledSubscriptions};
+   if(env.STRIPE_SECRET_KEY){
+    const pendingIntents=await env.DB.prepare("SELECT intent_id,stripe_checkout_session_id FROM avr_billing_checkout_intents WHERE customer_id=? AND status='pending' AND stripe_checkout_session_id IS NOT NULL").bind(c.id).all();
+    for(const intent of (pendingIntents.results||[])){
+     const session=await stripeRequest(env,"checkout/sessions/"+encodeURIComponent(intent.stripe_checkout_session_id),{},"GET");
+     if(session.status==="open")await stripeRequest(env,"checkout/sessions/"+encodeURIComponent(intent.stripe_checkout_session_id)+"/expire",{},"POST","star69ai-delete-expire-checkout-"+intent.intent_id);
+     if(session.status!=="complete")await env.DB.prepare("UPDATE avr_billing_checkout_intents SET status='canceled',updated_at=? WHERE intent_id=? AND status='pending'").bind(new Date().toISOString(),intent.intent_id).run();
+    }
+   }
+   const now=new Date().toISOString(),requestId=crypto.randomUUID(),retention="This is a deletion request, not instant erasure. New calls are disabled and future Stripe renewals are stopped where applicable. Star69AI will review phone-provider resources, integrations, backups and legally required financial/dispute records, then erase or anonymize eligible personal data and send confirmation.";
+   await env.DB.batch([
+    env.DB.prepare("UPDATE avr_customers SET status='suspended',updated_at=? WHERE id=?").bind(now,c.id),
+    env.DB.prepare("UPDATE avr_customer_billing_profiles SET service_status='suspended',calls_enabled=0,updated_by_type='customer',updated_by_id=?,updated_at=? WHERE customer_id=?").bind(u.id,now,c.id),
+    env.DB.prepare("UPDATE avr_customer_memberships SET cancel_at_period_end=1,updated_at=? WHERE customer_id=? AND stripe_subscription_id IS NOT NULL AND status IN ('active','trialing','past_due','unpaid','paused')").bind(now,c.id),
+    env.DB.prepare("UPDATE avr_agents SET status='suspended',synced_at=? WHERE customer_id=?").bind(now,c.id),
+    env.DB.prepare("UPDATE avr_paid_onboardings SET public_token_hash=NULL,updated_at=? WHERE customer_id=? AND public_token_hash IS NOT NULL").bind(now,c.id),
+    env.DB.prepare("INSERT INTO avr_account_lifecycle_requests(request_id,customer_id,clerk_user_id,request_type,status,requested_email,provider_action_json,retention_notice,idempotency_key,created_at,updated_at) VALUES(?,?,?,'account_deletion','needs_review',?,?,?,?,?,?)").bind(requestId,c.id,u.id,u.email,JSON.stringify(stripeAction),retention,"account-delete:"+requestId,now,now)
+   ]);
+   if(env.RESEND_API_KEY&&env.RESEND_FROM_EMAIL){
+    try{
+     const noticeHtml="<div style='font-family:Arial,sans-serif;max-width:620px;margin:auto;color:#20343b'><h2>We received your Star69AI account deletion request</h2><p>Your incoming calls have been paused and future Stripe renewals have been stopped where applicable.</p><p>This is a request receipt, not final deletion confirmation. Our Crew must complete phone-provider, integration, data and legal-retention review before eligible personal data is erased. We will send a separate confirmation when fulfillment is complete.</p><p>Reference: "+requestId+"</p></div>";
+     const delivery=await sendResendEmail(env,{payload:{from:resendFrom(env),to:[u.email],subject:"Star69AI account deletion request received",html:brandEmail(noticeHtml),text:"We received your account deletion request. Incoming calls are paused and future Stripe renewals are stopped where applicable. This is not final deletion confirmation; provider cleanup and retention review remain. Reference: "+requestId},idempotencyKey:"account-deletion-request/"+requestId,eventName:"account_deletion_requested"});
+     if(!delivery.ok)console.error("account_deletion_receipt_email_failed",requestId,delivery.status);
+    }catch(emailError){console.error("account_deletion_receipt_email_error",requestId,String(emailError?.message||emailError))}
+   }
+   return json({requested:true,requestId,status:"needs_review",callsPaused:true,recurringBillingCanceled:!!stripeAction.recurringCanceled,message:"Your deletion request is recorded. Incoming calls are paused and future Stripe renewals are stopped where applicable. Your data has not yet been erased; Star69AI must complete provider cleanup and legally required retention review before sending final deletion confirmation."},202,origin,env);
+  }
   if(path==="/api/billing/checkout"&&req.method==="POST"){const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);const p=await body(req);if(String(p.promoCode||"").trim())throw Error("promotion_only_for_new_monthly_signups");return json(await createCheckout(u,c,String(p.plan||""),env,String(p.cadence||"monthly"),""),200,origin,env)}
   if(path==="/api/client/billing/customer-controlled/cancel-checkout"&&req.method==="POST"){
    const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);
@@ -2058,6 +2182,34 @@ async function route(req,env){
   if(path==="/api/billing/portal"&&req.method==="POST"){const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c?.stripe_customer_id)throw Error("stripe_customer_not_found");const s=await stripeRequest(env,"billing_portal/sessions",{customer:c.stripe_customer_id,return_url:"https://star69ai.com/client/" });return json({url:s.url},200,origin,env)}
   if(path.startsWith("/api/admin/")){
    const u=await requireAdmin(req,env);
+   if(path==="/api/admin/account-lifecycle"&&req.method==="GET"){
+    const result=await env.DB.prepare("SELECT r.request_id,r.customer_id,r.clerk_user_id,r.request_type,r.status,r.requested_email,r.provider_action_json,r.retention_notice,r.created_at,r.updated_at,r.completed_at,c.business_name,c.email AS customer_email,c.status AS customer_status,c.stripe_customer_id FROM avr_account_lifecycle_requests r JOIN avr_customers c ON c.id=r.customer_id ORDER BY CASE r.status WHEN 'needs_review' THEN 0 WHEN 'pending' THEN 1 WHEN 'processing' THEN 2 ELSE 3 END,r.created_at DESC LIMIT 200").all();
+    return json({requests:result.results||[]},200,origin,env);
+   }
+   const lifecycleStatusMatch=path.match(/^\/api\/admin\/account-lifecycle\/([^/]+)$/);
+   if(lifecycleStatusMatch&&req.method==="PATCH"){
+    const p=await body(req,4000),status=String(p.status||""),evidence=String(p.fulfillmentEvidence||"").trim();
+    if(!["processing","needs_review","completed"].includes(status))throw Error("account_lifecycle_status_not_allowed");
+    if(status==="completed"&&(p.confirmErasure!==true||evidence.length<40))throw Error("deletion_fulfillment_confirmation_and_evidence_required");
+    const requestId=decodeURIComponent(lifecycleStatusMatch[1]),request=await env.DB.prepare("SELECT request_id,customer_id,request_type,status,requested_email FROM avr_account_lifecycle_requests WHERE request_id=? LIMIT 1").bind(requestId).first();
+    if(!request)throw Error("account_lifecycle_request_not_found");
+    if(request.request_type!=="account_deletion"||!["pending","processing","needs_review"].includes(request.status))throw Error("account_lifecycle_request_not_open");
+    const now=new Date().toISOString();
+    await env.DB.batch([
+     env.DB.prepare("UPDATE avr_account_lifecycle_requests SET status=?,fulfillment_evidence=?,requested_email=CASE WHEN ?='completed' THEN 'deleted' ELSE requested_email END,clerk_user_id=CASE WHEN ?='completed' THEN 'deleted' ELSE clerk_user_id END,provider_action_json=CASE WHEN ?='completed' THEN '{\"providerIdentifiers\":\"minimized-after-fulfillment\"}' ELSE provider_action_json END,updated_at=?,completed_at=CASE WHEN ?='completed' THEN ? ELSE completed_at END WHERE request_id=?").bind(status,status==="completed"?evidence:null,status,status,status,now,status,now,requestId),
+     env.DB.prepare("UPDATE avr_customers SET business_name='Deleted account',contact_name=NULL,email='deleted+'||replace(id,'-','')||'@privacy.star69ai.invalid',phone=NULL,clerk_user_id=NULL,status='closed',plan_key=NULL,included_minutes=0,stripe_customer_id=NULL,stripe_subscription_id=NULL,admin_notes=NULL,updated_at=? WHERE id=? AND ?='completed'").bind(now,request.customer_id,status)
+    ]);
+    let finalNoticeSent=false;
+    if(status==="completed"&&request.requested_email&&request.requested_email!=="deleted"&&env.RESEND_API_KEY&&env.RESEND_FROM_EMAIL){
+     try{
+      const finalHtml="<div style='font-family:Arial,sans-serif;max-width:620px;margin:auto;color:#20343b'><h2>Your Star69AI account deletion has been completed</h2><p>We completed the account cleanup and retention review for your request.</p><p>Some limited transaction, accounting, dispute, security or legal records may be retained where required. Provider backups may expire under their separate retention schedules.</p><p>If you have questions about this confirmation, contact support@star69ai.com and include reference "+requestId+".</p></div>";
+      const delivery=await sendResendEmail(env,{payload:{from:resendFrom(env),to:[request.requested_email],subject:"Star69AI account deletion completed",html:brandEmail(finalHtml),text:"Your Star69AI account deletion has been completed. Limited transaction, accounting, dispute, security or legal records may be retained where required; provider backups may expire under separate schedules. Reference: "+requestId},idempotencyKey:"account-deletion-completed/"+requestId,eventName:"account_deletion_completed"});
+      finalNoticeSent=!!delivery.ok;
+     }catch(emailError){console.error("account_deletion_completion_email_error",requestId,String(emailError?.message||emailError))}
+    }
+    await audit(env,u,"account_deletion_request_status_updated",request.customer_id,{requestId,status,fulfillmentEvidenceRecorded:status==="completed",customerProfileAnonymized:status==="completed",finalNoticeSent});
+    return json({updated:true,requestId,status,completedAt:status==="completed"?now:null,finalNoticeSent,notificationAddress:status==="completed"&&!finalNoticeSent?request.requested_email:null},200,origin,env);
+   }
    if(path==="/api/admin/billing/catalog"&&req.method==="GET"){
     const result=await env.DB.prepare("SELECT catalog_key,item_type,billing_type,display_name,description,amount_cents,currency,interval_unit,interval_count,stripe_product_id,stripe_price_id,status,is_public,commissionable,metadata_json,updated_at FROM avr_billing_catalog ORDER BY CASE item_type WHEN 'membership' THEN 1 WHEN 'minute_bundle' THEN 2 WHEN 'recurring_addon' THEN 3 ELSE 4 END,sort_order,catalog_key").all();
     return json({items:result.results||[],stripeTestMode:/^(sk|rk)_test_/.test(String(env.STRIPE_SECRET_KEY||"")),taxConfigured:env.CUSTOMER_CONTROLLED_TAX_CONFIGURED==="true",catalogWritesEnabled:env.CUSTOMER_CONTROLLED_CATALOG_ADMIN_ENABLED==="true"},200,origin,env);

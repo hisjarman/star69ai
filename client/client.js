@@ -513,7 +513,7 @@ function renderAgentRequests(items){
    $("#number-list").innerHTML=d.numbers.length?d.numbers.map(n=>'<div class="resource"><b>'+safe(n.phone_number)+'</b><span class="small">'+safe(n.nickname||"Business line")+'</span></div>').join(""):'<div class="empty"><b>Phone number not assigned yet</b><p class="small">That is expected at this stage. Your demo can be reviewed before a business number is assigned. We will complete number assignment and live-call testing during managed launch.</p></div>';
    renderCalls(d.calls||[],customer.email||"");
    await loadIntelligence();
-   await Promise.all([loadAddons(),loadTickets(),loadCallEmailSettings(),loadAgentConfiguration(),loadFlexWallet(),loadCustomerControlledBilling()]);
+   await Promise.all([loadAddons(),loadTickets(),loadCallEmailSettings(),loadAgentConfiguration(),loadFlexWallet(),loadCustomerControlledBilling(),loadAccountLifecycle()]);
    renderReceptionistStatus(d);
    renderAgentOptions();
   }catch(e){note(e.message,true)}
@@ -590,7 +590,43 @@ function renderAgentRequests(items){
  $("#refresh-agent-requests")?.addEventListener("click",loadAgentConfiguration);
  $("#refresh-integration-requests")?.addEventListener("click",loadAgentConfiguration);
  document.querySelectorAll(".integration-request").forEach(b=>b.addEventListener("click",()=>requestIntegration(b.dataset.integration,b)));
- $("#billing-portal").onclick=async()=>{try{const d=await api("/api/billing/portal",{method:"POST",body:"{}"});location.href=d.url}catch(e){note(e.message,true)}};
+ async function loadAccountLifecycle(){
+ const status=$("#account-lifecycle-status");if(!status)return;
+ try{
+  const data=await api("/api/client/account/lifecycle"),requests=Array.isArray(data.requests)?data.requests:[];
+  const deletion=requests.find(x=>x.request_type==="account_deletion"&&["pending","processing","needs_review"].includes(x.status));
+  if(deletion){status.textContent="Deletion request "+deletion.status.replace("_"," ")+". Incoming calls are paused. Your data has not yet been erased; final confirmation follows provider cleanup and retention review.";$("#account-delete-submit").disabled=true;$("#cancel-membership").disabled=true;return}
+  const completed=requests.find(x=>x.request_type==="account_deletion"&&x.status==="completed");
+  if(completed){status.textContent="Account deletion fulfillment was completed on "+fmtDate(completed.completed_at)+". Please contact support if you need the completion record.";$("#account-delete-submit").disabled=true;$("#cancel-membership").disabled=true;return}
+  const cancellation=requests.find(x=>x.request_type==="membership_cancel"&&x.status==="completed");
+  status.textContent=cancellation?"Membership cancellation recorded. Check the paid-through date in your billing details.":"No open account deletion request.";
+ }catch(error){status.textContent="Account controls are temporarily unavailable: "+(error.message||"Please contact support.")}
+}
+$("#cancel-membership")?.addEventListener("click",async()=>{
+ const b=$("#cancel-membership");if(!confirm("Schedule cancellation of your recurring membership? Stripe will stop future renewals. Your current paid period remains active until its end date. This does not delete your account."))return;
+ b.disabled=true;
+ try{const d=await api("/api/client/billing/cancel-membership",{method:"POST",body:"{}"});note(d.message||"Membership cancellation confirmed.");if(d.effectiveAt)note((d.message||"Membership cancellation confirmed.")+" Paid-through date: "+fmtDate(d.effectiveAt));await loadAccountLifecycle();await load()}
+ catch(error){note(error.message||"Could not cancel membership. Please contact support.",true);b.disabled=false}
+});
+$("#export-account-data")?.addEventListener("click",async()=>{
+ const b=$("#export-account-data");b.disabled=true;b.textContent="Preparing export…";
+ try{const data=await api("/api/client/account/export"),blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="star69ai-account-export-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);note("Your Star69AI account export has been prepared.")}
+ catch(error){note(error.message||"Could not prepare your data export.",true)}
+ finally{b.disabled=false;b.textContent="Download my data"}
+});
+$("#account-delete-form")?.addEventListener("submit",async event=>{
+ event.preventDefault();const b=$("#account-delete-submit"),status=$("#account-lifecycle-status");
+ if($("#account-delete-confirmation").value.trim()!=="DELETE MY ACCOUNT"){status.textContent="Type DELETE MY ACCOUNT exactly to continue.";return}
+ if(!confirm("Final confirmation: submit a permanent account deletion request? Incoming calls will be paused and future Stripe renewals stopped where applicable. Star69AI will complete provider cleanup and retention review before erasing eligible data."))return;
+ b.disabled=true;status.textContent="Submitting your deletion request…";
+ try{
+  const result=await api("/api/client/account/deletion-request",{method:"POST",body:JSON.stringify({confirmEmail:$("#account-delete-email").value,confirmation:$("#account-delete-confirmation").value})});
+  status.textContent=result.message||"Deletion request submitted. Your account is now paused while the request is reviewed.";
+  note("Account deletion request received. Final deletion confirmation will follow cleanup and retention review.");
+  await loadAccountLifecycle();
+ }catch(error){status.textContent=error.message||"Could not submit the deletion request.";b.disabled=false}
+});
+$("#billing-portal").onclick=async()=>{try{const d=await api("/api/billing/portal",{method:"POST",body:"{}"});location.href=d.url}catch(e){note(e.message,true)}};
  document.querySelectorAll(".plan-btn").forEach(b=>b.onclick=async()=>{try{b.disabled=true;const d=await api("/api/billing/checkout",{method:"POST",body:JSON.stringify({plan:b.dataset.plan,cadence:$("#billing-cadence")?.value||"monthly",promoCode:$("#billing-promo-code")?.value||""})});location.href=d.url}catch(e){const messages={invalid_promo_code:"That offer code is not valid. Check the code and try again.",challenge_offer_not_configured:"The challenge discount is not active in checkout yet. Please contact Star69AI before paying.",partner_offer_not_configured:"The partner discount is not active in checkout yet. Please contact Star69AI before paying.",prepaid_price_not_configured:"That prepaid billing option is not configured yet. Please contact Star69AI before paying.",prepaid_offer_cannot_be_combined_with_promo:"Prepaid savings cannot be combined with a first-month offer. Clear the code or choose monthly billing."};note(messages[e.message]||e.message,true);b.disabled=false}});
  const params=new URLSearchParams(location.search);
  if(params.has("billing"))note(params.get("billing")==="success"?"Checkout completed. Your subscription will appear after Stripe confirms the webhook.":"Checkout was cancelled.");

@@ -236,7 +236,7 @@ assert "account_deletion_pending" in worker
 admin_dashboard = (ROOT / "admin" / "index.html").read_text(encoding="utf-8")
 admin_script = (ROOT / "admin" / "admin.js").read_text(encoding="utf-8")
 assert 'path==="/api/admin/account-lifecycle"' in worker
-assert 'account_lifecycle_request_status_updated' in worker
+assert 'account_deletion_request_status_updated' in worker
 assert 'data-tab="account-lifecycle"' in admin_dashboard
 assert 'id="admin-account-lifecycle"' in admin_dashboard
 assert 'async function loadAccountLifecycleAdmin()' in admin_script

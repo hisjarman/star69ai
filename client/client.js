@@ -596,6 +596,8 @@ function renderAgentRequests(items){
   const data=await api("/api/client/account/lifecycle"),requests=Array.isArray(data.requests)?data.requests:[];
   const deletion=requests.find(x=>x.request_type==="account_deletion"&&["pending","processing","needs_review"].includes(x.status));
   if(deletion){status.textContent="Deletion request "+deletion.status.replace("_"," ")+". Incoming calls are paused. Your data has not yet been erased; final confirmation follows provider cleanup and retention review.";$("#account-delete-submit").disabled=true;$("#cancel-membership").disabled=true;return}
+  const completed=requests.find(x=>x.request_type==="account_deletion"&&x.status==="completed");
+  if(completed){status.textContent="Account deletion fulfillment was completed on "+fmtDate(completed.completed_at)+". Please contact support if you need the completion record.";$("#account-delete-submit").disabled=true;$("#cancel-membership").disabled=true;return}
   const cancellation=requests.find(x=>x.request_type==="membership_cancel"&&x.status==="completed");
   status.textContent=cancellation?"Membership cancellation recorded. Check the paid-through date in your billing details.":"No open account deletion request.";
  }catch(error){status.textContent="Account controls are temporarily unavailable: "+(error.message||"Please contact support.")}

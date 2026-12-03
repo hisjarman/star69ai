@@ -1,3 +1,20 @@
+# Optional Retell add-on catalog and competitive pricing — 2026-12-02 — DRAFT / REVIEW REQUIRED
+
+- Founder requested a competitive optional-products catalog for Retell AI capabilities and confirmed the payment split: PayPal exclusively for the $69 one-time setup fee and 6-/12-month prepaid memberships; Stripe for monthly membership, minute bundles and every add-on.
+- Working branch: feature/retell-optional-addons-catalog-2026-12-02, created from current main.
+- Added additive migration cloudflare/migrations/20261206_optional_retell_addons_catalog.sql with 13 proposed recurring add-ons and 12 quote-only service entries. All entries are intentionally DRAFT/non-public with no Stripe IDs; migration is not applied to production.
+- Proposed recurring prices: SMS Automation $9/mo; Website AI Chat $19/mo; Additional Phone Number $7/mo; Additional Concurrent Call $8/mo; Additional Knowledge Base $8/mo; Additional AI Receptionist $19/mo; Additional Business Location $29/mo; Calendar & Appointment Integration $19/mo; CRM Integration $39/mo; Intelligent Directory Operator $29/mo; Advanced Intelligence Reports $9/mo; Payment-Link Workflow $9/mo; Outbound Follow-Up Management $29/mo.
+- Quote-only services cover voice cloning, custom AI workflows, custom business/API integrations, restaurant reservations, custom APIs/webhooks, additional call flows/departments, dedicated Cloudflare AI Worker resources, custom analytics, custom website chat, priority support, complex multi-location routing, and advanced Retell usage features (denoising, guardrails, PII removal, QA, batch outbound, branded outbound and verified phone numbers).
+- Updated the pricing page add-on section to distinguish included membership capabilities, proposed priced extensions, usage-dependent Retell features and quote-only engineering. The page does not claim that the new add-ons are live or purchasable.
+- Competitive benchmarks used: Rosie website texting $50/mo (25 conversations, then $1/conversation); Dialzara SMS agent $19/mo + $0.05/message; SimplAssist website chat $15/mo and SMS+chat $49/mo; extra phone number examples around $9-$10/mo. Retell public costs include $2/month phone number, $8/month extra concurrency, $8/month extra KB, $0.01/SMS, and per-use advanced feature costs.
+- Critical payment-flow discrepancy discovered: the new customer-controlled Worker checkout currently adds the $69 setup fee as a Stripe Checkout line item, violating the founder's rule that setup is PayPal-only. The legacy onboarding flow creates Stripe membership checkout before PayPal setup, and its PayPal setup route requires plan_payment_status='paid' and hardcodes a $99 setup fee. The monthly path must be redesigned so PayPal captures $69 first, then server verification unlocks Stripe membership checkout; the prepaid path remains PayPal. This requires a separate tested Worker/D1/client-flow correction.
+- Recurring add-on Stripe Checkout and entitlement reconciliation already exist in the Worker, but only for active memberships and recurring_addon catalog entries. The admin catalog tool can create inactive Stripe test products/prices and activate catalog items only after test-mode, tax and catalog-write gates are configured.
+- Usage-priced items, fixed-price one-time service checkout, SMS usage metering, outbound usage metering and provider-cost reconciliation are not implemented by the current generic add-on checkout. Keep those services quote-only or unavailable until their billing/entitlement flows are built.
+- Do not apply migration to production, create Stripe products/prices, enable catalog items, enable CUSTOMER_CONTROLLED_BILLING_ENABLED, deploy Worker, merge main or claim the new catalog is purchasable. Complete Stripe test-mode, provider-cost, tax, entitlement, webhook replay, refund/dispute, cancellation and browser QA gates first.
+- Current Worker feature flag remains OFF and public onboarding remains demo-first. Existing customers, subscriptions, balances, legacy offers and phone routing remain untouched.
+
+---
+
 # Backend release completed — 2026-12-03 — WORKER DEPLOYED / BILLING GATED
 
 - Founder explicitly requested the backend deployment after PR #375 was merged.
@@ -2780,3 +2797,12 @@ Cloudflare D1 now confirms all six additional public demo records are active, wi
 - Junk Removal — agent_b47885944a938154693a332845
 
 The live widget has matching per-industry business names, scenario titles, subtitles and suggested caller phrases in demo-live.js. PR #369 adds a cache-busted dynamic import so clients receive this version. Still required after deployment: verify the six cards render their distinct prompts in a fresh desktop/mobile browser and place test calls to confirm the correct agent is selected for each slug.
+
+
+# Optional add-on catalog pricing correction — 2026-12-02 — REQUEST-ONLY PUBLICATION
+
+- Founder clarified the commercial rule: fixed-fee add-ons should be the cheapest sustainable competitive offer; any Retell/third-party usage cost must be billed at actual attributable cost plus exactly 15%.
+- Removed the prior unapproved fixed $9–$39 monthly retail amounts from the public add-on catalog and D1 seed. All 13 recurring add-on rows now seed as draft, non-public, quote-priced with NULL amount and no Stripe Price IDs; 12 custom service rows remain quote-only. Migration remains unapplied in production.
+- Public pricing page now describes all 13 optional extensions, separates fixed management work from metered provider costs, states the cost-plus-15% rule, and invites customers to request an add-on consultation. It explicitly says add-on checkout is not enabled; no purchase or charge is implied.
+- Updated pricing specification and validation test to enforce no unverified add-on retail prices and the cost-plus-15% rule.
+- This publication does NOT resolve the PayPal-first $69 monthly setup flow. Existing Worker checkout ordering still conflicts with the required PayPal setup capture before Stripe membership checkout. Do not enable CUSTOMER_CONTROLLED_BILLING_ENABLED, create live Stripe prices, apply the add-on migration, or claim that membership/add-on checkout is live until the separate Worker/payment-flow correction and acceptance tests are complete.

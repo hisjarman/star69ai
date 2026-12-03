@@ -1,0 +1,33 @@
+name: Optional Retell add-on catalog validation
+
+on:
+  pull_request:
+    paths:
+      - "cloudflare/migrations/20261206_optional_retell_addons_catalog.sql"
+      - "docs/STAR69AI_OPTIONAL_ADDONS_PRICING.md"
+      - "pricing.html"
+      - "tests/optional-retell-addons-catalog.test.py"
+      - ".github/workflows/optional-retell-addons-validation.yml"
+  push:
+    branches:
+      - "feature/retell-optional-addons-catalog-2026-12-02"
+    paths:
+      - "cloudflare/migrations/20261206_optional_retell_addons_catalog.sql"
+      - "docs/STAR69AI_OPTIONAL_ADDONS_PRICING.md"
+      - "pricing.html"
+      - "tests/optional-retell-addons-catalog.test.py"
+      - ".github/workflows/optional-retell-addons-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate optional add-on migration and pricing page
+        run: python tests/optional-retell-addons-catalog.test.py

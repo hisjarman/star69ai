@@ -1,3 +1,16 @@
+# Unified pricing website alignment — 2026-12-03 — BRANCH / REVIEW REQUIRED
+
+- Founder requested the approved $99/month membership and optional minute-bundle model be aligned across the public pricing page, repository README and client Mission Control knowledge base.
+- Updated `README.md` to state the new model: $99/month with 200 included minutes per paid month; $69 one-time PayPal setup for monthly customers; $495 six-month prepaid and $990 twelve-month prepaid with setup waived; one-time bundles of 50/$25, 100/$45, 300/$110, 600/$160 and 1,200/$250.
+- Updated `pricing.html` to label the new prices as announced/not yet open for checkout while payment-provider, entitlement, refund/dispute and customer/admin QA gates remain incomplete. Changed minute-bundle CTAs from purchase links to demo-request links so visitors are not directed into an unpublished catalog.
+- Updated `client/index.html` knowledge content to explain the new membership, setup and prepaid terms, no automatic overage/top-ups, included-minute reset, and the distinction between new-model terms and historical legacy customer agreements. Legacy-specific usage rules are explicitly labeled as legacy.
+- Production D1 read-only verification: all eight catalog rows remain `status='draft'` and `is_public=0`. Six live Stripe mappings exist for the monthly membership and one-time bundles; the two PayPal prepaid rows have no Stripe price IDs. The 1,200-minute bundle metadata still marks margin review pending. No catalog row was published or changed.
+- **Activation is intentionally blocked:** the governing unified membership specification still requires test-mode end-to-end Stripe/PayPal checkout and webhook tests, refund/dispute/replay checks, prepaid monthly allowance tests, purchase/entitlement reconciliation, concurrency and tenant-isolation tests, legal/cancellation treatment review, and authenticated client/admin QA. The $250 / 1,200-minute bundle also needs verified unit-cost/margin review. Do not set catalog rows public/active, enable checkout, deploy billing changes, or describe the model as purchasable until those gates pass.
+- Working branch: `fix/unified-pricing-site-alignment-2026-12-03`. No merge, production D1 write, Worker deployment, payment, customer migration, or live subscription change was performed. GitHub Pages will publish the site copy only after the branch is reviewed and merged.
+- Automated source-level assertions and browser/provider checks must be recorded after the PR is opened; responsive visual QA and real checkout tests remain outstanding.
+
+---
+
 # Billing checkout correction — 2026-12-03 — DUPLICATE SETUP CHARGE BLOCKED
 
 - Found a critical mismatch in the customer-controlled initial membership Stripe Checkout: it was adding a $69 Stripe setup line item even though the approved flow collects the setup fee separately through PayPal first.

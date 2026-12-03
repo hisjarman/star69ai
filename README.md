@@ -26,17 +26,27 @@ Depending on the client's configured agent and integrations, the receptionist ca
 
 Star69AI handles agent configuration, call-flow customization, phone setup, testing, ongoing maintenance and support. Features depend on the selected plan, customer configuration and third-party provider capabilities.
 
-## Plans and published pricing
+## Current pricing model and release status
 
-| Plan | Monthly subscription | Included voice minutes | Overage rate |
-|---|---:|---:|---:|
-| Starter | $149/month | 300 | $0.55/minute |
-| Growth | $249/month | 600 | $0.45/minute |
-| Pro | $399/month | 1,200 | $0.36/minute |
+The approved new-customer model is one **$99/month managed membership** with **200 included AI voice minutes per paid month**, plus optional one-time minute bundles:
 
-A **$99 one-time setup fee** is invoiced separately by SIMIAPP CLOUD through PayPal for every monthly customer, including verified partner referrals; any verified partner discount applies only to eligible monthly subscription payments. Six-month prepayment saves 25%, twelve-month prepayment saves 35%, and both prepaid terms waive the setup fee completely. Prepaid offers cannot be combined with partner discounts. The AI Challenge is a learning game only: achievements do not provide subscription discounts, coupons or billing credits.
+| Purchase | Price | Notes |
+|---|---:|---|
+| Monthly membership | $99/month | 200 included minutes each paid month |
+| Monthly setup | $69 one time | PayPal; required before monthly Stripe membership checkout |
+| 6-month prepaid membership | $495 upfront | Pay for five months; one month free; setup waived |
+| 12-month prepaid membership | $990 upfront | Pay for ten months; two months free; setup waived |
+| 50-minute bundle | $25 | One-time purchase |
+| 100-minute bundle | $45 | One-time purchase |
+| 300-minute bundle | $110 | One-time purchase |
+| 600-minute bundle | $160 | One-time purchase |
+| 1,200-minute bundle | $250 | One-time purchase |
 
-**Minute Vault:** Unused included minutes accumulate while the customer remains active and paid. Current-month included minutes are used first, then the oldest vaulted minutes; vault minutes have no monetary value, cannot be transferred or redeemed, survive plan changes, and are forfeited on cancellation. The client portal displays the server-calculated vault balance.\n\n**Billing implementation note:** The plan prices and overage rates above are published offer details. Automatic Stripe metered overage billing must not be represented as active until Stripe meter reporting, usage reconciliation, rounding rules and end-to-end billing tests have been implemented and verified. Any portal usage estimate must be clearly identified as an estimate.
+Each paid membership month receives its own 200-minute allowance. Unused included minutes reset monthly and do not roll over. Purchased minutes are separate from the monthly allowance and are consumed after included minutes. No automatic top-ups, recurring minute-bundle renewals or automatic overage charges are part of the default offer. New calls pause when eligible minutes are exhausted.
+
+**Release status:** These prices are approved for the new model, but the production D1 catalog is still draft/non-public and the complete payment, entitlement, refund/dispute and customer/admin acceptance gates have not passed. Do not describe new-model checkout or minute purchasing as live. The public pricing page must clearly label the model as announced until activation is verified. Existing Starter/Growth/Pro and other legacy customer agreements remain governed by their own accepted terms and must not be silently migrated.
+
+The $99 monthly membership uses Stripe after the separate $69 PayPal setup payment is confirmed. Six- and twelve-month prepaid memberships use PayPal and waive setup. The AI Challenge is a learning game only and does not provide billing discounts or credits.
 
 ## Website and repository structure
 

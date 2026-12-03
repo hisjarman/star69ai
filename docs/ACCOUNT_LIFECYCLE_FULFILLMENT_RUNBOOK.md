@@ -31,7 +31,7 @@ A customer submission immediately changes the customer workspace to suspended, d
 - [ ] Identify records that must be retained for accounting, payment reconciliation, tax, chargebacks/disputes, security, fraud prevention, contractual evidence, or legal obligations. Retain only the minimum necessary, restrict access, and remove direct identifiers where legally and operationally appropriate.
 - [ ] Review backup and log retention. Record when retained copies are expected to expire; do not claim immediate removal from immutable backups.
 - [ ] After provider and data cleanup, delete the customer's Clerk user identity and revoke remaining sessions. Confirm the identity can no longer authenticate.
-- [ ] Send the customer a final confirmation describing the completed deletion and any narrowly retained data/categories and retention reasons.
+- [ ] The admin completion action attempts to send the customer a final confirmation email. Verify the response indicates delivery; if it does not, send the confirmation manually and record the delivery method. Describe any narrowly retained data/categories and retention reasons.
 - [ ] In the admin **Account lifecycle** tab, set the request to **Completed — verified** only after all applicable steps are complete. The admin action requires an explicit confirmation and at least 40 characters of fulfillment evidence. This final action anonymizes the D1 customer profile and scrubs the request email, Clerk ID and Stripe provider identifiers from the lifecycle request; the lifecycle record remains as a minimal audit tombstone.
 
 ## Evidence and audit

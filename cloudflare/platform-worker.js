@@ -2017,21 +2017,36 @@ async function route(req,env){
    const adminEmails=(env.ADMIN_EMAILS||"").split(",").map(x=>x.trim().toLowerCase()).filter(Boolean);if(adminEmails.includes(u.email))throw Error("owner_account_cancellation_requires_support");
    const deletion=await env.DB.prepare("SELECT request_id FROM avr_account_lifecycle_requests WHERE customer_id=? AND request_type='account_deletion' AND status IN ('pending','processing','needs_review') LIMIT 1").bind(c.id).first();if(deletion)throw Error("account_deletion_already_requested");
    const controlled=await env.DB.prepare("SELECT membership_id,stripe_subscription_id,status,current_period_end,cancel_at_period_end FROM avr_customer_memberships WHERE customer_id=? AND status IN ('active','trialing','past_due','unpaid','paused') AND stripe_subscription_id IS NOT NULL ORDER BY created_at DESC LIMIT 1").bind(c.id).first();
-   const subscriptionId=controlled?.stripe_subscription_id||c.stripe_subscription_id||null;
-   if(!subscriptionId){
+   const subscriptionIds=[];
+   if(c.stripe_customer_id){
+    if(!env.STRIPE_SECRET_KEY)throw Error("stripe_not_configured");
+    const listed=await stripeRequest(env,"subscriptions?customer="+encodeURIComponent(c.stripe_customer_id)+"&status=all&limit=100",{},"GET");
+    for(const item of (listed.data||[]))if(item.id&&["active","trialing","past_due","unpaid","paused","incomplete"].includes(item.status))subscriptionIds.push(item.id);
+   }
+   if(!subscriptionIds.length&&controlled?.stripe_subscription_id)subscriptionIds.push(controlled.stripe_subscription_id);
+   if(!subscriptionIds.length&&c.stripe_subscription_id)subscriptionIds.push(c.stripe_subscription_id);
+   if(!subscriptionIds.length){
     const prepaid=await env.DB.prepare("SELECT ends_at,status FROM avr_prepaid_membership_terms WHERE customer_id=? AND status='active' AND ends_at>? ORDER BY ends_at DESC LIMIT 1").bind(c.id,new Date().toISOString()).first();
     if(prepaid)return json({canceled:false,prepaid:true,autoRenewal:false,effectiveAt:prepaid.ends_at,message:"Your prepaid membership does not automatically renew. It remains active through the paid term; contact support about an early service stop or refund request."},200,origin,env);
     return json({canceled:false,recurring:false,message:"No active recurring Stripe membership was found."},200,origin,env);
    }
-   const current=await stripeRequest(env,"subscriptions/"+encodeURIComponent(subscriptionId),{},"GET");
-   if(current.status==="canceled")return json({canceled:true,alreadyCanceled:true,effectiveAt:current.canceled_at?new Date(current.canceled_at*1000).toISOString():null},200,origin,env);
-   const updated=await stripeRequest(env,"subscriptions/"+encodeURIComponent(subscriptionId),{cancel_at_period_end:"true"},"POST","star69ai-cancel-membership-"+subscriptionId);
-   if(updated.cancel_at_period_end!==true&&updated.status!=="canceled")throw Error("stripe_cancellation_not_confirmed");
-   const now=new Date().toISOString(),effectiveAt=updated.current_period_end?new Date(updated.current_period_end*1000).toISOString():null;
-   if(controlled?.membership_id)await env.DB.prepare("UPDATE avr_customer_memberships SET cancel_at_period_end=1,updated_at=? WHERE membership_id=?").bind(now,controlled.membership_id).run();
+   const canceledSubscriptions=[];
+   for(const subscriptionId of subscriptionIds){
+    const current=await stripeRequest(env,"subscriptions/"+encodeURIComponent(subscriptionId),{},"GET");
+    if(current.status==="canceled"||current.cancel_at_period_end===true){canceledSubscriptions.push({subscriptionId,status:current.status,alreadyScheduled:current.cancel_at_period_end===true,currentPeriodEnd:current.current_period_end?new Date(current.current_period_end*1000).toISOString():null});continue}
+    const updated=await stripeRequest(env,"subscriptions/"+encodeURIComponent(subscriptionId),{cancel_at_period_end:"true"},"POST","star69ai-cancel-membership-"+subscriptionId);
+    if(updated.cancel_at_period_end!==true&&updated.status!=="canceled")throw Error("stripe_cancellation_not_confirmed");
+    canceledSubscriptions.push({subscriptionId,status:updated.status,cancelAtPeriodEnd:!!updated.cancel_at_period_end,currentPeriodEnd:updated.current_period_end?new Date(updated.current_period_end*1000).toISOString():null});
+   }
+   const now=new Date().toISOString(),effectiveAt=canceledSubscriptions.map(x=>x.currentPeriodEnd).filter(Boolean).sort().at(-1)||null;
+   if(canceledSubscriptions.every(x=>x.alreadyScheduled||x.status==="canceled"))return json({canceled:true,alreadyScheduled:true,effectiveAt,subscriptions:canceledSubscriptions,message:"Your recurring Stripe subscriptions are already scheduled to end. No further renewals will be collected."},200,origin,env);
+   await env.DB.batch([
+    env.DB.prepare("UPDATE avr_customer_memberships SET cancel_at_period_end=1,updated_at=? WHERE customer_id=? AND stripe_subscription_id IS NOT NULL AND status IN ('active','trialing','past_due','unpaid','paused')").bind(now,c.id),
+    env.DB.prepare("UPDATE avr_minute_bundle_subscriptions SET cancel_at_period_end=1,updated_at=? WHERE customer_id=? AND status IN ('active','trialing','past_due','unpaid','paused')").bind(now,c.id)
+   ]);
    const requestId=crypto.randomUUID();
-   await env.DB.prepare("INSERT INTO avr_account_lifecycle_requests(request_id,customer_id,clerk_user_id,request_type,status,requested_email,provider_action_json,retention_notice,idempotency_key,created_at,updated_at,completed_at) VALUES(?,?,?,'membership_cancel','completed',?,?,?,?,?,?,?)").bind(requestId,c.id,u.id,u.email,JSON.stringify({provider:"stripe",subscriptionId,cancelAtPeriodEnd:!!updated.cancel_at_period_end,status:updated.status,effectiveAt}),"Cancellation stops future renewals. Service remains available through the confirmed paid-through date unless separately paused.", "membership-cancel:"+subscriptionId,now,now,now).run();
-   return json({canceled:true,cancelAtPeriodEnd:!!updated.cancel_at_period_end,effectiveAt,status:updated.status,message:"Stripe confirmed that the membership will not renew. Your current paid period remains active until its end date."},200,origin,env);
+   await env.DB.prepare("INSERT INTO avr_account_lifecycle_requests(request_id,customer_id,clerk_user_id,request_type,status,requested_email,provider_action_json,retention_notice,idempotency_key,created_at,updated_at,completed_at) VALUES(?,?,?,'membership_cancel','completed',?,?,?,?,?,?,?)").bind(requestId,c.id,u.id,u.email,JSON.stringify({provider:"stripe",subscriptions:canceledSubscriptions,effectiveAt}),"Cancellation stops future renewals. Service remains available through the confirmed paid-through date unless separately paused.", "membership-cancel:"+c.id,now,now,now).run();
+   return json({canceled:true,effectiveAt,subscriptions:canceledSubscriptions,message:"Stripe confirmed cancellation of your recurring subscriptions. Your current paid periods remain active through their respective end dates."},200,origin,env);
   }
   if(path==="/api/client/account/deletion-request"&&req.method==="POST"){
    const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);

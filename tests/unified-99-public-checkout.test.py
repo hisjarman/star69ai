@@ -77,6 +77,10 @@ terms = (ROOT / "terms.html").read_text(encoding="utf-8")
 assert "$99/month" in home and "$69 setup fee" in home and "$495" in home and "$990" in home
 assert "$149/month" not in fair and "$249/month" not in fair and "$399/month" not in fair
 assert "No automatic overages" in fair and "200 AI voice minutes" in fair
+assert "75%" not in fair and "50% of unused included minutes" not in fair
+get_started = (ROOT / "get-started.html").read_text(encoding="utf-8")
+assert "$69 setup fee" in get_started and "$495" in get_started and "$990" in get_started
+assert "$99 one-time setup fee" not in get_started
 assert "$69" in faq and "$99" in faq and "3FORFREE" not in faq
 assert "$149/month" not in terms and "$249/month" not in terms and "$399/month" not in terms
 assert "does not automatically top up minutes" in terms and "does not automatically renew minute bundles" in terms

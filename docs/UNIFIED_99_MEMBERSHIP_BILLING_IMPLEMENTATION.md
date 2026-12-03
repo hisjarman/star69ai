@@ -105,3 +105,10 @@ Migration `20261208_stripe_bundle_payment_adjustments.sql` adds idempotent refun
 - Stripe webhook endpoint event subscriptions have not been changed. Enable `charge.refunded`, `charge.dispute.created` and `charge.dispute.closed` in test mode and verify their lifecycle before any production webhook change.
 
 These migrations and Worker changes are branch-only and have not been applied to production. They require full-schema staging tests, provider test-mode transactions, duplicate/out-of-order webhook tests and manual reconciliation UX before billing activation.
+
+
+## Provider setup update — 2026-12-03
+
+- New Stripe test-mode product/price records were created for the approved $99 monthly membership and five one-time minute bundles. Their IDs are recorded in `project-context/PROJECT_HANDOFF.md`; they are test-only and are not production price references.
+- Production Stripe webhook endpoint `we_1UXkHiHY3UnchZwdkwxWfqQe` now includes `charge.refunded`, `charge.dispute.created`, and `charge.dispute.closed` in addition to its prior event subscriptions. This only prepares delivery; it does not prove handler correctness or safe refund/dispute behavior. Verify test-mode delivery/replay before launch.
+- Production checkout remains disabled. The test provider records are not wired into a test Worker because no test Stripe secret key is available through the current connected Stripe API, and the production Worker settings do not expose the secret value. Do not copy test price IDs into production bindings or D1.

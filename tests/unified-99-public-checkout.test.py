@@ -226,3 +226,8 @@ lifecycle_db.close()
 assert "avr_account_lifecycle_requests dlr WHERE dlr.customer_id=avr_customers.id" in worker
 assert "dlr.status IN ('pending','processing','needs_review')" in worker
 assert 'customer.status!=="active"' in worker
+
+assert "async function assertCustomerNotDeleting" in worker
+assert "await assertCustomerNotDeleting(env,c)" in worker
+assert "await assertCustomerNotDeleting(env,customer)" in worker
+assert "account_deletion_pending" in worker

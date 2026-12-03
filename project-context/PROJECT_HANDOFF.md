@@ -2968,9 +2968,9 @@ The live widget has matching per-industry business names, scenario titles, subti
 
 ---
 
-# Customer account lifecycle controls — 2026-12-03 — BRANCH / REVIEW REQUIRED
+# Customer account lifecycle controls — 2026-12-03 — MERGED / PRODUCTION DEPLOYED
 
-- Working branch: `feature/client-account-lifecycle-cancellation-deletion-2026-12-03`.
+- PR #378 merged to `main` at `1ff368c8382fb60fe53bb715429757af505f219c`; production deployment details are recorded in the release section below.
 - Added additive migration `cloudflare/migrations/20261209_account_lifecycle_requests.sql` for idempotent customer membership-cancellation and account-deletion request tracking, with one-open-request uniqueness and explicit pending/processing/needs-review/completed states.
 - Added authenticated Worker endpoints:
   - `GET /api/client/account/lifecycle` — show the customer's lifecycle requests.
@@ -2981,8 +2981,8 @@ The live widget has matching per-industry business names, scenario titles, subti
 - Added Account & Privacy controls to the client dashboard for membership cancellation, JSON data export and deletion request submission/status. The dashboard explicitly says that a deletion request is not instant erasure.
 - Added regression assertions and SQLite migration/uniqueness coverage to `tests/unified-99-public-checkout.test.py`.
 - **Important scope boundary:** this branch implements a deletion-request and controlled fulfillment queue, not unattended erasure of every record in every provider. The request remains `needs_review` until Star69AI completes Retell phone/agent cleanup, connected integration cleanup, Resend and provider data review, backup/retention review, and erasure/anonymization of eligible records. No endpoint falsely reports data erased. Added an admin Account Lifecycle review tab. Admins can move requests through review and mark completion only with an explicit attestation and fulfillment-evidence note. Actual provider/D1/Clerk cleanup remains a controlled manual fulfillment process; this is not an instant automated purge.
-- No production D1 migration, Worker deployment, GitHub Pages deployment, live Stripe cancellation, customer suspension, Clerk user deletion or customer-data erasure was performed. Added `docs/ACCOUNT_LIFECYCLE_FULFILLMENT_RUNBOOK.md` with the mandatory cleanup, retention and completion checklist.
-- Do not merge or deploy until CI, Worker syntax, full-schema D1 migration, tenant isolation, Stripe test-mode cancellation/webhook replay, prepaid membership handling, and authenticated browser tests pass. Do not change the live billing feature flag as part of this branch.
+- Production D1 migration and Worker deployment are complete; GitHub Pages deployment succeeded. No live Stripe cancellation, customer suspension, Clerk user deletion or customer-data erasure was performed during release.
+- Remaining acceptance work: perform authenticated client/admin browser QA using a controlled test account, verify Stripe cancellation and webhook behavior in test mode, and rehearse the full provider cleanup runbook before processing a real deletion request. Keep the live billing feature flag unchanged.
 
 
 ---

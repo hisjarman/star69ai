@@ -65,3 +65,43 @@ assert "amountCents=9900" not in worker
 assert "expectedSetupCents=9900" not in worker
 assert 'const setupCents=cadence==="monthly"?9900:0' not in worker
 assert "six_month:67050" not in worker and "annual:116220" not in worker
+
+# PayPal prepaid terms must be represented in the customer-controlled membership
+# model, not only in legacy avr_customers.plan_key/current_period_end fields.
+prepaid_migration = (ROOT / "cloudflare" / "migrations" / "20261207_paypal_prepaid_membership_terms.sql").read_text(encoding="utf-8")
+assert "CREATE TABLE IF NOT EXISTS avr_prepaid_membership_terms" in prepaid_migration
+assert "paypal_order_id TEXT NOT NULL UNIQUE" in prepaid_migration
+assert "paypal_capture_id TEXT NOT NULL UNIQUE" in prepaid_migration
+assert "prepaid_months INTEGER NOT NULL CHECK(prepaid_months IN (6,12))" in prepaid_migration
+assert "async function recordCustomerControlledPrepaidMembership" in worker
+assert "await recordCustomerControlledPrepaidMembership(env,ob,capture,orderId,expectedCents)" in worker
+assert "LEFT JOIN avr_prepaid_membership_terms pt ON pt.membership_id=m.membership_id" in worker
+assert "COALESCE(pt.starts_at,m.current_period_start)" in worker
+assert "COALESCE(pt.prepaid_months,m.interval_count)" in worker
+assert "pt.status='active' AND pt.ends_at>" in worker
+assert "pt.membership_id=m.membership_id AND pt.status='active'" in worker
+
+# Exercise the additive prepaid-term migration and its payment-reference uniqueness.
+import sqlite3
+db = sqlite3.connect(":memory:")
+db.execute("PRAGMA foreign_keys=ON")
+db.executescript("""
+CREATE TABLE avr_customers(id TEXT PRIMARY KEY);
+CREATE TABLE avr_customer_memberships(membership_id TEXT PRIMARY KEY, customer_id TEXT NOT NULL REFERENCES avr_customers(id));
+""")
+db.executescript(prepaid_migration)
+db.execute("INSERT INTO avr_customers(id) VALUES('customer-test')")
+db.execute("INSERT INTO avr_customer_memberships(membership_id,customer_id) VALUES('paypal-capture-test','customer-test')")
+db.execute("""INSERT INTO avr_prepaid_membership_terms
+(term_id,customer_id,membership_id,payment_provider,paypal_order_id,paypal_capture_id,amount_cents,currency,prepaid_months,starts_at,ends_at,status,idempotency_key)
+VALUES('term-test','customer-test','paypal-capture-test','paypal','ORDER-TEST','CAPTURE-TEST',49500,'usd',6,'2026-12-03T00:00:00Z','2027-06-03T00:00:00Z','active','paypal-prepaid:CAPTURE-TEST')""")
+assert db.execute("SELECT prepaid_months,amount_cents,status FROM avr_prepaid_membership_terms").fetchone() == (6,49500,"active")
+try:
+    db.execute("""INSERT INTO avr_prepaid_membership_terms
+    (term_id,customer_id,membership_id,payment_provider,paypal_order_id,paypal_capture_id,amount_cents,currency,prepaid_months,starts_at,ends_at,status,idempotency_key)
+    VALUES('term-duplicate','customer-test','paypal-capture-test','paypal','ORDER-OTHER','CAPTURE-TEST',49500,'usd',6,'2026-12-03T00:00:00Z','2027-06-03T00:00:00Z','active','paypal-prepaid:CAPTURE-TEST-2')""")
+    raise AssertionError("duplicate PayPal capture was accepted")
+except sqlite3.IntegrityError:
+    pass
+db.close()
+

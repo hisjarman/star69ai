@@ -58,4 +58,4 @@ for phrase in [
  "PayPal", "every optional add-on use Stripe", "actual attributable provider charge plus 15%", "checkout is not yet enabled",
 ]:
  assert phrase in page, phrase
-print("PASS: 13 Stripe recurring add-ons + 5 quote-only services; all draft/non-public and unpriced; usage markup rule validated; public catalog is request-only.")
+print("PASS: 13 Stripe recurring add-ons + 12 quote-only services; all draft/non-public and unpriced; usage markup rule validated; public catalog is request-only.")

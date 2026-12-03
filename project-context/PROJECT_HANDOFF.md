@@ -1,3 +1,19 @@
+# Billing launch work — 2026-12-03 — provider prep completed, activation still gated
+
+- Created six NEW Stripe TEST-MODE products with default prices matching the approved model. These are test-only and must never be copied into production D1:
+  - Membership $99/month, 200 included minutes: product `prod_Vk4Ijuv1p8P9dn`, price `price_1Uia9rHY3UnchZwdZu2gbfXO`.
+  - 50 minutes/$25: product `prod_Vk4IYjeQswzvF2`, price `price_1Uia9tHY3UnchZwdzJOQBPeg`.
+  - 100 minutes/$45: product `prod_Vk4IadEudP0Wuo`, price `price_1Uia9vHY3UnchZwdDeMaC2oh`.
+  - 300 minutes/$110: product `prod_Vk4ImEVYChZvWn`, price `price_1Uia9xHY3UnchZwdefscf16X`.
+  - 600 minutes/$160: product `prod_Vk4INZ5KLGzp6P`, price `price_1Uia9zHY3UnchZwdqDIsZwOh`.
+  - 1,200 minutes/$250: product `prod_Vk4IkdbcOPERgv`, price `price_1UiaA0HY3UnchZwdIw4GZRk9`.
+- Updated existing LIVE Stripe webhook `we_1UXkHiHY3UnchZwdkwxWfqQe` at the existing production Worker URL, preserving its event list and adding `charge.refunded`, `charge.dispute.created`, and `charge.dispute.closed`. Endpoint remains enabled.
+- No live price/product/customer/subscription/payment was created or changed. No test price IDs were written into production D1. No checkout feature flag was enabled and no Worker deployment/merge occurred.
+- Remaining launch gates are real: the production Worker currently lacks the `STRIPE_PRICE_MEMBERSHIP_MONTHLY` secret binding expected by the public onboarding checkout path; customer-controlled billing feature flag is not present in production settings; test-mode provider prices have not yet been exercised through actual Checkout and webhook deliveries; PayPal test credentials/webhook capture and complete prepaid flow have not been verified; refund/dispute event delivery must be tested; minute-bundle cancellation treatment and final customer-facing terms are unresolved in the implementation spec. The spec explicitly prohibits activation until these gates pass.
+- Do not enable production checkout or activate the catalog while the feature flag and the full end-to-end acceptance tests remain incomplete.
+
+---
+
 # Live Stripe catalog reconciliation — 2026-12-03 — MAPPED / BILLING STILL GATED
 
 - Read-only live Stripe reconciliation matched six active provider prices to the approved single-membership and one-time minute-bundle catalog. Production D1 `avr_billing_catalog` now stores the exact Stripe product and price IDs for `membership_standard` ($99/month, 200 included minutes) and `minutes_50`, `minutes_100`, `minutes_300`, `minutes_600`, and `minutes_1200` ($25/$45/$110/$160/$250 one-time).

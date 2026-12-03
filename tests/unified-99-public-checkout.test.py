@@ -31,6 +31,15 @@ assert "$495 upfront" in get_started and "$990 upfront" in get_started
 assert "200 voice minutes" in get_started
 
 print("Unified public checkout and guided onboarding assertions passed.")
+# New unified-membership accounts are isolated from legacy automatic overages.
+assert 'membership_99:{name:"Star69AI Membership",price:99,minutes:200' in worker
+assert 'customer?.plan_key==="membership_99"' in worker
+assert 'unified_membership_overage_disabled' in worker
+assert 'if(customer?.plan_key==="membership_99")return 0' in worker
+assert 'automatic_overages_not_available_for_unified_membership' in worker
+assert "VALUES(?,?,?,?,?,'pending','membership_99'," in worker
+assert "plan_key='membership_99',included_minutes=200" in worker
+assert "overageRate:null,overageCapPercent:0" in worker
 
 # New-customer billing must use one $99 / 200-minute membership, with PayPal setup first.
 assert 'price:99,minutes:200,priceEnv:"STRIPE_PRICE_MEMBERSHIP_MONTHLY"' in worker

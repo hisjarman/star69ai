@@ -804,6 +804,7 @@ async function resumePublicCheckout(req,env,origin){
  const p=await body(req,5000),ob=await publicOnboardingAuth(env,p.onboardingId,p.statusToken);
  const customer=await env.DB.prepare("SELECT * FROM avr_customers WHERE id=?").bind(ob.customer_id).first();
  if(!customer)throw Error("customer_not_found");
+ await assertCustomerNotDeleting(env,customer);
  await assertCurrentCheckoutAcceptance(env,ob,customer);
  if(Number(ob.demo_approved||0)!==1)throw Error("demo_approval_required");
  if(ob.setup_status==="pending"&&ob.plan_payment_status!=="paid"&&ob.plan_payment_provider==="stripe"){
@@ -2099,6 +2100,7 @@ async function route(req,env){
     env.DB.prepare("UPDATE avr_customer_billing_profiles SET service_status='suspended',calls_enabled=0,updated_by_type='customer',updated_by_id=?,updated_at=? WHERE customer_id=?").bind(u.id,now,c.id),
     env.DB.prepare("UPDATE avr_customer_memberships SET cancel_at_period_end=1,updated_at=? WHERE customer_id=? AND stripe_subscription_id IS NOT NULL AND status IN ('active','trialing','past_due','unpaid','paused')").bind(now,c.id),
     env.DB.prepare("UPDATE avr_agents SET status='suspended',synced_at=? WHERE customer_id=?").bind(now,c.id),
+    env.DB.prepare("UPDATE avr_paid_onboardings SET public_token_hash=NULL,updated_at=? WHERE customer_id=? AND public_token_hash IS NOT NULL").bind(now,c.id),
     env.DB.prepare("INSERT INTO avr_account_lifecycle_requests(request_id,customer_id,clerk_user_id,request_type,status,requested_email,provider_action_json,retention_notice,idempotency_key,created_at,updated_at) VALUES(?,?,?,'account_deletion','needs_review',?,?,?,?,?,?)").bind(requestId,c.id,u.id,u.email,JSON.stringify(stripeAction),retention,"account-delete:"+requestId,now,now)
    ]);
    if(env.RESEND_API_KEY&&env.RESEND_FROM_EMAIL){

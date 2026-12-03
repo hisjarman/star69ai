@@ -2040,20 +2040,29 @@ async function route(req,env){
    if(phrase!=="DELETE MY ACCOUNT")throw Error("account_deletion_confirmation_phrase_required");
    const existing=await env.DB.prepare("SELECT request_id,status FROM avr_account_lifecycle_requests WHERE customer_id=? AND request_type='account_deletion' AND status IN ('pending','processing','needs_review') LIMIT 1").bind(c.id).first();
    if(existing)return json({requested:true,duplicate:true,requestId:existing.request_id,status:existing.status},200,origin,env);
-   let stripeAction={provider:"none",recurringCanceled:false};
-   const subscriptionId=c.stripe_subscription_id||null;
-   if(subscriptionId&&env.STRIPE_SECRET_KEY){
-    const current=await stripeRequest(env,"subscriptions/"+encodeURIComponent(subscriptionId),{},"GET");
-    if(current.status!=="canceled"){
-     const updated=await stripeRequest(env,"subscriptions/"+encodeURIComponent(subscriptionId),{cancel_at_period_end:"true"},"POST","star69ai-delete-cancel-"+subscriptionId);
-     if(updated.cancel_at_period_end!==true&&updated.status!=="canceled")throw Error("stripe_cancellation_not_confirmed");
-     stripeAction={provider:"stripe",recurringCanceled:true,subscriptionId,cancelAtPeriodEnd:!!updated.cancel_at_period_end,status:updated.status,currentPeriodEnd:updated.current_period_end?new Date(updated.current_period_end*1000).toISOString():null};
-    }else stripeAction={provider:"stripe",recurringCanceled:true,subscriptionId,status:"canceled"};
+   let stripeAction={provider:"none",recurringCanceled:false,canceledSubscriptions:[]};
+   const linkedSubscriptions=[];
+   if(c.stripe_subscription_id)linkedSubscriptions.push(c.stripe_subscription_id);
+   if(c.stripe_customer_id){
+    if(!env.STRIPE_SECRET_KEY)throw Error("stripe_not_configured");
+    const listed=await stripeRequest(env,"subscriptions?customer="+encodeURIComponent(c.stripe_customer_id)+"&status=all&limit=100",{},"GET");
+    for(const item of (listed.data||[]))if(item.id&&!linkedSubscriptions.includes(item.id))linkedSubscriptions.push(item.id);
    }
+   const canceledSubscriptions=[];
+   for(const subscriptionId of linkedSubscriptions){
+    const current=await stripeRequest(env,"subscriptions/"+encodeURIComponent(subscriptionId),{},"GET");
+    if(current.status==="canceled"){canceledSubscriptions.push({subscriptionId,status:"canceled"});continue}
+    const updated=await stripeRequest(env,"subscriptions/"+encodeURIComponent(subscriptionId),{cancel_at_period_end:"true"},"POST","star69ai-delete-cancel-"+subscriptionId);
+    if(updated.cancel_at_period_end!==true&&updated.status!=="canceled")throw Error("stripe_cancellation_not_confirmed");
+    canceledSubscriptions.push({subscriptionId,status:updated.status,cancelAtPeriodEnd:!!updated.cancel_at_period_end,currentPeriodEnd:updated.current_period_end?new Date(updated.current_period_end*1000).toISOString():null});
+   }
+   if(canceledSubscriptions.length)stripeAction={provider:"stripe",recurringCanceled:true,canceledSubscriptions};
+   const activeMembership=await env.DB.prepare("SELECT membership_id FROM avr_customer_memberships WHERE customer_id=? AND stripe_subscription_id IS NOT NULL AND status IN ('active','trialing','past_due','unpaid','paused') ORDER BY created_at DESC LIMIT 1").bind(c.id).first();
    const now=new Date().toISOString(),requestId=crypto.randomUUID(),retention="This is a deletion request, not instant erasure. New calls are disabled and future Stripe renewals are stopped where applicable. Star69AI will review phone-provider resources, integrations, backups and legally required financial/dispute records, then erase or anonymize eligible personal data and send confirmation.";
    await env.DB.batch([
     env.DB.prepare("UPDATE avr_customers SET status='suspended',updated_at=? WHERE id=?").bind(now,c.id),
     env.DB.prepare("UPDATE avr_customer_billing_profiles SET service_status='suspended',calls_enabled=0,updated_by_type='customer',updated_by_id=?,updated_at=? WHERE customer_id=?").bind(u.id,now,c.id),
+    env.DB.prepare("UPDATE avr_customer_memberships SET cancel_at_period_end=1,updated_at=? WHERE customer_id=? AND stripe_subscription_id IS NOT NULL AND status IN ('active','trialing','past_due','unpaid','paused')").bind(now,c.id),
     env.DB.prepare("UPDATE avr_agents SET status='suspended',synced_at=? WHERE customer_id=?").bind(now,c.id),
     env.DB.prepare("INSERT INTO avr_account_lifecycle_requests(request_id,customer_id,clerk_user_id,request_type,status,requested_email,provider_action_json,retention_notice,idempotency_key,created_at,updated_at) VALUES(?,?,?,'account_deletion','needs_review',?,?,?,?,?,?)").bind(requestId,c.id,u.id,u.email,JSON.stringify(stripeAction),retention,"account-delete:"+requestId,now,now)
    ]);

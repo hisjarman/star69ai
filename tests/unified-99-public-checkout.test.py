@@ -266,3 +266,6 @@ assert "saved payment methods" in (ROOT / "docs" / "ACCOUNT_LIFECYCLE_FULFILLMEN
 
 assert 'await assertCustomerNotDeleting(env,customer);' in worker
 assert 'UPDATE avr_paid_onboardings SET public_token_hash=NULL,updated_at=? WHERE customer_id=?' in worker
+
+assert 'account_deletion_completed' in worker
+assert 'finalNoticeSent' in worker

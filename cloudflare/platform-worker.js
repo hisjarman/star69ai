@@ -782,6 +782,7 @@ async function capturePublicSetup(req,env,origin){
    await env.DB.prepare("UPDATE avr_paid_onboardings SET plan_payment_status='paid',paypal_capture_id=?,status='awaiting_provisioning',updated_at=? WHERE id=?").bind(capture.id||null,now,ob.id).run();
    const months=ob.billing_cadence==="six_month"?6:12;
    await recordCustomerControlledPrepaidMembership(env,ob,capture,orderId,expectedCents);
+   await env.DB.prepare("UPDATE avr_customer_billing_profiles SET service_status='active',calls_enabled=0,updated_by_type='system',updated_at=? WHERE customer_id=? AND billing_model='customer_controlled_v1'").bind(now,ob.customer_id).run();
    await env.DB.prepare("UPDATE avr_customers SET status='active',subscription_status='active',plan_key='membership_99',included_minutes=200,billing_cadence=?,current_period_end=?,updated_at=? WHERE id=?").bind(ob.billing_cadence,addMonthsIso(months),now,ob.customer_id).run();
    await maybeProvisionPaidOnboarding(env,ob.id);
    return {captured:true,completeUrl:"https://star69ai.com/checkout-complete.html?onboarding_id="+encodeURIComponent(ob.id)+"&status_token="+encodeURIComponent(p.statusToken)};

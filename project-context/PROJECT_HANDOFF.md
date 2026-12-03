@@ -1,3 +1,17 @@
+# Public pricing and legal alignment — 2026-12-02 — REVIEW REQUIRED
+
+- Updated homepage pricing disclosure, pricing-page footer/meta description, fair-pricing guide, FAQ, Terms of Service, and get-started disclosure to the current single-membership model: $99/month, 200 minutes per paid month, $69 one-time PayPal setup for monthly customers, $495 six-month prepaid and $990 twelve-month prepaid through PayPal with setup waived.
+- Public copy now states that included monthly minutes reset and do not roll over; prepaid terms grant 200 minutes each paid month rather than all term minutes upfront; additional bundles are one-time customer-initiated purchases; no automatic top-ups, recurring minute-bundle renewals or overage charges; calls stop when available minutes are exhausted.
+- Removed expired 3FORFREE, old 25%/35% prepaid discount, old 5/10/15% AI Challenge discount and partner-discount claims from the FAQ/Terms disclosures. The AI Challenge is described as a learning game only.
+- Preserved the legacy client dashboard's old plan and overage interface for existing customers with historical agreements. The customer-controlled billing panel remains the new-model interface; when the API reports it available, client JavaScript hides legacy usage/billing UI. This avoids rewriting legacy customer agreements while the new billing feature flag remains disabled.
+- The approved homepage header/banner/navigation fingerprints were not changed; the protected-shell workflow passed. Legal readability checks passed.
+- Unified membership validation workflow run 98 (`47028835757`) passed, including JavaScript syntax, migration/catalog smoke checks, prepaid and refund/dispute schema checks, and public pricing assertions. Legal readability workflow run 517 (`47028835755`) passed. Homepage protected-shell workflow run 168 (`47028835816`) passed. Optional add-on catalog validation run 47 (`47028835791`) passed. CodeQL run 307 (`47028835808`) was canceled during initialization; obtain a fresh completed CodeQL result before merge.
+- Latest code/test checkpoint: `63b77b2e20570b1ed4995e6307a7bbecab28d7d6`; latest handoff update checkpoint: `4cf519f06400a473f50a07e5eb8868bcd9e88685`.
+- No production Worker deploy, D1 migration, Stripe webhook configuration change, feature-flag activation, catalog publication, live payment, customer migration, PR merge or main-branch modification performed.
+- Still not launch-ready: purchase-specific minute-lot accounting is required before automatic minute reversal on bundle refunds; refund cases are safely suspended for manual reconciliation in the meantime. Test-mode PayPal and Stripe end-to-end lifecycle tests, Stripe webhook event enablement, full-schema staging migration tests, Worker price binding/catalog mapping, prepaid period/entitlement tests against staging, service activation controls, browser/tenant-isolation/concurrency QA and unit-economics validation remain required.
+
+---
+
 # Stripe bundle refund and dispute handling — 2026-12-02 — REVIEW REQUIRED
 
 - Added additive migration `cloudflare/migrations/20261208_stripe_bundle_payment_adjustments.sql` for idempotent minute-bundle refund adjustments and Stripe dispute case state.

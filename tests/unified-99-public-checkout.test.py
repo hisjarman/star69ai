@@ -55,9 +55,12 @@ assert 'if(fresh.plan_payment_provider==="stripe"&&fresh.billing_cadence==="mont
 assert 'paypal_setup_payment_required_before_subscription' in worker
 assert 'const paymentSteps=monthly?[["PayPal setup payment confirmed",setupPaid],["Monthly membership payment confirmed",paid]]' in (ROOT / "client" / "client.js").read_text(encoding="utf-8")
 dashboard = (ROOT / "client" / "index.html").read_text(encoding="utf-8")
-assert 'data-plan="membership_99">Star69AI Membership · $99/month' in dashboard
-assert 'Starter · $149' not in dashboard and 'Growth · $249' not in dashboard and 'Pro · $399' not in dashboard
-assert 'The $99/month membership is paid through Stripe after your one-time $69 setup fee is confirmed by PayPal.' in dashboard
+assert 'id="customer-controlled-billing-panel"' in dashboard
+assert '$99 membership includes 200 voice minutes each paid month' in dashboard
+assert 'data-plan="starter"' in dashboard and 'data-plan="growth"' in dashboard and 'data-plan="pro"' in dashboard
+client_js = (ROOT / "client" / "client.js").read_text(encoding="utf-8")
+assert 'if(legacyUsage)legacyUsage.hidden=true' in client_js and 'if(legacyBilling)legacyBilling.hidden=true' in client_js
+assert 'const restoreLegacy=()=>{panel.hidden=true' in client_js
 assert 'subscription_payment_required_first' not in worker
 assert "Complete your $99/month membership checkout to activate service." in (ROOT / "client" / "client.js").read_text(encoding="utf-8")
 assert "setup_fee" in worker and "/api/public/checkout/resume" in (ROOT / "client" / "client.js").read_text(encoding="utf-8")
@@ -65,6 +68,19 @@ assert "amountCents=9900" not in worker
 assert "expectedSetupCents=9900" not in worker
 assert 'const setupCents=cadence==="monthly"?9900:0' not in worker
 assert "six_month:67050" not in worker and "annual:116220" not in worker
+
+# Public pricing and legal copy must match the approved single-membership offer.
+home = (ROOT / "index.html").read_text(encoding="utf-8")
+fair = (ROOT / "fair-pricing.html").read_text(encoding="utf-8")
+faq = (ROOT / "faq.html").read_text(encoding="utf-8")
+terms = (ROOT / "terms.html").read_text(encoding="utf-8")
+assert "$99/month" in home and "$69 setup fee" in home and "$495" in home and "$990" in home
+assert "$149/month" not in fair and "$249/month" not in fair and "$399/month" not in fair
+assert "No automatic overages" in fair and "200 AI voice minutes" in fair
+assert "$69" in faq and "$99" in faq and "3FORFREE" not in faq
+assert "$149/month" not in terms and "$249/month" not in terms and "$399/month" not in terms
+assert "does not automatically top up minutes" in terms and "does not automatically renew minute bundles" in terms
+
 
 # PayPal prepaid terms must be represented in the customer-controlled membership
 # model, not only in legacy avr_customers.plan_key/current_period_end fields.

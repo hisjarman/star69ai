@@ -2160,6 +2160,22 @@ async function route(req,env){
   if(path==="/api/billing/portal"&&req.method==="POST"){const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c?.stripe_customer_id)throw Error("stripe_customer_not_found");const s=await stripeRequest(env,"billing_portal/sessions",{customer:c.stripe_customer_id,return_url:"https://star69ai.com/client/" });return json({url:s.url},200,origin,env)}
   if(path.startsWith("/api/admin/")){
    const u=await requireAdmin(req,env);
+   if(path==="/api/admin/account-lifecycle"&&req.method==="GET"){
+    const result=await env.DB.prepare("SELECT r.request_id,r.customer_id,r.clerk_user_id,r.request_type,r.status,r.requested_email,r.provider_action_json,r.retention_notice,r.created_at,r.updated_at,r.completed_at,c.business_name,c.email AS customer_email,c.status AS customer_status,c.stripe_customer_id FROM avr_account_lifecycle_requests r JOIN avr_customers c ON c.id=r.customer_id ORDER BY CASE r.status WHEN 'needs_review' THEN 0 WHEN 'pending' THEN 1 WHEN 'processing' THEN 2 ELSE 3 END,r.created_at DESC LIMIT 200").all();
+    return json({requests:result.results||[]},200,origin,env);
+   }
+   const lifecycleStatusMatch=path.match(/^\/api\/admin\/account-lifecycle\/([^/]+)$/);
+   if(lifecycleStatusMatch&&req.method==="PATCH"){
+    const p=await body(req,2000),status=String(p.status||"");
+    if(!["processing","needs_review"].includes(status))throw Error("account_lifecycle_status_not_allowed");
+    const requestId=decodeURIComponent(lifecycleStatusMatch[1]),request=await env.DB.prepare("SELECT request_id,customer_id,request_type,status FROM avr_account_lifecycle_requests WHERE request_id=? LIMIT 1").bind(requestId).first();
+    if(!request)throw Error("account_lifecycle_request_not_found");
+    if(request.request_type!=="account_deletion"||!["pending","processing","needs_review"].includes(request.status))throw Error("account_lifecycle_request_not_open");
+    const now=new Date().toISOString();
+    await env.DB.prepare("UPDATE avr_account_lifecycle_requests SET status=?,updated_at=? WHERE request_id=?").bind(status,now,requestId).run();
+    await audit(env,u,"account_deletion_request_status_updated",request.customer_id,{requestId,status});
+    return json({updated:true,requestId,status},200,origin,env);
+   }
    if(path==="/api/admin/billing/catalog"&&req.method==="GET"){
     const result=await env.DB.prepare("SELECT catalog_key,item_type,billing_type,display_name,description,amount_cents,currency,interval_unit,interval_count,stripe_product_id,stripe_price_id,status,is_public,commissionable,metadata_json,updated_at FROM avr_billing_catalog ORDER BY CASE item_type WHEN 'membership' THEN 1 WHEN 'minute_bundle' THEN 2 WHEN 'recurring_addon' THEN 3 ELSE 4 END,sort_order,catalog_key").all();
     return json({items:result.results||[],stripeTestMode:/^(sk|rk)_test_/.test(String(env.STRIPE_SECRET_KEY||"")),taxConfigured:env.CUSTOMER_CONTROLLED_TAX_CONFIGURED==="true",catalogWritesEnabled:env.CUSTOMER_CONTROLLED_CATALOG_ADMIN_ENABLED==="true"},200,origin,env);

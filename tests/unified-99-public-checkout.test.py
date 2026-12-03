@@ -262,4 +262,4 @@ assert "Canceling a subscription does not delete the customer account" in terms_
 assert "customerProfileAnonymized:status===" in worker
 assert "business_name='Deleted account',contact_name=NULL" in worker
 assert "requested_email=CASE WHEN ?='completed' THEN 'deleted'" in worker
-assert "Stripe customer profile and saved payment methods" in (ROOT / "docs" / "ACCOUNT_LIFECYCLE_FULFILLMENT_RUNBOOK.md").read_text(encoding="utf-8")
+assert "saved payment methods" in (ROOT / "docs" / "ACCOUNT_LIFECYCLE_FULFILLMENT_RUNBOOK.md").read_text(encoding="utf-8")

@@ -168,3 +168,55 @@ except sqlite3.IntegrityError:
     pass
 db2.close()
 
+
+
+# Customer account lifecycle: cancellation, portable export and explicit deletion request.
+lifecycle_migration = (ROOT / "cloudflare" / "migrations" / "20261209_account_lifecycle_requests.sql").read_text(encoding="utf-8")
+client_dashboard = (ROOT / "client" / "index.html").read_text(encoding="utf-8")
+client_script = (ROOT / "client" / "client.js").read_text(encoding="utf-8")
+assert "CREATE TABLE IF NOT EXISTS avr_account_lifecycle_requests" in lifecycle_migration
+assert "request_type IN ('membership_cancel','account_deletion')" in lifecycle_migration
+assert "status IN ('pending','processing','completed','rejected','needs_review')" in lifecycle_migration
+assert "avr_account_lifecycle_one_open_request_idx" in lifecycle_migration
+assert 'path==="/api/client/billing/cancel-membership"' in worker
+assert 'cancel_at_period_end:"true"' in worker
+assert 'stripe_cancellation_not_confirmed' in worker
+assert 'path==="/api/client/account/export"' in worker
+assert 'callIntelligence:callIntelligence.results||[]' in worker
+assert 'path==="/api/client/account/deletion-request"' in worker
+assert 'account_email_confirmation_mismatch' in worker
+assert 'account_deletion_confirmation_phrase_required' in worker
+assert 'owner_account_deletion_requires_support' in worker
+assert 'UPDATE avr_customers SET status=\'suspended\'' in worker
+assert 'UPDATE avr_customer_billing_profiles SET service_status=\'suspended\',calls_enabled=0' in worker
+assert 'status:"needs_review"' in worker
+assert 'Your data has not yet been erased' in worker
+assert 'id="cancel-membership"' in client_dashboard
+assert 'id="export-account-data"' in client_dashboard
+assert 'id="account-delete-form"' in client_dashboard
+assert 'DELETE MY ACCOUNT' in client_dashboard
+assert 'api("/api/client/account/deletion-request"' in client_script
+assert 'api("/api/client/account/export")' in client_script
+assert 'api("/api/client/billing/cancel-membership"' in client_script
+
+# Exercise lifecycle queue constraints, foreign keys and open-request uniqueness.
+lifecycle_db = sqlite3.connect(":memory:")
+lifecycle_db.execute("PRAGMA foreign_keys=ON")
+lifecycle_db.execute("CREATE TABLE avr_customers(id TEXT PRIMARY KEY)")
+lifecycle_db.executescript(lifecycle_migration)
+lifecycle_db.execute("INSERT INTO avr_customers(id) VALUES('customer-lifecycle-test')")
+lifecycle_db.execute("""INSERT INTO avr_account_lifecycle_requests
+(request_id,customer_id,clerk_user_id,request_type,status,requested_email,idempotency_key)
+VALUES('cancel-1','customer-lifecycle-test','user-1','membership_cancel','completed','client@example.com','cancel-key-1')""")
+lifecycle_db.execute("""INSERT INTO avr_account_lifecycle_requests
+(request_id,customer_id,clerk_user_id,request_type,status,requested_email,idempotency_key)
+VALUES('delete-1','customer-lifecycle-test','user-1','account_deletion','needs_review','client@example.com','delete-key-1')""")
+try:
+    lifecycle_db.execute("""INSERT INTO avr_account_lifecycle_requests
+    (request_id,customer_id,clerk_user_id,request_type,status,requested_email,idempotency_key)
+    VALUES('delete-2','customer-lifecycle-test','user-1','account_deletion','pending','client@example.com','delete-key-2')""")
+    raise AssertionError("second open deletion request was accepted")
+except sqlite3.IntegrityError:
+    pass
+assert lifecycle_db.execute("SELECT status FROM avr_account_lifecycle_requests WHERE request_id='delete-1'").fetchone() == ("needs_review",)
+lifecycle_db.close()

@@ -2983,3 +2983,19 @@ The live widget has matching per-industry business names, scenario titles, subti
 - **Important scope boundary:** this branch implements a deletion-request and controlled fulfillment queue, not unattended erasure of every record in every provider. The request remains `needs_review` until Star69AI completes Retell phone/agent cleanup, connected integration cleanup, Resend and provider data review, backup/retention review, and erasure/anonymization of eligible records. No endpoint falsely reports data erased. Added an admin Account Lifecycle review tab. Admins can move requests through review and mark completion only with an explicit attestation and fulfillment-evidence note. Actual provider/D1/Clerk cleanup remains a controlled manual fulfillment process; this is not an instant automated purge.
 - No production D1 migration, Worker deployment, GitHub Pages deployment, live Stripe cancellation, customer suspension, Clerk user deletion or customer-data erasure was performed. Added `docs/ACCOUNT_LIFECYCLE_FULFILLMENT_RUNBOOK.md` with the mandatory cleanup, retention and completion checklist.
 - Do not merge or deploy until CI, Worker syntax, full-schema D1 migration, tenant isolation, Stripe test-mode cancellation/webhook replay, prepaid membership handling, and authenticated browser tests pass. Do not change the live billing feature flag as part of this branch.
+
+
+---
+
+# Account lifecycle controls — production release — 2026-12-03
+
+- PR #378 merged to `main` by squash; merge commit: `1ff368c8382fb60fe53bb715429757af505f219c`.
+- Production D1 database `avr-trust-lab` (`6cf68b12-2aa8-4ed4-9f92-8a7824520d1a`) now has `avr_account_lifecycle_requests`, its customer/created index, and the partial unique index allowing only one open request per customer and request type. All three migration statements succeeded and the resulting table/index definitions were verified.
+- Uploaded merged `cloudflare/platform-worker.js` to production Worker `avr-platform-api`; Worker version `2058fee4-438a-48ad-883d-020122b6e6f5`; deployment `cd12ce4d-3f70-404c-b277-b090a13b8143`; Cloudflare reports 100% traffic on this version.
+- Preserved all 40 existing Worker bindings, including secret bindings, D1, AI, rate limiters, and the enabled `CUSTOMER_CONTROLLED_BILLING_ENABLED=true` setting.
+- Customer controls: recurring Stripe cancellation (period-end), customer-scoped JSON export, and account-deletion request. Deletion immediately suspends inbound service, revokes public onboarding tokens, schedules linked Stripe renewals to stop, expires pending Stripe checkout sessions, and creates a review request.
+- Admin Console includes an Account Lifecycle queue. Completion requires explicit confirmation and fulfillment evidence; final D1 profile/request identifiers are minimized and a final email is attempted. If the email is not delivered, the admin UI instructs manual notice delivery.
+- **Deletion remains a controlled fulfillment process, not an instant automatic purge.** Staff must complete the runbook: Retell phone/agent release, connected provider/OAuth cleanup, Resend review, eligible D1 data erasure/anonymization, Stripe saved payment method/profile review, backup and legal-retention review, Clerk identity deletion, and confirmation delivery before marking completed.
+- Internal procedure: `docs/ACCOUNT_LIFECYCLE_FULFILLMENT_RUNBOOK.md`.
+- CI on PR head `7c683b46ee372c135e894a7388366e0ff1d85a6f`: Unified membership billing validation, Legal readability, and CodeQL all passed.
+- No customer deletion, live subscription cancellation, customer billing change, or payment was initiated during deployment. Verify live API health and GitHub Pages publication after this release.

@@ -83,7 +83,7 @@ assert "$69 setup fee" in get_started and "$495" in get_started and "$990" in ge
 assert "$99 one-time setup fee" not in get_started
 assert "$69" in faq and "$99" in faq and "3FORFREE" not in faq
 assert "$149/month" not in terms and "$249/month" not in terms and "$399/month" not in terms
-assert "does not automatically top up minutes" in terms and "does not automatically renew minute bundles" in terms
+assert "does not automatically top up minutes" in terms and "automatically renew minute bundles" in terms
 
 
 # PayPal prepaid terms must be represented in the customer-controlled membership

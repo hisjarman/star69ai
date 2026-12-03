@@ -1995,8 +1995,9 @@ async function route(req,env){
   }
   if(path==="/api/client/account/export"&&req.method==="GET"){
    const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);
-   const [calls,agents,numbers,memberships,prepaid,billingProfile,balance,purchases,ledger,tickets,addons,consents]=await Promise.all([
+   const [calls,callIntelligence,agents,numbers,memberships,prepaid,billingProfile,balance,purchases,ledger,tickets,addons,consents]=await Promise.all([
     env.DB.prepare("SELECT call_id,agent_id,phone_number,from_number,to_number,direction,call_status,duration_ms,start_timestamp,end_timestamp,transcript,recording_url,call_summary,user_sentiment,disconnection_reason,created_at FROM avr_calls WHERE customer_id=? ORDER BY start_timestamp DESC LIMIT 5000").bind(c.id).all(),
+    env.DB.prepare("SELECT i.* FROM avr_call_intelligence i JOIN avr_calls x ON x.call_id=i.call_id WHERE x.customer_id=? ORDER BY i.analyzed_at DESC LIMIT 5000").bind(c.id).all(),
     env.DB.prepare("SELECT agent_id,agent_name,voice_id,language,status,synced_at FROM avr_agents WHERE customer_id=?").bind(c.id).all(),
     env.DB.prepare("SELECT phone_number,nickname,phone_number_type,synced_at FROM avr_numbers WHERE customer_id=?").bind(c.id).all(),
     env.DB.prepare("SELECT membership_id,membership_key,status,amount_cents,currency,interval_unit,interval_count,current_period_start,current_period_end,cancel_at_period_end,canceled_at,created_at,updated_at FROM avr_customer_memberships WHERE customer_id=? ORDER BY created_at DESC").bind(c.id).all(),
@@ -2009,7 +2010,7 @@ async function route(req,env){
     env.DB.prepare("SELECT id,addon_key,addon_name,billing_type,status,customer_note,created_at,updated_at FROM avr_addon_orders WHERE customer_id=? ORDER BY created_at DESC LIMIT 1000").bind(c.id).all(),
     env.DB.prepare("SELECT event_id,event_type,affirmative_action,terms_version,related_entity_type,related_entity_id,actor_type,request_reference,payload_json,created_at FROM avr_billing_consent_events WHERE customer_id=? ORDER BY created_at DESC LIMIT 2000").bind(c.id).all()
    ]);
-   return json({exportVersion:1,exportedAt:new Date().toISOString(),account:{businessName:c.business_name,contactName:c.contact_name,email:c.email,phone:c.phone,status:c.status,createdAt:c.created_at,updatedAt:c.updated_at},calls:calls.results||[],agents:agents.results||[],phoneNumbers:numbers.results||[],memberships:memberships.results||[],prepaidMemberships:prepaid.results||[],billingProfile:billingProfile||null,minuteBalance:balance||null,minutePurchases:purchases.results||[],minuteLedger:ledger.results||[],supportTickets:tickets.results||[],addonRequests:addons.results||[],billingConsents:consents.results||[],notice:"This export includes account and call data available in Star69AI D1. Provider-held copies, email delivery logs, and legally retained financial records may be held separately."},200,origin,env);
+   return json({exportVersion:1,exportedAt:new Date().toISOString(),account:{businessName:c.business_name,contactName:c.contact_name,email:c.email,phone:c.phone,status:c.status,createdAt:c.created_at,updatedAt:c.updated_at},calls:calls.results||[],callIntelligence:callIntelligence.results||[],agents:agents.results||[],phoneNumbers:numbers.results||[],memberships:memberships.results||[],prepaidMemberships:prepaid.results||[],billingProfile:billingProfile||null,minuteBalance:balance||null,minutePurchases:purchases.results||[],minuteLedger:ledger.results||[],supportTickets:tickets.results||[],addonRequests:addons.results||[],billingConsents:consents.results||[],notice:"This export includes account and call data available in Star69AI D1. Provider-held copies, email delivery logs, and legally retained financial records may be held separately."},200,origin,env);
   }
   if(path==="/api/client/billing/cancel-membership"&&req.method==="POST"){
    const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);
@@ -2057,7 +2058,6 @@ async function route(req,env){
     canceledSubscriptions.push({subscriptionId,status:updated.status,cancelAtPeriodEnd:!!updated.cancel_at_period_end,currentPeriodEnd:updated.current_period_end?new Date(updated.current_period_end*1000).toISOString():null});
    }
    if(canceledSubscriptions.length)stripeAction={provider:"stripe",recurringCanceled:true,canceledSubscriptions};
-   const activeMembership=await env.DB.prepare("SELECT membership_id FROM avr_customer_memberships WHERE customer_id=? AND stripe_subscription_id IS NOT NULL AND status IN ('active','trialing','past_due','unpaid','paused') ORDER BY created_at DESC LIMIT 1").bind(c.id).first();
    const now=new Date().toISOString(),requestId=crypto.randomUUID(),retention="This is a deletion request, not instant erasure. New calls are disabled and future Stripe renewals are stopped where applicable. Star69AI will review phone-provider resources, integrations, backups and legally required financial/dispute records, then erase or anonymize eligible personal data and send confirmation.";
    await env.DB.batch([
     env.DB.prepare("UPDATE avr_customers SET status='suspended',updated_at=? WHERE id=?").bind(now,c.id),

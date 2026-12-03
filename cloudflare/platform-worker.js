@@ -23,7 +23,7 @@ async function clerkUser(req,env){
 async function requireAdmin(req,env){const u=await clerkUser(req,env),allowed=(env.ADMIN_EMAILS||"").split(",").map(x=>x.trim().toLowerCase());if(!allowed.includes(u.email))throw Error("admin_access_required");return u}
 function fail(e,origin,env){const m=e?.message||"request_failed",status=m==="admin_access_required"||m==="customer_account_already_linked"||m==="customer_controlled_catalog_admin_disabled"||m==="customer_controlled_stripe_testmode_only"?403:m==="customer_account_match_ambiguous_contact_support"||m==="legacy_billing_migration_required"||m==="membership_status_requires_billing_action"||m==="membership_checkout_already_pending"||m==="recurring_bundle_already_active_or_pending"||m==="addon_already_active_or_pending"||m==="addon_checkout_already_pending"||m==="minute_balance_under_review"||m==="customer_controlled_tax_config_required"||m==="catalog_price_already_exists"||m==="create_stripe_product_first"||m==="catalog_product_and_price_required"||m==="quote_only_catalog_item_has_no_fixed_price"||m==="usage_addon_requires_metered_billing"||m==="catalog_item_not_fixed_price_activatable"||m==="minute_bundle_catalog_item_not_available"||m==="membership_catalog_item_not_available"?409:m==="customer_controlled_billing_not_enabled"||m==="clerk_backend_not_configured"||m==="call_email_not_configured_contact_support"||m==="email_sender_not_configured_check_resend"||m==="email_provider_temporarily_unavailable_try_again"?503:m==="email_provider_rate_limited_try_again"?429:m==="email_provider_rejected_request_contact_support"?502:m==="sign_in_required"||m.includes("session")||m.includes("signature")?401:m==="email_verification_required"?403:400;return json({error:m},status,origin,env)}
 async function body(req,max=20000){const t=await req.text();if(t.length>max)throw Error("payload_too_large");try{return JSON.parse(t)}catch{throw Error("invalid_json")}}
-const planInfo={starter:{name:"Starter",price:149,minutes:300,priceEnv:"STRIPE_PRICE_STARTER",sixMonthPriceEnv:"STRIPE_PRICE_STARTER_6MO",annualPriceEnv:"STRIPE_PRICE_STARTER_12MO"},growth:{name:"Growth",price:249,minutes:600,priceEnv:"STRIPE_PRICE_GROWTH",sixMonthPriceEnv:"STRIPE_PRICE_GROWTH_6MO",annualPriceEnv:"STRIPE_PRICE_GROWTH_12MO"},pro:{name:"Pro",price:399,minutes:1200,priceEnv:"STRIPE_PRICE_PRO",sixMonthPriceEnv:"STRIPE_PRICE_PRO_6MO",annualPriceEnv:"STRIPE_PRICE_PRO_12MO"}};
+const planInfo={starter:{name:"Star69AI Membership",price:99,minutes:200,priceEnv:"STRIPE_PRICE_MEMBERSHIP_MONTHLY"},growth:{name:"Star69AI Membership",price:99,minutes:200,priceEnv:"STRIPE_PRICE_MEMBERSHIP_MONTHLY"},pro:{name:"Star69AI Membership",price:99,minutes:200,priceEnv:"STRIPE_PRICE_MEMBERSHIP_MONTHLY"}};
 async function clientStripePlanPrice(env,customer){
  if(!customer||isFlexCustomer(customer)||!env.STRIPE_SECRET_KEY)return null;
  let price=null;
@@ -452,7 +452,7 @@ async function createPublicPaypalOrder(env,onboarding,customer,statusToken){
  const purpose=onboarding.paypal_order_purpose||"setup_fee";
  let amountCents;
  if(purpose==="setup_fee"){
-  amountCents=9900;
+  amountCents=6900;
   if(Number(onboarding.setup_amount_cents)!==amountCents){
    const changed=await env.DB.prepare("UPDATE avr_paid_onboardings SET setup_amount_cents=?,updated_at=? WHERE id=? AND setup_status='pending'").bind(amountCents,new Date().toISOString(),onboarding.id).run();
    if(Number(changed.meta?.changes||0)!==1)throw Error("setup_fee_changed_after_payment_or_not_pending");
@@ -682,9 +682,9 @@ async function startPublicCheckout(req,env,origin){
   if(referral){affiliateId=referral.id;offerMode=referral.offer_mode==="discount"?"discount":"standard"}
  }
  const promoCode="";
- const prepaidTotals={starter:{six_month:67050,annual:116220},growth:{six_month:112050,annual:194220},pro:{six_month:179550,annual:311220}};
+ const prepaidTotals={starter:{six_month:49500,annual:99000},growth:{six_month:49500,annual:99000},pro:{six_month:49500,annual:99000}};
  const prepaidCents=cadence==="monthly"?0:Number(prepaidTotals[plan][cadence]);
- const setupCents=cadence==="monthly"?9900:0;
+ const setupCents=cadence==="monthly"?6900:0;
  if(cadence==="monthly"){
   if(!env.STRIPE_SECRET_KEY||!env.STRIPE_WEBHOOK_SECRET)throw Error("stripe_monthly_billing_not_fully_configured");
   const monthlyPriceId=env[planInfo[plan].priceEnv];if(!monthlyPriceId)throw Error("stripe_price_id_missing_"+plan);
@@ -701,7 +701,7 @@ async function startPublicCheckout(req,env,origin){
  const discovery={website:String(p.website||"").slice(0,500),serviceArea:String(p.serviceArea||"").slice(0,1200),services:String(p.services||"").slice(0,4000),callVolume:String(p.callVolume||"").slice(0,120),hours:String(p.hours||"").slice(0,1000),callTasks:String(p.callTasks||"").slice(0,4000),faqs:String(p.faqs||"").slice(0,4000),recordingPreference:String(p.recordingPreference||"").slice(0,500),additionalNeeds:Array.isArray(p.additionalNeeds)?p.additionalNeeds.slice(0,20).map(x=>String(x).slice(0,180)):[],outboundAiCalls:String(p.outboundAiCalls||"").slice(0,500),automatedSms:String(p.automatedSms||"").slice(0,500),humanEscalation:String(p.humanEscalation||"").slice(0,1000),phoneSetup:String(p.phoneSetup||"").slice(0,300),planInterest:plan,billingPreference:cadence,notes:String(p.notes||"").slice(0,4000),privacyNoticeAcknowledged:p.privacyAccepted===true,submittedAt:now};
  await env.DB.prepare("INSERT INTO avr_customers(id,business_name,contact_name,email,phone,status,plan_key,affiliate_partner_id,affiliate_offer_mode,billing_cadence,promo_code,admin_notes,created_at,updated_at) VALUES(?,?,?,?,?,'pending',?,?,?,?,?,?,?,?)").bind(customerId,business,contact,email,phone,plan,affiliateId,offerMode,cadence,promoCode||null,"Demo requested. No live phone number or production routing is active until the customer approves the demo, required payment is verified and managed setup is complete.",now,now).run();
  await env.DB.prepare("INSERT INTO avr_demo_requests(id,contact_name,email,phone,business_name,industry,details,lead_source,discovery_json,discovery_complete,status,customer_id,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,1,'new',?,?,?)").bind(leadId,contact,email,phone,business,industry,String(p.notes||"Managed receptionist demo request").slice(0,3000),"Public demo-first checkout",JSON.stringify(discovery),customerId,now,now).run();
- const initialStatus=paymentProvider==="stripe"?"awaiting_subscription":"awaiting_plan_payment";
+ const initialStatus=paymentProvider==="stripe"?"awaiting_setup":"awaiting_plan_payment";
  await env.DB.prepare("INSERT INTO avr_paid_onboardings(id,customer_id,demo_request_id,email,plan_key,billing_cadence,setup_amount_cents,prepaid_amount_cents,setup_status,paypal_order_purpose,plan_payment_provider,plan_payment_status,status,public_token_hash,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,'pending',?,?,?,?)").bind(onboardingId,customerId,leadId,email,plan,cadence,setupCents,prepaidCents,setupCents===0?"not_required":"pending",orderPurpose,paymentProvider,initialStatus,await sha256Hex(statusToken),now,now).run();
  await recordCheckoutAcceptance(env,req,p,{customerId,onboardingId,email,businessName:business,planKey:plan,cadence,monthlyPriceCents:Number(planInfo[plan].price)*100,prepaidPriceCents:prepaidCents,setupFeeCents:setupCents,includedMinutes:Number(planInfo[plan].minutes),overageRate:CHECKOUT_OVERAGE[plan],overageCapPercent:75},human);
  await maybeProvisionPaidOnboarding(env,onboardingId);
@@ -710,8 +710,9 @@ async function startPublicCheckout(req,env,origin){
  if(subscribeNow&&!ob?.agent_id)return {accepted:true,paymentStep:"demo_review",completeUrl:"https://star69ai.com/checkout-complete.html?onboarding_id="+encodeURIComponent(onboardingId)+"&status_token="+encodeURIComponent(statusToken),demoReady:false,subscribeLater:true,setupFeeDeferred:setupCents>0};
  if(subscribeNow){
   if(paymentProvider==="stripe"){
-   const checkout=await createPublicStripeSession(env,ob,customer,statusToken);
-   return {accepted:true,paymentStep:"subscription",stripeUrl:checkout.stripeUrl||null,completeUrl:checkout.completeUrl||null,onboardingId,statusToken,demoReady:!!ob.agent_id,setupFeeDeferred:true};
+   if(!env.PAYPAL_CLIENT_ID||!env.PAYPAL_CLIENT_SECRET)throw Error("paypal_setup_payment_not_configured");
+   const order=await createPublicPaypalOrder(env,ob,customer,statusToken);
+   return {accepted:true,paymentStep:"setup_fee",approvalUrl:order.approvalUrl,onboardingId,statusToken,demoReady:!!ob.agent_id,setupFeeFirst:true};
   }
   const order=await createPublicPaypalOrder(env,ob,customer,statusToken);
   return {accepted:true,paymentStep:"prepaid_plan",approvalUrl:order.approvalUrl,onboardingId,statusToken,setupFeeWaived:true};
@@ -727,7 +728,7 @@ async function capturePublicSetup(req,env,origin){
  const p=await body(req,5000),ob=await publicOnboardingAuth(env,p.onboardingId,p.statusToken);
  const purpose=ob.paypal_order_purpose||"setup_fee";if(purpose==="setup_fee"&&Number(ob.demo_approved||0)!==1)throw Error("demo_approval_required");
  if(purpose==="setup_fee"&&ob.setup_status==="pending"){
-  const expectedSetupCents=9900;
+  const expectedSetupCents=6900;
   if(Number(ob.setup_amount_cents)!==expectedSetupCents){
    await env.DB.prepare("UPDATE avr_paid_onboardings SET setup_amount_cents=?,paypal_order_id=NULL,updated_at=? WHERE id=? AND setup_status='pending'").bind(expectedSetupCents,new Date().toISOString(),ob.id).run();
    throw Error("setup_offer_updated_please_resume_checkout");
@@ -745,7 +746,7 @@ async function capturePublicSetup(req,env,origin){
   const now=new Date().toISOString();
   if(purpose==="setup_fee"){
    await env.DB.prepare("UPDATE avr_paid_onboardings SET setup_status='paid',paypal_capture_id=?,status='awaiting_subscription',updated_at=? WHERE id=? AND setup_status='pending'").bind(capture.id||null,now,ob.id).run();
-   const base=9900,discount=0,reason="none";
+   const base=6900,discount=0,reason="none";
    await env.DB.prepare("INSERT OR IGNORE INTO avr_setup_invoices(id,customer_id,base_amount_cents,discount_amount_cents,amount_due_cents,discount_reason,status,created_by,created_at,updated_at,sent_at,paid_at,admin_note) VALUES(?,?,?,?,?,?,'paid','public_checkout',?,?,?,?,?)").bind(crypto.randomUUID(),ob.customer_id,base,discount,Number(ob.setup_amount_cents),reason,now,now,now,now,"PayPal order "+orderId+"; capture "+String(capture.id||"")).run();
    const latest=await env.DB.prepare("SELECT * FROM avr_paid_onboardings WHERE id=?").bind(ob.id).first();
    if(latest?.plan_payment_status==="paid")await env.DB.prepare("UPDATE avr_customers SET status='active',updated_at=? WHERE id=?").bind(now,ob.customer_id).run();
@@ -772,11 +773,11 @@ async function resumePublicCheckout(req,env,origin){
  if(!customer)throw Error("customer_not_found");
  await assertCurrentCheckoutAcceptance(env,ob,customer);
  if(Number(ob.demo_approved||0)!==1)throw Error("demo_approval_required");
- if(ob.setup_status==="pending"&&ob.plan_payment_status==="paid"){
+ if(ob.setup_status==="pending"&&ob.plan_payment_status!=="paid"&&ob.plan_payment_provider==="stripe"){
   const order=await createPublicPaypalOrder(env,ob,customer,p.statusToken);
   return {paymentStep:"setup_fee",approvalUrl:order.approvalUrl};
  }
- if(ob.plan_payment_provider==="stripe"&&ob.plan_payment_status!=="paid"){
+ if(ob.plan_payment_provider==="stripe"&&ob.setup_status==="paid"&&ob.plan_payment_status!=="paid"){
   const checkout=await createPublicStripeSession(env,ob,customer,p.statusToken);
   return checkout.completeUrl?{completeUrl:checkout.completeUrl}:{paymentStep:"subscription",stripeUrl:checkout.stripeUrl};
  }
@@ -1687,8 +1688,8 @@ async function route(req,env){
    const ob=await env.DB.prepare("SELECT * FROM avr_paid_onboardings WHERE customer_id=? ORDER BY created_at DESC LIMIT 1").bind(c.id).first();
    if(!ob||Number(ob.demo_approved||0)!==1)throw Error("demo_approval_required");
    await assertCurrentCheckoutAcceptance(env,ob,c);
-   if(ob.plan_payment_status!=="paid")throw Error("subscription_payment_required_first");
    if(ob.setup_status!=="pending"||Number(ob.setup_amount_cents||0)<1)throw Error("setup_payment_not_required");
+   if(ob.setup_status!=="pending"||Number(ob.setup_amount_cents||0)!==6900)throw Error("setup_payment_not_required");
    const statusToken=crypto.randomUUID()+crypto.randomUUID();
    await env.DB.prepare("UPDATE avr_paid_onboardings SET public_token_hash=?,updated_at=? WHERE id=?").bind(await sha256Hex(statusToken),new Date().toISOString(),ob.id).run();
    const fresh=await env.DB.prepare("SELECT * FROM avr_paid_onboardings WHERE id=?").bind(ob.id).first();

@@ -2101,6 +2101,13 @@ async function route(req,env){
     env.DB.prepare("UPDATE avr_agents SET status='suspended',synced_at=? WHERE customer_id=?").bind(now,c.id),
     env.DB.prepare("INSERT INTO avr_account_lifecycle_requests(request_id,customer_id,clerk_user_id,request_type,status,requested_email,provider_action_json,retention_notice,idempotency_key,created_at,updated_at) VALUES(?,?,?,'account_deletion','needs_review',?,?,?,?,?,?)").bind(requestId,c.id,u.id,u.email,JSON.stringify(stripeAction),retention,"account-delete:"+requestId,now,now)
    ]);
+   if(env.RESEND_API_KEY&&env.RESEND_FROM_EMAIL){
+    try{
+     const noticeHtml="<div style='font-family:Arial,sans-serif;max-width:620px;margin:auto;color:#20343b'><h2>We received your Star69AI account deletion request</h2><p>Your incoming calls have been paused and future Stripe renewals have been stopped where applicable.</p><p>This is a request receipt, not final deletion confirmation. Our Crew must complete phone-provider, integration, data and legal-retention review before eligible personal data is erased. We will send a separate confirmation when fulfillment is complete.</p><p>Reference: "+requestId+"</p></div>";
+     const delivery=await sendResendEmail(env,{payload:{from:resendFrom(env),to:[u.email],subject:"Star69AI account deletion request received",html:brandEmail(noticeHtml),text:"We received your account deletion request. Incoming calls are paused and future Stripe renewals are stopped where applicable. This is not final deletion confirmation; provider cleanup and retention review remain. Reference: "+requestId},idempotencyKey:"account-deletion-request/"+requestId,eventName:"account_deletion_requested"});
+     if(!delivery.ok)console.error("account_deletion_receipt_email_failed",requestId,delivery.status);
+    }catch(emailError){console.error("account_deletion_receipt_email_error",requestId,String(emailError?.message||emailError))}
+   }
    return json({requested:true,requestId,status:"needs_review",callsPaused:true,recurringBillingCanceled:!!stripeAction.recurringCanceled,message:"Your deletion request is recorded. Incoming calls are paused and future Stripe renewals are stopped where applicable. Your data has not yet been erased; Star69AI must complete provider cleanup and legally required retention review before sending final deletion confirmation."},202,origin,env);
   }
   if(path==="/api/billing/checkout"&&req.method==="POST"){const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);const p=await body(req);if(String(p.promoCode||"").trim())throw Error("promotion_only_for_new_monthly_signups");return json(await createCheckout(u,c,String(p.plan||""),env,String(p.cadence||"monthly"),""),200,origin,env)}

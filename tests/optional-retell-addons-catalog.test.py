@@ -55,7 +55,7 @@ for phrase in [
  "Calendar &amp; Appointment Integration", "CRM Integration",
  "Intelligent Directory Operator", "Advanced Intelligence Reports",
  "Payment-Link Workflow", "Outbound Follow-Up Management",
- "PayPal", "every optional add-on use Stripe", "actual attributable provider cost plus 15%", "checkout is not yet enabled",
+ "PayPal", "every optional add-on use Stripe", "actual attributable provider charge plus 15%", "checkout is not yet enabled",
 ]:
  assert phrase in page, phrase
 print("PASS: 13 Stripe recurring add-ons + 5 quote-only services; all draft/non-public and unpriced; usage markup rule validated; public catalog is request-only.")

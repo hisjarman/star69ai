@@ -62,7 +62,7 @@ document.addEventListener("click",e=>{const link=e.target.closest(".knowledge-ca
   if(q.get("setup_payment_cancelled")==="1"){note("The PayPal setup payment was cancelled. You can retry it from your launch checklist.");history.replaceState(null,"",location.pathname+"#overview");return}
   if(q.get("setup_payment")!=="1"||!q.get("token"))return;
   note("PayPal approved the setup payment. Verifying it securely…");
-  try{await api("/api/public/checkout/capture",{method:"POST",body:JSON.stringify({onboardingId:q.get("onboarding_id"),statusToken:q.get("status_token"),orderId:q.get("token")})});history.replaceState(null,"",location.pathname+"#overview");note("Setup payment verified. Your account is ready for managed launch.")}
+  try{await api("/api/public/checkout/capture",{method:"POST",body:JSON.stringify({onboardingId:q.get("onboarding_id"),statusToken:q.get("status_token"),orderId:q.get("token")})});const next=await api("/api/public/checkout/resume",{method:"POST",body:JSON.stringify({onboardingId:q.get("onboarding_id"),statusToken:q.get("status_token")})});if(next.stripeUrl){location.assign(next.stripeUrl);return}history.replaceState(null,"",location.pathname+"#overview");note("Setup payment verified. Complete your $99/month membership checkout to activate service.")}
   catch(e){note(e.message==="setup_offer_updated_please_resume_checkout"?"The setup offer has been updated to the current discount limit. Please return to your launch checklist and restart the PayPal setup payment.":"Payment verification did not complete: "+e.message,true)}
  } async function captureWalletTopupReturn(){
   const q=new URLSearchParams(location.search);

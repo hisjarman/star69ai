@@ -2964,3 +2964,22 @@ The live widget has matching per-industry business names, scenario titles, subti
 - Preserved existing secret bindings with Cloudflare `keep_bindings: [secret_text]`; retained D1, AI, rate-limit and public text bindings. Added `STRIPE_PRICE_MEMBERSHIP_MONTHLY=price_1UiOscHY3UnchZwdx5vDRrPU` and explicitly set `CUSTOMER_CONTROLLED_BILLING_ENABLED=false`.
 - Production Worker deployment is complete, but customer-controlled billing/checkout remains intentionally disabled. Do not enable the flag until Stripe/PayPal test-mode checkout, webhook lifecycle, prepaid monthly 200-minute grants, refund/dispute/replay, tenant-isolation, and authenticated client/admin QA pass. No live payment was initiated.
 - Post-deploy API health request could not be externally fetched from this runtime; Cloudflare API confirmed the active 100% deployment and retained bindings. Verify `https://api.star69ai.com/health` and run full acceptance tests before enabling checkout.
+
+
+---
+
+# Customer account lifecycle controls — 2026-12-03 — BRANCH / REVIEW REQUIRED
+
+- Working branch: `feature/client-account-lifecycle-cancellation-deletion-2026-12-03`.
+- Added additive migration `cloudflare/migrations/20261209_account_lifecycle_requests.sql` for idempotent customer membership-cancellation and account-deletion request tracking, with one-open-request uniqueness and explicit pending/processing/needs-review/completed states.
+- Added authenticated Worker endpoints:
+  - `GET /api/client/account/lifecycle` — show the customer's lifecycle requests.
+  - `GET /api/client/account/export` — export customer profile, calls/transcripts/recording references, call intelligence, agents/phone numbers, membership/prepaid data, Minute Vault, support/add-on records and billing-consent history. Provider-held data and legally retained records are separately disclosed.
+  - `POST /api/client/billing/cancel-membership` — schedule Stripe recurring membership cancellation at period end, verify provider confirmation, and record the confirmed action. PayPal prepaid terms do not auto-renew; early termination/refund requests require support.
+  - `POST /api/client/account/deletion-request` — verify the authenticated verified email, require exact email and `DELETE MY ACCOUNT` confirmation, protect configured admin accounts, cancel all Stripe subscriptions for the linked Stripe customer at period end, immediately suspend the customer and inbound call eligibility, and create a deletion request in `needs_review`.
+- Billing webhook customer-status updates now preserve the suspended state while an account-deletion request is pending, processing or needs review; delayed/replayed subscription events must not reactivate call eligibility.
+- Added Account & Privacy controls to the client dashboard for membership cancellation, JSON data export and deletion request submission/status. The dashboard explicitly says that a deletion request is not instant erasure.
+- Added regression assertions and SQLite migration/uniqueness coverage to `tests/unified-99-public-checkout.test.py`.
+- **Important scope boundary:** this branch implements a deletion-request and controlled fulfillment queue, not unattended erasure of every record in every provider. The request remains `needs_review` until Star69AI completes Retell phone/agent cleanup, connected integration cleanup, Resend and provider data review, backup/retention review, and erasure/anonymization of eligible records. No endpoint falsely reports data erased. A full automatic purge workflow and admin fulfillment interface remain follow-up work before advertising instant self-service deletion.
+- No production D1 migration, Worker deployment, GitHub Pages deployment, live Stripe cancellation, customer suspension, Clerk user deletion or customer-data erasure was performed.
+- Do not merge or deploy until CI, Worker syntax, full-schema D1 migration, tenant isolation, Stripe test-mode cancellation/webhook replay, prepaid membership handling, and authenticated browser tests pass. Do not change the live billing feature flag as part of this branch.

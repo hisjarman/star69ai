@@ -250,4 +250,4 @@ assert "ACCOUNT_LIFECYCLE_FULFILLMENT_RUNBOOK.md" in (ROOT / "docs" / "ACCOUNT_L
 assert 'stripe_pending_subscription_cancel_not_confirmed' in worker
 assert 'stripe_checkout_session_id FROM avr_billing_checkout_intents WHERE customer_id=? AND status=\'pending\'' in worker
 assert 'account_deletion_requested' in worker
-assert 'account-deletion-request/'+requestId in worker
+assert 'idempotencyKey:"account-deletion-request/"+requestId' in worker

@@ -421,7 +421,12 @@ async function billSubscriptionOverage(env,customer,usage){
  }
 }
 
+async function assertCustomerNotDeleting(env,customer){
+ const pending=await env.DB.prepare("SELECT request_id FROM avr_account_lifecycle_requests WHERE customer_id=? AND request_type='account_deletion' AND status IN ('pending','processing','needs_review') LIMIT 1").bind(customer.id).first();
+ if(pending)throw Error("account_deletion_pending");
+}
 async function createCheckout(user,c,plan,env,cadence="monthly",promoCode="",options={}){
+ await assertCustomerNotDeleting(env,c);
  const p=planInfo[plan];if(!p)throw Error("invalid_plan");
  if(!["monthly","six_month","annual"].includes(cadence))throw Error("invalid_billing_cadence");const selected=cadence;if(selected!=="monthly")throw Error("prepaid_terms_are_paid_in_full_through_paypal_not_stripe");
  const price=env[p.priceEnv];if(!price||price==="price_replace_me")throw Error("stripe_price_id_missing_"+plan);
@@ -833,6 +838,7 @@ async function verifyCustomerControlledStripePrice(env,catalog){
  return price;
 }
 async function createCustomerControlledCheckout(user,customer,p,env){
+ await assertCustomerNotDeleting(env,customer);
  if(env.CUSTOMER_CONTROLLED_BILLING_ENABLED!=="true")throw Error("customer_controlled_billing_not_enabled");
  if(p.termsAccepted!==true||p.billingAuthorizationAccepted!==true)throw Error("billing_consent_required");
  const bundleKey=String(p.bundleKey||"").trim(),bundleMode=String(p.bundlePurchaseMode||"one_time").trim();
@@ -923,6 +929,7 @@ async function createCustomerControlledCheckout(user,customer,p,env){
 }
 
 async function createCustomerControlledAddonCheckout(user,customer,p,env){
+ await assertCustomerNotDeleting(env,customer);
  if(env.CUSTOMER_CONTROLLED_BILLING_ENABLED!=="true")throw Error("customer_controlled_billing_not_enabled");
  if(p.termsAccepted!==true||p.billingAuthorizationAccepted!==true||p.recurringAddonAccepted!==true)throw Error("recurring_addon_consent_required");
  const profile=await customerControlledBillingProfile(env,customer.id);
@@ -1762,7 +1769,7 @@ async function route(req,env){
   }
   if(path==="/api/me"&&req.method==="GET"){const u=await clerkUser(req,env);return json({user:u},200,origin,env)}
   if(path==="/api/client/demo/approve"&&req.method==="POST"){
-   const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)throw Error("customer_account_not_found");
+   const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)throw Error("customer_account_not_found");await assertCustomerNotDeleting(env,c);
    const ob=await env.DB.prepare("SELECT * FROM avr_paid_onboardings WHERE customer_id=? ORDER BY created_at DESC LIMIT 1").bind(c.id).first();
    if(!ob||!ob.agent_id||ob.status!=="provisioned")throw Error("demo_not_ready_for_approval");
    await env.DB.prepare("UPDATE avr_paid_onboardings SET demo_approved=1,updated_at=? WHERE id=?").bind(new Date().toISOString(),ob.id).run();
@@ -1807,7 +1814,7 @@ async function route(req,env){
    return json({approvalUrl:order.approvalUrl,setupAmountCents:Number(ob.setup_amount_cents),paymentStep:"setup_fee"},200,origin,env);
   }
   if(path==="/api/client/payg-wallet/topup"&&req.method==="POST"){
-   const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)throw Error("customer_account_not_found");if(!isFlexCustomer(c))throw Error("flex_wallet_only");
+   const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)throw Error("customer_account_not_found");await assertCustomerNotDeleting(env,c);if(!isFlexCustomer(c))throw Error("flex_wallet_only");
    const p=await body(req,2000),amount=Number(p.amount),amountCents=Math.round(amount*100);
    if(!Number.isFinite(amount)||!Number.isInteger(amountCents)||amountCents<500||amountCents%500!==0)throw Error("topup_must_be_in_5_dollar_increments_between_5_and_500");
    if(!env.PAYPAL_CLIENT_ID||!env.PAYPAL_CLIENT_SECRET)throw Error("paypal_not_configured");

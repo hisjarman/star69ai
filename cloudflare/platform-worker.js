@@ -873,6 +873,11 @@ async function createCustomerControlledCheckout(user,customer,p,env){
   intentType=bundle?"membership_and_bundle":"initial_membership";mode="subscription";
  }
  if(membership)await verifyCustomerControlledStripePrice(env,membership);
+  if(membership){
+   if(membership.catalog_key!=="membership_standard"||membership.interval_unit!=="month"||Number(membership.interval_count)!==1)throw Error("initial_membership_must_use_monthly_standard_catalog");
+   const setupPayment=await env.DB.prepare("SELECT id FROM avr_paid_onboardings WHERE customer_id=? AND paypal_order_purpose='setup_fee' AND setup_status='paid' AND paypal_capture_id IS NOT NULL ORDER BY updated_at DESC LIMIT 1").bind(customer.id).first();
+   if(!setupPayment)throw Error("paypal_setup_payment_required_before_subscription");
+  }
  if(bundle)await verifyCustomerControlledStripePrice(env,bundle);
  if(membership&&customer.affiliate_partner_id&&customer.affiliate_offer_mode==="discount")throw Error("partner_discount_catalog_not_configured_for_customer_controlled_model");
  const promo=String(p.promoCode||"").trim().toUpperCase();
@@ -884,7 +889,7 @@ async function createCustomerControlledCheckout(user,customer,p,env){
   await env.DB.prepare("UPDATE avr_customers SET stripe_customer_id=?,updated_at=? WHERE id=?").bind(stripeCustomer,new Date().toISOString(),customer.id).run();
  }
  const intentId=crypto.randomUUID(),now=new Date().toISOString(),checkoutExpiresAt=new Date(Date.now()+23*60*60*1000).toISOString(),checkoutExpiresEpoch=Math.floor(Date.now()/1000)+23*60*60,termsVersion=String(env.CUSTOMER_CONTROLLED_TERMS_VERSION||"customer-controlled-draft-v1");
- const setupFeeCents=membership&&membership.interval_unit==="month"&&Number(membership.interval_count)===1?6900:0;
+ const setupFeeCents=0; // $69 setup is collected and verified by PayPal before Stripe membership checkout.
  const initialDueNowCents=(membership?Number(membership.amount_cents||0):0)+setupFeeCents+(bundle?Number(bundle.amount_cents||0):0);
  const membershipSnapshot=membership?{catalogKey:membership.catalog_key,productId:membership.stripe_product_id,priceId:membership.stripe_price_id,amountCents:Number(membership.amount_cents),currency:membership.currency,intervalUnit:membership.interval_unit,intervalCount:Number(membership.interval_count),setupFeeCents}:null;
  const bundleSnapshot=bundle?{catalogKey:bundle.catalog_key,productId:bundle.stripe_product_id,priceId:bundle.stripe_price_id,amountCents:Number(bundle.amount_cents),currency:bundle.currency,minutesGranted:Number(bundle.minutes_granted),billingType:bundle.billing_type}:null;
@@ -903,15 +908,7 @@ async function createCustomerControlledCheckout(user,customer,p,env){
  }
  const params={mode,customer:stripeCustomer,client_reference_id:customer.id,expires_at:checkoutExpiresEpoch,success_url:"https://star69ai.com/client/?billing=customer-controlled-success&session_id={CHECKOUT_SESSION_ID}",cancel_url:"https://star69ai.com/client/?billing=customer-controlled-cancelled&intent_id="+encodeURIComponent(intentId),"billing_address_collection":"auto","allow_promotion_codes":"false","line_items[0][price]":membership?membership.stripe_price_id:bundle.stripe_price_id,"line_items[0][quantity]":1,"metadata[pricing_model_version]":"customer_controlled_v1","metadata[avr_customer_id]":customer.id,"metadata[billing_intent_id]":intentId,"metadata[affiliate_partner_id]":customer.affiliate_partner_id||"","metadata[bundle_key]":bundle?.catalog_key||"","metadata[bundle_purchase_mode]":bundle?bundleMode:"","metadata[setup_fee_cents]":String(setupFeeCents)};
  let nextLineIndex=1;
- if(membership&&setupFeeCents>0){
-  params["line_items["+nextLineIndex+"][price_data][currency]"]=String(membership.currency||"usd").toLowerCase();
-  params["line_items["+nextLineIndex+"][price_data][product_data][name]"]="Star69AI one-time setup";
-  params["line_items["+nextLineIndex+"][price_data][product_data][description]"]="One-time receptionist configuration and onboarding";
-  params["line_items["+nextLineIndex+"][price_data][unit_amount]"]=String(setupFeeCents);
-  params["line_items["+nextLineIndex+"][quantity]"]="1";
-  nextLineIndex++;
- }
- if(bundle&&membership){params["line_items["+nextLineIndex+"][price]"]=bundle.stripe_price_id;params["line_items["+nextLineIndex+"][quantity]"]="1";}
+  if(bundle&&membership){params["line_items["+nextLineIndex+"][price]"]=bundle.stripe_price_id;params["line_items["+nextLineIndex+"][quantity]"]="1";}
  if(membership){params["metadata[membership_key]"]=membership.catalog_key;params["subscription_data[metadata][pricing_model_version]"]="customer_controlled_v1";params["subscription_data[metadata][avr_customer_id]"]=customer.id;params["subscription_data[metadata][billing_intent_id]"]=intentId;params["subscription_data[metadata][membership_key]"]=membership.catalog_key;params["subscription_data[metadata][bundle_key]"]=bundle?.catalog_key||"";params["subscription_data[metadata][bundle_purchase_mode]"]=bundle?bundleMode:"";params["subscription_data[metadata][affiliate_partner_id]"]=customer.affiliate_partner_id||"";}
  else if(bundleMode==="recurring"){params["subscription_data[metadata][pricing_model_version]"]="customer_controlled_v1";params["subscription_data[metadata][avr_customer_id]"]=customer.id;params["subscription_data[metadata][billing_intent_id]"]=intentId;params["subscription_data[metadata][bundle_key]"]=bundle.catalog_key;params["subscription_data[metadata][bundle_purchase_mode]"]="recurring";params["subscription_data[metadata][affiliate_partner_id]"]=customer.affiliate_partner_id||"";}
  let session;

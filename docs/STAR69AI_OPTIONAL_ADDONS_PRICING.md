@@ -37,7 +37,7 @@
 - Custom CRM, API, calendar, booking, restaurant reservation and business-system integrations.
 - Complex multi-location routing and custom directory projects.
 - Advanced denoising, safety guardrails, PII removal, AI quality assurance, batch outbound dialing, branded outbound calling and verified phone numbers. Confirm the current Retell billing unit and cost before quoting or activating.
-- Additional engineering, custom analytics, website chat customization and dedicated Cloudflare AI Worker resources.
+- Restaurant reservation integrations, custom APIs/webhooks, additional call flows/departments, dedicated Cloudflare AI Worker resources, custom analytics, custom website-chat experiences and priority-support arrangements.
 
 Quote-only does not mean free. Each quote must identify one-time labor, recurring maintenance, dedicated resources and pass-through provider costs.
 

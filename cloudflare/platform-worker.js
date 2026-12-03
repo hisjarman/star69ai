@@ -2021,7 +2021,7 @@ async function route(req,env){
    if(c.stripe_customer_id){
     if(!env.STRIPE_SECRET_KEY)throw Error("stripe_not_configured");
     const listed=await stripeRequest(env,"subscriptions?customer="+encodeURIComponent(c.stripe_customer_id)+"&status=all&limit=100",{},"GET");
-    for(const item of (listed.data||[]))if(item.id&&["active","trialing","past_due","unpaid","paused","incomplete"].includes(item.status))subscriptionIds.push(item.id);
+    for(const item of (listed.data||[]))if(item.id&&["active","trialing","past_due","unpaid","paused"].includes(item.status))subscriptionIds.push(item.id);
    }
    if(!subscriptionIds.length&&controlled?.stripe_subscription_id)subscriptionIds.push(controlled.stripe_subscription_id);
    if(!subscriptionIds.length&&c.stripe_subscription_id)subscriptionIds.push(c.stripe_subscription_id);
@@ -2039,14 +2039,14 @@ async function route(req,env){
     canceledSubscriptions.push({subscriptionId,status:updated.status,cancelAtPeriodEnd:!!updated.cancel_at_period_end,currentPeriodEnd:updated.current_period_end?new Date(updated.current_period_end*1000).toISOString():null});
    }
    const now=new Date().toISOString(),effectiveAt=canceledSubscriptions.map(x=>x.currentPeriodEnd).filter(Boolean).sort().at(-1)||null;
-   if(canceledSubscriptions.every(x=>x.alreadyScheduled||x.status==="canceled"))return json({canceled:true,alreadyScheduled:true,effectiveAt,subscriptions:canceledSubscriptions,message:"Your recurring Stripe subscriptions are already scheduled to end. No further renewals will be collected."},200,origin,env);
+   const alreadyScheduled=canceledSubscriptions.every(x=>x.alreadyScheduled||x.status==="canceled");
    await env.DB.batch([
     env.DB.prepare("UPDATE avr_customer_memberships SET cancel_at_period_end=1,updated_at=? WHERE customer_id=? AND stripe_subscription_id IS NOT NULL AND status IN ('active','trialing','past_due','unpaid','paused')").bind(now,c.id),
     env.DB.prepare("UPDATE avr_minute_bundle_subscriptions SET cancel_at_period_end=1,updated_at=? WHERE customer_id=? AND status IN ('active','trialing','past_due','unpaid','paused')").bind(now,c.id)
    ]);
    const requestId=crypto.randomUUID();
-   await env.DB.prepare("INSERT INTO avr_account_lifecycle_requests(request_id,customer_id,clerk_user_id,request_type,status,requested_email,provider_action_json,retention_notice,idempotency_key,created_at,updated_at,completed_at) VALUES(?,?,?,'membership_cancel','completed',?,?,?,?,?,?,?)").bind(requestId,c.id,u.id,u.email,JSON.stringify({provider:"stripe",subscriptions:canceledSubscriptions,effectiveAt}),"Cancellation stops future renewals. Service remains available through the confirmed paid-through date unless separately paused.", "membership-cancel:"+c.id,now,now,now).run();
-   return json({canceled:true,effectiveAt,subscriptions:canceledSubscriptions,message:"Stripe confirmed cancellation of your recurring subscriptions. Your current paid periods remain active through their respective end dates."},200,origin,env);
+   await env.DB.prepare("INSERT INTO avr_account_lifecycle_requests(request_id,customer_id,clerk_user_id,request_type,status,requested_email,provider_action_json,retention_notice,idempotency_key,created_at,updated_at,completed_at) VALUES(?,?,?,'membership_cancel','completed',?,?,?,?,?,?,?)").bind(requestId,c.id,u.id,u.email,JSON.stringify({provider:"stripe",subscriptions:canceledSubscriptions,effectiveAt}),"Cancellation stops future renewals. Service remains available through the confirmed paid-through date unless separately paused.", "membership-cancel:"+requestId,now,now,now).run();
+   return json({canceled:true,alreadyScheduled,effectiveAt,subscriptions:canceledSubscriptions,message:alreadyScheduled?"Your recurring Stripe subscriptions were already scheduled to end. No further renewals will be collected.":"Stripe confirmed cancellation of your recurring subscriptions. Your current paid periods remain active through their respective end dates."},200,origin,env);
   }
   if(path==="/api/client/account/deletion-request"&&req.method==="POST"){
    const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);

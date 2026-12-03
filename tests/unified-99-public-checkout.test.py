@@ -269,3 +269,6 @@ assert 'UPDATE avr_paid_onboardings SET public_token_hash=NULL,updated_at=? WHER
 
 assert 'account_deletion_completed' in worker
 assert 'finalNoticeSent' in worker
+
+assert "notificationAddress:status===" in worker
+assert "Send the final notice manually to" in admin_script

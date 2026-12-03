@@ -1,3 +1,14 @@
+# Unified membership legacy-overage isolation — 2026-12-02 — REVIEW REQUIRED
+
+- New unified-membership onboarding records use the explicit `membership_99` customer plan key. Historical `starter`, `growth` and `pro` keys remain intact for legacy customers.
+- Stripe subscription events identify the configured unified membership price as `membership_99`; webhook updates preserve that marker and its 200-minute allowance. PayPal prepaid capture activates the same marker and 200-minute allowance.
+- The legacy overage invoice function refuses to create invoice items for `membership_99`. Its call-reservation overage cap is zero, and the legacy overage-card setup endpoint is blocked for unified members.
+- New checkout acceptance evidence records no automatic overage rate or cap. Existing legacy customers are not mass-migrated.
+- The public legacy checkout start route remains HTTP 410/demo-request-only. This hardens retained onboarding/webhook paths but does not make checkout live.
+- Regression assertions added to `tests/unified-99-public-checkout.test.py`. No merge, Worker deployment, D1 write, feature-flag change or payment activation performed. Browser/provider acceptance remains outstanding.
+
+---
+
 # Optional Retell add-on catalog and competitive pricing — 2026-12-02 — DRAFT / REVIEW REQUIRED
 
 - Founder requested a competitive optional-products catalog for Retell AI capabilities and confirmed the payment split: PayPal exclusively for the $69 one-time setup fee and 6-/12-month prepaid memberships; Stripe for monthly membership, minute bundles and every add-on.

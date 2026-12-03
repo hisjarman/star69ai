@@ -31,3 +31,21 @@ assert "$495 upfront" in get_started and "$990 upfront" in get_started
 assert "200 voice minutes" in get_started
 
 print("Unified public checkout and guided onboarding assertions passed.")
+
+# New-customer billing must use one $99 / 200-minute membership, with PayPal setup first.
+assert 'price:99,minutes:200,priceEnv:"STRIPE_PRICE_MEMBERSHIP_MONTHLY"' in worker
+assert 'six_month:49500,annual:99000' in worker
+assert 'const setupCents=cadence==="monthly"?6900:0' in worker
+assert 'amountCents=6900' in worker
+assert 'const expectedSetupCents=6900' in worker
+assert 'const base=6900,discount=0,reason="none"' in worker
+assert 'const initialStatus=paymentProvider==="stripe"?"awaiting_setup":"awaiting_plan_payment"' in worker
+assert 'if(ob.setup_status==="pending"&&ob.plan_payment_status!=="paid"&&ob.plan_payment_provider==="stripe")' in worker
+assert 'if(ob.plan_payment_provider==="stripe"&&ob.setup_status==="paid"&&ob.plan_payment_status!=="paid")' in worker
+assert 'subscription_payment_required_first' not in worker
+assert "Complete your $99/month membership checkout to activate service." in (ROOT / "client" / "client.js").read_text(encoding="utf-8")
+assert "setup_fee" in worker and "/api/public/checkout/resume" in (ROOT / "client" / "client.js").read_text(encoding="utf-8")
+assert "amountCents=9900" not in worker
+assert "expectedSetupCents=9900" not in worker
+assert 'const setupCents=cadence==="monthly"?9900:0' not in worker
+assert "six_month:67050" not in worker and "annual:116220" not in worker

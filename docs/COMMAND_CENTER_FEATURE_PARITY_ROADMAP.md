@@ -1,0 +1,72 @@
+# Star69AI Mission Control — Command Center Feature Parity Roadmap
+
+**Updated:** 2026-12-03
+**Purpose:** Define the customer-facing operations console and distinguish verified capabilities from planned work.
+
+## Product architecture
+
+Star69AI is the customer product and control plane. Retell is a managed voice/telephony provider behind the service. Customers must not need Retell credentials or direct provider access.
+
+The client console and internal Operations Command must be separate:
+- **Client Mission Control:** tenant-scoped visibility and approved controls for that customer's agents, numbers, calls, data, monitoring, integrations and billing.
+- **Operations Command:** cross-tenant provisioning, provider diagnostics, credential management, compliance administration, incident response and support tooling.
+
+## Navigation target
+
+1. **Build:** Agents; Knowledge Base; Simulated Testing.
+2. **Deploy:** Phone Numbers; Dialing (only when enabled/authorized); agent-to-number assignment; inbound routing and transfers.
+3. **Data:** Call History; Chat History; Contacts and Leads; transcripts, recordings and summaries.
+4. **Monitor:** Performance Analytics; Live Monitoring; AI Quality Assurance; Alerts; Call Shield; reliability.
+5. **System:** Integrations; Webhooks; API Access; Billing and Usage; Compliance; Workspace; Reliability and Limits; Settings.
+
+Only pages backed by working tenant-scoped services should be exposed as operational controls. Do not create dead-end menu links, fake metrics, simulated alerts, or controls that imply a provider action succeeded when it did not.
+
+## Verified current client-console baseline
+
+- Existing: Mission Control overview and recorded-call performance summaries.
+- Existing: managed receptionist view and agent configuration summary.
+- Existing: Knowledge Center (guides; not a customer-editable document KB manager).
+- Existing: Call Activity with available call summaries/transcripts/recordings.
+- Existing: Receptionist Intelligence and Call Shield.
+- Existing: integrations request/catalog workflow (request and review, not a claim that every integration is connected).
+- Existing: billing/usage UI, with customer-controlled billing still gated in production.
+- Existing: support request workflow.
+- Phone numbers: assigned-number display exists; customer self-service search/purchase/assignment is not implemented.
+- Not verified/available as complete customer modules: live call monitoring, full AI QA evaluation/result management, configurable alert center, chat history, contacts CRM, customer webhooks/API keys, workspace administration and reliability/limits controls.
+- Simulated agent testing and provider-side QA/monitoring must be separately audited against current Retell API features before promising parity.
+
+## Phone-number purchase and assignment — required workflow
+
+1. Customer completes the applicable setup and membership payment, and the receptionist is approved.
+2. Client requests a number, selecting country/region/area code or a suitable available number.
+3. Server checks tenant ownership, agent approval, number availability, current catalog price and customer consent.
+4. Star69AI creates a Stripe Checkout session for the disclosed recurring number rental (or another explicitly approved billing structure). No provider purchase occurs before verified payment.
+5. A signed, idempotent Stripe webhook confirms payment and creates a durable provisioning intent.
+6. Cloudflare Worker calls Retell's phone-number purchase API using Star69AI's server-side Retell credential, assigns the approved inbound agent, and stores provider number ID, E.164 number, customer ID, agent ID, status, recurring price and idempotency key.
+7. Server verifies the returned number and agent assignment, then performs an inbound test/activation check before showing Active.
+8. On failure, record a retryable state and reconcile/refund the Stripe charge according to approved policy. Never create duplicate provider numbers on webhook replay.
+9. On cancellation or failed renewal, apply a documented grace/suspension/port-out policy. Do not release a number automatically without customer notice and portability/retention checks.
+
+**Ownership model:** Retell number is held in Star69AI's provider account. Star69AI's database maps it to exactly one customer workspace and approved agent. Customer sees and manages the assigned service through Star69AI; they do not receive Star69AI's Retell API key. Number portability and release rights must be explained in the customer terms.
+
+## Provider and billing safeguards
+
+- Retell currently documents purchased phone numbers at $2/month for the documented number type; verify country/type-specific price and current provider billing before publishing any customer price.
+- The customer's Stripe payment is to Star69AI. Retell bills Star69AI's provider account separately. Do not represent this as Stripe paying Retell directly.
+- Customer-facing recurring price must be explicit and separately consented to. Reconcile Stripe entitlement with provider rental status.
+- Keep Retell API key only in Worker secrets. Never expose it to browser code or customer API settings.
+- Enforce strict tenant scoping on every read/write; one customer must never see, reassign or release another customer's numbers.
+- Use idempotency keys, durable provisioning states, retry queues and reconciliation for Stripe webhooks and Retell API failures.
+- Preserve existing phone numbers and routing during migration; no destructive release or reassignment as part of UI work.
+
+## Release gates
+
+Current production handoff (2026-12-03) records the new membership catalog as draft/non-public and the checkout feature flag as not ready for activation. Stripe/PayPal end-to-end checkout/webhook tests, refunds/disputes/replay, prepaid entitlements, tenant isolation, concurrency, legal terms, margin review and authenticated client/admin QA remain release gates. Therefore this PR must not activate checkout, purchase numbers, publish catalog entries, change Worker secrets, modify production D1 or alter live routing.
+
+## Phased delivery
+
+- **Phase 1 — information architecture:** group existing working pages under Build / Deploy / Data / Monitor / System; add a Phone Numbers page that shows currently assigned numbers and clearly states that self-service purchasing is not yet enabled.
+- **Phase 2 — phone provisioning foundation:** additive D1 schema, tenant-scoped API endpoints, Stripe recurring rental checkout, signed webhook and idempotent Retell provisioning; tests for duplicate events, provider failures, refunds, cancellation and tenant isolation.
+- **Phase 3 — operations and data:** dedicated contacts, chat history, live monitoring and alerting backed by real event streams and storage.
+- **Phase 4 — quality and governance:** configurable AI QA sampling/evaluations, scorecards, workspace controls, webhooks/API, compliance evidence and reliability dashboards.
+- **Phase 5 — production acceptance:** full browser/provider tests, measured accessibility/responsive QA, incident and recovery runbooks, and explicit founder release approval.

@@ -1,3 +1,14 @@
+# Mission Control command-center foundation — 2026-12-03 — IN REVIEW
+
+- Founder authorized building and deploying the safe portions of a Retell-inspired customer command center.
+- Added a five-group navigation structure (Build, Deploy, Data, Monitor, System) using existing working destinations only. Existing pages are relabeled/grouped; no unimplemented Live Monitoring, AI QA, Alerts, Contacts, Chat History, customer API or Webhook controls are presented as live.
+- Added a dedicated Phone Numbers page that displays the existing tenant-assigned number list and explains the future purchase/assignment flow. It explicitly states self-service number purchasing is not enabled; no payment, Retell purchase, D1 write or routing change is initiated from this page.
+- Added docs/COMMAND_CENTER_FEATURE_PARITY_ROADMAP.md with verified current capability inventory, desired navigation, provider/billing architecture, phone provisioning workflow, safety gates and phased roadmap.
+- No Worker code, D1 schema/data, Stripe catalog/checkout, PayPal, Retell provider account, secrets, customer accounts, subscriptions, phone numbers or call routing were changed.
+- Production billing gates from the 2026-12-03 sitewide pricing handoff remain in force. Do not enable customer checkout or number provisioning until end-to-end Stripe/PayPal, webhook replay/refund/dispute, entitlement, concurrency, tenant-isolation, legal, margin and authenticated browser QA pass.
+- PR and CI status must be recorded after branch publication. Responsive browser QA and production UI verification remain outstanding.
+
+---
 # Site-wide pricing cleanup follow-up — 2026-12-03 — PR #380 MERGED / PAGES DEPLOYED
 
 - Founder asked for a full production-readiness check and authorized proceeding. PR #379 was safely merged to publish the new public pricing explanation while explicitly keeping checkout closed.

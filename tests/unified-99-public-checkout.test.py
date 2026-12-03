@@ -135,7 +135,8 @@ assert 'async function applyCustomerControlledBundleRefund' in worker
 assert 'async function handleStripeDisputeEvent' in worker
 assert 'if(ev.type==="charge.refunded")await applyCustomerControlledBundleRefund(env,ev,o)' in worker
 assert 'ev.type==="charge.dispute.created"||ev.type==="charge.dispute.closed"' in worker
-assert "'refund_reversal'" in worker and "'stripe_refund'" in worker
+assert '"stripe_refund_needs_review"' in worker
+assert 'reconciliationRequired:true' in worker and "service_status='suspended',calls_enabled=0" in worker
 assert '"stripe_dispute_created"' in worker and '"stripe_dispute_"+outcome' in worker
 
 db2 = sqlite3.connect(":memory:")

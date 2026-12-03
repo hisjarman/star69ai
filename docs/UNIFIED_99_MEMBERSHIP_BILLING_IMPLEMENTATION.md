@@ -85,3 +85,23 @@
 ## 7. Acceptance criteria
 
 The work is not complete until the public price, checkout summary, accepted terms snapshot, server catalog, payment provider amount, webhook entitlement, D1 ledger, client dashboard and call-admission logic all agree for every purchase path. A successful page render or a created Stripe session alone is not proof of a paid and entitled customer.
+
+
+## PayPal prepaid entitlement and Stripe payment adjustments — 2026-12-02
+
+### Prepaid membership records
+
+The six- and twelve-month PayPal memberships are represented in `avr_prepaid_membership_terms`, linked to a customer membership record without fabricating Stripe subscription identifiers. Each verified PayPal capture creates a term with the order/capture references, amount, month count, start/end dates and idempotency key. The membership profile exposes the prepaid term's anchors to the existing included-minute period grant logic. The intended entitlement is 200 minutes per paid membership month, not 1,200 or 2,400 minutes at purchase time.
+
+The membership row is initially pending and the billing profile remains `service_status='pending'`, `calls_enabled=0`. Successful payment alone does not put a receptionist on a production phone number. Live service activation follows completed agent/number setup and explicit operational approval.
+
+### Refunds and disputes
+
+Migration `20261208_stripe_bundle_payment_adjustments.sql` adds idempotent refund adjustment records and Stripe dispute case records.
+
+- `charge.refunded`: customer-controlled service is suspended and the refund is recorded for manual reconciliation. The current minute ledger aggregates purchased minutes and does not yet track purchase-specific lots, so the Worker intentionally does not debit the aggregate balance automatically. Doing so could subtract minutes from a different purchase. Build purchase-lot accounting before automating refund minute reversals.
+- `charge.dispute.created`: affected customer-controlled service is suspended and the prior service/call state is recorded.
+- `charge.dispute.closed`: a won dispute restores the prior service state only if the membership remains valid and the customer did not subsequently disable calls. Lost or unmatched disputes remain suspended for manual review.
+- Stripe webhook endpoint event subscriptions have not been changed. Enable `charge.refunded`, `charge.dispute.created` and `charge.dispute.closed` in test mode and verify their lifecycle before any production webhook change.
+
+These migrations and Worker changes are branch-only and have not been applied to production. They require full-schema staging tests, provider test-mode transactions, duplicate/out-of-order webhook tests and manual reconciliation UX before billing activation.

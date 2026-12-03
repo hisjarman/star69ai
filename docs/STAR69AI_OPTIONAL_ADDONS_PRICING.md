@@ -1,6 +1,6 @@
 # Star69AI Optional Products & Services — Pricing and Release Specification
 
-**Status:** Draft catalog and pricing proposal — not public, not purchasable, not activated  
+**Status:** Catalog copy may be published for discovery; add-on prices remain unpublished and checkout disabled  
 **Payment rule:** PayPal is exclusively for the $69 one-time setup fee and six-/twelve-month prepaid memberships. Stripe handles monthly membership, minute bundles, every recurring add-on, and every fixed-price one-time service when that checkout is implemented.
 
 ## Pricing principles
@@ -14,21 +14,23 @@
 
 ## Proposed recurring add-ons
 
-| Add-on | Proposed price | Scope / boundary |
-|---|---:|---|
-| SMS Automation | $9/month | Managed SMS workflow/configuration only; message/carrier usage separately disclosed and not yet automatically metered |
-| Website AI Chat | $19/month | Managed website chat; conversation cap and AI-message cost validation required before activation |
-| Additional Phone Number | $7/month | One additional managed Retell number; porting/carrier charges confirmed separately |
-| Additional Concurrent Call | $8/month per slot | Only above Retell's first 20 included concurrency slots |
-| Additional Knowledge Base | $8/month each | Only beyond Retell's first 10 included knowledge bases |
-| Additional AI Receptionist | $19/month | One additional managed agent; exceptional setup/number cost disclosed |
-| Additional Business Location | $29/month | Location-specific hours, routing and knowledge |
-| Calendar & Appointment Integration | $19/month | One supported standard connector; custom work quoted |
-| CRM Integration | $39/month | One supported standard connector and routine maintenance; custom API work quoted |
-| Intelligent Directory Operator | $29/month | One approved directory-style routing/lookup service |
-| Advanced Intelligence Reports | $9/month | Enhanced reporting beyond standard membership reporting |
-| Payment-Link Workflow | $9/month | Managed payment-link workflow; customer's processor fees remain separate |
-| Outbound Follow-Up Management | $29/month | Managed workflow configuration only; per-dial/carrier usage is not included |
+| Add-on | Pricing treatment | Scope / boundary |
+|---|---|---|
+| SMS Automation | Competitive fixed management fee + actual SMS/provider cost plus 15% | Message/carrier usage must be metered and disclosed |
+| Website AI Chat | Lowest sustainable competitive fixed fee; variable AI usage at cost + 15% | Conversation cap and provider usage validation required |
+| Additional Phone Number | Actual attributable recurring provider/carrier cost + 15% | Confirm number rental, carrier and porting charges |
+| Additional Concurrent Call | Actual Retell recurring cost + 15% | Only above included concurrency |
+| Additional Knowledge Base | Actual Retell recurring cost + 15% | Only beyond included knowledge bases |
+| Additional AI Receptionist | Competitive fixed management fee; extra provider resources at cost + 15% | Agent setup/number costs separately disclosed |
+| Additional Business Location | Lowest sustainable competitive fixed management fee | Location-specific hours, routing and knowledge |
+| Calendar & Appointment Integration | Lowest sustainable competitive fixed management fee | Supported connector only; third-party charges disclosed |
+| CRM Integration | Lowest sustainable competitive fixed management fee | Standard connector; custom API work quoted |
+| Intelligent Directory Operator | Competitive scope-based fixed fee; usage at cost + 15% | Directory and call usage separately measured |
+| Advanced Intelligence Reports | Lowest sustainable competitive fixed management fee; Retell QA at cost + 15% | No unmetered QA inclusion |
+| Payment-Link Workflow | Lowest sustainable competitive fixed management fee | Processor fees remain separate |
+| Outbound Follow-Up Management | Competitive fixed management fee + actual dial/carrier cost + 15% | Metered outbound usage required |
+
+No numeric add-on retail prices are approved until current invoices, usage exports, actual service scope and competitor offers are reconciled. The public catalog must label these as request/quote items until then.
 
 ## Quote-only Retell and engineering options
 
@@ -53,12 +55,11 @@ These are public list-price snapshots, not guaranteed quotes or a claim that com
 
 ## Stripe / entitlement implementation
 
-- Every recurring add-on is a Stripe subscription Checkout item and requires an active customer-controlled membership, explicit recurring billing consent and an authenticated customer.
-- Stripe webhook reconciliation creates/updates the add-on entitlement; cancellation must stop the entitlement without affecting the membership.
-- Fixed one-time add-on checkout is not implemented by the current generic recurring-add-on route. Keep custom/one-time engineering services quote-only until a separate Stripe one-time purchase flow and fulfillment ledger exist.
-- Usage-priced features must remain unavailable until metering, usage caps, Stripe billing, consent and refund/reversal handling are implemented.
-- All catalog entries in migration `20261206_optional_retell_addons_catalog.sql` are intentionally `draft`, `is_public=0`, with no Stripe IDs.
-- Do not create Stripe live products/prices, enable the billing feature flag, deploy the Worker, run the migration on production, or publish checkout until test-mode, provider-cost, tax, entitlement, webhook replay, refund/dispute, cancellation and responsive QA gates pass.
+- Recurring add-ons use Stripe subscription Checkout with explicit recurring consent and authenticated customer access.
+- Fixed one-time add-on checkout is not implemented. Keep one-time engineering quote-only until Stripe one-time purchase and fulfillment ledger exist.
+- Usage-priced features remain unavailable until provider metering, cost reconciliation, usage caps, Stripe billing, consent and refund/reversal handling are implemented.
+- The migration seeds all items as draft/non-public with no Stripe IDs and no retail amount.
+- Do not enable CUSTOMER_CONTROLLED_BILLING_ENABLED, create Stripe live prices, or activate billing until PayPal-first setup, test-mode checkout, provider-cost, tax, entitlement, webhook replay, refund/dispute, cancellation and browser QA gates pass.
 
 ## Checkout sequence
 
@@ -67,4 +68,4 @@ These are public list-price snapshots, not guaranteed quotes or a claim that com
 - Minute bundles and all add-ons: Stripe.
 - No PayPal links for add-ons, monthly membership or minute bundles.
 
-**Important existing-flow discrepancy:** current Worker code still has the monthly subscription route before the PayPal setup route, and the setup route rejects checkout until the membership is paid. This must be reversed in a separately tested Worker change before the monthly PayPal-setup-first journey can be claimed live.
+The public catalog can describe services and invite a request, but must not imply that add-on checkout or PayPal-first onboarding is live until those flows have been implemented and tested.

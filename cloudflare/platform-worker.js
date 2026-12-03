@@ -2166,15 +2166,16 @@ async function route(req,env){
    }
    const lifecycleStatusMatch=path.match(/^\/api\/admin\/account-lifecycle\/([^/]+)$/);
    if(lifecycleStatusMatch&&req.method==="PATCH"){
-    const p=await body(req,2000),status=String(p.status||"");
-    if(!["processing","needs_review"].includes(status))throw Error("account_lifecycle_status_not_allowed");
+    const p=await body(req,4000),status=String(p.status||""),evidence=String(p.fulfillmentEvidence||"").trim();
+    if(!["processing","needs_review","completed"].includes(status))throw Error("account_lifecycle_status_not_allowed");
+    if(status==="completed"&&(p.confirmErasure!==true||evidence.length<40))throw Error("deletion_fulfillment_confirmation_and_evidence_required");
     const requestId=decodeURIComponent(lifecycleStatusMatch[1]),request=await env.DB.prepare("SELECT request_id,customer_id,request_type,status FROM avr_account_lifecycle_requests WHERE request_id=? LIMIT 1").bind(requestId).first();
     if(!request)throw Error("account_lifecycle_request_not_found");
     if(request.request_type!=="account_deletion"||!["pending","processing","needs_review"].includes(request.status))throw Error("account_lifecycle_request_not_open");
     const now=new Date().toISOString();
-    await env.DB.prepare("UPDATE avr_account_lifecycle_requests SET status=?,updated_at=? WHERE request_id=?").bind(status,now,requestId).run();
-    await audit(env,u,"account_deletion_request_status_updated",request.customer_id,{requestId,status});
-    return json({updated:true,requestId,status},200,origin,env);
+    await env.DB.prepare("UPDATE avr_account_lifecycle_requests SET status=?,fulfillment_evidence=?,updated_at=?,completed_at=CASE WHEN ?='completed' THEN ? ELSE completed_at END WHERE request_id=?").bind(status,status==="completed"?evidence:null,now,status,now,requestId).run();
+    await audit(env,u,"account_deletion_request_status_updated",request.customer_id,{requestId,status,fulfillmentEvidenceRecorded:status==="completed"});
+    return json({updated:true,requestId,status,completedAt:status==="completed"?now:null},200,origin,env);
    }
    if(path==="/api/admin/billing/catalog"&&req.method==="GET"){
     const result=await env.DB.prepare("SELECT catalog_key,item_type,billing_type,display_name,description,amount_cents,currency,interval_unit,interval_count,stripe_product_id,stripe_price_id,status,is_public,commissionable,metadata_json,updated_at FROM avr_billing_catalog ORDER BY CASE item_type WHEN 'membership' THEN 1 WHEN 'minute_bundle' THEN 2 WHEN 'recurring_addon' THEN 3 ELSE 4 END,sort_order,catalog_key").all();

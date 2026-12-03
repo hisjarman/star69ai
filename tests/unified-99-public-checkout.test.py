@@ -95,6 +95,8 @@ assert "paypal_capture_id TEXT NOT NULL UNIQUE" in prepaid_migration
 assert "prepaid_months INTEGER NOT NULL CHECK(prepaid_months IN (6,12))" in prepaid_migration
 assert "async function recordCustomerControlledPrepaidMembership" in worker
 assert "await recordCustomerControlledPrepaidMembership(env,ob,capture,orderId,expectedCents)" in worker
+assert "SET service_status='active',calls_enabled=0,updated_by_type='system'" in worker
+assert "billing_model='customer_controlled_v1'" in worker
 assert "LEFT JOIN avr_prepaid_membership_terms pt ON pt.membership_id=m.membership_id" in worker
 assert "COALESCE(pt.starts_at,m.current_period_start)" in worker
 assert "COALESCE(pt.prepaid_months,m.interval_count)" in worker

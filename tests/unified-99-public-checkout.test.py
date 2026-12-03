@@ -263,3 +263,6 @@ assert "customerProfileAnonymized:status===" in worker
 assert "business_name='Deleted account',contact_name=NULL" in worker
 assert "requested_email=CASE WHEN ?='completed' THEN 'deleted'" in worker
 assert "saved payment methods" in (ROOT / "docs" / "ACCOUNT_LIFECYCLE_FULFILLMENT_RUNBOOK.md").read_text(encoding="utf-8")
+
+assert 'await assertCustomerNotDeleting(env,customer);' in worker
+assert 'UPDATE avr_paid_onboardings SET public_token_hash=NULL,updated_at=? WHERE customer_id=?' in worker

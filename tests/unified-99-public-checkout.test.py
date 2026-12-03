@@ -51,6 +51,13 @@ assert 'const base=6900,discount=0,reason="none"' in worker
 assert 'const initialStatus=paymentProvider==="stripe"?"awaiting_setup":"awaiting_plan_payment"' in worker
 assert 'if(ob.setup_status==="pending"&&ob.plan_payment_status!=="paid"&&ob.plan_payment_provider==="stripe")' in worker
 assert 'if(ob.plan_payment_provider==="stripe"&&ob.setup_status==="paid"&&ob.plan_payment_status!=="paid")' in worker
+assert 'if(fresh.plan_payment_provider==="stripe"&&fresh.billing_cadence==="monthly"&&fresh.setup_status!=="paid")' in worker
+assert 'paypal_setup_payment_required_before_subscription' in worker
+assert 'const paymentSteps=monthly?[["PayPal setup payment confirmed",setupPaid],["Monthly membership payment confirmed",paid]]' in (ROOT / "client" / "client.js").read_text(encoding="utf-8")
+dashboard = (ROOT / "client" / "index.html").read_text(encoding="utf-8")
+assert 'data-plan="membership_99">Star69AI Membership · $99/month' in dashboard
+assert 'Starter · $149' not in dashboard and 'Growth · $249' not in dashboard and 'Pro · $399' not in dashboard
+assert 'The $99/month membership is paid through Stripe after your one-time $69 setup fee is confirmed by PayPal.' in dashboard
 assert 'subscription_payment_required_first' not in worker
 assert "Complete your $99/month membership checkout to activate service." in (ROOT / "client" / "client.js").read_text(encoding="utf-8")
 assert "setup_fee" in worker and "/api/public/checkout/resume" in (ROOT / "client" / "client.js").read_text(encoding="utf-8")

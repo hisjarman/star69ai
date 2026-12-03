@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS avr_account_lifecycle_requests (
   requested_email TEXT NOT NULL,
   provider_action_json TEXT NOT NULL DEFAULT '{}',
   retention_notice TEXT,
+  fulfillment_evidence TEXT,
   idempotency_key TEXT NOT NULL UNIQUE,
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
   updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),

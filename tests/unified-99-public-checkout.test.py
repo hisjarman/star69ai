@@ -105,3 +105,38 @@ except sqlite3.IntegrityError:
     pass
 db.close()
 
+# Stripe refund/dispute reconciliation is implemented but remains gated until
+# the matching webhook event types are enabled and test-mode scenarios pass.
+payment_adjustment_migration = (ROOT / "cloudflare" / "migrations" / "20261208_stripe_bundle_payment_adjustments.sql").read_text(encoding="utf-8")
+assert "CREATE TABLE IF NOT EXISTS avr_minute_bundle_payment_adjustments" in payment_adjustment_migration
+assert "source_event_id TEXT NOT NULL UNIQUE" in payment_adjustment_migration
+assert "CREATE TABLE IF NOT EXISTS avr_stripe_dispute_cases" in payment_adjustment_migration
+assert 'async function applyCustomerControlledBundleRefund' in worker
+assert 'async function handleStripeDisputeEvent' in worker
+assert 'if(ev.type==="charge.refunded")await applyCustomerControlledBundleRefund(env,ev,o)' in worker
+assert 'ev.type==="charge.dispute.created"||ev.type==="charge.dispute.closed"' in worker
+assert "'refund_reversal'" in worker and "'stripe_refund'" in worker
+assert '"stripe_dispute_created"' in worker and '"stripe_dispute_"+outcome' in worker
+
+db2 = sqlite3.connect(":memory:")
+db2.execute("PRAGMA foreign_keys=ON")
+db2.executescript("""
+CREATE TABLE avr_customers(id TEXT PRIMARY KEY);
+CREATE TABLE avr_minute_bundle_purchases(purchase_id TEXT PRIMARY KEY, customer_id TEXT NOT NULL REFERENCES avr_customers(id));
+""")
+db2.executescript(payment_adjustment_migration)
+db2.execute("INSERT INTO avr_customers(id) VALUES('customer-test')")
+db2.execute("INSERT INTO avr_minute_bundle_purchases(purchase_id,customer_id) VALUES('purchase-test','customer-test')")
+db2.execute("""INSERT INTO avr_minute_bundle_payment_adjustments
+(adjustment_id,purchase_id,customer_id,adjustment_type,external_reference,source_event_id,amount_cents,reversed_seconds,idempotency_key,status)
+VALUES('adjust-test','purchase-test','customer-test','refund','ch-test','evt-test',2500,3000,'stripe:refund:evt-test','applied')""")
+assert db2.execute("SELECT reversed_seconds FROM avr_minute_bundle_payment_adjustments WHERE source_event_id='evt-test'").fetchone() == (3000,)
+try:
+    db2.execute("""INSERT INTO avr_minute_bundle_payment_adjustments
+    (adjustment_id,purchase_id,customer_id,adjustment_type,external_reference,source_event_id,amount_cents,reversed_seconds,idempotency_key,status)
+    VALUES('adjust-duplicate','purchase-test','customer-test','refund','ch-test','evt-test',2500,3000,'stripe:refund:evt-test-2','applied')""")
+    raise AssertionError("duplicate Stripe refund event was accepted")
+except sqlite3.IntegrityError:
+    pass
+db2.close()
+

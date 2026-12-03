@@ -37,11 +37,11 @@ rows = db.execute("""
  SELECT catalog_key,item_type,billing_type,amount_cents,status,is_public,metadata_json
  FROM avr_billing_catalog ORDER BY sort_order
 """).fetchall()
-assert len(rows) == 18, rows
+assert len(rows) == 25, rows
 recurring = [r for r in rows if r[1] == "recurring_addon"]
 quotes = [r for r in rows if r[1] == "one_time_service"]
 assert len(recurring) == 13, recurring
-assert len(quotes) == 5, quotes
+assert len(quotes) == 12, quotes
 assert all(r[2] == "recurring" and r[3] is not None for r in recurring)
 assert all(r[2] == "quote" and r[3] is None for r in quotes)
 assert all(r[4] == "draft" and r[5] == 0 for r in rows)

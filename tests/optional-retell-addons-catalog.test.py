@@ -46,22 +46,7 @@ assert all(r[2] == "quote" and r[3] is None for r in recurring)
 assert all(r[2] == "quote" and r[3] is None for r in quotes)
 assert all(r[4] == "draft" and r[5] == 0 for r in rows)
 assert all('"payment_provider":"stripe"' in r[6] for r in recurring)
-prices = {r[0]: r[3] for r in recurring}
-assert prices == {
- "addon_sms_automation": 900,
- "addon_website_chat": 1900,
- "addon_extra_phone_number": 700,
- "addon_extra_concurrency": 800,
- "addon_extra_knowledge_base": 800,
- "addon_additional_agent": 1900,
- "addon_additional_location": 2900,
- "addon_calendar_booking": 1900,
- "addon_crm_integration": 3900,
- "addon_intelligent_directory": 2900,
- "addon_advanced_analytics": 900,
- "addon_payment_links": 900,
- "addon_outbound_followup": 2900,
-}, prices
+assert all('"pricing_rule":"competitive_fixed_management_fee;actual_provider_usage_plus_15_percent"' in r[6] for r in recurring)
 page = PRICING.read_text(encoding="utf-8")
 for phrase in [
  "SMS Automation", "Website AI Chat", "Additional Phone Number",

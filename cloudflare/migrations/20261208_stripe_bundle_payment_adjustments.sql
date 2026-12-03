@@ -19,3 +19,23 @@ CREATE INDEX IF NOT EXISTS avr_minute_bundle_adjustments_purchase_idx
   ON avr_minute_bundle_payment_adjustments(purchase_id,adjustment_type,created_at);
 CREATE INDEX IF NOT EXISTS avr_minute_bundle_adjustments_customer_idx
   ON avr_minute_bundle_payment_adjustments(customer_id,created_at DESC);
+
+-- Keep Stripe dispute cases visible and suspend affected customer-controlled
+-- service until the provider resolves the dispute. A lost dispute remains
+-- suspended for manual reconciliation; a won dispute restores the prior state
+-- unless the customer subsequently disabled calls.
+CREATE TABLE IF NOT EXISTS avr_stripe_dispute_cases (
+  dispute_id TEXT PRIMARY KEY,
+  customer_id TEXT NOT NULL REFERENCES avr_customers(id) ON DELETE RESTRICT,
+  charge_id TEXT,
+  payment_intent_id TEXT,
+  status TEXT NOT NULL CHECK(status IN ('open','won','lost','needs_review')),
+  prior_service_status TEXT CHECK(prior_service_status IS NULL OR prior_service_status IN ('pending','active','paused','suspended','canceled')),
+  prior_calls_enabled INTEGER CHECK(prior_calls_enabled IS NULL OR prior_calls_enabled IN (0,1)),
+  source_event_id TEXT NOT NULL UNIQUE,
+  detail_json TEXT NOT NULL DEFAULT '{}',
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+CREATE INDEX IF NOT EXISTS avr_stripe_dispute_cases_customer_idx
+  ON avr_stripe_dispute_cases(customer_id,status,created_at DESC);

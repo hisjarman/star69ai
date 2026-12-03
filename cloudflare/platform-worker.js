@@ -2208,7 +2208,7 @@ async function route(req,env){
      }catch(emailError){console.error("account_deletion_completion_email_error",requestId,String(emailError?.message||emailError))}
     }
     await audit(env,u,"account_deletion_request_status_updated",request.customer_id,{requestId,status,fulfillmentEvidenceRecorded:status==="completed",customerProfileAnonymized:status==="completed",finalNoticeSent});
-    return json({updated:true,requestId,status,completedAt:status==="completed"?now:null,finalNoticeSent},200,origin,env);
+    return json({updated:true,requestId,status,completedAt:status==="completed"?now:null,finalNoticeSent,notificationAddress:status==="completed"&&!finalNoticeSent?request.requested_email:null},200,origin,env);
    }
    if(path==="/api/admin/billing/catalog"&&req.method==="GET"){
     const result=await env.DB.prepare("SELECT catalog_key,item_type,billing_type,display_name,description,amount_cents,currency,interval_unit,interval_count,stripe_product_id,stripe_price_id,status,is_public,commissionable,metadata_json,updated_at FROM avr_billing_catalog ORDER BY CASE item_type WHEN 'membership' THEN 1 WHEN 'minute_bundle' THEN 2 WHEN 'recurring_addon' THEN 3 ELSE 4 END,sort_order,catalog_key").all();

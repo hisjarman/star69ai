@@ -2193,8 +2193,11 @@ async function route(req,env){
     if(!request)throw Error("account_lifecycle_request_not_found");
     if(request.request_type!=="account_deletion"||!["pending","processing","needs_review"].includes(request.status))throw Error("account_lifecycle_request_not_open");
     const now=new Date().toISOString();
-    await env.DB.prepare("UPDATE avr_account_lifecycle_requests SET status=?,fulfillment_evidence=?,updated_at=?,completed_at=CASE WHEN ?='completed' THEN ? ELSE completed_at END WHERE request_id=?").bind(status,status==="completed"?evidence:null,now,status,now,requestId).run();
-    await audit(env,u,"account_deletion_request_status_updated",request.customer_id,{requestId,status,fulfillmentEvidenceRecorded:status==="completed"});
+    await env.DB.batch([
+     env.DB.prepare("UPDATE avr_account_lifecycle_requests SET status=?,fulfillment_evidence=?,requested_email=CASE WHEN ?='completed' THEN 'deleted' ELSE requested_email END,clerk_user_id=CASE WHEN ?='completed' THEN 'deleted' ELSE clerk_user_id END,provider_action_json=CASE WHEN ?='completed' THEN '{\"providerIdentifiers\":\"minimized-after-fulfillment\"}' ELSE provider_action_json END,updated_at=?,completed_at=CASE WHEN ?='completed' THEN ? ELSE completed_at END WHERE request_id=?").bind(status,status==="completed"?evidence:null,status,status,status,now,status,now,requestId),
+     env.DB.prepare("UPDATE avr_customers SET business_name='Deleted account',contact_name=NULL,email='deleted+'||replace(id,'-','')||'@privacy.star69ai.invalid',phone=NULL,clerk_user_id=NULL,status='closed',plan_key=NULL,included_minutes=0,stripe_customer_id=NULL,stripe_subscription_id=NULL,admin_notes=NULL,updated_at=? WHERE id=? AND ?='completed'").bind(now,request.customer_id,status)
+    ]);
+    await audit(env,u,"account_deletion_request_status_updated",request.customer_id,{requestId,status,fulfillmentEvidenceRecorded:status==="completed",customerProfileAnonymized:status==="completed"});
     return json({updated:true,requestId,status,completedAt:status==="completed"?now:null},200,origin,env);
    }
    if(path==="/api/admin/billing/catalog"&&req.method==="GET"){

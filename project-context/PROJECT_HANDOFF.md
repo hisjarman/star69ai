@@ -2954,3 +2954,13 @@ The live widget has matching per-industry business names, scenario titles, subti
 - Updated the prepaid capture path to set the customer-controlled billing profile to `service_status='active'` after verified PayPal capture while explicitly keeping `calls_enabled=0`. This makes the paid membership eligible for the same post-setup customer call-enable action as a Stripe monthly member without turning on production call routing automatically.
 - Added regression assertions to `tests/unified-99-public-checkout.test.py`. Unified membership billing validation passed on the new head commit `1f946f7340f3cc8823f0dcc9d83b75e64e202cc3`; CodeQL and legal readability checks were still running at the time of this handoff update.
 - This correction is branch-only. No Worker deployment, D1 production change, live payment, or phone-routing change was made.
+
+
+# Production Worker deployment — 2026-12-03 — CODE DEPLOYED / CHECKOUT HELD OFF
+
+- Founder explicitly requested deployment after PR #377 was merged. Merge commit: `4f2ac36ead23ea2117526f9db397ac59ad98a5a0`.
+- Applied the two additive billing migrations to production D1 database `avr-trust-lab` (`6cf68b12-2aa8-4ed4-9f92-8a7824520d1a`): prepaid PayPal membership terms; minute-bundle refund/dispute adjustments; Stripe dispute cases. Verified all three tables exist. No existing customer rows were modified.
+- Uploaded merged `cloudflare/platform-worker.js` to production Worker `avr-platform-api`. Cloudflare confirmed upload success and deployment at 100% traffic: version `0fedc6d1-146d-49e5-a700-f3158eb13132`, deployment `9e07fd7c-ece3-4f57-94ca-7b450ff1b6d5`, created 2026-12-03T16:08:42Z.
+- Preserved existing secret bindings with Cloudflare `keep_bindings: [secret_text]`; retained D1, AI, rate-limit and public text bindings. Added `STRIPE_PRICE_MEMBERSHIP_MONTHLY=price_1UiOscHY3UnchZwdx5vDRrPU` and explicitly set `CUSTOMER_CONTROLLED_BILLING_ENABLED=false`.
+- Production Worker deployment is complete, but customer-controlled billing/checkout remains intentionally disabled. Do not enable the flag until Stripe/PayPal test-mode checkout, webhook lifecycle, prepaid monthly 200-minute grants, refund/dispute/replay, tenant-isolation, and authenticated client/admin QA pass. No live payment was initiated.
+- Post-deploy API health request could not be externally fetched from this runtime; Cloudflare API confirmed the active 100% deployment and retained bindings. Verify `https://api.star69ai.com/health` and run full acceptance tests before enabling checkout.

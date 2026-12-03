@@ -1,3 +1,26 @@
+# Backend release completed — 2026-12-03 — WORKER DEPLOYED / BILLING GATED
+
+- Founder explicitly requested the backend deployment after PR #375 was merged.
+- Production Cloudflare D1 `avr-trust-lab` (`6cf68b12-2aa8-4ed4-9f92-8a7824520d1a`) now has all four additive billing migrations applied in order:
+  1. `20261202_unified_99_membership_billing.sql`
+  2. `20261203_included_monthly_allowances.sql`
+  3. `20261204_call_reservation_source_split.sql`
+  4. `20261205_prepaid_membership_catalog.sql`
+- Before migration, inspected production schema: no billing tables or new commission columns existed. Captured D1 Time Travel bookmark `00000202-00000000-00005135-a06bc270f6b36bfc1c8024fb31fb6a42`.
+- Migration DDL was first exercised in isolated staging databases with no production customer data. All four migrations completed successfully against a full base `cloudflare/schema.sql` schema plus the actual existing `partner_commissions` table shape. This is schema-level validation, not a full behavioral/concurrency test.
+- Production post-migration verification confirms the nine expected billing/allowance/reservation tables exist, the three commission columns exist, and the eight catalog rows are present with `status='draft'`, `is_public=0`, and no Stripe Price IDs.
+- Production customer counts after migration: 1 existing customer, 0 customer-controlled billing profiles, 0 customer-controlled memberships. No customer migration, subscription change, balance adjustment, or phone-routing change was performed.
+- Uploaded current GitHub main source `cloudflare/platform-worker.js` (blob SHA `4356a9d5433359db1f0f8b2349303b13d463f586`) to the existing `avr-platform-api` Worker using the content-only update endpoint. Cloudflare created deployment `45ec484a-1b11-49fb-a7aa-9136f33ef641`, version `0a2fa244-5743-4d2d-8b8b-dbea4b7e8bc0`, routing 100% of traffic to the new version. Existing D1 binding and secret binding names were preserved.
+- `CUSTOMER_CONTROLLED_BILLING_ENABLED` remains absent/OFF. No new Stripe Price IDs are configured. Catalog remains draft/non-public. Public checkout remains demo-request-only. No live Stripe/PayPal activation occurred.
+- Important client portal behavior: the new customer-controlled billing panel code is published, but the Worker feature flag remains OFF. Existing/legacy customers therefore continue to see their existing legacy billing experience; the new membership dashboard is not yet exposed. This is deliberate until authenticated test-account, tenant-isolation, reservation concurrency/replay, prepaid allowance, refund/dispute and checkout tests pass.
+- The Cloudflare control plane confirms deployment at 100% traffic. Direct HTTP health-route verification and authenticated browser QA with a customer test account were not available in this session; do not claim those tests passed.
+- Isolated DDL smoke-test databases created for this release:
+  - `avr-trust-lab-billing-staging-20261202` — minimal migration DDL test.
+  - `avr-trust-lab-billing-fullstage-20261202` — base schema plus migrations; no production data.
+- Next release gates: verify live Worker health and authenticated dashboard in browser, perform tenant isolation and reservation/concurrency/replay tests, complete Stripe test-mode and prepaid month-boundary/refund/dispute tests, finalize purchased-minute cancellation wording, and validate provider contribution margins. Only then separately decide whether to enable the customer-controlled billing flag and publish catalog prices.
+
+---
+
 # Backend deployment preflight — 2026-12-02 — BLOCKED BEFORE PRODUCTION CHANGE
 
 - Founder requested the backend deployment after PR #375 was merged. Production deployment has not yet been performed.

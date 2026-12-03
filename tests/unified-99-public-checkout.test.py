@@ -53,6 +53,11 @@ assert 'if(ob.setup_status==="pending"&&ob.plan_payment_status!=="paid"&&ob.plan
 assert 'if(ob.plan_payment_provider==="stripe"&&ob.setup_status==="paid"&&ob.plan_payment_status!=="paid")' in worker
 assert 'if(fresh.plan_payment_provider==="stripe"&&fresh.billing_cadence==="monthly"&&fresh.setup_status!=="paid")' in worker
 assert 'paypal_setup_payment_required_before_subscription' in worker
+# Stripe checkout follows the PayPal setup capture and must not bill the $69 twice.
+assert 'const setupFeeCents=0; // $69 setup is collected and verified by PayPal before Stripe membership checkout.' in worker
+assert "paypal_order_purpose='setup_fee' AND setup_status='paid' AND paypal_capture_id IS NOT NULL" in worker
+assert 'Star69AI one-time setup' not in worker
+assert 'line_items["+nextLineIndex+"][price_data][unit_amount]' not in worker
 assert 'const paymentSteps=monthly?[["PayPal setup payment confirmed",setupPaid],["Monthly membership payment confirmed",paid]]' in (ROOT / "client" / "client.js").read_text(encoding="utf-8")
 dashboard = (ROOT / "client" / "index.html").read_text(encoding="utf-8")
 assert 'id="customer-controlled-billing-panel"' in dashboard

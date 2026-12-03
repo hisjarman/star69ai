@@ -41,15 +41,17 @@ document.addEventListener("click",e=>{const link=e.target.closest(".knowledge-ca
   const stage=$("#onboarding-stage"),message=$("#onboarding-message"),approve=$("#approve-demo"),subscribe=$("#start-subscription"),setup=$("#pay-setup-fee");
   approve.hidden=true;subscribe.hidden=true;setup.hidden=true;
   if(!onboarding){root.hidden=true;return}root.hidden=false;
-  const ready=!!onboarding.agent_id&&onboarding.status==="provisioned",approved=!!onboarding.demoApproved,paid=onboarding.plan_payment_status==="paid",setupPaid=onboarding.setup_status==="paid"||onboarding.setup_status==="not_required";
-  const steps=[["Demo receptionist prepared",ready],["Demo approved",approved],["Plan payment confirmed",paid],["Setup payment confirmed",setupPaid],["Managed live setup and call testing",false]];
+  const ready=!!onboarding.agent_id&&onboarding.status==="provisioned",approved=!!onboarding.demoApproved,paid=onboarding.plan_payment_status==="paid",setupPaid=onboarding.setup_status==="paid"||onboarding.setup_status==="not_required",monthly=onboarding.billing_cadence==="monthly";
+  const paymentSteps=monthly?[["PayPal setup payment confirmed",setupPaid],["Monthly membership payment confirmed",paid]]:[["Prepaid membership payment confirmed",paid],["Setup fee waived",setupPaid]];
+  const steps=[["Demo receptionist prepared",ready],["Demo approved",approved],...paymentSteps,["Managed live setup and call testing",false]];
   const currentStep=steps.findIndex(step=>!step[1]);
   const stepRoot=$("#onboarding-steps");
   if(stepRoot)stepRoot.innerHTML=steps.map((step,index)=>"<li class=\"launch-step "+(step[1]?"complete":index===currentStep?"current":"upcoming")+"\" data-state=\""+(step[1]?"complete":index===currentStep?"current":"upcoming")+"\"><span class=\"launch-step-marker\">"+(step[1]?"✓":String(index+1))+"</span><span>"+safe(step[0])+"</span><small>"+(step[1]?"Complete":index===currentStep?"Next step":"Up next")+"</small></li>").join("");
   if(!ready){stage.textContent="Demo in preparation";message.textContent="We are building your personalized demo receptionist and preparing your client account. Refresh this page shortly.";return}
-  if(!approved){stage.textContent="Demo ready for review";message.textContent="Your personalized demo receptionist is ready. Review it in the Receptionist section. When you are satisfied, approve the demo to continue. No setup fee has been charged.";approve.hidden=false;return}
-  if(!paid){stage.textContent="Demo approved";message.textContent="Your demo is approved. Start your "+(onboarding.billing_cadence==="monthly"?"monthly Stripe subscription":"prepaid plan payment")+". The setup fee is not due until your plan payment is confirmed.";subscribe.hidden=false;return}
-  if(!setupPaid){stage.textContent="Setup payment due";message.textContent="Your plan payment is confirmed. Complete the one-time $"+(Number(onboarding.setupAmountCents||0)/100).toFixed(2)+" setup payment through PayPal to authorize managed live-service activation.";setup.hidden=false;return}
+  if(!approved){stage.textContent="Demo ready for review";message.textContent="Your personalized demo receptionist is ready. Review it in the Receptionist section. When you are satisfied, approve the demo to continue. No payment has been taken.";approve.hidden=false;return}
+  if(monthly&&!setupPaid){stage.textContent="Setup payment due";message.textContent="Your demo is approved. First, complete the one-time $"+(Number(onboarding.setupAmountCents||6900)/100).toFixed(2)+" setup payment through PayPal. Only after PayPal confirms it will we open the $99/month membership checkout through Stripe.";setup.hidden=false;return}
+  if(!paid){stage.textContent="Membership payment due";message.textContent=monthly?"Your PayPal setup payment is confirmed. Continue to the $99/month membership checkout through Stripe.":"Your demo is approved. Complete your prepaid membership payment through PayPal. The setup fee is waived.";subscribe.hidden=false;return}
+  if(!setupPaid){stage.textContent="Payment verification required";message.textContent="The setup fee must be confirmed through PayPal before monthly service activation.";setup.hidden=false;return}
   stage.textContent="Payments verified";message.textContent="Your demo is approved and required payments are verified. Our Crew can now complete live agent configuration, phone-number assignment and final call testing. Your receptionist will not answer production calls until that work is complete.";
  }
  async function handleOnboardingAction(button,path,successMessage){

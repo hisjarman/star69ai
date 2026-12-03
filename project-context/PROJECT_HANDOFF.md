@@ -1,3 +1,15 @@
+# Billing checkout correction — 2026-12-03 — DUPLICATE SETUP CHARGE BLOCKED
+
+- Found a critical mismatch in the customer-controlled initial membership Stripe Checkout: it was adding a $69 Stripe setup line item even though the approved flow collects the setup fee separately through PayPal first.
+- Corrected `cloudflare/platform-worker.js`: initial monthly membership checkout now requires a matching paid PayPal setup onboarding record with a non-null capture ID; Stripe checkout setup fee is zero and no setup line item is created.
+- Added regression assertions to `tests/unified-99-public-checkout.test.py` to prevent the duplicate charge from returning.
+- GitHub Actions after the correction: unified billing validation passed (JavaScript syntax, D1 migration/catalog smoke test and public checkout assertions); optional add-on catalog validation passed; protected homepage shell passed; legal readability passed. CodeQL was cancelled by workflow concurrency and has been re-run; confirm its new result before considering checks complete.
+- Production Cloudflare Worker settings were inspected read-only. They still lack `STRIPE_PRICE_MEMBERSHIP_MONTHLY` and `CUSTOMER_CONTROLLED_BILLING_ENABLED`. Existing Stripe secret bindings are present but their values are intentionally not readable. PayPal client ID/secret bindings are present, but no test-mode PayPal lifecycle has been executed.
+- Do not enable checkout, publish catalog rows, deploy this branch, or claim production-ready until test-mode Stripe and PayPal checkout/webhook/refund/dispute/replay tests, prepaid monthly grant tests, and authenticated client/admin QA pass. Production live catalog remains mapped but draft/non-public; legacy customers and routing remain untouched.
+- Commit sequence: Worker correction `dc51f906b772bb97f6c81f4eb36f3d5bea75d9a9`; regression tests `7076ab5caa10e301f5711405c28536fd50808589`.
+
+---
+
 # Billing launch work — 2026-12-03 — provider prep completed, activation still gated
 
 - Created six NEW Stripe TEST-MODE products with default prices matching the approved model. These are test-only and must never be copied into production D1:

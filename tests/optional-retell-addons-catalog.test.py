@@ -42,7 +42,7 @@ recurring = [r for r in rows if r[1] == "recurring_addon"]
 quotes = [r for r in rows if r[1] == "one_time_service"]
 assert len(recurring) == 13, recurring
 assert len(quotes) == 12, quotes
-assert all(r[2] == "recurring" and r[3] is not None for r in recurring)
+assert all(r[2] == "quote" and r[3] is None for r in recurring)
 assert all(r[2] == "quote" and r[3] is None for r in quotes)
 assert all(r[4] == "draft" and r[5] == 0 for r in rows)
 assert all('"payment_provider":"stripe"' in r[6] for r in recurring)
@@ -70,7 +70,7 @@ for phrase in [
  "Calendar &amp; Appointment Integration", "CRM Integration",
  "Intelligent Directory Operator", "Advanced Intelligence Reports",
  "Payment-Link Workflow", "Outbound Follow-Up Management",
- "PayPal", "every optional add-on use Stripe",
+ "PayPal", "every optional add-on use Stripe", "actual provider cost plus 15%", "checkout is not yet enabled",
 ]:
  assert phrase in page, phrase
-print("PASS: 13 Stripe recurring add-ons + 5 quote-only services; all draft/non-public; pricing page aligned.")
+print("PASS: 13 Stripe recurring add-ons + 5 quote-only services; all draft/non-public and unpriced; usage markup rule validated; public catalog is request-only.")

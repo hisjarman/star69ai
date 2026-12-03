@@ -1,3 +1,17 @@
+# PayPal-first monthly onboarding correction — 2026-12-02 — REVIEW REQUIRED
+
+- Updated the authenticated client subscription-start route to reject monthly Stripe Checkout unless the $69 PayPal setup payment has already been confirmed (setup_status='paid'). This closes the direct-route bypass that could previously create Stripe subscription checkout before setup payment.
+- Updated the client onboarding checklist so monthly customers pay the $69 setup fee through PayPal first, then proceed to the $99/month Stripe membership checkout. Six-/twelve-month prepaid customers remain on the PayPal prepaid path with setup waived.
+- Replaced the three stale Starter/Growth/Pro dashboard purchase buttons with the single $99/month Star69AI Membership button and updated the customer-facing payment explanation.
+- Added regression assertions for backend setup gating, monthly checklist order, and the single-membership dashboard display.
+- Working branch: fix/production-membership-pricing-and-checkout-2026-12-02; PR #377 remains the review vehicle. Latest patch commit: b1139e51df2ef8dfe609233c5938a2be876477a6.
+- No merge, Worker deployment, D1 write, feature-flag change, Stripe/PayPal live payment, or production customer change performed.
+- Validation status: GitHub Actions results are not yet available for the latest patch; no local browser test or live provider transaction was performed. The test file was extended but must still run in CI.
+- Remaining launch blockers are unchanged: production Worker monthly Stripe price binding, billing catalog mapping/publication decision, prepaid monthly allowance scheduling/ledger integration, full membership/bundle reconciliation, Stripe refund/dispute handling, PayPal live OAuth/order/capture verification, Stripe test-mode checkout and webhook replay/idempotency, tenant isolation/concurrency tests, complete public/legal/dashboard pricing cleanup, and browser QA. Do not merge, deploy, enable checkout, or claim launch readiness until all gates pass.
+- Existing legacy customer agreements, plans, balances, subscriptions and phone routing remain untouched.
+
+---
+
 # Unified membership legacy-overage isolation — 2026-12-02 — REVIEW REQUIRED
 
 - New unified-membership onboarding records use the explicit `membership_99` customer plan key. Historical `starter`, `growth` and `pro` keys remain intact for legacy customers.

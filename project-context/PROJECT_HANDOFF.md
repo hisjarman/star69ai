@@ -1,3 +1,17 @@
+# Stripe bundle refund and dispute handling — 2026-12-02 — REVIEW REQUIRED
+
+- Added additive migration `cloudflare/migrations/20261208_stripe_bundle_payment_adjustments.sql` for idempotent minute-bundle refund adjustments and Stripe dispute case state.
+- Added `charge.refunded` handling for customer-controlled minute-bundle purchases. The Worker calculates the cumulative proportional seconds reversal from the cumulative refunded amount, records an append-only adjustment, debits available purchased seconds, and places any already-consumed shortfall into `disputed_seconds` so new calls are blocked until reconciled. Duplicate Stripe events are guarded by unique source-event/idempotency keys.
+- Added `charge.dispute.created` and `charge.dispute.closed` handling. An open dispute suspends customer-controlled service and records the previous service/call state. A won dispute restores the prior state only if membership is still valid and the customer did not subsequently disable calls. A lost or unmatched dispute remains suspended/needs-review for manual reconciliation; it does not silently re-enable service.
+- Stripe webhook endpoint configuration has NOT been changed. Before this code can receive these events, the Stripe endpoint must explicitly subscribe to `charge.refunded`, `charge.dispute.created`, and `charge.dispute.closed` in test mode first, then production only after separate approval.
+- Added SQLite migration/uniqueness checks and regression assertions to `tests/unified-99-public-checkout.test.py`.
+- Validation workflow run 82 (`47027727899`) passed: Worker/client JavaScript syntax, migration/catalog smoke checks, public checkout/onboarding tests, prepaid term migration and refund/dispute schema tests. CodeQL run 291 (`47027727915`) was in progress at last check.
+- Latest implementation commit: `c4d476bc1dd57bab75dcc6587aa73e445fa7a361` (handoff documentation commit may advance the branch head).
+- No production migration, Worker deployment, Stripe webhook change, feature-flag change, catalog publication, live payment, D1 production write, customer migration, PR merge or main-branch change performed.
+- Remaining release gates: apply migrations 20261207 and 20261208 in isolated full-schema staging and test Worker integration; run Stripe test-mode refund/partial-refund/dispute lifecycle scenarios including consumed-minute shortfall and duplicate/out-of-order webhooks; configure/test PayPal OAuth/order/capture; configure Stripe membership price binding and D1 catalog mapping; finish admin service activation/reconciliation; complete pricing/legal cleanup and authenticated browser, tenant-isolation and concurrency tests; validate unit economics. Do not enable billing or claim launch readiness until these gates pass.
+
+---
+
 # PayPal prepaid monthly entitlement integration — 2026-12-02 — REVIEW REQUIRED
 
 - Added additive migration `cloudflare/migrations/20261207_paypal_prepaid_membership_terms.sql`. It records the PayPal order/capture, amount, six-/twelve-month term, start/end, status and idempotency key, with unique provider references and a foreign key to the membership record.

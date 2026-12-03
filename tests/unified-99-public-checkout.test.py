@@ -180,6 +180,8 @@ assert "status IN ('pending','processing','completed','rejected','needs_review')
 assert "avr_account_lifecycle_one_open_request_idx" in lifecycle_migration
 assert 'path==="/api/client/billing/cancel-membership"' in worker
 assert 'cancel_at_period_end:"true"' in worker
+assert 'subscriptions?customer="+encodeURIComponent(c.stripe_customer_id)+"&status=all&limit=100' in worker
+assert 'UPDATE avr_minute_bundle_subscriptions SET cancel_at_period_end=1' in worker
 assert 'stripe_cancellation_not_confirmed' in worker
 assert 'path==="/api/client/account/export"' in worker
 assert 'callIntelligence:callIntelligence.results||[]' in worker

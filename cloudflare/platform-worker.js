@@ -970,21 +970,24 @@ async function createCustomerControlledAddonCheckout(user,customer,p,env){
 
 async function applyCustomerControlledBundleRefund(env,ev,charge){
  const rawPi=charge.payment_intent||charge.payment_intent_id||null,paymentIntentId=typeof rawPi==="string"?rawPi:rawPi?.id||null;
+ const rawCustomer=charge.customer||null,stripeCustomerId=typeof rawCustomer==="string"?rawCustomer:rawCustomer?.id||null;
  const amount=Math.max(0,Math.round(Number(charge.amount||0))),refunded=Math.max(0,Math.round(Number(charge.amount_refunded||0)));
- if(!paymentIntentId||amount<1||refunded<1)return {handled:false,reason:"no_bundle_payment_reference"};
- const now=new Date().toISOString(),chargeId=String(charge.id||paymentIntentId),idempotencyKey="stripe:refund:"+ev.id;
- const detail=JSON.stringify({stripeEventId:ev.id,chargeId,paymentIntentId,amountCents:amount,amountRefundedCents:refunded});
- await env.DB.batch([
-  env.DB.prepare("INSERT OR IGNORE INTO avr_minute_bundle_payment_adjustments(adjustment_id,purchase_id,customer_id,adjustment_type,external_reference,source_event_id,amount_cents,reversed_seconds,idempotency_key,status,detail_json,created_at) SELECT ?,p.purchase_id,p.customer_id,'refund',?,?,?,MAX(0,MIN(p.seconds_granted,CAST((p.seconds_granted*MIN(?,p.amount_cents))/p.amount_cents AS INTEGER))-COALESCE((SELECT SUM(a.reversed_seconds) FROM avr_minute_bundle_payment_adjustments a WHERE a.purchase_id=p.purchase_id AND a.adjustment_type='refund'),0)),?,'applied',?,? FROM avr_minute_bundle_purchases p WHERE p.stripe_payment_intent_id=? AND p.amount_cents>0 AND p.seconds_granted>0")
-   .bind(crypto.randomUUID(),chargeId,ev.id,refunded,refunded,idempotencyKey,detail,now,paymentIntentId),
-  env.DB.prepare("UPDATE avr_minute_balances SET available_seconds=MAX(0,available_seconds-(SELECT reversed_seconds FROM avr_minute_bundle_payment_adjustments WHERE source_event_id=?)),disputed_seconds=disputed_seconds+MAX(0,(SELECT reversed_seconds FROM avr_minute_bundle_payment_adjustments WHERE source_event_id=?)-available_seconds),updated_at=? WHERE customer_id=(SELECT customer_id FROM avr_minute_bundle_payment_adjustments WHERE source_event_id=?) AND changes()=1 AND EXISTS(SELECT 1 FROM avr_minute_bundle_payment_adjustments WHERE source_event_id=? AND reversed_seconds>0)")
-   .bind(ev.id,ev.id,now,ev.id,ev.id),
-  env.DB.prepare("INSERT OR IGNORE INTO avr_minute_ledger(event_id,customer_id,event_type,delta_seconds,source_type,source_reference,idempotency_key,available_after_seconds,reserved_after_seconds,disputed_after_seconds,actor_type,detail_json,created_at) SELECT ?,b.customer_id,'refund_reversal',-a.reversed_seconds,'stripe_refund',a.external_reference,a.idempotency_key||':ledger',b.available_seconds,b.reserved_seconds,b.disputed_seconds,'provider',?,? FROM avr_minute_balances b JOIN avr_minute_bundle_payment_adjustments a ON a.customer_id=b.customer_id WHERE a.source_event_id=? AND a.reversed_seconds>0 AND changes()=1")
-   .bind(crypto.randomUUID(),detail,now,ev.id),
-  env.DB.prepare("UPDATE avr_minute_bundle_purchases SET status=CASE WHEN ?>=amount_cents THEN 'refunded' ELSE 'partially_refunded' END,refunded_at=CASE WHEN ?>=amount_cents THEN ? ELSE refunded_at END,updated_at=? WHERE stripe_payment_intent_id=?")
-   .bind(refunded,refunded,now,now,paymentIntentId)
- ]);
- return {handled:true,paymentIntentId,amountRefundedCents:refunded};
+ if(refunded<1)return {handled:false,reason:"no_refund_amount"};
+ let customer=stripeCustomerId?await env.DB.prepare("SELECT id FROM avr_customers WHERE stripe_customer_id=? LIMIT 1").bind(stripeCustomerId).first():null;
+ let purchase=paymentIntentId?await env.DB.prepare("SELECT * FROM avr_minute_bundle_purchases WHERE stripe_payment_intent_id=? LIMIT 1").bind(paymentIntentId).first():null;
+ if(!customer&&purchase)customer={id:purchase.customer_id};
+ if(!customer)return {handled:false,reason:"customer_not_found"};
+ const profile=await customerControlledBillingProfile(env,customer.id);
+ if(profile?.billing_model!=="customer_controlled_v1")return {handled:false,reason:"legacy_customer_refund_not_managed_here"};
+ const now=new Date().toISOString(),chargeId=String(charge.id||paymentIntentId||ev.id),idempotencyKey="stripe:refund:"+ev.id;
+ const detail=JSON.stringify({stripeEventId:ev.id,chargeId,paymentIntentId,amountCents:amount,amountRefundedCents:refunded,reconciliationRequired:true,reason:"Refunds require purchase-lot reconciliation before minute balances can safely be adjusted."});
+ const statements=[];
+ if(purchase)statements.push(env.DB.prepare("INSERT OR IGNORE INTO avr_minute_bundle_payment_adjustments(adjustment_id,purchase_id,customer_id,adjustment_type,external_reference,source_event_id,amount_cents,reversed_seconds,idempotency_key,status,detail_json,created_at) VALUES(?,?,?,'refund',?,?,?,0,?,'open',?,?)").bind(crypto.randomUUID(),purchase.purchase_id,customer.id,chargeId,ev.id,refunded,idempotencyKey,detail,now));
+ statements.push(env.DB.prepare("UPDATE avr_customer_billing_profiles SET service_status='suspended',calls_enabled=0,updated_at=? WHERE customer_id=? AND billing_model='customer_controlled_v1'").bind(now,customer.id));
+ if(purchase)statements.push(env.DB.prepare("UPDATE avr_minute_bundle_purchases SET status=CASE WHEN ?>=amount_cents THEN 'refunded' ELSE 'partially_refunded' END,refunded_at=CASE WHEN ?>=amount_cents THEN ? ELSE refunded_at END,updated_at=? WHERE purchase_id=?").bind(refunded,refunded,now,now,purchase.purchase_id));
+ statements.push(env.DB.prepare("INSERT OR IGNORE INTO avr_billing_events(event_id,customer_id,event_type,event_created,payload_json) VALUES(?,?,?,?,?)").bind(ev.id,customer.id,"stripe_refund_needs_review",ev.created,detail));
+ await env.DB.batch(statements);
+ return {handled:true,customerId:customer.id,paymentIntentId,reconciliationRequired:true};
 }
 async function stripeDisputeChargeDetails(env,dispute){
  let charge=dispute.charge&&typeof dispute.charge==="object"?dispute.charge:null;

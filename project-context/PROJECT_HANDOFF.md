@@ -2797,3 +2797,12 @@ Cloudflare D1 now confirms all six additional public demo records are active, wi
 - Junk Removal — agent_b47885944a938154693a332845
 
 The live widget has matching per-industry business names, scenario titles, subtitles and suggested caller phrases in demo-live.js. PR #369 adds a cache-busted dynamic import so clients receive this version. Still required after deployment: verify the six cards render their distinct prompts in a fresh desktop/mobile browser and place test calls to confirm the correct agent is selected for each slug.
+
+
+# Optional add-on catalog pricing correction — 2026-12-02 — REQUEST-ONLY PUBLICATION
+
+- Founder clarified the commercial rule: fixed-fee add-ons should be the cheapest sustainable competitive offer; any Retell/third-party usage cost must be billed at actual attributable cost plus exactly 15%.
+- Removed the prior unapproved fixed $9–$39 monthly retail amounts from the public add-on catalog and D1 seed. All 13 recurring add-on rows now seed as draft, non-public, quote-priced with NULL amount and no Stripe Price IDs; 12 custom service rows remain quote-only. Migration remains unapplied in production.
+- Public pricing page now describes all 13 optional extensions, separates fixed management work from metered provider costs, states the cost-plus-15% rule, and invites customers to request an add-on consultation. It explicitly says add-on checkout is not enabled; no purchase or charge is implied.
+- Updated pricing specification and validation test to enforce no unverified add-on retail prices and the cost-plus-15% rule.
+- This publication does NOT resolve the PayPal-first $69 monthly setup flow. Existing Worker checkout ordering still conflicts with the required PayPal setup capture before Stripe membership checkout. Do not enable CUSTOMER_CONTROLLED_BILLING_ENABLED, create live Stripe prices, apply the add-on migration, or claim that membership/add-on checkout is live until the separate Worker/payment-flow correction and acceptance tests are complete.

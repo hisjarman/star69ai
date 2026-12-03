@@ -20,6 +20,7 @@ A customer submission immediately changes the customer workspace to suspended, d
 
 - [ ] Verify the request belongs to the signed-in customer and confirm the account owner/contact by an independent support verification step.
 - [ ] Confirm every Stripe subscription for the linked Stripe customer is canceled or scheduled to cancel. Check Stripe directly for subscriptions not returned by the Worker; verify no future recurring add-on, bundle, or membership charge remains.
+- [ ] Confirm pending Stripe Checkout sessions have been expired and incomplete subscriptions canceled. Review any pending PayPal setup/prepaid order and prevent a later capture from creating a paid entitlement after the deletion request.
 - [ ] Review PayPal prepaid membership terms, pending orders/captures, refunds, and any early-termination request. Do not promise a refund unless approved and processed.
 - [ ] Confirm new inbound calls are rejected. In Retell, inspect every assigned phone number and agent; disable or release routing and phone-number resources according to the customer's porting/retention request and provider rules.
 - [ ] Revoke connected CRM, calendar, automation, OAuth, API-token, and other third-party authorizations. Remove stored credentials/tokens and customer-specific provider resources where supported.

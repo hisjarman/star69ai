@@ -220,3 +220,7 @@ except sqlite3.IntegrityError:
     pass
 assert lifecycle_db.execute("SELECT status FROM avr_account_lifecycle_requests WHERE request_id='delete-1'").fetchone() == ("needs_review",)
 lifecycle_db.close()
+
+assert "avr_account_lifecycle_requests dlr WHERE dlr.customer_id=avr_customers.id" in worker
+assert "dlr.status IN ('pending','processing','needs_review')" in worker
+assert 'customer.status!=="active"' in worker

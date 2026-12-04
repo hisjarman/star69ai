@@ -3173,3 +3173,15 @@ Implementation addendum — validation checkpoint:
 - CodeQL for the handoff-verification commit `ae7e1eff0c3e1ac3da9a350312bafe80caed3953` has now completed successfully. The earlier merge-commit Pages validation and CodeQL checks are also green.
 - No application code or configuration was changed during these checks. No DNS, custom-domain, Worker, D1, auth, billing, customer-data or provider changes were made.
 - Still outstanding: physical-device mobile testing; full desktop visual review beyond the captured header; authenticated customer/admin sign-in and API/CORS/human-verification flows on the canonical origin; real form submission/confirmation; and separate explicit founder approval before attaching `star69ai.com` and `www.star69ai.com` to Cloudflare Pages and changing only the apex/www web DNS records. Preserve all mail, Clerk and Worker records and retain GitHub Pages rollback until smoke tests pass.
+
+
+# Approved Cloudflare custom-domain cutover — 2026-12-04
+
+- Founder explicitly approved the production cutover of both `star69ai.com` and `www.star69ai.com` to Cloudflare Pages.
+- Added both custom domains to Pages project `star69ai-web` using the Pages custom-domain API. Domain IDs: apex `03e861c0-8fc5-4348-8d15-864911411af6`; www `2cf7b2dc-abe3-494f-916f-3c46686160aa`.
+- Replaced only website DNS records: removed the four apex GitHub Pages A records; created apex CNAME `star69ai.com -> star69ai-web.pages.dev`; updated existing www CNAME `www.star69ai.com -> star69ai-web.pages.dev`. Both CNAMEs are currently DNS-only (`proxied=false`) while Pages HTTP certificate validation completes.
+- Pages API reports ownership verification active for both domains, but overall custom-domain status remains `pending` and HTTP validation remains `pending`. Do not call the domain cutover fully complete until Pages reports both domains active and both hostnames pass HTTPS smoke tests.
+- Browser Rendering confirmed `https://star69ai.com/` serves the expected Star69AI homepage and `http://star69ai.com/` redirects to HTTPS. A request to `www.star69ai.com` was rate-limited by Browser Rendering; www HTTPS behavior has not yet been independently confirmed.
+- The Pages project's project-level domains field still listed only `star69ai-web.pages.dev` at the last check; custom-domain activation has not yet completed.
+- Preserved all apex MX and SPF TXT records and the www Google Search Console TXT verification record. No Clerk, Resend DKIM/DMARC, Worker routes, application code, D1, billing, customer data, or provider settings were changed.
+- Next: wait for Pages HTTP validation / Google certificate issuance; recheck custom-domain status; verify HTTPS for both apex and www; verify canonical/redirect behavior and core homepage/pricing/demo/portal routes on the custom hostnames; then optionally enable Cloudflare proxy on the CNAMEs after Pages activation (Cloudflare Pages supports proxied custom-domain CNAMEs). Preserve GitHub Pages rollback details until smoke tests pass.

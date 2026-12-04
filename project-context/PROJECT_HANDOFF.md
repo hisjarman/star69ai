@@ -1,3 +1,12 @@
+
+
+# Compliance disclosure correction — 2026-12-04 — PR PENDING
+
+- Corrected the Privacy Notice's stale public-hosting disclosure from GitHub Pages to Cloudflare Pages, matching the verified production project `star69ai-web` and attached custom domains.
+- Updated the Privacy Notice effective date/version to 2026-12-04 / 2026-12-04.1 because the provider disclosure materially changed.
+- Added a compliance-readiness register distinguishing verified source/configuration facts from items that still require operational evidence or qualified legal review. This is a working control register, not a certification or legal opinion.
+- No production billing, customer data, D1, DNS, phone provisioning, Retell settings, recording/SMS activation or Worker configuration changed.
+- PR is not merged; production publication awaits the normal review/approval process.
 # Production correction batch — 2026-12-04 — CLOUDFLARE PAGES LIVE / RETELL DEMO WORKER DEPLOYED
 
 - **Frontend production state:** Cloudflare Pages project `star69ai-web`, GitHub source `hisjarman/star69ai`, production branch `main`; both `star69ai.com` and `www.star69ai.com` are attached and report domain status `active`. Latest verified Pages production deployment is `c327ace9-88c1-4abf-8028-e3fc92aca782`, triggered by main commit `f23b4b3434a5afe6947b73f4824f7f003bc2fe94`, successful at 2026-12-04 15:48 UTC. The preceding deployment `45008bde-64a2-444b-8584-19c0938435f4` also succeeded from merge commit `589f34c25b4825af5b8042452e76b5dc2103ab74`.

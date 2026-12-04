@@ -1,3 +1,16 @@
+# Production D1 historical call-data cleanup — 2026-12-04 — COMPLETED
+
+- Founder explicitly authorized export/backup followed by deletion of all unlinked historical call records and associated Retell webhook event records from production D1.
+- Before deletion, Cloudflare D1 SQL export completed successfully for tables `avr_calls` and `avr_retell_events`, compatibility `d1`. Export filename: `6cf68b12-2aa8-4ed4-9f92-8a7824520d1a-00000233-00000000-00005137-0c8a55083aef5c403ce43bca314cddf8.sql`. Export bookmark: `00000233-00000000-00005137-0c8a55083aef5c403ce43bca314cddf8`. Cloudflare reported export status `complete`. The signed download URL is temporary; the export was not separately downloaded into the repository or committed.
+- Pre-delete count rechecked immediately before mutation: 18 rows in `avr_calls WHERE customer_id IS NULL`; 51 rows in `avr_retell_events WHERE customer_id IS NULL`. No customer profiles or memberships existed in the inspected production database at that audit.
+- Deleted 51 unlinked event rows first, then 18 unlinked call rows. Cloudflare D1 reported 51 and 18 rows changed respectively, with both statements successful.
+- Immediate post-delete verification returned `avr_calls=0` rows and `avr_retell_events=0` rows; remaining unlinked rows in both tables = 0. Queries were read-only after deletion.
+- This D1 cleanup does not delete recordings or transcripts retained by Retell or CloudFront/CDN, nor any external provider copies. Provider-side deletion and retention settings must be separately verified. No customer account, billing catalog, subscription, Stripe/PayPal state, phone assignment, DNS, Worker code or secret was changed by this cleanup.
+- Production billing catalog remains draft/non-public. Do not activate checkout or optional recording/transcription/SMS/outbound calling based on this cleanup alone.
+- A handoff-only PR records this operational change; do not merge it without founder approval.
+
+---
+
 # Privacy-first call-content retention — 2026-12-04 — PR #389 MERGED / WORKER DEPLOYED
 
 - Founder approved the default: Star69AI must not retain call recordings or transcripts by default. Call-content AI analysis and automatic call-summary emails are also off unless a separate customer authorization and tested retention/deletion workflow exists.

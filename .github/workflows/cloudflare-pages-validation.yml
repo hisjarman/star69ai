@@ -1,0 +1,48 @@
+name: Cloudflare Pages static-site validation
+
+on:
+  pull_request:
+    paths:
+      - "index.html"
+      - "client/**"
+      - "admin/**"
+      - "assets/**"
+      - "pricing.html"
+      - "privacy.html"
+      - "terms.html"
+      - "robots.txt"
+      - "sitemap.xml"
+      - "readability.css"
+      - "CNAME"
+      - "tests/cloudflare-pages-static-deploy.test.py"
+      - ".github/workflows/cloudflare-pages-validation.yml"
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "client/**"
+      - "admin/**"
+      - "assets/**"
+      - "pricing.html"
+      - "privacy.html"
+      - "terms.html"
+      - "robots.txt"
+      - "sitemap.xml"
+      - "readability.css"
+      - "CNAME"
+      - "tests/cloudflare-pages-static-deploy.test.py"
+      - ".github/workflows/cloudflare-pages-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  static-site-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate Cloudflare Pages root-site contract
+        run: python tests/cloudflare-pages-static-deploy.test.py

@@ -9,6 +9,7 @@ on:
       - "cloudflare/migrations/20261205_prepaid_membership_catalog.sql"
       - "tests/unified-99-membership-billing-schema.test.py"
       - "tests/unified-99-public-checkout.test.py"
+      - "tests/call-data-privacy.test.py"
       - "cloudflare/platform-worker.js"
       - "client/client.js"
       - "checkout.html"
@@ -49,3 +50,5 @@ jobs:
         run: python tests/unified-99-membership-billing-schema.test.py
       - name: Validate public checkout and onboarding alignment
         run: python tests/unified-99-public-checkout.test.py
+      - name: Validate privacy-first call content handling
+        run: python tests/call-data-privacy.test.py

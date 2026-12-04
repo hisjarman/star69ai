@@ -19,7 +19,7 @@ columns = {row[1] for row in db.execute("PRAGMA table_info(avr_phone_number_orde
 required = {
     "id", "customer_id", "requested_country_code", "requested_area_code",
     "requested_number_type", "provider_monthly_cents", "star69_monthly_cents",
-    "status", "purchased_number", "provider_number_id", "assigned_agent_id",
+    "status", "customer_message", "purchased_number", "provider_number_id", "assigned_agent_id",
     "accepted_at", "purchased_at", "activated_at",
 }
 assert required <= columns, required - columns

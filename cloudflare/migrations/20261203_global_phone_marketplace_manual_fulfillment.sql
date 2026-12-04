@@ -25,7 +25,9 @@ CREATE TABLE IF NOT EXISTS avr_phone_number_orders (
   quoted_at TEXT,
   accepted_at TEXT,
   purchased_at TEXT,
-  activated_at TEXT
+  activated_at TEXT,
+  billing_confirmed_at TEXT,
+  inbound_test_passed_at TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_phone_number_orders_status_created
   ON avr_phone_number_orders(status, created_at);

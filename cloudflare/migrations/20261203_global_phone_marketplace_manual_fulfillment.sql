@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS avr_phone_number_orders (
   customer_id TEXT NOT NULL,
   requested_country_code TEXT NOT NULL DEFAULT 'US' CHECK (requested_country_code IN ('US','CA')),
   requested_area_code TEXT,
-  requested_number_type TEXT NOT NULL DEFAULT 'local' CHECK (requested_number_type IN ('local','toll_free')),
+  requested_number_type TEXT NOT NULL DEFAULT 'local' CHECK (requested_number_type IN ('local','toll_free')) CHECK (requested_number_type <> 'toll_free' OR requested_country_code='US'),
   number_preference TEXT,
   provider_monthly_cents INTEGER,
   provider_currency TEXT NOT NULL DEFAULT 'USD',

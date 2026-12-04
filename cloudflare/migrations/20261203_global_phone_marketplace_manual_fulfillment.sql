@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS avr_phone_number_orders (
   customer_note TEXT,
   status TEXT NOT NULL DEFAULT 'requested' CHECK (status IN ('requested','reviewing','quoted','customer_approved','awaiting_purchase','purchased','assignment_pending','active','declined','cancelled','failed')),
   admin_note TEXT,
+  customer_message TEXT,
   purchased_number TEXT,
   provider_number_id TEXT,
   assigned_agent_id TEXT,

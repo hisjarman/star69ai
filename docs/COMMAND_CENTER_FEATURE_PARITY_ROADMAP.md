@@ -95,3 +95,14 @@ Declined, cancelled and failed are terminal/exception states with an auditable a
 
 Retell's published purchase guide states direct number purchasing is limited to US numbers in the guide version reviewed; newer Retell materials describe US and Canada local numbers and US toll-free purchasing. Verify current account-level availability and exact pricing in the Retell dashboard before quoting. Retell's public community support has described its v2 list-numbers endpoint as internal/unsupported; never use it as customer inventory. References: Retell purchase guide, Retell API documentation, Retell support discussion dated March 2026, and Retell's published phone-number guide reviewed November 2026.
 
+### Competitive benchmark — HelloAnswer and VoiceAIWrapper
+
+The phone-number experience should borrow proven workflow patterns without copying either product's provider architecture:
+
+- **HelloAnswer:** its published terms describe a management layer over the agency's own connected Retell account. The agency connects its Retell API key; HelloAnswer uses it server-side for agent management, number provisioning and call data. Client workspaces are scoped to the agency's brand and permissions. This is the closest product reference for Star69AI's Retell-only approach.
+- **VoiceAIWrapper:** its public FAQ says it does not provide phone numbers; customers use a telephony provider such as Twilio, Telnyx, Zadarma or SIP. Its product supports provider integrations and client portals, while the telephony account/provider handles the number itself. This is a broader multi-provider model and is not Star69AI's chosen architecture.
+- **Star69AI:** keep the HelloAnswer-style branded customer experience and operations controls, but retain the founder's explicit manual-purchase policy. Customers request a country/area code and number type; Star69AI quotes the recurring rental; the customer approves; Solomon purchases directly in Retell; the number is synced, assigned to the customer's approved agent and tested before it is marked active. Do not expose provider credentials or claim a live inventory search.
+- **Release-one support boundary:** request form currently accepts US/Canada local numbers and US toll-free requests only. Actual eligibility, inventory and regulatory requirements must be confirmed in the Retell account before quoting. No number is purchased automatically and no customer charge is collected by this workflow.
+
+Reference pages reviewed 2026-12-03: HelloAnswer Features and Terms; VoiceAIWrapper FAQ and Pricing; Retell phone-number purchase guidance.
+

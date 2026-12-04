@@ -1,3 +1,19 @@
+# Cloudflare frontend migration — 2026-12-04 — STAGING PROJECT CREATED / CUTOVER NOT DONE
+
+- Founder authorized proceeding with the frontend migration from GitHub Pages to Cloudflare.
+- Verified Cloudflare zone `star69ai.com` is active and uses Cloudflare nameservers. Existing apex website records are four proxied GitHub Pages A records (`185.199.108.153` through `185.199.111.153`); `www` is a proxied CNAME to `hisjarman.github.io`. These records were not changed.
+- Verified existing production backend Workers and D1 remain separate. Existing `api.star69ai.com`, Clerk custom-domain, MX, SPF, DKIM and DMARC records must be preserved.
+- Created Cloudflare Pages project `star69ai-web`, hostname `star69ai-web.pages.dev`, connected to GitHub repository `hisjarman/star69ai`, production branch `main`, root directory `/`, no build command, output directory `/`, and preview deployments enabled for branches.
+- Immediately after project creation, Cloudflare reported `latest_deployment=null`, `canonical_deployment=null`, and an empty deployment list. Do not claim the frontend is deployed to Pages until a branch preview or production deployment is observed and verified.
+- Opened branch `infra/cloudflare-pages-frontend-migration-2026-12-04` with a migration runbook, a static-site contract test and a GitHub Actions validation workflow. The branch changes no website pages, Worker code/bindings/secrets, D1, DNS, Clerk, payments, Retell, customer data or GitHub Pages settings.
+- PR preview must verify Cloudflare's GitHub integration and static root deployment. A pages.dev preview is not authenticated end-to-end evidence unless the preview origin is explicitly configured in Clerk and Worker CORS.
+- Do not attach `star69ai.com` or `www.star69ai.com`, change apex/www DNS, disable GitHub Pages, change API routing or claim migration complete until preview QA and an approved production cutover are complete. Preserve mail and identity DNS records during any future website-only DNS change.
+- Required next actions: verify the Pages preview deployment; test static paths and responsive rendering; validate auth/CORS and forms on an approved origin; add custom domains; switch only website apex/www records; run production smoke tests; retain GitHub Pages rollback until the Cloudflare site passes the observation period.
+- Migration plan: `docs/CLOUDFLARE_FRONTEND_MIGRATION.md`. CI check: `tests/cloudflare-pages-static-deploy.test.py`, invoked by `.github/workflows/cloudflare-pages-validation.yml`.
+- No PR merge or production cutover has been performed. Founder approval to merge into `main` remains required.
+
+---
+
 # Mission Control command-center foundation — 2026-12-03 — IN REVIEW
 
 - Founder authorized building and deploying the safe portions of a Retell-inspired customer command center.

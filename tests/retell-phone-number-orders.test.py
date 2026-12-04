@@ -69,4 +69,28 @@ checks = [
 for check in checks:
     assert check in worker, f"Missing worker safety guard: {check}"
 
-print("PASS: phone order schema, one-open-request rule, supported country/type constraints, and worker safety guards.")
+# The one explicitly provisioned public demo number may bypass customer lookup only
+# when the stored Retell agent mapping matches, and remains rate-limited and short.
+demo_guards = [
+    'const RETELL_INBOUND_DEMO_ALLOWLIST=new Map([["+14698193737","agent_cfad219b5d2d7a1708483e5a21"]]);',
+    'const demoAgentId=RETELL_INBOUND_DEMO_ALLOWLIST.get(phone);',
+    'number?.agent_id!==demoAgentId',
+    'incomingAgentId!==demoAgentId',
+    'env.DEMO_REQUEST_LIMITER.limit({key:"retell-inbound-demo:"+phone+":"+callerNumber})',
+    'env.DEMO_REQUEST_LIMITER.limit({key:"retell-inbound-demo-global:"+phone})',
+    'max_call_duration_ms:180000',
+    'const customerControlledBillingEnabled=env=>env.CUSTOMER_CONTROLLED_BILLING_ENABLED==="true"&&env.CUSTOMER_CONTROLLED_BILLING_LAUNCH_APPROVED==="true";',
+    'if(!customerControlledBillingEnabled(env))',
+    'customerControlledBillingEnabled(env)',
+]
+assert worker.count('env.CUSTOMER_CONTROLLED_BILLING_ENABLED==="true"') == 1, "Legacy billing flag must appear only inside the dual-key helper."
+
+for check in demo_guards:
+    assert check in worker, f"Missing bounded demo inbound guard: {check}"
+
+# The demo exception must be evaluated before the normal customer-ID fail-closed guard.
+demo_branch = worker.index("const demoAgentId=RETELL_INBOUND_DEMO_ALLOWLIST.get(phone);")
+customer_guard = worker.index("if(!number?.customer_id||!number.agent_id)return {call_inbound:{reject:true}};", demo_branch)
+assert demo_branch < customer_guard, "Demo allowlist must be evaluated before customer-only rejection."
+
+print("PASS: phone order schema, request constraints, worker safety guards, and bounded Retell demo inbound allowlist.")

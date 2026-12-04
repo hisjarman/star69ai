@@ -3106,3 +3106,9 @@ Implementation addendum — Retell API verification:
 - Operations Command now uses the existing protected Retell assignment endpoint directly from the phone-order row when moving to assignment_pending or active. The provider update must succeed before the local assignment is recorded.
 - Retell's list endpoint returns numbers already in the account; it is not an unpurchased inventory search. Exact-number inventory browsing remains out of scope.
 
+Implementation addendum — validation checkpoint:
+- Retell phone-order CI passed: Node syntax checks for `cloudflare/platform-worker.js`, `client/client.js`, and `admin/admin.js`, plus the SQLite/static safety test.
+- Existing unified membership billing validation also passed on the same code commit.
+- CodeQL is still running after a rerun; do not mark security review complete until its final result is green.
+- Remaining release gates: non-production D1 migration application, authenticated customer/admin browser walkthrough, tenant-isolation and provider-failure testing, inbound call verification, and separate founder approval to merge and deploy.
+

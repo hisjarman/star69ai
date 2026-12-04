@@ -10,16 +10,16 @@ function filteredCustomerRows(){
 }
 function customerCsvCell(value){
  let text=String(value??"");
- if(/^[\\s]*[=+\\-@]/.test(text))text="'"+text;
+ if(/^[\s]*[=+\-@]/.test(text))text="'"+text;
  return '"'+text.replace(/"/g,'""')+'"';
 }
 function exportFilteredCustomers(){
  const rows=filteredCustomerRows();
  if(!rows.length){note("There are no matching customer records to export.",true);return}
  const columns=[["Business","business_name"],["Email","email"],["Contact","contact_name"],["Phone","phone"],["Plan","plan_key"],["Subscription status","subscription_status"],["Account status","status"],["Used minutes","usage_minutes"],["Included minutes","included_minutes"],["Customer ID","id"]];
- const csv=[columns.map(x=>customerCsvCell(x[0])).join(","),...rows.map(c=>columns.map(([label,key])=>customerCsvCell(key==="plan_key"?customerPlanKey(c):c[key])).join(","))].join("\\r\\n");
- const blob=new Blob(["\\uFEFF"+csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),link=document.createElement("a");
- link.href=url;link.download="star69ai-customers-"+new Date().toISOString().slice(0,10)+".csv";document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+ const csv=[columns.map(x=>customerCsvCell(x[0])).join(","),...rows.map(c=>columns.map(([label,key])=>customerCsvCell(key==="plan_key"?customerPlanKey(c):c[key])).join(","))].join("\r\n");
+ const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),link=document.createElement("a");
+ link.href=url;link.download="star69ai-customers-"+new Date().toISOString().slice(0,10)+".csv";document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
  note("Exported "+rows.length+" filtered customer record(s).");
 }
 function renderCustomers(){

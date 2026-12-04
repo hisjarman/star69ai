@@ -56,4 +56,12 @@ for expected in ["$99/month", "$69 via PayPal", "$495 upfront", "$990 upfront", 
 for retired in ["$149/month", "$249/month", "$399/month", "$99, invoiced separately"]:
     assert retired not in admin, f"Retired demo pricing remains: {retired}"
 
+# Customer operations tools must remain client-side views over the authenticated customer list.
+for control in ["customer-search", "customer-status-filter", "customer-plan-filter", "customer-page-size", "customer-export", "customer-page-prev", "customer-page-next", "customer-results-count"]:
+    assert f'id="{control}"' in html, f"Missing customer operations control: {control}"
+for behavior in ["function filteredCustomerRows()", "function renderCustomers()", "function exportFilteredCustomers()", "function customerCsvCell(value)", "customerPage=1;renderCustomers()", "link.download="]:
+    assert behavior in admin, f"Missing customer operations behavior: {behavior}"
+assert "URL.createObjectURL(blob)" in admin, "CSV export should generate a local download without a new API"
+assert "if(/^[\\\\s]*[=+\\\\-@]/.test(text))" in admin, "CSV export must neutralize spreadsheet formula injection"
+
 print("Admin console contract checks passed.")

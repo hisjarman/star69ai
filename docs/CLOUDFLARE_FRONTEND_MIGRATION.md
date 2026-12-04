@@ -47,7 +47,7 @@
 
 1. Do not change DNS during routine content or Worker updates.
 2. Any future website DNS change must touch only apex/www website records and preserve mail, Clerk and Worker records.
-3. If Pages fails, restore only the apex/www website records to the verified previous GitHub Pages targets; do not alter mail, Clerk or API records.
+3. If Pages fails, restore only the apex/www website records to the previous GitHub Pages targets: apex A records `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, and `185.199.111.153`; `www` CNAME to `hisjarman.github.io`. Restore their prior proxy setting only if required by the original DNS snapshot. Do not alter mail, Clerk or API records.
 4. Keep GitHub Pages enabled until production Pages has passed the owner-approved observation period.
 5. Update this runbook and the project handoff after any later deployment or DNS change, recording the actual Cloudflare deployment ID and commit.
 6. Do not merge a review branch to `main` without explicit founder approval.

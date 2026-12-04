@@ -1879,10 +1879,18 @@ async function route(req,env){
    const totals={calls:items.length,missed:items.filter(x=>x.leadCaptureStatus==="missed").length,partial:items.filter(x=>x.leadCaptureStatus==="partial").length,captured:items.filter(x=>x.leadCaptureStatus==="captured").length,unclear:items.filter(x=>x.leadCaptureStatus==="unclear").length,recommendations:items.reduce((n,x)=>n+x.recommendations.length,0),blockedRepeatCalls30d:Number(shieldBlocked?.total||0)};
    return json({configured:!!env.AI,provider:"Cloudflare Workers AI",model:env.INTELLIGENCE_MODEL||"@cf/zai-org/glm-4.7-flash",totals,items},200,origin,env)
   }
-  if(path==="/api/client/phone-number-orders"&&(req.method==="GET"||req.method==="POST")){
+  if(/^\/api\/client\/phone-number-orders\/[a-f0-9-]{36}\/approve$/i.test(path)&&req.method==="POST"){
+  const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);
+  const id=path.split("/")[5],order=await env.DB.prepare("SELECT id,status,provider_monthly_cents,star69_monthly_cents FROM avr_phone_number_orders WHERE id=? AND customer_id=?").bind(id,c.id).first();
+  if(!order)throw Error("phone_number_order_not_found");
+  if(order.status!=="quoted"||order.provider_monthly_cents===null||order.star69_monthly_cents===null)throw Error("a_complete_written_number_quote_is_required_before_approval");
+  const now=new Date().toISOString();await env.DB.prepare("UPDATE avr_phone_number_orders SET status='customer_approved',accepted_at=?,updated_at=? WHERE id=? AND customer_id=? AND status='quoted'").bind(now,now,id,c.id).run();
+  return json({ok:true,status:"customer_approved"},200,origin,env);
+ }
+ if(path==="/api/client/phone-number-orders"&&(req.method==="GET"||req.method==="POST")){
   const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);
   if(req.method==="GET"){
-   const rows=await env.DB.prepare("SELECT id,requested_country_code,requested_area_code,requested_number_type,number_preference,status,admin_note,purchased_number,created_at,updated_at FROM avr_phone_number_orders WHERE customer_id=? ORDER BY created_at DESC LIMIT 50").bind(c.id).all();
+   const rows=await env.DB.prepare("SELECT id,requested_country_code,requested_area_code,requested_number_type,number_preference,status,admin_note,purchased_number,provider_monthly_cents,star69_monthly_cents,provider_currency,created_at,updated_at FROM avr_phone_number_orders WHERE customer_id=? ORDER BY created_at DESC LIMIT 50").bind(c.id).all();
    return json({orders:rows.results||[]},200,origin,env);
   }
   const p=await body(req,3000),country=String(p.countryCode||"US").toUpperCase(),type=String(p.numberType||"local"),area=String(p.areaCode||"").replace(/[^0-9]/g,""),preference=String(p.preference||"").trim(),customerNote=String(p.customerNote||"").trim();

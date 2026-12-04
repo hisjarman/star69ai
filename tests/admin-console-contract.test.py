@@ -62,6 +62,6 @@ for control in ["customer-search", "customer-status-filter", "customer-plan-filt
 for behavior in ["function filteredCustomerRows()", "function renderCustomers()", "function exportFilteredCustomers()", "function customerCsvCell(value)", "customerPage=1;renderCustomers()", "link.download="]:
     assert behavior in admin, f"Missing customer operations behavior: {behavior}"
 assert "URL.createObjectURL(blob)" in admin, "CSV export should generate a local download without a new API"
-assert "if(/^[\\\\s]*[=+\\\\-@]/.test(text))" in admin, "CSV export must neutralize spreadsheet formula injection"
+assert "if(/^[\\s]*[=+\\-@]/.test(text))" in admin, "CSV export must neutralize spreadsheet formula injection"
 
 print("Admin console contract checks passed.")

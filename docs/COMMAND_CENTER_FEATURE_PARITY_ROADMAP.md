@@ -70,3 +70,39 @@ Current production handoff (2026-12-03) records the new membership catalog as dr
 - **Phase 3 — operations and data:** dedicated contacts, chat history, live monitoring and alerting backed by real event streams and storage.
 - **Phase 4 — quality and governance:** configurable AI QA sampling/evaluations, scorecards, workspace controls, webhooks/API, compliance evidence and reliability dashboards.
 - **Phase 5 — production acceptance:** full browser/provider tests, measured accessibility/responsive QA, incident and recovery runbooks, and explicit founder release approval.
+
+## Founder-approved phone fulfillment direction — 2026-12-03
+
+Retell remains the sole phone-number provider. Do not add Twilio or another retail provider.
+
+### Supported first-release experience
+
+- Customer requests a Retell-supported number by country, area code and supported number type. The initial direct-purchase scope is US and Canada; country/type availability and requirements must be checked against current Retell documentation and account eligibility.
+- Retell's documented purchase API creates a number using supported inputs such as area code/country and returns the number purchased. It does not provide a supported public retail-inventory search endpoint that lets Star69AI reliably list every available number and let customers select an exact number before purchase.
+- Do not call Retell's undocumented/internal number-list endpoint to simulate retail inventory. The documented list-numbers endpoint lists numbers already owned by the Retell account, not unpurchased inventory.
+- Therefore, do not advertise an exact-number live marketplace until Retell provides a supported inventory-search API. For phase one, present a transparent number request flow (country, area code, local/toll-free where supported, preferences), then Solomon manually purchases through the Retell dashboard and records the exact returned number.
+- After the owner records the purchase, Operations Command assigns the number to the correct tenant and approved Retell agent using the supported update-number operation, verifies the provider response and inbound routing, and marks the order active only after a test call.
+- Never automatically purchase a number, expose RETELL_API_KEY, or charge a customer from this workflow. Number rental price, Star69AI charge, recurring terms, and customer consent must be displayed and approved before billing is enabled.
+- The founder's separate company number preference remains Las Vegas 702 with digits beginning 69, with 725 as fallback. The existing public demo number +14698193737 must remain unchanged.
+
+### Manual order lifecycle
+
+requested → reviewing → quoted → customer_approved → awaiting_purchase → purchased → assignment_pending → active
+
+Declined, cancelled and failed are terminal/exception states with an auditable admin note. Store the requested country/area code/type, quote and consent timestamps, exact purchased E.164 number, Retell provider number ID, target customer and approved agent. Enforce tenant-scoped reads, admin-only fulfillment actions, idempotent assignment, and no duplicate provider purchase on retries.
+
+### Current limits and evidence
+
+Retell's current official documentation describes Retell-managed US and Canada phone-number purchasing. The documented Create Phone Number API accepts country_code, area_code and toll_free parameters; GET Get Phone Number retrieves a specific purchased number; POST /v2/list-phone-numbers lists and filters numbers already in the account with pagination. The list endpoint is not an unpurchased-number inventory search, so it must not be presented as one. Star69AI verifies a manually purchased number with GET Get Phone Number, then syncs it locally; it uses the documented POST list endpoint for account synchronization. Confirm account eligibility, supported number type, regulatory requirements and actual monthly price in Retell before quoting. References: Retell current Purchase Phone Number guide and API references for Create, Get and List Phone Number.
+
+### Competitive benchmark — HelloAnswer and VoiceAIWrapper
+
+The phone-number experience should borrow proven workflow patterns without copying either product's provider architecture:
+
+- **HelloAnswer:** its published terms describe a management layer over the agency's own connected Retell account. The agency connects its Retell API key; HelloAnswer uses it server-side for agent management, number provisioning and call data. Client workspaces are scoped to the agency's brand and permissions. This is the closest product reference for Star69AI's Retell-only approach.
+- **VoiceAIWrapper:** its public FAQ says it does not provide phone numbers; customers use a telephony provider such as Twilio, Telnyx, Zadarma or SIP. Its product supports provider integrations and client portals, while the telephony account/provider handles the number itself. This is a broader multi-provider model and is not Star69AI's chosen architecture.
+- **Star69AI:** keep the HelloAnswer-style branded customer experience and operations controls, but retain the founder's explicit manual-purchase policy. Customers request a country/area code and number type; Star69AI quotes the recurring rental; the customer approves; Solomon purchases directly in Retell; the number is synced, assigned to the customer's approved agent and tested before it is marked active. Do not expose provider credentials or claim a live inventory search.
+- **Release-one support boundary:** request form currently accepts US/Canada local numbers and US toll-free requests only. Actual eligibility, inventory and regulatory requirements must be confirmed in the Retell account before quoting. No number is purchased automatically and no customer charge is collected by this workflow.
+
+Reference pages reviewed 2026-12-03: HelloAnswer Features and Terms; VoiceAIWrapper FAQ and Pricing; Retell phone-number purchase guidance.
+

@@ -105,10 +105,19 @@
   <section class="panel">
     <div class="eyebrow">DEPLOY · BUSINESS TELEPHONY</div>
     <h2>Your business phone numbers</h2>
-    <p class="small">Your Star69AI phone lines are managed through our telephony infrastructure and assigned to your business workspace. You do not need a separate Retell account.</p>
-    <div class="integration-guardrail"><strong>Number purchasing is not yet enabled.</strong> When billing and provisioning acceptance tests are complete, you will be able to search available numbers, review the recurring rental price, pay Star69AI through secure checkout, and assign the number to an approved receptionist. This page will not charge you or purchase a number until that complete flow is released.</div>
+    <p class="small">Your Star69AI phone lines are managed through our telephony infrastructure and assigned to your business workspace. You do not need a separate phone-provider account.</p>
+    <div class="integration-guardrail"><strong>Managed number requests.</strong> Choose a supported country, area code and number type. Our team sources the number through Star69AI's managed phone service and assigns it to your approved receptionist. Exact-number browsing is not available at request time; availability is confirmed during fulfillment. No number is purchased and no charge is made when you submit this request.</div>
+    <form id="phone-number-request-form" class="form-grid" style="margin-top:18px">
+      <div class="field"><label for="phone-country">Country</label><select id="phone-country" required><option value="US">United States</option><option value="CA">Canada</option></select></div>
+      <div class="field"><label for="phone-type">Number type</label><select id="phone-type" required><option value="local">Local number</option><option value="toll_free">Toll-free number (availability subject to provider)</option></select></div>
+      <div class="field"><label for="phone-area-code">Preferred area code</label><input id="phone-area-code" inputmode="numeric" maxlength="6" placeholder="e.g. 702"><span class="small">Optional. We will check whether Retell can fulfill your preference.</span></div>
+      <div class="field full"><label for="phone-preference">Number preference</label><input id="phone-preference" maxlength="120" placeholder="Optional preference"></div>
+      <div class="field full"><label for="phone-request-note">Additional details</label><textarea id="phone-request-note" rows="2" maxlength="1000" placeholder="Location or regulatory requirements"></textarea></div>
+      <div class="field full row"><button class="btn" id="phone-request-submit" type="submit">Submit number request</button><span class="small" id="phone-request-status" role="status"></span></div>
+    </form>
+    <h3 style="margin-top:24px">Your number requests</h3><div id="phone-order-list" class="stack"><div class="empty">Loading requests…</div></div>
     <h3 style="margin-top:24px">Numbers assigned to your workspace</h3>
-    <div id="number-list" class="stack"><div class="empty">No phone number assigned yet.</div></div>
+    <div id="number-list" class="stack"><div class="empty">No phone number assigned yet.</div></div></div>
   </section>
 </section>
 <section class="client-page integrations-page" data-page-panel="integrations">

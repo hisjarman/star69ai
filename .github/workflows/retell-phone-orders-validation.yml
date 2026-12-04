@@ -1,0 +1,35 @@
+name: Retell phone-order workflow validation
+
+on:
+  pull_request:
+    paths:
+      - "cloudflare/platform-worker.js"
+      - "cloudflare/migrations/20261203_global_phone_marketplace_manual_fulfillment.sql"
+      - "client/client.js"
+      - "client/index.html"
+      - "admin/admin.js"
+      - "admin/index.html"
+      - "tests/retell-phone-number-orders.test.py"
+      - ".github/workflows/retell-phone-orders-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  phone-order-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check Worker and portal JavaScript syntax
+        run: |
+          node --check cloudflare/platform-worker.js
+          node --check client/client.js
+          node --check admin/admin.js
+      - name: Validate Retell phone-order migration and safety guards
+        run: python tests/retell-phone-number-orders.test.py

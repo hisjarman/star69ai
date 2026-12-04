@@ -3038,3 +3038,77 @@ The live widget has matching per-industry business names, scenario titles, subti
 - Internal procedure: `docs/ACCOUNT_LIFECYCLE_FULFILLMENT_RUNBOOK.md`.
 - CI on PR head `7c683b46ee372c135e894a7388366e0ff1d85a6f`: Unified membership billing validation, Legal readability, and CodeQL all passed.
 - No customer deletion, live subscription cancellation, customer billing change, or payment was initiated during deployment. Verify live API health and GitHub Pages publication after this release.
+
+## Phone-number requests — Retell-only manual fulfillment (2026-12-03)
+
+Founder direction: Retell is the only phone-number provider. Do not add Twilio or another provider. Solomon purchases requested numbers directly in Retell and assigns them to the customer's workspace and approved receptionist.
+
+Implementation branch: `feature/global-phone-marketplace-manual-fulfillment-2026-12-03`.
+
+Current branch work:
+- Added D1 migration `cloudflare/migrations/20261203_global_phone_marketplace_manual_fulfillment.sql` for tenant-scoped phone-number requests and fulfillment audit fields.
+- Replaced the client phone-number disabled notice with a request form for country, area code, number type and notes; added request-status display.
+- Added client Worker endpoints to submit and list requests with customer scoping.
+- Added admin Worker endpoints to list and update order fulfillment status, record purchased E.164 number and assign-agent reference; admin-only access enforced by existing requireAdmin route group.
+- Added Operations Command phone-orders tab for manual fulfillment.
+- Updated `docs/COMMAND_CENTER_FEATURE_PARITY_ROADMAP.md` with provider constraints and lifecycle.
+
+Important limitations:
+- This is a request/fulfillment workflow, not exact-number inventory search. Retell's documented API can purchase a number by supported country/area-code parameters and returns the number, but it does not expose a supported API for searching unpurchased inventory and presenting exact numbers before purchase.
+- The first-release request form currently accepts US and Canada only; do not market this as global inventory. Validate account eligibility, number type, country support and any regulatory requirements in Retell before quoting.
+- No Retell purchase is automatically triggered by client requests. No customer billing/charge is connected to this workflow.
+- No D1 migration has been applied, no Worker or site has been deployed, and no production data or phone number has been changed.
+- Existing demo number +14698193737 remains untouched.
+- Founder company-number preference remains separate: Las Vegas 702 with digits beginning 69, 725 fallback. Do not buy without Solomon's approval of exact number and total cost.
+- Founder client test workspace has not been created; preserve admin identity and permissions.
+
+Before any merge/deploy:
+1. Complete code review and JavaScript syntax checks for client/admin scripts and Worker.
+2. Apply migration to a non-production D1 database and test tenant isolation, duplicate-request prevention, status transitions and assignment verification.
+3. Test client request submission and Operations Command manual fulfillment end-to-end.
+4. Add quote fields and customer approval before any purchase step is treated as authorized; do not purchase from an unapproved request.
+5. Confirm current Retell country/type purchase support and provider monthly costs directly in the Retell account.
+6. Obtain explicit founder approval to merge and separately to deploy.
+
+Implementation addendum:
+- Client can now approve a quoted order only after both provider monthly cost and Star69AI monthly rental price are recorded.
+- Admin order queue has provider-cost and Star69AI-price fields in integer cents/month.
+- Worker now stores the quoted prices and blocks transition to awaiting_purchase until customer_approved; purchase status must follow awaiting_purchase; assignment and activation require a recorded purchased number.
+- The client sees the Star69AI monthly rental quote and an explicit approval action.
+- These changes remain branch-only. The migration is not applied; no live number purchase or charge has occurred.
+
+Implementation addendum — competitive benchmark and hardening (2026-12-03):
+- Founder confirmed the request/quote/manual Retell fulfillment model.
+- Competitive review: HelloAnswer documents an agency-owned Retell account/API key used server-side for provisioning and scoped client portals; VoiceAIWrapper documents a broader provider-agnostic model and says it does not itself provide phone numbers. Star69AI intentionally follows the Retell-only path, not VoiceAIWrapper's multi-provider path.
+- Fixed customer quote approval URL parsing; customer approval is tied to the UUID in the route and the authenticated customer's own order.
+- Admin cannot set customer_approved directly. That state is only reached through the authenticated customer approval endpoint.
+- Added US-only toll-free validation, required the Retell number identifier when recording a purchase, added one-open-request-per-customer database uniqueness, and blocked cross-customer reassignment of already-owned Retell numbers/agents.
+- Added `tests/retell-phone-number-orders.test.py` for schema constraints, duplicate request prevention, country/type constraints and worker safety guards. The migration was smoke-tested independently in SQLite; the repository test script and browser/API end-to-end tests have not yet been run.
+- Still branch-only: no D1 migration applied, no Worker/site deployment, no Retell purchase, no customer charge, and no merge.
+
+Implementation addendum — client/admin safety and validation:
+- Client-facing phone-number copy now hides the underlying Retell provider name, following the white-label pattern benchmarked from HelloAnswer.
+- US toll-free is disabled in the customer form when Canada is selected; the Worker and D1 schema also reject Canadian toll-free requests.
+- Phone-number page is now included in the client dashboard's hash/deep-link allowlist.
+- Split private `admin_note` from customer-visible `customer_message`; clients only receive and display the customer message. Operations Command edits the customer-visible message separately.
+- Customer quote approval explicitly states that it authorizes manual purchase/assignment at the displayed monthly rental, but no payment is collected here and billing must be arranged separately before activation.
+- Added `.github/workflows/retell-phone-orders-validation.yml` to run Node syntax checks for Worker/client/admin JavaScript and the new SQLite/static safety test on relevant pull requests.
+- The latest PR head has GitHub Actions jobs running for phone-order validation, the existing billing schema smoke test, and CodeQL. Wait for all results before changing the PR from draft.
+
+Implementation addendum — final activation gates:
+- The manual fulfillment queue now records two explicit operator checks: recurring number-rental billing has been arranged, and an inbound test call has passed. The Worker refuses to mark an order active until both timestamps are present, in addition to a tenant-owned number and approved agent assignment.
+- Admin-only notes remain private; customer-facing updates are stored separately in `customer_message` and are the only notes returned by the client order endpoint.
+- Added tests for the new activation evidence fields and client-visible message projection. The latest validation workflow is running against these changes.
+
+Implementation addendum — Retell API verification:
+- Updated Retell account sync to use the currently documented `POST /v2/list-phone-numbers` endpoint (not GET).
+- When the founder records a manual purchase, the Worker now calls documented `GET /get-phone-number/{phone_number}`, verifies the returned E.164 number matches the order, and upserts the verified Retell-owned number into `avr_numbers`. This does not purchase anything.
+- Operations Command now uses the existing protected Retell assignment endpoint directly from the phone-order row when moving to assignment_pending or active. The provider update must succeed before the local assignment is recorded.
+- Retell's list endpoint returns numbers already in the account; it is not an unpurchased inventory search. Exact-number inventory browsing remains out of scope.
+
+Implementation addendum — validation checkpoint:
+- Retell phone-order CI passed: Node syntax checks for `cloudflare/platform-worker.js`, `client/client.js`, and `admin/admin.js`, plus the SQLite/static safety test.
+- Existing unified membership billing validation also passed on the same code commit.
+- CodeQL is still running after a rerun; do not mark security review complete until its final result is green.
+- Remaining release gates: non-production D1 migration application, authenticated customer/admin browser walkthrough, tenant-isolation and provider-failure testing, inbound call verification, and separate founder approval to merge and deploy.
+

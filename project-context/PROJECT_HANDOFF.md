@@ -3095,3 +3095,8 @@ Implementation addendum — client/admin safety and validation:
 - Added `.github/workflows/retell-phone-orders-validation.yml` to run Node syntax checks for Worker/client/admin JavaScript and the new SQLite/static safety test on relevant pull requests.
 - The latest PR head has GitHub Actions jobs running for phone-order validation, the existing billing schema smoke test, and CodeQL. Wait for all results before changing the PR from draft.
 
+Implementation addendum — final activation gates:
+- The manual fulfillment queue now records two explicit operator checks: recurring number-rental billing has been arranged, and an inbound test call has passed. The Worker refuses to mark an order active until both timestamps are present, in addition to a tenant-owned number and approved agent assignment.
+- Admin-only notes remain private; customer-facing updates are stored separately in `customer_message` and are the only notes returned by the client order endpoint.
+- Added tests for the new activation evidence fields and client-visible message projection. The latest validation workflow is running against these changes.
+

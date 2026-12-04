@@ -1,0 +1,27 @@
+name: Admin console validation
+
+on:
+  pull_request:
+    paths:
+      - "admin/**"
+      - "cloudflare/platform-worker.js"
+      - "tests/admin-console-contract.test.py"
+      - ".github/workflows/admin-console-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  admin-console:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check admin and Worker JavaScript syntax
+        run: |
+          node --check admin/admin.js
+          node --check cloudflare/platform-worker.js
+      - name: Verify admin UI and Worker API contracts
+        run: python tests/admin-console-contract.test.py

@@ -1881,7 +1881,7 @@ async function route(req,env){
   }
   if(/^\/api\/client\/phone-number-orders\/[a-f0-9-]{36}\/approve$/i.test(path)&&req.method==="POST"){
   const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);
-  const id=path.split("/")[5],order=await env.DB.prepare("SELECT id,status,provider_monthly_cents,star69_monthly_cents FROM avr_phone_number_orders WHERE id=? AND customer_id=?").bind(id,c.id).first();
+  const id=path.match(/^\/api\/client\/phone-number-orders\/([a-f0-9-]{36})\/approve$/i)[1],order=await env.DB.prepare("SELECT id,status,provider_monthly_cents,star69_monthly_cents FROM avr_phone_number_orders WHERE id=? AND customer_id=?").bind(id,c.id).first();
   if(!order)throw Error("phone_number_order_not_found");
   if(order.status!=="quoted"||order.provider_monthly_cents===null||order.star69_monthly_cents===null)throw Error("a_complete_written_number_quote_is_required_before_approval");
   const now=new Date().toISOString();await env.DB.prepare("UPDATE avr_phone_number_orders SET status='customer_approved',accepted_at=?,updated_at=? WHERE id=? AND customer_id=? AND status='quoted'").bind(now,now,id,c.id).run();
@@ -1894,7 +1894,7 @@ async function route(req,env){
    return json({orders:rows.results||[]},200,origin,env);
   }
   const p=await body(req,3000),country=String(p.countryCode||"US").toUpperCase(),type=String(p.numberType||"local"),area=String(p.areaCode||"").replace(/[^0-9]/g,""),preference=String(p.preference||"").trim(),customerNote=String(p.customerNote||"").trim();
-  if(!["US","CA"].includes(country))throw Error("retell_number_country_not_supported");
+  if(!["US","CA"].includes(country))throw Error("retell_number_country_not_supported");if(type==="toll_free"&&country!=="US")throw Error("retell_toll_free_requests_are_currently_us_only");
   if(!["local","toll_free"].includes(type))throw Error("invalid_phone_number_type");
   if(area&&(!/^[0-9]{3}$/.test(area)||type==="toll_free"))throw Error("enter_a_valid_three_digit_area_code_for_local_numbers");
   if(preference.length>120||customerNote.length>1000)throw Error("phone_number_request_too_long");
@@ -2213,11 +2213,11 @@ async function route(req,env){
   }
   const phoneOrderMatch=path.match(/^\/api\/admin\/phone-number-orders\/([a-f0-9-]{36})$/i);
   if(phoneOrderMatch&&req.method==="PATCH"){
-   const id=phoneOrderMatch[1],p=await body(req,5000),allowed=["reviewing","quoted","customer_approved","awaiting_purchase","purchased","assignment_pending","active","declined","cancelled","failed"],status=String(p.status||"");
+   const id=phoneOrderMatch[1],p=await body(req,5000),allowed=["reviewing","quoted","awaiting_purchase","purchased","assignment_pending","active","declined","cancelled","failed"],status=String(p.status||"");
    if(!allowed.includes(status))throw Error("invalid_phone_order_status");
    const order=await env.DB.prepare("SELECT * FROM avr_phone_number_orders WHERE id=?").bind(id).first();if(!order)throw Error("phone_number_order_not_found");
    const purchasedNumber=String(p.purchasedNumber||order.purchased_number||"").trim(),providerId=String(p.providerNumberId||order.provider_number_id||"").trim(),agentId=String(p.agentId||order.assigned_agent_id||"").trim(),note=String(p.adminNote||"").trim(),providerCents=p.providerMonthlyCents==null||p.providerMonthlyCents===""?order.provider_monthly_cents:Number(p.providerMonthlyCents),retailCents=p.star69MonthlyCents==null||p.star69MonthlyCents===""?order.star69_monthly_cents:Number(p.star69MonthlyCents);
-   if(note.length>1500)throw Error("admin_note_too_long");if((providerCents!==null&&(!Number.isInteger(providerCents)||providerCents<0))||(retailCents!==null&&(!Number.isInteger(retailCents)||retailCents<0)))throw Error("monthly_number_prices_must_be_nonnegative_integer_cents");if(status==="quoted"&&(providerCents===null||retailCents===null))throw Error("enter_both_monthly_prices_before_quoting");if(status==="awaiting_purchase"&&order.status!=="customer_approved")throw Error("customer_approval_required_before_purchase");if(status==="purchased"&&order.status!=="awaiting_purchase")throw Error("purchase_must_follow_customer_approval");if(status==="assignment_pending"&&!["purchased","assignment_pending"].includes(order.status))throw Error("purchase_record_required_before_assignment");if(status==="active"&&!["purchased","assignment_pending","active"].includes(order.status))throw Error("purchased_number_required_before_activation");
+   if(note.length>1500)throw Error("admin_note_too_long");if((providerCents!==null&&(!Number.isInteger(providerCents)||providerCents<0))||(retailCents!==null&&(!Number.isInteger(retailCents)||retailCents<0)))throw Error("monthly_number_prices_must_be_nonnegative_integer_cents");if(status==="quoted"&&(providerCents===null||retailCents===null))throw Error("enter_both_monthly_prices_before_quoting");if(status==="awaiting_purchase"&&order.status!=="customer_approved")throw Error("customer_approval_required_before_purchase");if(status==="purchased"&&order.status!=="awaiting_purchase")throw Error("purchase_must_follow_customer_approval");if(status==="purchased"&&!providerId)throw Error("record_the_retell_phone_number_id_after_purchase");if(status==="assignment_pending"&&!["purchased","assignment_pending"].includes(order.status))throw Error("purchase_record_required_before_assignment");if(status==="active"&&!["purchased","assignment_pending","active"].includes(order.status))throw Error("purchased_number_required_before_activation");
    if(["purchased","assignment_pending","active"].includes(status)&&!/^\+[1-9][0-9]{7,14}$/.test(purchasedNumber))throw Error("record_a_valid_purchased_e164_number_first");
    if(["assignment_pending","active"].includes(status)){
     const owned=await env.DB.prepare("SELECT phone_number,customer_id,agent_id FROM avr_numbers WHERE phone_number=? AND customer_id=?").bind(purchasedNumber,order.customer_id).first();

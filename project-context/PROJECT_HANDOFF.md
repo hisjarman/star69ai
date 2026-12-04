@@ -3038,3 +3038,35 @@ The live widget has matching per-industry business names, scenario titles, subti
 - Internal procedure: `docs/ACCOUNT_LIFECYCLE_FULFILLMENT_RUNBOOK.md`.
 - CI on PR head `7c683b46ee372c135e894a7388366e0ff1d85a6f`: Unified membership billing validation, Legal readability, and CodeQL all passed.
 - No customer deletion, live subscription cancellation, customer billing change, or payment was initiated during deployment. Verify live API health and GitHub Pages publication after this release.
+
+## Phone-number requests — Retell-only manual fulfillment (2026-12-03)
+
+Founder direction: Retell is the only phone-number provider. Do not add Twilio or another provider. Solomon purchases requested numbers directly in Retell and assigns them to the customer's workspace and approved receptionist.
+
+Implementation branch: `feature/global-phone-marketplace-manual-fulfillment-2026-12-03`.
+
+Current branch work:
+- Added D1 migration `cloudflare/migrations/20261203_global_phone_marketplace_manual_fulfillment.sql` for tenant-scoped phone-number requests and fulfillment audit fields.
+- Replaced the client phone-number disabled notice with a request form for country, area code, number type and notes; added request-status display.
+- Added client Worker endpoints to submit and list requests with customer scoping.
+- Added admin Worker endpoints to list and update order fulfillment status, record purchased E.164 number and assign-agent reference; admin-only access enforced by existing requireAdmin route group.
+- Added Operations Command phone-orders tab for manual fulfillment.
+- Updated `docs/COMMAND_CENTER_FEATURE_PARITY_ROADMAP.md` with provider constraints and lifecycle.
+
+Important limitations:
+- This is a request/fulfillment workflow, not exact-number inventory search. Retell's documented API can purchase a number by supported country/area-code parameters and returns the number, but it does not expose a supported API for searching unpurchased inventory and presenting exact numbers before purchase.
+- The first-release request form currently accepts US and Canada only; do not market this as global inventory. Validate account eligibility, number type, country support and any regulatory requirements in Retell before quoting.
+- No Retell purchase is automatically triggered by client requests. No customer billing/charge is connected to this workflow.
+- No D1 migration has been applied, no Worker or site has been deployed, and no production data or phone number has been changed.
+- Existing demo number +14698193737 remains untouched.
+- Founder company-number preference remains separate: Las Vegas 702 with digits beginning 69, 725 fallback. Do not buy without Solomon's approval of exact number and total cost.
+- Founder client test workspace has not been created; preserve admin identity and permissions.
+
+Before any merge/deploy:
+1. Complete code review and JavaScript syntax checks for client/admin scripts and Worker.
+2. Apply migration to a non-production D1 database and test tenant isolation, duplicate-request prevention, status transitions and assignment verification.
+3. Test client request submission and Operations Command manual fulfillment end-to-end.
+4. Add quote fields and customer approval before any purchase step is treated as authorized; do not purchase from an unapproved request.
+5. Confirm current Retell country/type purchase support and provider monthly costs directly in the Retell account.
+6. Obtain explicit founder approval to merge and separately to deploy.
+

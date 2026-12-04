@@ -3100,3 +3100,9 @@ Implementation addendum — final activation gates:
 - Admin-only notes remain private; customer-facing updates are stored separately in `customer_message` and are the only notes returned by the client order endpoint.
 - Added tests for the new activation evidence fields and client-visible message projection. The latest validation workflow is running against these changes.
 
+Implementation addendum — Retell API verification:
+- Updated Retell account sync to use the currently documented `POST /v2/list-phone-numbers` endpoint (not GET).
+- When the founder records a manual purchase, the Worker now calls documented `GET /get-phone-number/{phone_number}`, verifies the returned E.164 number matches the order, and upserts the verified Retell-owned number into `avr_numbers`. This does not purchase anything.
+- Operations Command now uses the existing protected Retell assignment endpoint directly from the phone-order row when moving to assignment_pending or active. The provider update must succeed before the local assignment is recorded.
+- Retell's list endpoint returns numbers already in the account; it is not an unpurchased inventory search. Exact-number inventory browsing remains out of scope.
+

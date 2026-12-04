@@ -1,0 +1,59 @@
+from pathlib import Path
+import re
+
+ROOT = Path(__file__).resolve().parents[1]
+html = (ROOT / "admin" / "index.html").read_text(encoding="utf-8")
+admin = (ROOT / "admin" / "admin.js").read_text(encoding="utf-8")
+worker = (ROOT / "cloudflare" / "platform-worker.js").read_text(encoding="utf-8")
+
+# Every navigation tab must have a real content section.
+tabs = set(re.findall(r'data-tab="([^"]+)"', html))
+sections = set(re.findall(r'id="tab-([^"]+)"', html))
+assert tabs <= sections, f"Tabs without content sections: {sorted(tabs - sections)}"
+
+# Every static ID selector used by the admin script must exist in the page.
+selectors = set(re.findall(r'\$\("#([^"]+)"\)', admin))
+missing = sorted(selector for selector in selectors if f'id="{selector}"' not in html)
+assert not missing, f"Admin JS references missing DOM IDs: {missing}"
+
+# Setup payment history is a read-only, administrator-authenticated API.
+setup_path = 'if(path==="/api/admin/setup-invoices"&&req.method==="GET")'
+assert worker.count(setup_path) == 1, "Expected exactly one GET-only setup payment route"
+guard = 'if(path.startsWith("/api/admin/")){\n   const u=await requireAdmin(req,env);'
+assert guard in worker, "Admin route authorization guard is missing"
+route_start = worker.index(setup_path)
+route_end = worker.index('if(path==="/api/admin/phone-number-orders"', route_start)
+setup_route = worker[route_start:route_end]
+assert "SELECT" in setup_route and ".all()" in setup_route, "Setup payment route must read persisted records"
+assert ".run()" not in setup_route and ".batch(" not in setup_route, "Setup payment history route must not mutate records"
+assert 'data-tab="setup-invoices">Setup payments' in html
+assert "This view is read-only" in html
+assert "Create PayPal invoice draft" not in admin
+assert "Confirm payment received" not in admin
+
+# Do not expose a retry button for a provider operation without a safe idempotent route.
+assert "data-paid-onboarding-retry" not in admin
+assert "/api/admin/paid-onboardings/" not in admin
+assert "automatic retry is disabled" in admin.lower()
+
+# The current membership allowance is available without silently assigning a plan.
+assert 'value="membership_99"' in html
+assert 'value="membership_99"' in admin
+assert 'value=""' in html[html.index('id="ws-plan"'):html.index('id="ws-plan"') + 500]
+assert "WHEN ?='membership_99' THEN 200" in worker
+assert worker.count("WHEN ?='membership_99' THEN 200") == 2
+assert 'plan!==""&&plan!=="flex"' in worker
+
+# Clerk initialization must fail visibly instead of leaving the session pill stuck forever.
+assert "15 seconds" in admin
+assert 'textContent="Sign-in unavailable"' in admin
+assert 'else window.location.reload()' in admin
+assert "20261204-admin-console-functional" in html
+
+# Demo briefing copy must reflect the approved model and its not-yet-live checkout status.
+for expected in ["$99/month", "$69 via PayPal", "$495 upfront", "$990 upfront", "checkout is not yet open"]:
+    assert expected.lower() in admin.lower(), f"Missing current pricing disclosure: {expected}"
+for retired in ["$149/month", "$249/month", "$399/month", "$99, invoiced separately"]:
+    assert retired not in admin, f"Retired demo pricing remains: {retired}"
+
+print("Admin console contract checks passed.")

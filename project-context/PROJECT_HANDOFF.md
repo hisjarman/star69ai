@@ -1,3 +1,18 @@
+# Admin Console functional-readiness hardening — 2026-12-04 — BRANCH / PR REVIEW REQUIRED
+
+- Working branch: `fix/admin-console-functional-readiness-2026-12-04`, based on current `main`. Do not merge without the founder's explicit approval.
+- Fixed the broken Setup Invoices panel contract: the current Worker had no `GET /api/admin/setup-invoices` route although the frontend called it. Added an administrator-authenticated, read-only endpoint returning current onboarding setup-payment status and historical manual invoice records. Removed all manual create/mark-sent/mark-paid controls because new monthly setup is $69 through verified PayPal checkout and prepaid setup is waived; payment status must not be manually asserted in the console.
+- Removed the Paid Onboarding “Retry paid setup” button because its referenced Worker route did not exist and the provisioning helper is not proven safe against duplicate Retell agent creation after partial provider failure. Failed provisioning is now clearly routed to manual review rather than a dead/unsafe action.
+- Added current `membership_99` allowance selection (200 minutes) to administrator workspace controls; blank selection preserves the existing allowance. Legacy Starter/Growth/Pro values remain explicitly labelled as legacy. Server-side updates accept the current membership key and store 200 included minutes. This is an allowance edit only; it does not create or modify Stripe/PayPal billing.
+- Added a 15-second Clerk initialization timeout and a visible reload/retry path so the session indicator cannot remain indefinitely at “Checking session” when Clerk initialization stalls.
+- Updated the demo presentation brief to the approved $99/month, 200-minute membership; $69 one-time monthly setup; $495/$990 prepaid terms; optional minute bundles; and the explicit “checkout not yet open” qualification.
+- Added `tests/admin-console-contract.test.py` and `.github/workflows/admin-console-validation.yml` for UI/Worker route alignment, tab/DOM integrity, setup-payment read-only behavior, membership allowance mapping, Clerk timeout and current pricing disclosure. CI results must be checked on the PR before calling source validation passed.
+- Production D1 read-only execution confirmed both new setup-payment SELECT queries are valid. At audit time, production contained 0 customer workspaces, 0 paid onboarding records and 0 historical setup invoice records.
+- No production Worker deployment, D1 write/migration, customer mutation, payment, Stripe/PayPal change, Retell action, secret change, DNS change or Pages production deployment was performed by this branch.
+- **Acceptance limitation:** signed-in Clerk browser walkthrough, authenticated endpoint execution, real Retell/provider flows and responsive visual QA at 360/768/1280 remain outstanding. A source-level fix and passing CI do not prove the production admin console is fully functional. Verify after approved merge/deployment before onboarding.
+
+---
+
 # Production D1 historical call-data cleanup — 2026-12-04 — COMPLETED
 
 - Founder explicitly authorized export/backup followed by deletion of all unlinked historical call records and associated Retell webhook event records from production D1.

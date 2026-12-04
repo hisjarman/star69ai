@@ -1,52 +1,59 @@
-# Cloudflare frontend migration — 2026-12-04
+# Cloudflare Pages production migration — 2026-12-04 — CUTOVER COMPLETE / QA TRACKED
 
-## Objective
+## Current verified production state
 
-Move the Star69AI public static website, customer portal and admin portal from GitHub Pages to Cloudflare Pages while retaining GitHub as the source-control system and retaining the existing Cloudflare Workers/D1 backend. The migration must be staged and reversible.
+- Cloudflare Pages project: `star69ai-web`
+- GitHub source: `hisjarman/star69ai`
+- Production branch: `main`; root static site; no build command; output directory `/`
+- Pages hostname: `star69ai-web.pages.dev`
+- Custom domains: `star69ai.com` and `www.star69ai.com`; both report `active` in Cloudflare Pages.
+- Latest production deployment: `c81bf24f-9c26-4641-9267-d29151d93015`; final deployment stage succeeded at 2026-12-04 14:42 UTC. Trigger commit: `b50657e0e11856f80716f8792b1f0ae300a9b871`.
+- Website DNS: apex and www CNAMEs point to `star69ai-web.pages.dev` and are DNS-only. This supersedes the earlier staging-only / cutover-pending status.
 
-## Verified starting state
+## DNS and service preservation
 
-- Cloudflare account has an active zone for `star69ai.com`; the domain's authoritative nameservers are Cloudflare.
-- The current apex DNS has four proxied GitHub Pages A records (`185.199.108.153` through `185.199.111.153`); `www` is a proxied CNAME to `hisjarman.github.io`. These are the existing production website origins.
-- Existing API Worker `avr-platform-api` is deployed separately and has a live `api.star69ai.com` Worker route. The existing Clerk custom domains and mail DNS records are separate and must remain untouched.
-- GitHub repository `hisjarman/star69ai` is currently a root-published static site. It contains `index.html`, `client/`, `admin/`, `assets/`, legal pages, sitemap and robots.txt. There is no root `wrangler.toml`, `wrangler.jsonc`, Pages Functions directory or static build step.
-- GitHub README and current DNS confirm the production frontend is still GitHub Pages. No production DNS cutover has occurred.
+- The existing `api.star69ai.com` Worker record remains separate from the Pages website records.
+- Preserve all Clerk identity/custom-domain records, MX, SPF, DKIM and DMARC records.
+- The latest read-only DNS query confirmed the website CNAMEs and mail MX/SPF records; do not replace the whole zone or perform broad DNS cleanup.
+- Keep GitHub Pages available as a rollback source until the owner has completed the observation period and explicitly authorizes disabling it.
 
-## Cloudflare Pages staging project created
+## Architecture
 
-- Project: `star69ai-web`
-- Preview/Pages hostname: `star69ai-web.pages.dev`
-- Git source: GitHub repository `hisjarman/star69ai`
-- Production branch: `main`
-- Root directory: `/`
-- Build command: empty (plain static site)
-- Output directory: `/`
-- Preview deployments: enabled for branches
-- Custom domains: only the default `star69ai-web.pages.dev` hostname at this stage
-- The first branch preview initially showed no deployment at project creation, but the Git integration subsequently cloned and built the full repository successfully. The latest branch commit `5e330e2f90ed70ba471b7fa6b56687134546e87d` reached `queued`, `initialize`, `clone_repo`, `build` and `deploy` with all stages successful. Cloudflare assigned branch alias `https://infra-cloudflare-pages-front.star69ai-web.pages.dev` and deployment ID `acb934a5-bafd-49ee-9df9-1e0c849cfaa4`.
+- GitHub remains the source of truth and review/approval system.
+- Cloudflare Pages serves the static root site, `client/`, `admin/`, assets, legal pages, sitemap and robots.txt.
+- Cloudflare Worker `avr-platform-api`, D1, Clerk, Retell, Stripe, PayPal and Resend remain separate services.
+- The latest Worker deployment is tracked in `project-context/PROJECT_HANDOFF.md`; do not assume a Pages deployment updates Worker code.
 
-## Target architecture
+## Acceptance checklist
 
-- GitHub remains the canonical source repository and review/approval system.
-- Cloudflare Pages serves the static root website, `client/`, `admin/`, assets and static content.
-- Existing `avr-platform-api`, `avr-trust-lab-api`, D1 databases, Clerk, Retell, Stripe, PayPal and Resend remain separate services; do not move or recreate them as part of the static frontend cutover.
-- Keep API requests on the existing `https://api.star69ai.com` / configured Worker API endpoint. Do not change API routing or worker bindings as part of the Pages project setup.
-- Do not add a Worker Functions directory or introduce a second API implementation without a separately reviewed design.
+| Check | Current evidence | Status |
+|---|---|---|
+| Pages project connected to GitHub | Cloudflare project configuration read | Passed |
+| Production branch is main | Cloudflare project configuration read | Passed |
+| Apex custom domain | Pages domain status active | Passed |
+| www custom domain | Pages domain status active | Passed |
+| Website DNS target | Apex/www CNAMEs point to Pages hostname | Passed |
+| Production Pages deployment | Latest deploy stage succeeded | Passed |
+| Mail/identity/API DNS preservation | Existing records visible in read-only query | Passed |
+| Root and nested static assets in live browser | Not independently exercised in this audit | Pending |
+| Responsive layout at 360/768/1280 px | Not independently exercised | Pending |
+| Clerk login and session on production domains | Requires authenticated browser walkthrough | Pending |
+| API CORS and authenticated portal requests | Requires authenticated browser walkthrough | Pending |
+| Demo request forms and confirmation | Requires browser/provider walkthrough | Pending |
+| Legal pages, sitemap, robots, redirects and 404 | Requires production smoke test | Pending |
+| Rollback observation period | Owner decision | Pending |
 
-## Required migration sequence
+## Release and rollback controls
 
-1. Completed: Pages preview from the dedicated review branch deployed successfully; full deployment manifest includes root HTML, client/admin portals, assets, legal pages, sitemap and robots.txt. Visual/responsive browser QA remains outstanding.
-2. Inspect the preview site at mobile and desktop widths; check the homepage, navigation, legal pages, demos, pricing, client login, client portal and admin portal static assets. A pages.dev preview is not authorized for authenticated end-to-end QA unless its origin is explicitly configured in Clerk and Worker CORS.
-3. Verify all static asset paths, redirects, headers, sitemap, robots.txt, form behavior and existing API endpoint references.
-4. Verify the Pages custom-domain requirements and current DNS records. Keep the apex and www GitHub Pages records unchanged until a tested Cloudflare Pages deployment is available and rollback steps are ready.
-5. Add `star69ai.com` and `www.star69ai.com` as Pages custom domains only during the approved cutover window. Change only the website apex/www records. Preserve MX, SPF, DKIM, DMARC, Clerk, API and other Worker records.
-6. After domain validation and TLS issuance, run production smoke tests: homepage, static assets, client/admin login redirects, API CORS, demo forms, legal pages, sitemap/robots, redirects and 404 handling.
-7. Keep GitHub Pages available as rollback source until the Cloudflare Pages deployment has passed the agreed observation period. Do not disable GitHub Pages before the new production domain is verified.
-8. Update README, handoff and operational runbooks only after the production cutover is verified. Clearly identify the date, deployment ID, DNS record changes and rollback target.
+1. Do not change DNS during routine content or Worker updates.
+2. Any future website DNS change must touch only apex/www website records and preserve mail, Clerk and Worker records.
+3. If Pages fails, restore only the apex/www website records to the verified previous GitHub Pages targets; do not alter mail, Clerk or API records.
+4. Keep GitHub Pages enabled until production Pages has passed the owner-approved observation period.
+5. Update this runbook and the project handoff after any later deployment or DNS change, recording the actual Cloudflare deployment ID and commit.
+6. Do not merge a review branch to `main` without explicit founder approval.
 
-## Release safety
+## Related validation
 
-- This branch does not change production DNS, Cloudflare Worker code/bindings/secrets, D1, Clerk settings, Stripe/PayPal, Retell, customer data or GitHub Pages configuration.
-- Do not merge this branch to `main` without explicit founder approval.
-- Do not attach the apex or www custom domain, alter website DNS, disable GitHub Pages or claim a completed migration until the preview and all production acceptance checks pass.
-- If the Pages Git integration cannot create a branch preview, stop and diagnose the GitHub integration before changing DNS.
+- Static deployment contract: `tests/cloudflare-pages-static-deploy.test.py`
+- Workflow: `.github/workflows/cloudflare-pages-validation.yml`
+- Responsive and authenticated QA remain manual release gates; automated source checks do not prove live browser behavior.

@@ -2208,7 +2208,7 @@ async function route(req,env){
    const id=phoneOrderMatch[1],p=await body(req,5000),allowed=["reviewing","quoted","customer_approved","awaiting_purchase","purchased","assignment_pending","active","declined","cancelled","failed"],status=String(p.status||"");
    if(!allowed.includes(status))throw Error("invalid_phone_order_status");
    const order=await env.DB.prepare("SELECT * FROM avr_phone_number_orders WHERE id=?").bind(id).first();if(!order)throw Error("phone_number_order_not_found");
-   const purchasedNumber=String(p.purchasedNumber||order.purchased_number||"").trim(),providerId=String(p.providerNumberId||order.provider_number_id||"").trim(),agentId=String(p.agentId||order.assigned_agent_id||"").trim(),note=String(p.adminNote||"").trim();
+   const purchasedNumber=String(p.purchasedNumber||order.purchased_number||"").trim(),providerId=String(p.providerNumberId||order.provider_number_id||"").trim(),agentId=String(p.agentId||order.assigned_agent_id||"").trim(),note=String(p.adminNote||"").trim(),providerCents=p.providerMonthlyCents==null||p.providerMonthlyCents===""?order.provider_monthly_cents:Number(p.providerMonthlyCents),retailCents=p.star69MonthlyCents==null||p.star69MonthlyCents===""?order.star69_monthly_cents:Number(p.star69MonthlyCents);
    if(note.length>1500)throw Error("admin_note_too_long");
    if(["purchased","assignment_pending","active"].includes(status)&&!/^\+[1-9][0-9]{7,14}$/.test(purchasedNumber))throw Error("record_a_valid_purchased_e164_number_first");
    if(["assignment_pending","active"].includes(status)){
@@ -2220,7 +2220,7 @@ async function route(req,env){
     if(!agent)throw Error("selected_agent_not_owned_by_customer");
    }
    const now=new Date().toISOString();
-   await env.DB.prepare("UPDATE avr_phone_number_orders SET status=?,admin_note=?,purchased_number=?,provider_number_id=?,assigned_agent_id=?,updated_at=?,quoted_at=CASE WHEN ?='quoted' THEN ? ELSE quoted_at END,accepted_at=CASE WHEN ?='customer_approved' THEN ? ELSE accepted_at END,purchased_at=CASE WHEN ?='purchased' THEN ? ELSE purchased_at END,activated_at=CASE WHEN ?='active' THEN ? ELSE activated_at END WHERE id=?").bind(status,note||null,purchasedNumber||null,providerId||null,agentId||null,now,status,now,status,now,status,now,status,now,id).run();
+   await env.DB.prepare("UPDATE avr_phone_number_orders SET status=?,admin_note=?,purchased_number=?,provider_number_id=?,assigned_agent_id=?,provider_monthly_cents=?,star69_monthly_cents=?,updated_at=?,quoted_at=CASE WHEN ?='quoted' THEN ? ELSE quoted_at END,accepted_at=CASE WHEN ?='customer_approved' THEN ? ELSE accepted_at END,purchased_at=CASE WHEN ?='purchased' THEN ? ELSE purchased_at END,activated_at=CASE WHEN ?='active' THEN ? ELSE activated_at END WHERE id=?").bind(status,note||null,purchasedNumber||null,providerId||null,agentId||null,providerCents,retailCents,now,status,now,status,now,status,now,status,now,id).run();
    await audit(env,u,"phone_number_order_updated",order.customer_id,{orderId:id,status,purchasedNumber:purchasedNumber||null,agentId:agentId||null});
    return json({ok:true,status},200,origin,env);
   }

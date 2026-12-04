@@ -54,7 +54,7 @@ for country, number_type in [("GB", "local"), ("CA", "toll_free"), ("US", "inter
 
 worker = WORKER.read_text(encoding="utf-8")
 checks = [
-    r"phone-number-orders\\/\(\[a-f0-9-\]\{36\}\)\\/approve",
+    "const id=path.match(",
     "customer_approval_required_before_purchase",
     "purchase_must_follow_customer_approval",
     "record_the_retell_phone_number_id_after_purchase",

@@ -3070,3 +3070,10 @@ Before any merge/deploy:
 5. Confirm current Retell country/type purchase support and provider monthly costs directly in the Retell account.
 6. Obtain explicit founder approval to merge and separately to deploy.
 
+Implementation addendum:
+- Client can now approve a quoted order only after both provider monthly cost and Star69AI monthly rental price are recorded.
+- Admin order queue has provider-cost and Star69AI-price fields in integer cents/month.
+- Worker now stores the quoted prices and blocks transition to awaiting_purchase until customer_approved; purchase status must follow awaiting_purchase; assignment and activation require a recorded purchased number.
+- The client sees the Star69AI monthly rental quote and an explicit approval action.
+- These changes remain branch-only. The migration is not applied; no live number purchase or charge has occurred.
+

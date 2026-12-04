@@ -3277,3 +3277,13 @@ Implementation addendum — validation checkpoint:
 - The Pages project's project-level domains field still listed only `star69ai-web.pages.dev` at the last check; custom-domain activation has not yet completed.
 - Preserved all apex MX and SPF TXT records and the www Google Search Console TXT verification record. No Clerk, Resend DKIM/DMARC, Worker routes, application code, D1, billing, customer data, or provider settings were changed.
 - Next: wait for Pages HTTP validation / Google certificate issuance; recheck custom-domain status; verify HTTPS for both apex and www; verify canonical/redirect behavior and core homepage/pricing/demo/portal routes on the custom hostnames; then optionally enable Cloudflare proxy on the CNAMEs after Pages activation (Cloudflare Pages supports proxied custom-domain CNAMEs). Preserve GitHub Pages rollback details until smoke tests pass.
+
+
+# Admin customer operations efficiency — 2026-12-04 — REVIEW REQUIRED
+
+- Working branch: `feat/admin-customer-operations-efficiency-2026-12-04`, based on current `main`. This is a source-only proposal; do not merge without explicit founder approval.
+- Improved the existing authenticated Customer Accounts panel with client-side search across business name, email, contact, phone and customer ID; account-status and plan filters; 25/50/100-row pagination; result counts; and CSV export of all matching rows (not only the current page).
+- CSV output quotes fields and neutralizes formula-leading values to reduce spreadsheet formula-injection risk. Search/filter/pagination operate on the already authorized customer list and introduce no new API route or data access.
+- Existing customer status, allowance and workspace actions remain in place. No customer record, plan, subscription, payment, provider configuration, Worker, D1 schema/data, secret or DNS setting is changed by this UI work.
+- Validation: the admin contract test is extended to require the new controls and client-side behaviors; run Node syntax checks for `admin/admin.js` and `cloudflare/platform-worker.js`, Python contract tests and CodeQL on the PR.
+- Still required after review/merge: authenticated admin walkthrough, test search/filter/pagination/export with representative records, keyboard/screen-reader review, and responsive visual checks at 360px, 768px and 1280px. Source tests do not prove live admin acceptance.

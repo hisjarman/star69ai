@@ -1,3 +1,18 @@
+# Retell manual phone-number requests — 2026-12-04 — WORKER DEPLOYED / CUSTOMER FLOW NEEDS AUTHENTICATED QA
+
+- PR #383 was merged to main at merge commit 815d0c071429e5c94e3401a72b85d7b21fcaeaad. Its phone-order workflow CI and unified membership billing validation passed; CodeQL on the merge commit completed successfully (run 47248094170).
+- Before production change, created a complete Cloudflare D1 SQL export of the production database; export completed successfully at bookmark 00000223-00000006-00005137-19cd3211df0bcb3e0e331fc20155a516.
+- Created isolated D1 staging database star69ai-phone-orders-staging-20261203 (UUID 97829938-6deb-4628-8ba3-37f8e1a4b9cb), applied the phone-order migration, and verified the table and four indexes. Staging checks confirmed US local requests are accepted, Canadian toll-free is rejected, and a second open request for the same customer is rejected. Test rows were deleted; staging table is empty.
+- Applied migration cloudflare/migrations/20261203_global_phone_marketplace_manual_fulfillment.sql to production D1 (UUID 6cf68b12-2aa8-4ed4-9f92-8a7824520d1a). Verified avr_phone_number_orders and all four indexes exist. Migration is additive; no existing customer, call, number, billing or routing rows were modified.
+- Deployed cloudflare/platform-worker.js from main to production Worker avr-platform-api using Cloudflare API. Deployment ID 41b368fc-da2b-4967-8ea9-811bea16c026; version 985c2028-ebd2-436a-a56e-13313491b867; 100% traffic. Existing D1 binding remains pointed at production database. Existing secret bindings were retained using Cloudflare keep_bindings; secret values were not read or changed.
+- The new Worker source contains both /api/client/phone-number-orders and /api/admin/phone-number-orders routes, Retell GET verification and POST /v2/list-phone-numbers sync logic.
+- Important remaining verification: live authenticated customer/admin browser walkthrough, customer-to-customer isolation, provider failure handling, actual Retell number purchase/assignment and external inbound test call. No phone number was purchased, no customer charge was created, and no order is marked active. Customer phone-order UI is included in merged main; GitHub Pages publication and visual QA should be confirmed independently.
+- The production Worker API was deployed, but end-to-end customer-facing workflow is NOT yet certified as working until the remaining authenticated browser and live Retell tests pass. Keep manual Retell fulfillment and separate recurring rental billing requirements.
+- Temporary staging D1 database: star69ai-phone-orders-staging-20261203. It is isolated and contains only the empty test schema; remove it after final acceptance if no longer needed.
+- Backup export bookmark: 00000223-00000006-00005137-19cd3211df0bcb3e0e331fc20155a516. Do not expose signed export URL in public docs.
+ 
+---
+
 # Mission Control command-center foundation — 2026-12-03 — IN REVIEW
 
 - Founder authorized building and deploying the safe portions of a Retell-inspired customer command center.

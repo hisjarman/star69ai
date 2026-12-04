@@ -1,4 +1,16 @@
-# Mission Control command-center foundation — 2026-12-03 — IN REVIEW
+# Mission Control command-center foundation — 2026-12-03 — PR #381 MERGED / CI PASSED / LIVE PAGE VERIFY PENDING
+
+- PR #381 merged to main by squash at 078162c88127f7eced39ce454a659521d37eaff2. Unified membership billing validation and CodeQL both completed successfully on PR head 662340ff06a1ed8bd6ffa18978d6f767fe363c7d. GitHub Pages production deployment and responsive browser QA have not yet been independently verified; do not claim those checks passed.
+- Added a five-group navigation structure (Build, Deploy, Data, Monitor, System) using existing working destinations only. Existing pages are relabeled/grouped; no unimplemented Live Monitoring, AI QA, Alerts, Contacts, Chat History, customer API or Webhook controls are presented as live.
+- Added a dedicated Phone Numbers page that displays the existing tenant-assigned number list and explains the future purchase/assignment flow. It explicitly states self-service number purchasing is not enabled; no payment, Retell purchase, D1 write or routing change is initiated from this page.
+- Added docs/COMMAND_CENTER_FEATURE_PARITY_ROADMAP.md with verified current capability inventory, desired navigation, provider/billing architecture, phone provisioning workflow, safety gates and phased roadmap.
+- Inbound busy-number diagnosis (read-only, 2026-12-03): production Worker is bound to D1 database avr-trust-lab (6cf68b12-2aa8-4ed4-9f92-8a7824520d1a). Its only synchronized Retell-managed number is +14698193737, mapped to agent_cfad219b5d2d7a1708483e5a21 (Star69AI Demo Receptionist — Apex roofing), with customer_id=NULL and an inbound webhook configured at /webhooks/retell/inbound. The inbound handler immediately returns {call_inbound:{reject:true}} whenever the number has no customer_id or agent_id, so this number is rejected before the agent answers. The customer table currently has zero rows. This is a confirmed application-level rejection path if this is the number being called; Retell-side configuration and a live test remain unverified.
+- Do not remove the inbound webhook or bypass billing controls until the founder confirms the affected number and approves a demo-safe routing treatment. A safe fix should explicitly allowlist the demo number/agent, apply a bounded call-duration/rate limit, and keep customer billing enforcement fail-closed for actual customer numbers.
+- No Worker code, D1 schema/data, Stripe catalog/checkout, PayPal, Retell provider account, secrets, customer accounts, subscriptions, phone numbers or call routing were changed during this diagnosis.
+- Production billing gates from the 2026-12-03 sitewide pricing handoff remain in force. Do not enable customer checkout or number provisioning until end-to-end Stripe/PayPal, webhook replay/refund/dispute, entitlement, concurrency, tenant-isolation, legal, margin and authenticated browser QA pass.
+- Remaining verification: GitHub Pages deployment, responsive browser QA at 360/768/1280px, and provider-side inbound call test after approved routing correction.
+
+---
 
 - Founder authorized building and deploying the safe portions of a Retell-inspired customer command center.
 - Added a five-group navigation structure (Build, Deploy, Data, Monitor, System) using existing working destinations only. Existing pages are relabeled/grouped; no unimplemented Live Monitoring, AI QA, Alerts, Contacts, Chat History, customer API or Webhook controls are presented as live.

@@ -93,7 +93,7 @@ Declined, cancelled and failed are terminal/exception states with an auditable a
 
 ### Current limits and evidence
 
-Retell's published purchase guide states direct number purchasing is limited to US numbers in the guide version reviewed; newer Retell materials describe US and Canada local numbers and US toll-free purchasing. Verify current account-level availability and exact pricing in the Retell dashboard before quoting. Retell's public community support has described its v2 list-numbers endpoint as internal/unsupported; never use it as customer inventory. References: Retell purchase guide, Retell API documentation, Retell support discussion dated March 2026, and Retell's published phone-number guide reviewed November 2026.
+Retell's current official documentation describes Retell-managed US and Canada phone-number purchasing. The documented Create Phone Number API accepts country_code, area_code and toll_free parameters; GET Get Phone Number retrieves a specific purchased number; POST /v2/list-phone-numbers lists and filters numbers already in the account with pagination. The list endpoint is not an unpurchased-number inventory search, so it must not be presented as one. Star69AI verifies a manually purchased number with GET Get Phone Number, then syncs it locally; it uses the documented POST list endpoint for account synchronization. Confirm account eligibility, supported number type, regulatory requirements and actual monthly price in Retell before quoting. References: Retell current Purchase Phone Number guide and API references for Create, Get and List Phone Number.
 
 ### Competitive benchmark — HelloAnswer and VoiceAIWrapper
 

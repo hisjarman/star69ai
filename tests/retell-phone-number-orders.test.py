@@ -79,7 +79,12 @@ demo_guards = [
     'env.DEMO_REQUEST_LIMITER.limit({key:"retell-inbound-demo:"+phone+":"+callerNumber})',
     'env.DEMO_REQUEST_LIMITER.limit({key:"retell-inbound-demo-global:"+phone})',
     'max_call_duration_ms:180000',
+    'const customerControlledBillingEnabled=env=>env.CUSTOMER_CONTROLLED_BILLING_ENABLED==="true"&&env.CUSTOMER_CONTROLLED_BILLING_LAUNCH_APPROVED==="true";',
+    'if(!customerControlledBillingEnabled(env))',
+    'customerControlledBillingEnabled(env)',
 ]
+assert worker.count('env.CUSTOMER_CONTROLLED_BILLING_ENABLED==="true"') == 1, "Legacy billing flag must appear only inside the dual-key helper."
+
 for check in demo_guards:
     assert check in worker, f"Missing bounded demo inbound guard: {check}"
 

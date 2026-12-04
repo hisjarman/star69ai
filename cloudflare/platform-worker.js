@@ -1,4 +1,5 @@
 const DEFAULT_ORIGINS=["https://star69ai.com","https://www.star69ai.com","https://hisjarman.github.io"];
+const RETELL_INBOUND_DEMO_ALLOWLIST=new Map([["+14698193737","agent_cfad219b5d2d7a1708483e5a21"]]);
 let jwksCache={expires:0,keys:[]};
 const json=(data,status=200,origin,env)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer","Vary":"Origin",...(origin&&origins(env).includes(origin)?{"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"GET, POST, PUT, PATCH, DELETE, OPTIONS","Access-Control-Allow-Headers":"Authorization, Content-Type, Accept, Stripe-Signature, X-Retell-Signature","Access-Control-Max-Age":"86400"}:{})}});
 function origins(env){return (env.ALLOWED_ORIGINS||DEFAULT_ORIGINS.join(",")).split(",").map(x=>x.trim()).filter(Boolean)}
@@ -1528,12 +1529,21 @@ async function retellInboundWebhook(req,env){
  const payload=JSON.parse(raw),incoming=payload.call_inbound||payload,phone=String(incoming.to_number||payload.to_number||"").trim();
  if(!phone)return {call_inbound:{reject:true}};
  const number=await env.DB.prepare("SELECT customer_id,agent_id FROM avr_numbers WHERE phone_number=? LIMIT 1").bind(phone).first();
+ const callId=String(incoming.call_id||payload.call_id||"").trim();
+ const callerNumber=String(incoming.from_number||incoming.from||payload.from_number||"").trim();
+ const demoAgentId=RETELL_INBOUND_DEMO_ALLOWLIST.get(phone);
+ if(demoAgentId){
+  const incomingAgentId=String(incoming.agent_id||number?.agent_id||"").trim();
+  if(number?.agent_id!==demoAgentId||incomingAgentId!==demoAgentId||!callId||!callerNumber||!env.DEMO_REQUEST_LIMITER)return {call_inbound:{reject:true}};
+  const callerLimit=await env.DEMO_REQUEST_LIMITER.limit({key:"retell-inbound-demo:"+phone+":"+callerNumber});
+  const phoneLimit=await env.DEMO_REQUEST_LIMITER.limit({key:"retell-inbound-demo-global:"+phone});
+  if(!callerLimit.success||!phoneLimit.success)return {call_inbound:{reject:true}};
+  return {call_inbound:{override_agent_id:demoAgentId,agent_override:{agent:{max_call_duration_ms:180000}}}};
+ }
  if(!number?.customer_id||!number.agent_id)return {call_inbound:{reject:true}};
  const customer=await env.DB.prepare("SELECT * FROM avr_customers WHERE id=? LIMIT 1").bind(number.customer_id).first();
  if(!customer||customer.status!=="active")return {call_inbound:{reject:true}};
  const agentId=String(incoming.agent_id||number.agent_id||"");if(!agentId)return {call_inbound:{reject:true}};
- const callId=String(incoming.call_id||payload.call_id||"").trim();
- const callerNumber=String(incoming.from_number||incoming.from||payload.from_number||"").trim();
  const shieldSettings=await getCallShieldSettings(env,customer.id);
  const screening=await screenInboundCaller(env,customer.id,phone,callerNumber,callId);
  if(screening.blocked)return {call_inbound:{reject:true}};

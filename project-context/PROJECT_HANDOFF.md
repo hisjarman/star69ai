@@ -3086,3 +3086,12 @@ Implementation addendum — competitive benchmark and hardening (2026-12-03):
 - Added `tests/retell-phone-number-orders.test.py` for schema constraints, duplicate request prevention, country/type constraints and worker safety guards. The migration was smoke-tested independently in SQLite; the repository test script and browser/API end-to-end tests have not yet been run.
 - Still branch-only: no D1 migration applied, no Worker/site deployment, no Retell purchase, no customer charge, and no merge.
 
+Implementation addendum — client/admin safety and validation:
+- Client-facing phone-number copy now hides the underlying Retell provider name, following the white-label pattern benchmarked from HelloAnswer.
+- US toll-free is disabled in the customer form when Canada is selected; the Worker and D1 schema also reject Canadian toll-free requests.
+- Phone-number page is now included in the client dashboard's hash/deep-link allowlist.
+- Split private `admin_note` from customer-visible `customer_message`; clients only receive and display the customer message. Operations Command edits the customer-visible message separately.
+- Customer quote approval explicitly states that it authorizes manual purchase/assignment at the displayed monthly rental, but no payment is collected here and billing must be arranged separately before activation.
+- Added `.github/workflows/retell-phone-orders-validation.yml` to run Node syntax checks for Worker/client/admin JavaScript and the new SQLite/static safety test on relevant pull requests.
+- The latest PR head has GitHub Actions jobs running for phone-order validation, the existing billing schema smoke test, and CodeQL. Wait for all results before changing the PR from draft.
+

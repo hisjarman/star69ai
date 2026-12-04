@@ -1,12 +1,25 @@
 
 
-# Compliance disclosure correction — 2026-12-04 — PR PENDING
+# Compliance disclosure correction — 2026-12-04 — PR #387 MERGED / PAGES DEPLOYED
 
 - Corrected the Privacy Notice's stale public-hosting disclosure from GitHub Pages to Cloudflare Pages, matching the verified production project `star69ai-web` and attached custom domains.
 - Updated the Privacy Notice effective date/version to 2026-12-04 / 2026-12-04.1 because the provider disclosure materially changed.
-- Added a compliance-readiness register distinguishing verified source/configuration facts from items that still require operational evidence or qualified legal review. This is a working control register, not a certification or legal opinion.
+- Added `docs/COMPLIANCE_READINESS_REGISTER.md`, an internal control register; it is not a certification or legal opinion.
+- PR #387 was merged after all three CI checks passed. Merge commit: `a61c085fb73ea68ae3a53c8ed469a8ab89821fde`. Cloudflare Pages deployment `1d3f404c-da4b-43ea-b6b8-2c8d5a998b41` completed successfully.
 - No production billing, customer data, D1, DNS, phone provisioning, Retell settings, recording/SMS activation or Worker configuration changed.
-- PR is not merged; production publication awaits the normal review/approval process.
+
+# Strict analytics consent and communications audit — 2026-12-04 — PR #388 OPEN / NOT MERGED
+
+- Created branch `fix/strict-analytics-consent-and-recording-gates-2026-12-04` and opened PR #388. PR remains open and unmerged pending final CodeQL status and owner approval.
+- Audited all 66 repository HTML pages. Removed direct Google Tag Manager script loading and inline gtag bootstrap from every page that contained it. The protected `site-header.js` was restored unchanged. New `analytics-consent.js` defaults analytics/ad consent to denied, injects GTM only after explicit analytics opt-in, and adds a persistent Privacy choices link that resets the stored choice so visitors can withdraw/change consent; reject/essential choice does not load GTM.
+- Added `tests/analytics-consent.test.py` and extended Cloudflare Pages validation to run it for HTML and shared-header changes. Automated source test and CI still need to run before merge.
+- Audit found the customer paid-onboarding Retell `/create-agent` request omits `data_storage_setting` and `data_storage_retention_days`. Retell documents omitted defaults as storing everything and indefinite retention. The public demo-agent path uses `basic_attributes_only`. Worker webhook handling separately persists transcript, summary, recording URL and raw payload in D1, so provider settings alone do not govern Star69AI copies.
+- No customer SMS-send/STOP/HELP route or outbound AI-call campaign route was found in the Worker route inventory. Discovery form fields only record requested use cases; they do not implement these features. Admin marketing workflow is email-only, with active-status suppression, a seven-day follow-up interval, daily cap and unsubscribe confirmation.
+- **Do not activate paid customer agents, recording/transcription, SMS or outbound AI calling until per-customer consent, data retention/deletion, provider settings and caller notice controls are implemented and tested.** Keep billing fail-closed as already documented.
+- No production Worker, D1, Retell account, customer data, billing, DNS or phone configuration changed in this branch.
+
+---
+
 # Production correction batch — 2026-12-04 — CLOUDFLARE PAGES LIVE / RETELL DEMO WORKER DEPLOYED
 
 - **Frontend production state:** Cloudflare Pages project `star69ai-web`, GitHub source `hisjarman/star69ai`, production branch `main`; both `star69ai.com` and `www.star69ai.com` are attached and report domain status `active`. Latest verified Pages production deployment is `c327ace9-88c1-4abf-8028-e3fc92aca782`, triggered by main commit `f23b4b3434a5afe6947b73f4824f7f003bc2fe94`, successful at 2026-12-04 15:48 UTC. The preceding deployment `45008bde-64a2-444b-8584-19c0938435f4` also succeeded from merge commit `589f34c25b4825af5b8042452e76b5dc2103ab74`.

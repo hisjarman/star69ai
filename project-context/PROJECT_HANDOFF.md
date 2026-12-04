@@ -1,3 +1,19 @@
+# Cloudflare frontend migration — 2026-12-04 — STAGING PROJECT CREATED / CUTOVER NOT DONE
+
+- Founder authorized proceeding with the frontend migration from GitHub Pages to Cloudflare.
+- Verified Cloudflare zone `star69ai.com` is active and uses Cloudflare nameservers. Existing apex website records are four proxied GitHub Pages A records (`185.199.108.153` through `185.199.111.153`); `www` is a proxied CNAME to `hisjarman.github.io`. These records were not changed.
+- Verified existing production backend Workers and D1 remain separate. Existing `api.star69ai.com`, Clerk custom-domain, MX, SPF, DKIM and DMARC records must be preserved.
+- Created Cloudflare Pages project `star69ai-web`, hostname `star69ai-web.pages.dev`, connected to GitHub repository `hisjarman/star69ai`, production branch `main`, root directory `/`, no build command, output directory `/`, and preview deployments enabled for branches.
+- Initial project creation returned no deployment; this was resolved when the branch push triggered Cloudflare Pages. Latest branch commit `5e330e2f90ed70ba471b7fa6b56687134546e87d` completed all five deployment stages successfully (queued, initialize, clone_repo, build, deploy). Deployment ID `acb934a5-bafd-49ee-9df9-1e0c849cfaa4`; branch preview alias `https://infra-cloudflare-pages-front.star69ai-web.pages.dev`. Deployment manifest confirms the root website, assets, client/admin portals and static content were uploaded. Visual/responsive browser QA and authenticated origin QA remain outstanding.
+- Opened branch `infra/cloudflare-pages-frontend-migration-2026-12-04` with a migration runbook, a static-site contract test and a GitHub Actions validation workflow. The branch changes no website pages, Worker code/bindings/secrets, D1, DNS, Clerk, payments, Retell, customer data or GitHub Pages settings.
+- Cloudflare's GitHub integration and root static deployment are now verified through a successful branch preview. GitHub Actions Cloudflare Pages static-site contract test passed. CodeQL remains in progress at the time of this update. A pages.dev preview is not authenticated end-to-end evidence unless the preview origin is explicitly configured in Clerk and Worker CORS.
+- Do not attach `star69ai.com` or `www.star69ai.com`, change apex/www DNS, disable GitHub Pages, change API routing or claim migration complete until preview QA and an approved production cutover are complete. Preserve mail and identity DNS records during any future website-only DNS change.
+- Required next actions: verify the Pages preview deployment; test static paths and responsive rendering; validate auth/CORS and forms on an approved origin; add custom domains; switch only website apex/www records; run production smoke tests; retain GitHub Pages rollback until the Cloudflare site passes the observation period.
+- Migration plan: `docs/CLOUDFLARE_FRONTEND_MIGRATION.md`. CI check: `tests/cloudflare-pages-static-deploy.test.py`, invoked by `.github/workflows/cloudflare-pages-validation.yml`.
+- No PR merge or production cutover has been performed. Founder approval to merge into `main` remains required.
+
+---
+
 # Mission Control command-center foundation — 2026-12-03 — IN REVIEW
 
 - Founder authorized building and deploying the safe portions of a Retell-inspired customer command center.
@@ -3112,3 +3128,13 @@ Implementation addendum — validation checkpoint:
 - CodeQL is still running after a rerun; do not mark security review complete until its final result is green.
 - Remaining release gates: non-production D1 migration application, authenticated customer/admin browser walkthrough, tenant-isolation and provider-failure testing, inbound call verification, and separate founder approval to merge and deploy.
 
+# Cloudflare Pages preview verification and release policy — 2026-12-04
+
+- Founder confirmed the Cloudflare Pages preview works for homepage, pricing, demos, client portal and admin portal. This is founder-reported visual confirmation, not independent responsive/browser automation QA.
+- Latest recorded migration-branch deployment: `ebc32089-ab58-406d-bb90-51fde68177bb`, stage `deploy` successful; preview: `https://infra-cloudflare-pages-front.star69ai-web.pages.dev`. Pages project `star69ai-web` is connected to `hisjarman/star69ai`, production branch `main`, root output, no build command.
+- PR #385 remains OPEN and NOT MERGED: https://github.com/hisjarman/star69ai/pull/385. Recorded head: `1629e2c8ea0cd99df7813c4259eef39bdc282cc6`; Pages validation and CodeQL passed for that head. Recheck the current head and checks before merge. Explicit founder merge approval is still required; the standing auto-deploy preference is not merge approval.
+- Custom domains are not attached to Pages. Apex still uses the four proxied GitHub Pages A records; `www` still points to `hisjarman.github.io`. No production DNS cutover occurred. Keep GitHub Pages serving production until separately approved cutover and acceptance tests.
+- Standing release policy requested by founder: after an explicitly approved merge to `main`, GitHub-to-Cloudflare Pages integration should automatically deploy frontend changes; verify the resulting production deployment before calling it live. This policy is not proof that a post-merge production deployment has been tested.
+- Pages deploys only the frontend. Worker/API releases and D1 migrations remain separate controlled releases; never assume a Pages deploy publishes Worker code or applies migrations. DNS, billing, auth, customer data, secrets and provider settings are never changed automatically as part of a frontend release.
+- The `pages.dev` preview is not an approved authenticated integration origin. Worker CORS and human-verification hostname checks are configured for canonical `star69ai.com` origins. Do not weaken those controls to make preview auth work.
+- Before cutover: perform independent responsive/browser QA at 360px, 768px and 1280px; validate auth, API/CORS, forms and integrations on an approved origin; obtain explicit approval for PR merge and separate approval for apex/www DNS cutover; run production smoke tests and retain rollback capability. Preserve mail, Clerk and Worker DNS/routes.

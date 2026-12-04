@@ -574,7 +574,7 @@ function renderAgentRequests(items){
  }
  eliLauncher?.addEventListener("click",()=>setEliOpen(eliPanel?.hidden!==false));
  eliClose?.addEventListener("click",()=>setEliOpen(false));
- const initialPage=location.hash.slice(1);showPage(["overview","receptionist","integrations","billing","addons","calls","support","knowledge","intelligence","call-shield"].includes(initialPage)?initialPage:"overview");
+ const initialPage=location.hash.slice(1);showPage(["overview","receptionist","phone-numbers","integrations","billing","addons","calls","support","knowledge","intelligence","call-shield"].includes(initialPage)?initialPage:"overview");
  $("#sign-in").onclick=()=>clerk?.openSignIn();
  $("#sign-up").onclick=()=>clerk?.openSignUp();
  $("#refresh-dashboard").onclick=()=>load();

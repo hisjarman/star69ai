@@ -1,3 +1,16 @@
+# Admin Console production deployment — 2026-12-04
+
+- PR #391 was merged to `main` with founder approval after all six PR checks passed, including CodeQL.
+- Merge commit: `0096ff6d6be58581dfb4c35c0e06d23dbbb43f8a`.
+- Cloudflare Pages production deployment for that exact commit completed successfully at 2026-12-04 21:30:57Z. Production domains remain `star69ai.com` and `www.star69ai.com`.
+- Cloudflare Worker `avr-platform-api` was uploaded from the merged `cloudflare/platform-worker.js` source. Deployment `e766a4e2-bd64-4f94-8bb7-b9d542307a72`, version `2621ce35-0ab7-4254-b3b8-e44a35015e7c`, receives 100% traffic. The upload used `keep_bindings` for existing plain-text, secret-text, AI, D1 and rate-limit binding types; settings inspection confirmed the expected binding names/types remain attached. Cloudflare does not return secret values in the settings response.
+- Production D1 was previously queried read-only to confirm the setup-payment SELECT statements are valid; no customer/payment data was changed.
+- The admin UI/API source-contract workflow passed. PR CodeQL and post-merge CodeQL both passed.
+- **Still required before calling the admin console fully accepted:** authenticated production browser sign-in walkthrough, each tab/action smoke test, live Clerk-to-Worker authorization check, and responsive QA on phone/tablet/desktop. Direct external HTTP/browser access was unavailable during this run, so these checks are not claimed as completed.
+- No D1 migration, customer mutation, billing/payment change, Retell agent change, DNS change, or new secret value was performed.
+
+---
+
 # Admin Console functional-readiness hardening — 2026-12-04 — BRANCH / PR REVIEW REQUIRED
 
 - Working branch: `fix/admin-console-functional-readiness-2026-12-04`, based on current `main`. Do not merge without the founder's explicit approval.

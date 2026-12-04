@@ -569,7 +569,7 @@ async function maybeProvisionPaidOnboarding(env,onboardingId){
     llmId=llm.llm_id||llm.id;if(!llmId)throw Error("retell_llm_creation_missing_id");
     await env.DB.prepare("UPDATE avr_paid_onboardings SET llm_id=?,updated_at=? WHERE id=?").bind(llmId,new Date().toISOString(),onboardingId).run();
    }
-   const agent=await retellApi(env,"/create-agent","POST",{agent_name:("Star69AI Demo Receptionist — "+business).slice(0,160),response_engine:{type:"retell-llm",llm_id:llmId},voice_id:"retell-Cimo",language:"en-US"});
+   const agent=await retellApi(env,"/create-agent","POST",{agent_name:("Star69AI Demo Receptionist — "+business).slice(0,160),response_engine:{type:"retell-llm",llm_id:llmId},voice_id:"retell-Cimo",language:"en-US",data_storage_setting:"basic_attributes_only"});
    agentId=agent.agent_id||agent.id;if(!agentId)throw Error("retell_agent_creation_missing_id");
    const raw={...agent,channel:"voice",_avr_engine_type:"retell-llm",_avr_engine_id:llmId,paid_onboarding_id:onboardingId,demo_only:true};
    await env.DB.prepare("INSERT INTO avr_agents(agent_id,agent_name,customer_id,voice_id,language,status,raw_json,synced_at) VALUES(?,?,?,?,?,'demo',?,?) ON CONFLICT(agent_id) DO UPDATE SET customer_id=excluded.customer_id,agent_name=excluded.agent_name,raw_json=excluded.raw_json,synced_at=excluded.synced_at").bind(agentId,agent.agent_name||("Star69AI Demo Receptionist — "+business),customer.id,agent.voice_id||"retell-Cimo",agent.language||"en-US",JSON.stringify(raw),new Date().toISOString()).run();
@@ -1611,18 +1611,21 @@ async function retellWebhook(req,env){
  const phone=line?await env.DB.prepare("SELECT customer_id FROM avr_numbers WHERE phone_number=?").bind(line).first():null;
  const agentRow=agent?await env.DB.prepare("SELECT customer_id FROM avr_agents WHERE agent_id=?").bind(agent).first():null;
  const cid=phone?.customer_id||agentRow?.customer_id||null;
- await env.DB.prepare("INSERT OR IGNORE INTO avr_retell_events(event_id,event_type,call_id,agent_id,customer_id,payload_json) VALUES(?,?,?,?,?,?)")
- .bind(eventKey,event, id,agent,cid,JSON.stringify(p).slice(0,100000)).run();
  const start=call.start_timestamp||null,end=call.end_timestamp||null;
  const duration=call.duration_ms||((start&&end)?end-start:null);
  const callStatus=call.call_status||(event==="call_ended"?"ended":event==="call_analyzed"?"analyzed":event);
- const analysis=call.call_analysis||{};
- await env.DB.prepare("INSERT INTO avr_calls(call_id,customer_id,agent_id,phone_number,from_number,to_number,direction,call_status,duration_ms,start_timestamp,end_timestamp,transcript,recording_url,call_summary,user_sentiment,disconnection_reason,raw_json) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(call_id) DO UPDATE SET customer_id=COALESCE(excluded.customer_id,avr_calls.customer_id),agent_id=COALESCE(excluded.agent_id,avr_calls.agent_id),phone_number=COALESCE(excluded.phone_number,avr_calls.phone_number),from_number=COALESCE(excluded.from_number,avr_calls.from_number),to_number=COALESCE(excluded.to_number,avr_calls.to_number),direction=COALESCE(excluded.direction,avr_calls.direction),call_status=excluded.call_status,duration_ms=COALESCE(excluded.duration_ms,avr_calls.duration_ms),start_timestamp=COALESCE(excluded.start_timestamp,avr_calls.start_timestamp),end_timestamp=COALESCE(excluded.end_timestamp,avr_calls.end_timestamp),transcript=COALESCE(excluded.transcript,avr_calls.transcript),recording_url=COALESCE(excluded.recording_url,avr_calls.recording_url),call_summary=COALESCE(excluded.call_summary,avr_calls.call_summary),user_sentiment=COALESCE(excluded.user_sentiment,avr_calls.user_sentiment),disconnection_reason=COALESCE(excluded.disconnection_reason,avr_calls.disconnection_reason),raw_json=excluded.raw_json")
- .bind(id,cid,agent,line,call.from_number||null,to,direction,callStatus,duration,start,end,call.transcript||null,call.recording_url||null,analysis.call_summary||null,analysis.user_sentiment||null,call.disconnection_reason||null,JSON.stringify(p).slice(0,100000)).run();
- if(cid&&event==="call_analyzed"){
-  try{await analyzeCallIntelligence(env,cid,id,call.transcript||"",analysis.call_summary||"")}
-  catch(error){console.error("call_intelligence_analysis_failed",id,String(error?.message||"analysis_failed"))}
- }
+ // Privacy-first default: webhook bodies can contain transcripts and recording URLs even
+ // when Retell is configured for basic_attributes_only. Persist only operational metadata.
+ // Content capture remains unavailable until explicit per-customer authorization,
+ // a defined retention period, and tested deletion controls are implemented.
+ const metadataPayload={event,call:{call_id:id,agent_id:agent,from_number:call.from_number||null,to_number:to,direction,call_status:callStatus,duration_ms:duration,start_timestamp:start,end_timestamp:end,disconnection_reason:call.disconnection_reason||null}};
+ const metadataJson=JSON.stringify(metadataPayload);
+ await env.DB.prepare("INSERT OR IGNORE INTO avr_retell_events(event_id,event_type,call_id,agent_id,customer_id,payload_json) VALUES(?,?,?,?,?,?)")
+  .bind(eventKey,event,id,agent,cid,metadataJson).run();
+ await env.DB.prepare("INSERT INTO avr_calls(call_id,customer_id,agent_id,phone_number,from_number,to_number,direction,call_status,duration_ms,start_timestamp,end_timestamp,transcript,recording_url,call_summary,user_sentiment,disconnection_reason,raw_json) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(call_id) DO UPDATE SET customer_id=COALESCE(excluded.customer_id,avr_calls.customer_id),agent_id=COALESCE(excluded.agent_id,avr_calls.agent_id),phone_number=COALESCE(excluded.phone_number,avr_calls.phone_number),from_number=COALESCE(excluded.from_number,avr_calls.from_number),to_number=COALESCE(excluded.to_number,avr_calls.to_number),direction=COALESCE(excluded.direction,avr_calls.direction),call_status=excluded.call_status,duration_ms=COALESCE(excluded.duration_ms,avr_calls.duration_ms),start_timestamp=COALESCE(excluded.start_timestamp,avr_calls.start_timestamp),end_timestamp=COALESCE(excluded.end_timestamp,avr_calls.end_timestamp),transcript=NULL,recording_url=NULL,call_summary=NULL,user_sentiment=NULL,disconnection_reason=COALESCE(excluded.disconnection_reason,avr_calls.disconnection_reason),raw_json=excluded.raw_json")
+  .bind(id,cid,agent,line,call.from_number||null,to,direction,callStatus,duration,start,end,null,null,null,null,call.disconnection_reason||null,metadataJson).run();
+ // Do not run content-based intelligence or send call-summary emails by default.
+ // call_ended billing settlement below intentionally remains independent of content.
  if(event==="call_ended"){
   const controlledReservation=await env.DB.prepare("SELECT customer_id FROM avr_minute_reservations WHERE call_id=? AND status='reserved' LIMIT 1").bind(id).first();
   if(controlledReservation)await settleCustomerControlledCall(env,controlledReservation.customer_id,id,duration,eventKey);
@@ -1645,9 +1648,8 @@ async function retellWebhook(req,env){
    if(over>=limit)await sendOverageProtectionNotice(env,customer,periodKey,"blocked_75",over,limit,limit);
   }
  }
- if(event==="call_analyzed"&&cid)await sendAutomaticCallSummary(env,cid,id);
  await env.DB.prepare("INSERT OR IGNORE INTO avr_webhook_events(provider,event_id) VALUES('retell',?)").bind(eventKey).run();
- return {received:true,event,call_id:id,customer_matched:!!cid};
+ return {received:true,event,call_id:id,customer_matched:!!cid,content_retained:false};
 }
 
 const PUBLIC_DEMO_SPECS=[

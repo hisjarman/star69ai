@@ -15,11 +15,11 @@ This register separates facts verified in the repository/production handoff from
 | Backend | Production handoff identifies Cloudflare Workers and D1; Worker deployed with existing bindings | Infrastructure identified; security/control effectiveness still needs testing |
 | AI voice provider | Privacy, Terms, AI Use and Recording notices identify Retell AI when enabled | Disclosed; confirm exact account-level processing, retention and subprocessors |
 | AI transparency | AI Use notice says the configured greeting should identify the system as AI and not falsely claim to be human | Policy requirement; inspect every active agent greeting before activation |
-| Recording/transcription | Notice says configuration-specific and requires customer review, caller notice and consent where required | Policy requirement; no universal recording behavior or consent implementation certified |
+| Recording/transcription | Public demo-agent creation sets Retell `data_storage_setting` to `basic_attributes_only`; paid-onboarding agent creation currently omits this field | Retell documents the default as `everything` with indefinite retention when no retention period is set. Paid-agent storage and D1 retention are not yet governed by a verified per-customer consent/retention control; do not activate customer agents until resolved |
 | SMS | SMS terms state messaging is not automatically active and requires a written scope and consent/opt-out controls | Policy requirement; carrier registration and technical STOP/HELP/suppression behavior unverified |
 | Billing | Production handoff says customer-controlled billing requires both enablement and launch-approval bindings; approval binding is absent; catalog entries remain draft/non-public | Checkout remains fail-closed; keep it that way pending acceptance testing |
 | Customer deletion | Privacy and Terms describe a deletion request workflow, call pause, subscription cancellation scheduling, provider cleanup and final confirmation | Published process; end-to-end provider cleanup and final confirmation still require testing |
-| Website analytics | Legal pages load Google Tag Manager and include consent-mode defaults on Privacy and Terms pages | Consent configuration and tag firing behavior across every page must be tested; do not assume the banner alone blocks every tag |
+| Website analytics | The shared privacy-choice interface records accept/reject/customize choices; this branch removes direct GTM script tags from all audited HTML pages; `analytics-consent.js` loads GTM only after explicit analytics opt-in and adds a persistent Privacy choices link to reset/withdraw the stored choice | Source-level regression test added; clean-browser testing of accept, reject, persistence, withdrawal and actual network requests remains required before declaring the control verified |
 
 ## 2. Required launch gates
 
@@ -89,7 +89,7 @@ Do not enable the relevant feature until its gate is evidenced and recorded.
 - No evidence in the handoff establishes carrier registration, consent capture/retention, production SMS opt-out testing, a signed DPA, or attorney review of the legal documents.
 - The latest production audit reported no customer profiles, billing profiles or memberships; do not mistake an empty customer database for proof that onboarding controls have passed.
 
-## 5. Operating rule
+## 6. Operating rule
 
 **A feature is not compliant merely because a policy page describes it.** Before enabling a feature, retain evidence that the relevant customer authorization, technical control, provider configuration, required registration and jurisdiction-specific review are complete. Keep billing, outbound AI calling, recording/transcription and SMS disabled wherever their respective gates are incomplete.
 

@@ -1,3 +1,17 @@
+# Cloudflare deployment automation — 2026-12-04 — BRANCH / PR REVIEW REQUIRED
+
+- Verified live Cloudflare Pages project star69ai-web is connected to GitHub repository hisjarman/star69ai, production branch main, root directory /, and automatic production deployments are enabled. Latest production deployment was triggered by github:push on main and completed successfully.
+- Verified Worker avr-platform-api has no Cloudflare Workers Builds Git configuration. Recent Worker versions were uploaded separately through the API, so Worker source changes were not yet automatically deployed from GitHub.
+- Added .github/workflows/deploy-cloudflare-worker.yml on branch ops/cloudflare-worker-auto-deploy-2026-12-04. On a push to main that changes cloudflare/platform-worker.js, it validates module syntax and uploads the Worker through Cloudflare's multipart API.
+- The upload explicitly uses keep_bindings for plain_text, secret_text, ai, d1, and ratelimit binding types to preserve existing Cloudflare-managed configuration and secret values. It does not print or transfer secret values.
+- The workflow requires GitHub Actions repository secrets CLOUDFLARE_API_TOKEN (Cloudflare API token with permission to edit Workers scripts) and CLOUDFLARE_ACCOUNT_ID. These secrets cannot be created/read through the available GitHub connection and have NOT been assumed to exist. Add them in GitHub repository Settings → Secrets and variables → Actions before the first automated Worker deployment.
+- D1 migrations intentionally remain manual/reviewed. No automatic schema mutation is introduced. Pages remains managed by its existing Cloudflare Git integration; no duplicate Pages deployment workflow was added.
+- README deployment and architecture descriptions were corrected from obsolete GitHub Pages wording to Cloudflare Pages.
+- Not active on production yet: this branch must pass CI and be explicitly approved/merged. Then add the two repository secrets and verify a Worker-source push deploys successfully while preserving all bindings. Do not claim Worker auto-deployment is active until that first production workflow run succeeds.
+- No production Worker code, D1 data/schema, secrets, bindings, DNS, billing, customer records, Retell settings, or Pages project settings were changed by this branch.
+
+---
+
 # Admin Console production deployment — 2026-12-04
 
 - PR #391 was merged to `main` with founder approval after all six PR checks passed, including CodeQL.

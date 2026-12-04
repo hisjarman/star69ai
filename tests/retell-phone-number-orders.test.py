@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 """SQLite and static smoke tests for Retell-only manual phone fulfillment."""
-import re
 import sqlite3
 from pathlib import Path
 

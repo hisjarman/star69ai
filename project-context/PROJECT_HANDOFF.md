@@ -3077,3 +3077,12 @@ Implementation addendum:
 - The client sees the Star69AI monthly rental quote and an explicit approval action.
 - These changes remain branch-only. The migration is not applied; no live number purchase or charge has occurred.
 
+Implementation addendum — competitive benchmark and hardening (2026-12-03):
+- Founder confirmed the request/quote/manual Retell fulfillment model.
+- Competitive review: HelloAnswer documents an agency-owned Retell account/API key used server-side for provisioning and scoped client portals; VoiceAIWrapper documents a broader provider-agnostic model and says it does not itself provide phone numbers. Star69AI intentionally follows the Retell-only path, not VoiceAIWrapper's multi-provider path.
+- Fixed customer quote approval URL parsing; customer approval is tied to the UUID in the route and the authenticated customer's own order.
+- Admin cannot set customer_approved directly. That state is only reached through the authenticated customer approval endpoint.
+- Added US-only toll-free validation, required the Retell number identifier when recording a purchase, added one-open-request-per-customer database uniqueness, and blocked cross-customer reassignment of already-owned Retell numbers/agents.
+- Added `tests/retell-phone-number-orders.test.py` for schema constraints, duplicate request prevention, country/type constraints and worker safety guards. The migration was smoke-tested independently in SQLite; the repository test script and browser/API end-to-end tests have not yet been run.
+- Still branch-only: no D1 migration applied, no Worker/site deployment, no Retell purchase, no customer charge, and no merge.
+

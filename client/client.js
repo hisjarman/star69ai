@@ -468,6 +468,17 @@ function renderAgentRequests(items){
    }).join(""):'<div class="empty">No intelligence reports yet. The system analyzes each call when Retell marks it call_analyzed.</div>';
   }catch(e){status.textContent="Could not load intelligence: "+e.message;root.innerHTML='<div class="empty">Intelligence data is temporarily unavailable.</div>'}
  }
+ async function loadPhoneOrders(){
+  const root=$("#phone-order-list");if(!root)return;
+  try{const d=await api("/api/client/phone-number-orders");const orders=d.orders||[];
+   const labels={requested:"Request received",reviewing:"Under review",quoted:"Quote ready",customer_approved:"Approved",awaiting_purchase:"Awaiting purchase",purchased:"Number purchased",assignment_pending:"Assignment pending",active:"Active",declined:"Declined",cancelled:"Cancelled",failed:"Needs attention"};
+   root.innerHTML=orders.length?orders.map(o=>'<article class="resource"><div><b>'+safe(o.requested_country_code)+" · "+safe(o.requested_number_type.replace("_"," "))+'</b><span class="small">'+safe(o.requested_area_code?"Area code "+o.requested_area_code:"No area-code preference")+(o.purchased_number?" · "+safe(o.purchased_number):"")+'</span><span class="small">Status: '+safe(labels[o.status]||o.status)+'</span>'+(o.admin_note?'<p class="small">'+safe(o.admin_note)+'</p>':"")+'</div></article>').join(""):'<div class="empty">No number requests yet. Submit a request above and our team will review it.</div>';
+  }catch(e){root.innerHTML='<div class="empty">Could not load number requests: '+safe(e.message)+'</div>'}
+ }
+ $("#phone-number-request-form")?.addEventListener("submit",async e=>{
+  e.preventDefault();const b=$("#phone-request-submit"),status=$("#phone-request-status");b.disabled=true;status.textContent="Submitting…";
+  try{await api("/api/client/phone-number-orders",{method:"POST",body:JSON.stringify({countryCode:$("#phone-country").value,numberType:$("#phone-type").value,areaCode:$("#phone-area-code").value.trim(),preference:$("#phone-preference").value.trim(),customerNote:$("#phone-request-note").value.trim()})});status.textContent="Request received. No number was purchased and no charge was made.";e.currentTarget.reset();await loadPhoneOrders()}catch(err){status.textContent=err.message||"Could not submit request."}finally{b.disabled=false}
+ });
  async function load(){await loadCallShield();
   if(loading)return;loading=true;$("#refresh-dashboard").disabled=true;
   try{
@@ -512,6 +523,7 @@ function renderAgentRequests(items){
 
    $("#number-list").innerHTML=d.numbers.length?d.numbers.map(n=>'<div class="resource"><b>'+safe(n.phone_number)+'</b><span class="small">'+safe(n.nickname||"Business line")+'</span></div>').join(""):'<div class="empty"><b>Phone number not assigned yet</b><p class="small">That is expected at this stage. Your demo can be reviewed before a business number is assigned. We will complete number assignment and live-call testing during managed launch.</p></div>';
    renderCalls(d.calls||[],customer.email||"");
+   await loadPhoneOrders();
    await loadIntelligence();
    await Promise.all([loadAddons(),loadTickets(),loadCallEmailSettings(),loadAgentConfiguration(),loadFlexWallet(),loadCustomerControlledBilling(),loadAccountLifecycle()]);
    renderReceptionistStatus(d);

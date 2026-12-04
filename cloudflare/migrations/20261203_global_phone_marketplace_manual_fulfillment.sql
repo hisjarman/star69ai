@@ -32,3 +32,6 @@ CREATE INDEX IF NOT EXISTS idx_phone_number_orders_customer_created
   ON avr_phone_number_orders(customer_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_phone_number_orders_purchased_number
   ON avr_phone_number_orders(purchased_number);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_phone_number_orders_one_open_per_customer
+  ON avr_phone_number_orders(customer_id)
+  WHERE status NOT IN ('active','declined','cancelled','failed');

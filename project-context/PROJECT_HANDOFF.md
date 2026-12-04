@@ -1,13 +1,15 @@
-# Privacy-first call-content retention — 2026-12-04 — IMPLEMENTED ON BRANCH / REVIEW REQUIRED
+# Privacy-first call-content retention — 2026-12-04 — PR #389 MERGED / WORKER DEPLOYED
 
 - Founder approved the default: Star69AI must not retain call recordings or transcripts by default. Call-content AI analysis and automatic call-summary emails are also off unless a separate customer authorization and tested retention/deletion workflow exists.
-- Branch: `fix/default-call-content-retention-off-2026-12-04`. This is code-only work; it is not merged or deployed.
-- New customer-specific demo/paid-onboarding Retell voice agents are explicitly created with `data_storage_setting: "basic_attributes_only"`. The public demo agent path already used this setting.
-- Retell's basic-attributes setting does not itself remove transcript/recording fields from webhook payloads. The Worker now constructs a minimized metadata payload and does not persist transcript, recording URL, provider summary, sentiment, or the raw webhook body into `avr_calls` or `avr_retell_events`.
+- PR #389 merged to `main`: `58390d0ded82979f073cb0d90d7e7e12c89b7d1c`.
+- Cloudflare Worker `avr-platform-api` deployed successfully from merged `cloudflare/platform-worker.js`; active deployment `1628ffbd-a613-4fe7-95fb-494288ff9882`, version `55872bfc-8e7b-467a-b896-730c91cf47d4`, version number 110, 100% traffic. Source file SHA: `c0470babe6cac306844d6671ef04d6d40c1d451e`.
+- Deployment preserved the existing 41 bindings, including D1, Workers AI, Retell, Stripe, Clerk, PayPal, Resend, rate limiters and all 29 secret bindings. No secret values were read or changed.
+- New customer-specific Retell voice agents are explicitly created with `data_storage_setting: "basic_attributes_only"`. The public demo agent path already used this setting.
+- Retell's basic-attributes setting does not itself remove transcript/recording fields from webhook payloads. The Worker constructs a minimized metadata payload and does not persist transcript, recording URL, provider summary, sentiment, or raw webhook body into `avr_calls` or `avr_retell_events`.
 - The Worker no longer invokes call-content intelligence analysis or automatic call-summary email from the Retell webhook. Call duration/timestamps/status and existing call-ended billing settlement, Minute Vault, Flex wallet and overage logic remain in place.
-- This release does not yet provide a customer-facing opt-in workflow. Recording/transcription and content-based Intelligence Report/summary email must remain unavailable until explicit customer authorization, a defined retention period, scheduled deletion, provider controls, and caller-notice approval are implemented and tested.
-- Historical production D1 call/event rows are not deleted or rewritten by this branch. No production Worker deployment, D1 migration/write, Retell account mutation, customer change, billing change or phone change has been performed.
-- Validation is added in `tests/call-data-privacy.test.py` and a dedicated GitHub Actions workflow. Verify all checks and review the diff before requesting merge approval.
+- This release does not provide a customer-facing opt-in workflow. Recording/transcription and content-based Intelligence Report/summary email must remain unavailable until explicit customer authorization, a defined retention period, scheduled deletion, provider controls, and caller-notice approval are implemented and tested.
+- Historical production D1 call/event rows are not deleted or rewritten. No D1 migration/write, Retell account mutation, customer change, billing change or phone change was performed.
+- Regression tests are in `tests/call-data-privacy.test.py`; dedicated validation and CodeQL passed before merge.
 
 ---
 

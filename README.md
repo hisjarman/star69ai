@@ -50,7 +50,7 @@ The $99 monthly membership uses Stripe after the separate $69 PayPal setup payme
 
 ## Website and repository structure
 
-The public website is a static site published from the repository root through GitHub Pages using the custom domain in `CNAME`.
+The public website is a static site published from the repository root through Cloudflare Pages. The Cloudflare Pages project star69ai-web is connected to this GitHub repository and deploys pushes to main automatically.
 
 - Root HTML/CSS/JavaScript — public marketing website and content.
 - `client/` — customer portal frontend.
@@ -65,7 +65,7 @@ The public website is a static site published from the repository root through G
 
 | Component | Responsibility |
 |---|---|
-| GitHub Pages | Hosts the public Star69AI website, customer portal and admin frontend |
+| Cloudflare Pages | Hosts the public Star69AI website, customer portal and admin frontend; GitHub main is the connected production source |
 | Cloudflare Workers | Runs the API and server-side integrations |
 | Cloudflare D1 | Stores application, customer, call, support and Trust Lab data |
 | Clerk | Customer and administrator authentication; authorization is also enforced server-side |
@@ -99,10 +99,10 @@ Outgoing transactional email templates use Star69AI branding. API keys, signing 
 
 1. Work on a feature or fix branch; inspect the current source and project handoff before changing behavior.
 2. Preserve the existing GitHub Pages root layout, custom domain, client login/navigation, Formspree form, Trust Lab and partner workflows.
-3. Use GitHub Pages for static hosting and Cloudflare Workers/D1 for backend services. **Do not introduce Render or restore obsolete Manus deployment paths.**
+3. Use Cloudflare Pages for static hosting and Cloudflare Workers/D1 for backend services. **Do not introduce Render or restore obsolete Manus deployment paths.**
 4. Keep secrets out of source code, commits, issues and public frontend configuration.
 5. Test mobile and desktop layouts, form submission, navigation, authentication boundaries, tenant isolation and relevant integrations.
-6. Deploy Worker code separately from GitHub Pages. SQL migrations must be applied explicitly; a website commit does not deploy a Worker or apply a database migration.
+6. Cloudflare Pages automatically deploys approved pushes to main. The platform Worker is deployed by the deploy-cloudflare-worker GitHub Actions workflow when cloudflare/platform-worker.js changes; this workflow requires the GitHub Actions secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID. SQL migrations remain a separate, explicitly reviewed operation; a website or Worker deployment never applies a D1 migration automatically.
 7. Never describe a feature as live, billable or production-ready unless its deployment and end-to-end behavior have been verified.
 
 ## Security and operational checklist

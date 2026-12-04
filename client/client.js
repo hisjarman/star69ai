@@ -476,6 +476,7 @@ function renderAgentRequests(items){
    root.querySelectorAll("[data-phone-approve]").forEach(b=>b.onclick=async()=>{b.disabled=true;try{await api("/api/client/phone-number-orders/"+b.dataset.phoneApprove+"/approve",{method:"POST",body:"{}"});await loadPhoneOrders()}catch(e){note(e.message,true)}finally{b.disabled=false}});
   }catch(e){root.innerHTML='<div class="empty">Could not load number requests: '+safe(e.message)+'</div>'}
  }
+ $("#phone-country")?.addEventListener("change",()=>{const toll=$("#phone-type")?.querySelector('option[value="toll_free"]');if(toll){toll.disabled=$("#phone-country").value!=="US";if(toll.disabled&&$("#phone-type").value==="toll_free")$("#phone-type").value="local"}});
  $("#phone-number-request-form")?.addEventListener("submit",async e=>{
   e.preventDefault();const b=$("#phone-request-submit"),status=$("#phone-request-status");b.disabled=true;status.textContent="Submitting…";
   try{await api("/api/client/phone-number-orders",{method:"POST",body:JSON.stringify({countryCode:$("#phone-country").value,numberType:$("#phone-type").value,areaCode:$("#phone-area-code").value.trim(),preference:$("#phone-preference").value.trim(),customerNote:$("#phone-request-note").value.trim()})});status.textContent="Request received. No number was purchased and no charge was made.";e.currentTarget.reset();await loadPhoneOrders()}catch(err){status.textContent=err.message||"Could not submit request."}finally{b.disabled=false}

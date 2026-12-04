@@ -20,7 +20,7 @@ required = {
     "id", "customer_id", "requested_country_code", "requested_area_code",
     "requested_number_type", "provider_monthly_cents", "star69_monthly_cents",
     "status", "customer_message", "purchased_number", "provider_number_id", "assigned_agent_id",
-    "accepted_at", "purchased_at", "activated_at",
+    "accepted_at", "purchased_at", "activated_at", "billing_confirmed_at", "inbound_test_passed_at",
 }
 assert required <= columns, required - columns
 
@@ -58,6 +58,8 @@ checks = [
     "customer_approval_required_before_purchase",
     "purchase_must_follow_customer_approval",
     "record_the_retell_phone_number_id_after_purchase",
+    "confirm_number_rental_billing_before_activation",
+    "confirm_successful_inbound_test_before_activation",
     "phone_number_already_assigned_to_another_customer",
     "agent_already_assigned_to_another_customer",
     "sync_and_assign_the_purchased_retell_number_to_this_customer_first",

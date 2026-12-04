@@ -15,7 +15,7 @@ This register separates facts verified in the repository/production handoff from
 | Backend | Production handoff identifies Cloudflare Workers and D1; Worker deployed with existing bindings | Infrastructure identified; security/control effectiveness still needs testing |
 | AI voice provider | Privacy, Terms, AI Use and Recording notices identify Retell AI when enabled | Disclosed; confirm exact account-level processing, retention and subprocessors |
 | AI transparency | AI Use notice says the configured greeting should identify the system as AI and not falsely claim to be human | Policy requirement; inspect every active agent greeting before activation |
-| Recording/transcription | PR #389 is merged and deployed to Worker `avr-platform-api` (version 110, 100% traffic). Retell agents use `basic_attributes_only`; webhook persistence is minimized to operational metadata, with transcripts, recording URLs, summaries, sentiment and raw payloads discarded | No customer opt-in or retention/deletion workflow exists yet. Keep recording/transcription and content analysis unavailable until explicit authorization, caller notice, defined retention and automated deletion controls are built and tested. Historical D1/provider records are not retroactively deleted |
+| Recording/transcription | PR #389 is merged and deployed to Worker `avr-platform-api` (version 110, 100% traffic). Retell agents use `basic_attributes_only`; webhook persistence is minimized to operational metadata, with transcripts, recording URLs, summaries, sentiment and raw payloads discarded | No customer opt-in or retention/deletion workflow exists yet. Keep recording/transcription and content analysis unavailable until explicit authorization, caller notice, defined retention and automated deletion controls are built and tested. Historical D1 call/event records were exported and deleted on 2026-12-04 (18 call rows and 51 event rows); external Retell/CloudFront copies have not yet been verified or deleted |
 | SMS | SMS terms state messaging is not automatically active and requires a written scope and consent/opt-out controls | Policy requirement; carrier registration and technical STOP/HELP/suppression behavior unverified |
 | Billing | Production handoff says customer-controlled billing requires both enablement and launch-approval bindings; approval binding is absent; catalog entries remain draft/non-public | Checkout remains fail-closed; keep it that way pending acceptance testing |
 | Customer deletion | Privacy and Terms describe a deletion request workflow, call pause, subscription cancellation scheduling, provider cleanup and final confirmation | Published process; end-to-end provider cleanup and final confirmation still require testing |
@@ -35,7 +35,8 @@ Do not enable the relevant feature until its gate is evidenced and recorded.
 ### B. Recording and transcription
 - [x] Keep call-content retention disabled by default in Retell and Star69AI D1; discard webhook transcript/recording/summary content by default (PR #389, merged and deployed Dec 4, 2026).
 - [ ] Do not enable transcript capture, recordings, content-based AI analysis or summary emails until customer authorization, caller notice, provider configuration, a specific retention period and automated deletion are implemented and tested.
-- [ ] Review and apply a separately approved cleanup plan to historical demo/test call content; do not assume the new webhook behavior retroactively deletes existing D1 rows or Retell records.
+- [x] Export and delete historical unlinked demo/test call content from production D1 on 2026-12-04 (18 `avr_calls` rows and 51 `avr_retell_events` rows); immediate post-delete verification returned zero rows in both tables. The pre-delete D1 export completed successfully.
+- [ ] Separately verify and delete/expire historical recordings and transcript copies retained by Retell or CloudFront/CDN; the D1 cleanup does not cover external provider storage.
 - [ ] For each customer deployment, record whether audio recording, live transcription, post-call transcription and summaries are enabled separately.
 - [ ] Record the customer/business locations and reasonably relevant caller jurisdictions for legal review.
 - [ ] Obtain customer approval of the exact greeting/notice and document the consent or other legal basis.
@@ -85,6 +86,7 @@ Do not enable the relevant feature until its gate is evidenced and recorded.
 
 ## 4. Known unresolved items from the latest production handoff
 
+- Historical D1 cleanup is complete, but external Retell/CloudFront copies still require provider-side retention/deletion verification.
 - Real external inbound demo call has not been certified end-to-end.
 - Public Worker health endpoint response has not been independently verified in the last external smoke test.
 - Stripe and PayPal end-to-end acceptance tests remain incomplete.

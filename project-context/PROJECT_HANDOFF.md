@@ -1,4 +1,4 @@
-# Cloudflare frontend migration — 2026-12-04 — STAGING PROJECT CREATED / CUTOVER NOT DONE
+# Cloudflare frontend migration — 2026-12-04 — PAGES PRODUCTION DEPLOYED / CUSTOM-DOMAIN CUTOVER PENDING
 
 - Founder authorized proceeding with the frontend migration from GitHub Pages to Cloudflare.
 - Verified Cloudflare zone `star69ai.com` is active and uses Cloudflare nameservers. Existing apex website records are four proxied GitHub Pages A records (`185.199.108.153` through `185.199.111.153`); `www` is a proxied CNAME to `hisjarman.github.io`. These records were not changed.
@@ -3138,3 +3138,15 @@ Implementation addendum — validation checkpoint:
 - Pages deploys only the frontend. Worker/API releases and D1 migrations remain separate controlled releases; never assume a Pages deploy publishes Worker code or applies migrations. DNS, billing, auth, customer data, secrets and provider settings are never changed automatically as part of a frontend release.
 - The `pages.dev` preview is not an approved authenticated integration origin. Worker CORS and human-verification hostname checks are configured for canonical `star69ai.com` origins. Do not weaken those controls to make preview auth work.
 - Before cutover: perform independent responsive/browser QA at 360px, 768px and 1280px; validate auth, API/CORS, forms and integrations on an approved origin; obtain explicit approval for PR merge and separate approval for apex/www DNS cutover; run production smoke tests and retain rollback capability. Preserve mail, Clerk and Worker DNS/routes.
+
+
+# Cloudflare Pages production deployment — 2026-12-04
+
+- Founder explicitly approved merging PR #385. PR #385 was squash-merged into `main`; merge commit: `c6cc0a359cf8b08e19a1a10f263450523118bb40`.
+- Pre-merge GitHub Actions checks on PR head `eec508020e935a2bd157c24dbf29c6e36c283e24` passed: Cloudflare Pages static-site validation and CodeQL.
+- Cloudflare Pages Git integration automatically triggered a PRODUCTION deployment from branch `main` for merge commit `c6cc0a359cf8b08e19a1a10f263450523118bb40`. Deployment ID `f3758529-abf4-4b4f-88f9-15a455ff8f29`, URL `https://f3758529.star69ai-web.pages.dev`; all five stages (queued, initialize, clone_repo, build, deploy) completed successfully. This verifies automatic production deployment on an approved merge.
+- GitHub push workflow status at last check: Cloudflare Pages static-site validation passed; CodeQL was still in progress. Recheck final CodeQL status before recording it as passed.
+- Cloudflare Pages custom domains list remains empty. Apex `star69ai.com` still has four proxied GitHub Pages A records (`185.199.108.153` through `185.199.111.153`); `www.star69ai.com` remains a proxied CNAME to `hisjarman.github.io`. No DNS records were changed. GitHub Pages therefore remains the public production site for the branded domain; the Pages deployment is live at its deployment-specific `pages.dev` URL only.
+- Independent browser/responsive QA was not completed. Attempted external retrieval of the deployment URL was unavailable in this environment; founder's earlier preview confirmation is not independent QA. Authenticated API/CORS and form/integration testing remain outstanding.
+- Next controlled steps: independently verify static routes and responsive layouts at 360px/768px/1280px; validate authentication, Worker CORS, human verification and forms on an approved canonical origin; then request separate explicit founder approval before adding custom domains or changing apex/www DNS. Preserve MX, SPF, DKIM, DMARC, Clerk and Worker routes. Do not weaken CORS/hostname controls for pages.dev.
+- The approved merge did NOT deploy Worker code or apply D1 migrations. Worker/API releases and D1 migrations remain separate controlled operations. Billing, customer data, secrets and provider settings were not changed.

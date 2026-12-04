@@ -23,7 +23,7 @@ Move the Star69AI public static website, customer portal and admin portal from G
 - Output directory: `/`
 - Preview deployments: enabled for branches
 - Custom domains: only the default `star69ai-web.pages.dev` hostname at this stage
-- Initial project creation succeeded, but Cloudflare reported no latest/canonical deployment and the deployment list was empty immediately afterward. A branch preview must be observed and verified before treating Git integration as operational.
+- The first branch preview initially showed no deployment at project creation, but the Git integration subsequently cloned and built the full repository successfully. The latest branch commit `5e330e2f90ed70ba471b7fa6b56687134546e87d` reached `queued`, `initialize`, `clone_repo`, `build` and `deploy` with all stages successful. Cloudflare assigned branch alias `https://infra-cloudflare-pages-front.star69ai-web.pages.dev` and deployment ID `acb934a5-bafd-49ee-9df9-1e0c849cfaa4`.
 
 ## Target architecture
 
@@ -35,7 +35,7 @@ Move the Star69AI public static website, customer portal and admin portal from G
 
 ## Required migration sequence
 
-1. Deploy a Pages preview from a dedicated review branch and verify the project build/deployment status.
+1. Completed: Pages preview from the dedicated review branch deployed successfully; full deployment manifest includes root HTML, client/admin portals, assets, legal pages, sitemap and robots.txt. Visual/responsive browser QA remains outstanding.
 2. Inspect the preview site at mobile and desktop widths; check the homepage, navigation, legal pages, demos, pricing, client login, client portal and admin portal static assets. A pages.dev preview is not authorized for authenticated end-to-end QA unless its origin is explicitly configured in Clerk and Worker CORS.
 3. Verify all static asset paths, redirects, headers, sitemap, robots.txt, form behavior and existing API endpoint references.
 4. Verify the Pages custom-domain requirements and current DNS records. Keep the apex and www GitHub Pages records unchanged until a tested Cloudflare Pages deployment is available and rollback steps are ready.

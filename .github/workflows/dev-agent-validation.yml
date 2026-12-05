@@ -52,6 +52,9 @@ jobs:
           assert.match(worker, /planner_last_decision/);
           assert.match(worker, /planner_last_error/);
           assert.ok(worker.includes('const MODEL="@cf/meta/llama-3.3-70b-instruct-fp8-fast";'));
+          assert.match(worker, /response_format:\{type:"json_object"\}/);
+          assert.match(worker, /function parseAiObject/);
+          assert.match(worker, /open_pr_scope_overlap_deferred/);
           assert.match(worker, /function extractAiText/);
           assert.match(worker, /ai_last_result_shape/);
           assert.match(worker, /plannerMode/);
@@ -59,11 +62,9 @@ jobs:
           assert.match(worker, /planner_context_stats/);
           assert.match(worker, /choiceContentLength/);
           assert.match(worker, /finishReason/);
-          assert.match(worker, /chat_template_kwargs:\{enable_thinking:false\}/);
-          assert.match(worker, /max_completion_tokens:maxTokens/);
           assert.match(worker, /reasoningLength/);
           assert.match(worker, /planner:true/);
-          assert.match(worker, /workers_ai_empty_response_retry/);
+          assert.match(worker, /workers_ai_json_retry_failed/);
           assert.match(worker, /ai\(env,prompt,1000\)/);
           assert.ok(worker.includes("Do not return shouldWork:false merely because unrelated PRs are open."));
           assert.ok(worker.includes("This newer delegation supersedes every older low-risk-only"));

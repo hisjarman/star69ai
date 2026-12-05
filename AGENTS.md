@@ -5,7 +5,7 @@ This file is the standing instruction set for AI coding agents and human contrib
 ## 1. Product and decision ownership
 
 - Star69AI is a managed AI receptionist service. Preserve the managed-service model and do not silently reposition it as a DIY SaaS product.
-- The founder is the product owner and the only release approver. Ask for clarification only when a decision materially blocks safe work; otherwise make the safest bounded proposal and clearly record assumptions.
+- The founder is the product owner and retains authority over product decisions and production releases. The autonomous development agent is delegated authority to approve and merge only low-risk, non-production-impacting PRs under the explicit policy in `docs/AUTONOMOUS_DEVELOPMENT_AGENT_OPERATING_ARCHITECTURE.md`; all other merges and production releases remain founder-controlled. Ask for clarification only when a decision materially blocks safe work; otherwise make the safest bounded proposal and clearly record assumptions.
 - Coding agents implement scoped work. A separate reviewer should inspect material changes. AI review is useful evidence, not certification or a substitute for required human, legal, or specialist security review.
 - A model's approval, a passing test, or a successful deployment does not substitute for the founder's explicit approval where this standard requires it.
 
@@ -25,7 +25,7 @@ The handoff is a dated operational record and may contain historical entries tha
 
 - Never make implementation commits directly to `main`.
 - Create or use a dedicated, clearly named branch for each coherent task. Keep changes focused and avoid unrelated cleanup.
-- Never force-push, rewrite shared history, close someone else's work, or merge a pull request without the founder's explicit approval.
+- Never force-push, rewrite shared history, or close someone else's work. The autonomous development agent may merge only PRs explicitly eligible under the low-risk autonomous-merge policy; all other PRs require founder approval.
 - Do not bypass branch protection, required checks, code review, or repository quality gates.
 - Preserve protected brand/header/navigation assets and documented fingerprints. Do not alter them without explicit approval.
 - Before editing, inspect the target files and their callers/consumers. Preserve existing working behavior unless the task explicitly authorizes a behavior change.

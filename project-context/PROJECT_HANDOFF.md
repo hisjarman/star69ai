@@ -3287,3 +3287,16 @@ Implementation addendum — validation checkpoint:
 - Existing customer status, allowance and workspace actions remain in place. No customer record, plan, subscription, payment, provider configuration, Worker, D1 schema/data, secret or DNS setting is changed by this UI work.
 - Validation: the admin contract test is extended to require the new controls and client-side behaviors; run Node syntax checks for `admin/admin.js` and `cloudflare/platform-worker.js`, Python contract tests and CodeQL on the PR.
 - Still required after review/merge: authenticated admin walkthrough, test search/filter/pagination/export with representative records, keyboard/screen-reader review, and responsive visual checks at 360px, 768px and 1280px. Source tests do not prove live admin acceptance.
+
+
+# Baseline production-readiness repository audit — 2026-12-04 — PR REVIEW REQUIRED
+
+- Preserved the founder-provided Codex audit snapshot at `docs/audits/STAR69AI_PRODUCTION_READINESS_AUDIT.md`.
+- Audit type: strictly read-only repository/source review. It reviewed checkout `main` at commit `3ddf5a3` (full SHA `3ddf5a3ebcffcf79832c9cadf5b2214a086f5bb2`), immediately before the engineering-standard merge that added root `AGENTS.md`.
+- Findings recorded in the snapshot: no CRITICAL finding verified; HIGH findings cover intentionally closed customer-controlled checkout and the separation between demo-agent provisioning and live-service fulfillment; MEDIUM findings cover manual multi-provider account deletion, unverified provider-side call-data retention/history, lack of independent production configuration verification, and the limits of automated tests; LOW finding covers uncompleted visual/accessibility/responsive acceptance.
+- Audit limitations are preserved verbatim in substance: no tests were run, no provider APIs or production endpoints were contacted, and no live secrets, provider settings, production database, deployed source, or customer state were independently inspected.
+- This is a historical baseline, not a live certification and not proof of current production state. Reassess mutable findings against current source and authorized operational evidence before acting on them.
+- Prioritized next investigation: customer onboarding and live receptionist fulfillment, while keeping customer-controlled checkout fail-closed until all documented provider-backed and acceptance gates pass.
+- Documentation-only change: no application code, customer data, billing, provider settings, Cloudflare production services, D1, DNS, or secrets changed. No tests or deployments performed by this documentation change.
+- Root `AGENTS.md` is now present on `main` following PR #394; this audit snapshot records the checkout that preceded that merge.
+

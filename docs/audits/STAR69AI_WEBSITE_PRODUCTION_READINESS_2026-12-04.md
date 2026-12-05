@@ -37,6 +37,9 @@
 
 Branch `fix/call-shield-screening-fail-closed-2026-12-04` changes the inbound gate so screening exceptions and duplicate records in an unknown state are rejected, while explicit prior `allowed` events remain idempotently allowed. The Retell handler already rejects when `screening.blocked` is true. The change does not touch provider settings, D1 schema/data, production traffic, billing, phone numbers or customer records. A contract check is added to the existing Call Data Privacy CI workflow. Review the availability tradeoff: callers may be rejected while Call Shield storage or HMAC screening is unavailable.
 
+
+**Branch validation:** On PR #398 head `758648c75112890229afa6b1426aeec5de629b8a`, Call Data Privacy validation passed (Node Worker syntax, existing privacy contract, new Call Shield fail-closed contract); Admin Console validation, Retell phone-order validation, unified membership billing schema smoke test and CodeQL all passed. This is source/CI evidence only; no authenticated browser, sandbox payment or Retell call acceptance was performed.
+
 ## End-to-end onboarding acceptance plan
 
 Run only in a dedicated staging/test environment with Clerk test identities, Stripe test mode and PayPal sandbox, Retell test resources, synthetic contact data and a test D1 database. The acceptance must cover:

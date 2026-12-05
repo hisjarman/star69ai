@@ -242,19 +242,23 @@ async function grantCustomerControlledIncludedAllowance(env,profile){
  while(monthIndex>0&&addUtcMonthsClamped(anchorDate,monthIndex).getTime()>now)monthIndex--;
  while(addUtcMonthsClamped(anchorDate,monthIndex+1).getTime()<=now)monthIndex++;
  if(monthIndex<0||monthIndex>=termMonths)return null;
- const starts=addUtcMonthsClamped(anchorDate,monthIndex),ends=addUtcMonthsClamped(anchorDate,monthIndex+1);
- if(starts.getTime()>=termEnd||ends.getTime()<=starts.getTime())return null;
  const catalog=await env.DB.prepare("SELECT minutes_granted FROM avr_billing_catalog WHERE catalog_key=? AND item_type='membership' LIMIT 1").bind(profile.membership_key).first();
  const minutes=Math.max(0,Math.floor(Number(catalog?.minutes_granted||0)));
  if(minutes!==200)return null;
- const periodStart=starts.toISOString(),periodEnd=new Date(Math.min(ends.getTime(),termEnd)).toISOString();
- const periodKey=periodStart.slice(0,10),idempotencyKey="included:"+profile.membership_id+":"+periodKey,nowIso=new Date(now).toISOString();
- const periodId=crypto.randomUUID(),seconds=minutes*60;
- await env.DB.prepare("INSERT OR IGNORE INTO avr_included_minute_periods(period_id,customer_id,membership_id,period_key,starts_at,ends_at,granted_seconds,available_seconds,reserved_seconds,consumed_seconds,status,idempotency_key,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,0,0,'active',?,?,?)")
-  .bind(periodId,profile.customer_id,profile.membership_id,periodKey,periodStart,periodEnd,seconds,seconds,idempotencyKey,nowIso,nowIso).run();
- await env.DB.prepare("INSERT OR IGNORE INTO avr_included_minute_ledger(event_id,customer_id,membership_id,period_key,event_type,delta_seconds,idempotency_key,available_after_seconds,reserved_after_seconds,detail_json,created_at) SELECT ?,?,?,?,?,?,?,available_seconds,reserved_seconds,?,? FROM avr_included_minute_periods WHERE customer_id=? AND membership_id=? AND period_key=?")
-  .bind(crypto.randomUUID(),profile.customer_id,profile.membership_id,periodKey,"monthly_grant",seconds,idempotencyKey+":ledger",JSON.stringify({minutes,startsAt:periodStart,endsAt:periodEnd}),nowIso,profile.customer_id,profile.membership_id,periodKey).run();
- return {periodKey,startsAt:periodStart,endsAt:periodEnd,grantedSeconds:seconds};
+ let currentGrant=null;
+ for(let index=0;index<=monthIndex;index++){
+  const starts=addUtcMonthsClamped(anchorDate,index),ends=addUtcMonthsClamped(anchorDate,index+1);
+  if(starts.getTime()>=termEnd||ends.getTime()<=starts.getTime())continue;
+  const periodStart=starts.toISOString(),periodEnd=new Date(Math.min(ends.getTime(),termEnd)).toISOString();
+  const periodKey=periodStart.slice(0,10),idempotencyKey="included:"+profile.membership_id+":"+periodKey,nowIso=new Date(now).toISOString();
+  const periodId=crypto.randomUUID(),seconds=minutes*60;
+  await env.DB.prepare("INSERT OR IGNORE INTO avr_included_minute_periods(period_id,customer_id,membership_id,period_key,starts_at,ends_at,granted_seconds,available_seconds,reserved_seconds,consumed_seconds,status,idempotency_key,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,0,0,'active',?,?,?)")
+   .bind(periodId,profile.customer_id,profile.membership_id,periodKey,periodStart,periodEnd,seconds,seconds,idempotencyKey,nowIso,nowIso).run();
+  await env.DB.prepare("INSERT OR IGNORE INTO avr_included_minute_ledger(event_id,customer_id,membership_id,period_key,event_type,delta_seconds,idempotency_key,available_after_seconds,reserved_after_seconds,detail_json,created_at) SELECT ?,?,?,?,?,?,?,available_seconds,reserved_seconds,?,? FROM avr_included_minute_periods WHERE customer_id=? AND membership_id=? AND period_key=?")
+   .bind(crypto.randomUUID(),profile.customer_id,profile.membership_id,periodKey,"monthly_grant",seconds,idempotencyKey+":ledger",JSON.stringify({minutes,startsAt:periodStart,endsAt:periodEnd}),nowIso,profile.customer_id,profile.membership_id,periodKey).run();
+  if(index===monthIndex)currentGrant={periodKey,startsAt:periodStart,endsAt:periodEnd,grantedSeconds:seconds};
+ }
+ return currentGrant;
 }
 async function expireCustomerControlledIncludedPeriods(env,customerId){
  // Included minutes carry forward without a time limit. This compatibility hook

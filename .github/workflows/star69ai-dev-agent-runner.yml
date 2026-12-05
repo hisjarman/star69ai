@@ -1,0 +1,39 @@
+name: Star69AI development-agent runner
+
+on:
+  repository_dispatch:
+    types: [star69ai_dev_task]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: star69ai-dev-agent-${{ github.event.client_payload.task.id }}
+  cancel-in-progress: false
+
+jobs:
+  documentation-dry-run:
+    if: github.repository == 'hisjarman/star69ai' && github.event.client_payload.task.taskClass == 'docs_dry_run'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the trusted default branch
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Execute fixed documentation-only dry run
+        env:
+          STAR69AI_TASK_JSON: ${{ toJSON(github.event.client_payload.task) }}
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_SERVER_URL: ${{ github.server_url }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+        run: node scripts/dev-agent-runner.mjs

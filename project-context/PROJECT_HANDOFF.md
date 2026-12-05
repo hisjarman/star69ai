@@ -3483,3 +3483,28 @@ Implementation addendum — validation checkpoint:
 - Application/runtime or production-output changes, Cloudflare Pages/Worker releases, security/authentication/privacy, billing/payments, D1/customer data, Retell/telephony, legal/compliance, DNS/secrets, GitHub workflow/permission changes, dependencies with runtime impact, destructive actions, and uncertain scopes remain founder-approval gates.
 - The agent must never bypass branch protection, required checks, required reviews, or environment protections. If GitHub requires a human review the automation cannot legitimately supply, it must stop.
 - This is a documentation policy change only. No agent Worker, GitHub App/token, runner, schedule, production resource, or repository protection setting has been configured by this entry.
+
+
+# Autonomous development agent — 2026-12-05 — RUNNER FOUNDATION PR OPEN
+
+- Founder authorized implementation of the separate development agent using the approved no-upgrade architecture. The development-only Cloudflare Worker `star69ai-dev-agent`, isolated D1 task ledger, `GITHUB_TOKEN`, and `AGENT_API_TOKEN` are provisioned. The Worker is separate from production `avr-platform-api` and has no production bindings.
+- Working branch: `feat/autonomous-dev-agent-runner-foundation-2026-12-05`.
+- Added source-controlled Worker code at `cloudflare/dev-agent-worker.js`. It retains authenticated task intake/list/detail/cancel behavior and adds a narrowly allowlisted documentation-only dry-run task plus GitHub `repository_dispatch` coordination. It rejects all other task classes from this initial runner.
+- Added `.github/workflows/star69ai-dev-agent-runner.yml` and `scripts/dev-agent-runner.mjs`. The workflow uses a GitHub-hosted runner, a fixed Node syntax check, and a fixed documentation-only report/PR operation. It does not accept arbitrary shell commands, edit application/runtime code, merge, deploy, or access customer/billing/telephony systems.
+- The workflow file is intentionally committed by the trusted repository connection; the development agent PAT does not have Workflows permission, preventing the agent itself from changing its runner workflow.
+- This is a controlled runner smoke-test foundation, not a general AI coding agent. Workers AI model selection/binding, bounded code-generation and patch validation, runner-to-ledger completion reconciliation, independent PR review, and scheduled task selection remain incomplete.
+- No production Worker, Pages deployment, D1 schema/data, billing, customer account, Retell agent, phone number, DNS, production secret, or production configuration was changed.
+- Current repository inspection found 29 open PRs, including PR #407 (Admin Command Center) and multiple overlapping/stale workstreams. The agent must inventory and reconcile existing PRs before selecting implementation work.
+- GitHub currently reports `main` as unprotected. Do not enable autonomous merging until branch protections and required checks are configured and verified. No merge or deployment is authorized by this implementation task.
+- Validation still required: GitHub Actions CodeQL/security review on this PR, runner workflow execution after the trusted workflow is merged, dry-run PR creation, task-ledger reconciliation, and a separate review of the AI code-generation design before any broader execution.
+
+
+# Autonomous development agent runner — verification addendum — 2026-12-05
+
+- Corrected route-pattern escaping in `cloudflare/dev-agent-worker.js` before deployment.
+- Uploaded the branch version to the development-only Worker `star69ai-dev-agent`. Cloudflare deployment: `777c7ce2-776f-492d-8f26-da6229f21305`; active version: `a2268334-a792-45be-a1cb-3326f6ec7785` at 100% traffic.
+- Re-read Worker settings after upload and confirmed `TASKS_DB`, `GITHUB_TOKEN`, and `AGENT_API_TOKEN` bindings remain present. Secret values were not read or logged.
+- PR #410 head commit `670c17c25472c458be9aa278c32953551ac563dd`: CodeQL Security Analysis and Minute Vault and Call Shield validation completed successfully.
+- Cloudflare accepted and activated the ES-module Worker upload. A live external HTTP health request could not be completed through the available verification path; do not claim an HTTP health check passed.
+- PR #410 remains open for founder review because it adds a GitHub Actions workflow. The runner has not yet executed: the workflow is only available to repository_dispatch after the workflow is merged to main.
+- No production deployment or release occurred. AI code generation, runner result reconciliation, autonomous PR review/merge, and scheduled task selection remain future milestones.

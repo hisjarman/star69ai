@@ -35,7 +35,7 @@ jobs:
           assert.match(worker, /choices\?\.\[0\]\?\.message\?\.content/);
           assert.match(worker, /post_pr_review_approved/);
           assert.match(worker, /check-runs/);
-          assert.match(worker, /pulls\/"+task\.pr_number+"\/merge/);
+          assert.ok(worker.includes('"/pulls/"+task.pr_number+"/merge"'));
           assert.match(worker, /dev_task_events/);
           assert.match(runner, /taskClass !== "ai_code_change"/);\n          assert.match(runner, /task\\.patch/);\n          assert.match(runner, /git apply/);\n          assert.match(runner, /55000/);
           assert.match(runner, /path\.startsWith\("\.github\/"\)/);

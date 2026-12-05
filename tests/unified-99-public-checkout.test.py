@@ -259,7 +259,7 @@ privacy_notice = (ROOT / "privacy.html").read_text(encoding="utf-8")
 terms_notice = (ROOT / "terms.html").read_text(encoding="utf-8")
 assert "Effective December 4, 2026" in privacy_notice
 assert "The request is not instant erasure" in privacy_notice
-assert "Effective December 3, 2026" in terms_notice
+assert "Effective December 5, 2026" in terms_notice
 assert "Canceling a subscription does not delete the customer account" in terms_notice
 
 assert "customerProfileAnonymized:status===" in worker

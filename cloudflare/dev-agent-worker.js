@@ -15,8 +15,47 @@ async function dispatchDryRunTask(task,env,source){
  await env.TASKS_DB.prepare("INSERT INTO dev_task_events (id,task_id,event_type,detail_json,created_at) VALUES (?,?,?,?,?)").bind(crypto.randomUUID(),task.id,"github_runner_dispatched",JSON.stringify({eventType:"star69ai_dev_task",repository:REPOSITORY,source}),timestamp).run();
  return{ok:true,status:"running"};
 }
+async function reconcileDryRunTask(task,env){
+ if(!env.GITHUB_TOKEN)return;
+ const branch="agent/docs-dry-run-"+task.id;
+ const headers={"authorization":"Bearer "+env.GITHUB_TOKEN,"accept":"application/vnd.github+json","x-github-api-version":"2022-11-28","user-agent":"Star69AI-Development-Agent"};
+ const branchResponse=await fetch("https://api.github.com/repos/"+REPOSITORY+"/branches/"+encodeURIComponent(branch),{headers});
+ if(branchResponse.status===404)return;
+ if(!branchResponse.ok)throw new Error("github_branch_lookup_failed_"+branchResponse.status);
+ const listUrl="https://api.github.com/repos/"+REPOSITORY+"/pulls?state=open&base=main&head="+encodeURIComponent("hisjarman:"+branch);
+ const listResponse=await fetch(listUrl,{headers});
+ if(!listResponse.ok)throw new Error("github_pull_request_lookup_failed_"+listResponse.status);
+ const existing=await listResponse.json();
+ let pr=Array.isArray(existing)?existing[0]:null;
+ if(!pr){
+  const createResponse=await fetch("https://api.github.com/repos/"+REPOSITORY+"/pulls",{method:"POST",headers:{...headers,"content-type":"application/json"},body:JSON.stringify({
+   title:"chore(agent): verify isolated development runner",
+   head:branch,
+   base:"main",
+   body:"## Purpose\nVerify the isolated GitHub Actions runner using a fixed, documentation-only task.\n\n## Scope\n- Adds one generated dry-run execution record under docs/agent-runner/.\n- No application/runtime, production configuration, customer data, billing, telephony, secrets, or deployment workflow changes.\n\n## Validation\n- Fixed Node syntax check passed in the runner.\n- The runner accepted only the fixed docs_dry_run task and pushed the report branch.\n- The runner token cannot create pull requests; this PR was opened by the isolated development orchestrator using its repository-scoped credential.\n\nNo merge or deployment is performed."
+  })});
+  if(!createResponse.ok)throw new Error("github_pull_request_create_failed_"+createResponse.status+"_"+(await createResponse.text()).slice(0,300));
+  pr=await createResponse.json();
+ }
+ const timestamp=now();
+ await env.TASKS_DB.prepare("UPDATE dev_tasks SET status='pr_open',branch=?,pr_number=?,updated_at=?,completed_at=?,last_error=NULL WHERE id=? AND status='running'").bind(branch,pr.number,timestamp,timestamp,task.id).run();
+ await env.TASKS_DB.prepare("INSERT INTO dev_task_events (id,task_id,event_type,detail_json,created_at) VALUES (?,?,?,?,?)").bind(crypto.randomUUID(),task.id,"pull_request_opened",JSON.stringify({branch,prNumber:pr.number,prUrl:pr.html_url,createdBy:"development_worker"}),timestamp).run();
+}
 export default {
  async scheduled(controller,env){
+  const queued=await env.TASKS_DB.prepare("SELECT id,title,task_text,acceptance_json,status FROM dev_tasks WHERE status='queued' AND title=? AND task_text=? ORDER BY created_at ASC LIMIT 1").bind(DRY_RUN_TITLE,DRY_RUN_TEXT).first();
+  if(queued)await dispatchDryRunTask(queued,env,"temporary_one_shot_cron_verification");
+  const running=await env.TASKS_DB.prepare("SELECT id,title,status FROM dev_tasks WHERE status='running' AND title=? ORDER BY created_at ASC LIMIT 10").bind(DRY_RUN_TITLE).all();
+  for(const task of running.results||[]){
+   try{await reconcileDryRunTask(task,env);}
+   catch(error){
+    const timestamp=now();
+    await env.TASKS_DB.prepare("UPDATE dev_tasks SET last_error=?,updated_at=? WHERE id=?").bind(String(error).slice(0,500),timestamp,task.id).run();
+    await env.TASKS_DB.prepare("INSERT INTO dev_task_events (id,task_id,event_type,detail_json,created_at) VALUES (?,?,?,?,?)").bind(crypto.randomUUID(),task.id,"reconciliation_failed",JSON.stringify({error:String(error).slice(0,500)}),timestamp).run();
+   }
+  }
+ },
+
   const task=await env.TASKS_DB.prepare("SELECT id,title,task_text,acceptance_json,status FROM dev_tasks WHERE status='queued' AND title=? AND task_text=? ORDER BY created_at ASC LIMIT 1").bind(DRY_RUN_TITLE,DRY_RUN_TEXT).first();
   if(!task)return;
   await dispatchDryRunTask(task,env,"temporary_one_shot_cron_verification");

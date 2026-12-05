@@ -52,6 +52,8 @@ jobs:
           assert.match(worker, /planner_last_decision/);
           assert.match(worker, /planner_last_error/);
           assert.ok(worker.includes('const MODEL="@cf/meta/llama-3.3-70b-instruct-fp8-fast";'));
+          assert.match(worker, /response_format:\{type:"json_object"\}/);
+          assert.match(worker, /function parseAiObject/);
           assert.match(worker, /function extractAiText/);
           assert.match(worker, /ai_last_result_shape/);
           assert.match(worker, /plannerMode/);

@@ -3393,3 +3393,15 @@ Implementation addendum — validation checkpoint:
 - Updated `project-context/FLEX_PAYG_IMPLEMENTATION.md` to remove obsolete manual-credit and $0.65 claims and document current source behavior. Added a regression test for rate consistency, $5 top-up constraints, prepaid-only charging and the fail-closed ingress switch.
 - Branch: `fix/flex-prepaid-rate-049-2026-12-05`. Production deployment remains pending until CI and review pass. Do not enable `PAYG_INGRESS_GATE_ENABLED` or activate Flex numbers as part of this rate correction; controlled inbound-call, low-balance and concurrency acceptance tests remain mandatory.
 - No production customer, wallet, ledger, PayPal transaction, phone assignment, D1 data or live billing record is changed by this source correction.
+
+
+---
+
+# Governing product blueprint and cross-agent instructions — 2026-12-05 — DOCUMENTATION BRANCH / REVIEW REQUIRED
+
+- Added `docs/STAR69AI_INDUSTRY_EXPECTATIONS_BLUEPRINT.md` as the governing target standard for Star69AI's complete managed-receptionist lifecycle: discovery, enrollment, identity, payments, business discovery, agent configuration, testing and customer approval, phone provisioning, live calls, Mission Control, administration, billing, privacy/security, reliability, support and recovery.
+- Added cross-agent repository instructions: root `AGENTS.md` links the governing blueprint for Codex and compatible coding agents; `GEMINI.md` and `.agent/rules/star69ai-blueprint.md` provide Gemini/Google Antigravity project guidance.
+- All instructions require evidence-backed audits, preservation of the current architecture, regression testing, explicit distinction between implemented/deployed/enabled/tested/customer-accepted, and founder approval before merges, production changes, feature activation, provider purchases or customer/payment mutations.
+- Branch: `docs/industry-expectations-blueprint-2026-12-05`. Documentation-only change. No application code, tests, D1, Worker, Pages deployment, provider configuration, billing, customer records, phone numbers, secrets or production settings were changed.
+- The blueprint is a target standard, not evidence that every capability exists. The next work item is a read-only, repository-wide and production-evidence gap audit against its requirements, followed by a prioritized implementation plan. Do not begin broad implementation until the audit is reviewed.
+- This branch has not been merged to `main` or deployed. Other tools will see these instructions when they open this branch or a merged copy; tool-level enforcement is not guaranteed, so contributors must be instructed to use the repository's current branch and read the files above.

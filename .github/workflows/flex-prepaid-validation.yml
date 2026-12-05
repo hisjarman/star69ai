@@ -1,0 +1,29 @@
+name: Flex prepaid pricing validation
+
+on:
+  pull_request:
+    paths:
+      - "cloudflare/platform-worker.js"
+      - "client/client.js"
+      - "client/index.html"
+      - "project-context/FLEX_PAYG_IMPLEMENTATION.md"
+      - "tests/flex-prepaid-pricing.test.py"
+      - ".github/workflows/flex-prepaid-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  flex-prepaid-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate Worker and client JavaScript syntax
+        run: |
+          node --input-type=module --check < cloudflare/platform-worker.js
+          node --check client/client.js
+      - name: Validate Flex rate, PayPal top-ups and fail-closed wallet behavior
+        run: python tests/flex-prepaid-pricing.test.py

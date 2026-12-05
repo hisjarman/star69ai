@@ -32,7 +32,7 @@ The existing public offer and implementation are not yet this model:
 
 **Do not mix the new model with the existing one in public copy.** The old prices and terms remain the source of truth until a complete migration is approved, implemented, tested and released.
 
-## Candidate price architecture — 50-minute price founder-approved; remaining prices NOT APPROVED FOR PUBLICATION
+## Founder-approved draft bundle price architecture — not available for purchase
 
 This is a candidate architecture for separating managed service from usage. The founder has specifically approved the 50-minute bundle at $24.50 ($0.49/min). All other amounts below remain discussion candidates only; none are approved Stripe prices or confirmed profitable rates. The 50-minute catalog entry remains draft/non-public until provider setup, cost validation, and launch gates are complete.
 
@@ -49,7 +49,7 @@ Define hard entitlements before checkout. Do not imply unlimited agents, locatio
 
 ### Minute Bundle candidates
 
-| Bundle | Candidate one-time or recurring price | Candidate effective rate |
+| Bundle | Founder-approved draft price | Effective rate |
 |---|---:|---:|
 | 50 minutes | $24.50 | $0.49/min |
 | 100 minutes | $45 | $0.45/min |
@@ -58,7 +58,9 @@ Define hard entitlements before checkout. Do not imply unlimited agents, locatio
 | 1,200 minutes | $250 | $0.21/min |
 | 2,500 minutes | $475 | $0.19/min |
 
-The 2,500-minute and 1,200-minute rates are especially sensitive to real voice/telephony cost. The existing unit-economics document uses an illustrative $0.17/min cost, not a verified current invoice rate; at that assumed cost, the $0.19/min tier leaves too little contribution after card fees and before support, phone-number rental, refunds, tax and overhead. Do not publish or create Stripe Prices for this table until actual account invoices and per-configuration costs have been measured. Consider removing the largest bundle or pricing it higher if the margin floor is not met.
+All six prices are approved by the founder as the intended draft catalog. Approval does not establish profitability or authorize public sale. Every catalog row remains draft and non-public until provider costs, margin floors, payment-provider setup, legal terms, implementation, tests and a controlled release are verified.
+
+The 2,500-minute and 1,200-minute rates are especially sensitive to real voice/telephony cost. The existing unit-economics document uses an illustrative $0.17/min cost, not a verified current invoice rate; at that assumed cost, the $0.19/min tier leaves too little contribution after card fees and before support, phone-number rental, refunds, tax and overhead. Founder approval fixes the intended draft prices, but does not waive this margin gate. Do not publish or create live Stripe Prices for these bundles until actual account invoices and per-configuration costs have been measured and the approved minimum contribution floor is met. If the floor is not met, return to the founder with the measured shortfall before changing the approved prices.
 
 ### Why these combinations are attractive
 
@@ -68,7 +70,7 @@ The proposed membership + bundle combinations preserve current familiar entry po
 - Growth $89 + 600-minute bundle $160 = $249.
 - Professional $149 + 1,200-minute bundle $250 = $399.
 
-This is a transition-friendly story: the old combined price points remain possible, but customers can choose smaller or larger minute purchases independently. This does not mean the candidate prices have passed margin review.
+This is a transition-friendly story: the old combined price points remain possible, but customers can choose smaller or larger minute purchases independently. The bundle prices are founder-approved draft amounts; they have not passed margin review and are not enabled for sale.
 
 ### Flex / pay-as-you-go
 

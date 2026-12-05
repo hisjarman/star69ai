@@ -1,0 +1,45 @@
+name: Star69AI autonomous agent validation
+
+on:
+  pull_request:
+    paths:
+      - "cloudflare/dev-agent-worker.js"
+      - "scripts/dev-agent-runner.mjs"
+      - ".github/workflows/star69ai-dev-agent-runner.yml"
+      - ".github/workflows/dev-agent-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate development Worker module syntax
+        run: node --input-type=module --check < cloudflare/dev-agent-worker.js
+      - name: Validate hosted runner script syntax
+        run: node --check scripts/dev-agent-runner.mjs
+      - name: Verify runner and orchestrator safety contract
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from "node:assert/strict";
+          import { readFileSync } from "node:fs";
+          const worker = readFileSync("cloudflare/dev-agent-worker.js", "utf8");
+          const runner = readFileSync("scripts/dev-agent-runner.mjs", "utf8");
+          assert.match(worker, /env\.AI\.run/);
+          assert.match(worker, /choices\?\.\[0\]\?\.message\?\.content/);
+          assert.match(worker, /post_pr_review_approved/);
+          assert.match(worker, /check-runs/);
+          assert.match(worker, /pulls\/"+task\.pr_number+"\/merge/);
+          assert.match(worker, /dev_task_events/);
+          assert.match(runner, /taskClass !== "ai_code_change"/);
+          assert.match(runner, /path\.startsWith\("\.github\/"\)/);
+          assert.match(runner, /secrets\?/);
+          assert.match(runner, /git\(\["diff", "--check"\]\)/);
+          console.log("Autonomous agent static contract passed.");
+          NODE

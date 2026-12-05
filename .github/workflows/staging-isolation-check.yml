@@ -19,7 +19,6 @@ jobs:
       - name: Check staging scripts and Worker syntax
         run: |
           node --check scripts/build-staging-site.mjs
-          node --check scripts/init-staging-d1.mjs
           node --input-type=module --check < cloudflare/platform-worker.js
           grep -q 'staging_configuration_unsafe' cloudflare/platform-worker.js
           grep -q 'RETELL_STAGING_TEST_ACCOUNT' cloudflare/platform-worker.js

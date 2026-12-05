@@ -32,9 +32,9 @@ The existing public offer and implementation are not yet this model:
 
 **Do not mix the new model with the existing one in public copy.** The old prices and terms remain the source of truth until a complete migration is approved, implemented, tested and released.
 
-## Preferred candidate price architecture — NOT APPROVED FOR PUBLICATION
+## Candidate price architecture — 50-minute price founder-approved; remaining prices NOT APPROVED FOR PUBLICATION
 
-This is a coherent candidate because it can preserve the current familiar combined monthly totals while separating service from usage. These numbers are discussion candidates only; they are not approved Stripe prices or confirmed profitable rates.
+This is a candidate architecture for separating managed service from usage. The founder has specifically approved the 50-minute bundle at $24.50 ($0.49/min). All other amounts below remain discussion candidates only; none are approved Stripe prices or confirmed profitable rates. The 50-minute catalog entry remains draft/non-public until provider setup, cost validation, and launch gates are complete.
 
 ### Managed Service Membership candidates
 
@@ -51,7 +51,7 @@ Define hard entitlements before checkout. Do not imply unlimited agents, locatio
 
 | Bundle | Candidate one-time or recurring price | Candidate effective rate |
 |---|---:|---:|
-| 50 minutes | $25 | $0.50/min |
+| 50 minutes | $24.50 | $0.49/min |
 | 100 minutes | $45 | $0.45/min |
 | 300 minutes | $110 | $0.37/min |
 | 600 minutes | $160 | $0.27/min |

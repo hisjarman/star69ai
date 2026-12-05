@@ -60,6 +60,10 @@ jobs:
           assert.match(worker, /choiceContentLength/);
           assert.match(worker, /finishReason/);
           assert.match(worker, /response_format:\{type:"json_object"\}/);
+          assert.match(worker, /per_page=100/);
+          assert.match(worker, /slice\(0,100\)/);
+          assert.ok(worker.includes("complete open PR list"));
+          assert.ok(worker.includes("no open PR already covers that scope"));
           assert.match(worker, /max_completion_tokens:maxTokens/);
           assert.match(worker, /choiceContentLength/);
           assert.match(worker, /planner:true/);

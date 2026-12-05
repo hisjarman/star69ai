@@ -3585,3 +3585,12 @@ Implementation addendum — validation checkpoint:
 - A direct Cloudflare Workers AI API test confirmed `@cf/meta/llama-3.3-70b-instruct-fp8-fast` returned the expected JSON completion, while the Gemma model returned no final content for the same short JSON request. This is a model-output compatibility failure, not a GitHub runner failure.
 - Next correction: switch the development Worker model constant to the tested Llama 3.3 model, add a CI assertion for the selected model, deploy that change only to `star69ai-dev-agent`, clear the planner idle backoff in the isolated agent ledger, and verify a complete task-to-PR-to-checks-to-AI-review-to-merge cycle. Keep the 7,000-neuron daily budget and task limits.
 - Do not report autonomous operation as proven until a real task reaches a verified merged PR and the deployment is independently checked. Production financial, telephony, customer-data and production D1 operations remain approval-gated.
+
+
+# Autonomous code-generation JSON correction — 2026-12-05
+
+- After PR #420 was merged and the Llama 3.3 model was deployed to the isolated development Worker, the scheduled planner successfully returned a valid decision and created task `c2a4b639-bff0-43ca-a1b0-aa85994d7c08` in the isolated D1 ledger.
+- The subsequent code-generation request failed safely before GitHub dispatch: Workers AI returned malformed JSON and the task was marked `blocked`. No patch was applied, no runner was dispatched, and no PR was opened for that task.
+- A direct Workers AI API test confirmed that JSON mode using `response_format: { type: "json_object" }` returns a valid JSON object from the selected Llama 3.3 model.
+- Next correction: apply JSON mode to every planner, code-generation and review inference; accept a structured `response` object when supplied; retry one empty/malformed response within the existing 7,000-neuron daily budget; record only sanitized response-shape diagnostics. Do not store prompts, generated code, reasoning text or secret values in diagnostic state.
+- The current blocked task remains a failed test record until the JSON-mode fix is deployed. After merge/deploy, cancel that failed record in the isolated agent ledger, clear only its planner cooldown, and let the agent select and execute a fresh bounded task. No production billing, customer data, telephony, production D1 or live provider operation is changed.

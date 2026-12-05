@@ -1,3 +1,13 @@
+# Founder pricing decision — 2026-12-05 — 50-minute bundle / REVIEW REQUIRED
+
+- Founder approved aligning the 50-minute one-time bundle with the separately approved prepaid pay-as-you-go usage rate: **$0.49 per minute**, total **$24.50** for 50 minutes.
+- Added a forward-only D1 migration to update the draft catalog row `minutes_50` to 2,450 cents. The existing catalog row remains draft and non-public; no Stripe product/Price ID is created or activated by this change.
+- Updated the pricing planning document to mark only the 50-minute price as founder-approved; all other candidate bundle prices remain unapproved.
+- This is a source change only. The migration has not been applied to production D1; no Stripe/PayPal product, checkout, customer balance, Worker, website production page, or live billing setting was changed.
+- Review and test the PR, verify migration ordering and pricing/cost margins, then explicitly approve any production D1 migration or checkout activation separately.
+
+---
+
 # Cloudflare deployment automation — 2026-12-04 — BRANCH / PR REVIEW REQUIRED
 
 - Verified live Cloudflare Pages project star69ai-web is connected to GitHub repository hisjarman/star69ai, production branch main, root directory /, and automatic production deployments are enabled. Latest production deployment was triggered by github:push on main and completed successfully.

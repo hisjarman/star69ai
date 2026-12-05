@@ -51,7 +51,7 @@ GitHub rules
 5. Work on a dedicated integration branch.
 6. Make logical, documented commits for each development phase.
 7. Keep "main" untouched.
-8. Do not merge into "main" without my explicit approval.
+8. The autonomous development agent may approve and merge only PRs that meet the low-risk autonomous-merge policy in `docs/AUTONOMOUS_DEVELOPMENT_AGENT_OPERATING_ARCHITECTURE.md`. All other merges require my explicit approval.
 9. Do not overwrite or discard existing work without investigating it.
 10. If a previously working implementation exists in another branch or commit, compare it before attempting a replacement.
 
@@ -457,7 +457,7 @@ When all six phases are implemented:
 
 Final approval boundary
 
-Do not merge into "main".
+The autonomous development agent may merge only low-risk, non-production-impacting PRs that satisfy the documented autonomous-merge policy and all required checks. All application/runtime changes, production-impacting changes, security/authentication/billing/telephony/data changes, workflow permission changes, and any PR with uncertain impact remain blocked for founder approval. Never bypass branch protection or required checks.
 
 Do not switch production traffic.
 

@@ -3473,3 +3473,13 @@ Implementation addendum — validation checkpoint:
 - Initial rollout is staged: (1) documentation/architecture correction; (2) isolated Worker + task ledger; (3) GitHub Actions runner and allowlisted command contract; (4) dry-run against a disposable task; (5) bounded scheduled execution after a successful dry run. Every run must record its prompt/task, branch, commit, commands, test results, PR, and stop reason.
 - No Cloudflare Worker, D1 database, GitHub secret, Pages setting, production code, customer data, billing configuration, DNS, or production deployment was changed in this foundation step.
 - Branch: `ops/autonomous-dev-agent-foundation-2026-12-05`. This entry is a dated record of the foundation work, not evidence that the autonomous agent is deployed or operational.
+
+---
+
+# Autonomous PR merge delegation — 2026-12-05 — POLICY UPDATE IN REVIEW
+
+- Founder explicitly delegated authority to the Star69AI autonomous development agent to review, approve internally, and merge eligible low-risk PRs without per-PR founder approval.
+- The delegation is intentionally narrow: non-runtime documentation/internal notes and explicitly allowlisted maintenance only, with all required checks green, a complete diff review, no unresolved comments/conflicts, a fixed expected head SHA, and a recorded audit decision.
+- Application/runtime or production-output changes, Cloudflare Pages/Worker releases, security/authentication/privacy, billing/payments, D1/customer data, Retell/telephony, legal/compliance, DNS/secrets, GitHub workflow/permission changes, dependencies with runtime impact, destructive actions, and uncertain scopes remain founder-approval gates.
+- The agent must never bypass branch protection, required checks, required reviews, or environment protections. If GitHub requires a human review the automation cannot legitimately supply, it must stop.
+- This is a documentation policy change only. No agent Worker, GitHub App/token, runner, schedule, production resource, or repository protection setting has been configured by this entry.

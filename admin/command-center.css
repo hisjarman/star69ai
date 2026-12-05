@@ -6,7 +6,7 @@
   --cc-text:#f2f6fc;--cc-muted:#b8c7d9;--cc-soft:#8fa5bd;
   --cc-purple:#f461fe;--cc-blue:#43b4fe;--cc-green:#34fd78;
   background:radial-gradient(ellipse at 12% -10%,rgba(67,180,254,.13),transparent 38%),radial-gradient(ellipse at 92% 0%,rgba(244,97,254,.08),transparent 30%),var(--cc-bg)!important;
-  color:var(--cc-text)!important;font-family:"Manrope",system-ui,sans-serif!important;
+  color:var(--cc-text)!important;color-scheme:dark;font-family:"Manrope",system-ui,sans-serif!important;
 }
 .admin-command-center .shell{max-width:1500px;padding:24px clamp(14px,2.6vw,38px) 54px}
 .admin-command-center .top{position:relative;overflow:hidden;min-height:78px;padding:13px 20px;border:1px solid var(--cc-line-strong);border-radius:17px;background:linear-gradient(110deg,rgba(17,34,55,.97),rgba(9,23,40,.94));box-shadow:0 18px 50px rgba(0,0,0,.28)}

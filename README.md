@@ -10,7 +10,7 @@
 
 ## Current pricing implementation status
 
-The approved unified $99 membership and customer-controlled minute-bundle model is under implementation review. It is not yet the live checkout or production billing catalog. See [Unified $99 Membership, Checkout & Customer Billing](docs/UNIFIED_99_MEMBERSHIP_BILLING_IMPLEMENTATION.md). Existing production offers and accepted customer agreements remain in force until the new flow is fully tested and separately released.
+The approved unified $99 membership and customer-controlled minute-bundle model is present in the production catalog. Checkout and customer onboarding remain closed pending complete payment, entitlement, refund/dispute and customer/admin acceptance. See [Unified $99 Membership, Checkout & Customer Billing](docs/UNIFIED_99_MEMBERSHIP_BILLING_IMPLEMENTATION.md). Existing legacy customer agreements remain in force and must not be silently migrated.
 
 ## What Star69AI provides
 
@@ -34,17 +34,17 @@ The approved new-customer model is one **$99/month managed membership** with **2
 |---|---:|---|
 | Monthly membership | $99/month | 200 included minutes each paid month |
 | Monthly setup | $69 one time | PayPal; required before monthly Stripe membership checkout |
-| 6-month prepaid membership | $495 upfront | Pay for five months; one month free; setup waived |
-| 12-month prepaid membership | $990 upfront | Pay for ten months; two months free; setup waived |
-| 50-minute bundle | $25 | One-time purchase |
+| 6-month prepaid membership | $495 announced | Draft catalog item; not available for checkout |
+| 12-month prepaid membership | $990 announced | Draft catalog item; not available for checkout |
+| 50-minute bundle | $24.50 | One-time purchase |
 | 100-minute bundle | $45 | One-time purchase |
 | 300-minute bundle | $110 | One-time purchase |
 | 600-minute bundle | $160 | One-time purchase |
 | 1,200-minute bundle | $250 | One-time purchase |
 
-Each paid membership month receives its own 200-minute allowance. Unused included minutes reset monthly and do not roll over. Purchased minutes are separate from the monthly allowance and are consumed after included minutes. No automatic top-ups, recurring minute-bundle renewals or automatic overage charges are part of the default offer. New calls pause when eligible minutes are exhausted.
+Each paid membership month adds 200 minutes to the included-minute balance. Unused included minutes and purchased bundle minutes carry forward without a cap or expiration, including after membership cancellation. An active membership is required to use the receptionist. No automatic top-ups, recurring minute-bundle renewals or automatic overage charges are part of the default offer. New calls pause when eligible minutes are exhausted.
 
-**Release status:** These prices are approved for the new model, but the production D1 catalog is still draft/non-public and the complete payment, entitlement, refund/dispute and customer/admin acceptance gates have not passed. Do not describe new-model checkout or minute purchasing as live. The public pricing page must clearly label the model as announced until activation is verified. Existing Starter/Growth/Pro and other legacy customer agreements remain governed by their own accepted terms and must not be silently migrated.
+**Release status:** The production D1 catalog contains the active/public $99 membership and six one-time minute bundles. The six- and twelve-month prepaid options remain draft. Customer checkout, entitlement, refund/dispute and admin/onboarding acceptance gates have not passed; the website must continue to state that checkout is not yet open. Do not describe purchases as available until the complete customer journey is verified. Existing legacy customer agreements remain governed by their own accepted terms and must not be silently migrated.
 
 The $99 monthly membership uses Stripe after the separate $69 PayPal setup payment is confirmed. Six- and twelve-month prepaid memberships use PayPal and waive setup. The AI Challenge is a learning game only and does not provide billing discounts or credits.
 

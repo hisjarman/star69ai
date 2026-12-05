@@ -33,13 +33,13 @@ This document records the visible structure found in the current Admin Console m
 | `setup-invoices` | Setup payments | Billing & Minute Vault | Verified setup-payment status and historical invoice records |
 | `account-lifecycle` | Account lifecycle | Quality & Compliance | Cancellation/deletion requests and provider/data cleanup tracking |
 | `security` | Security & traffic | Quality & Compliance | Worker-observed security events and traffic telemetry |
-| `marketing` | Marketing outreach | Platform & Integrations (or separate founder-only workspace after role audit) | Prospect records and individually reviewed Resend email outreach |
+| `marketing` | Marketing outreach | Founder Tools (separate from customer workflows; role audit still required) | Prospect records and individually reviewed Resend email outreach |
 
 **Additional standalone route:** Pricing Catalog → Billing & Minute Vault.  
 **Overview elements:** platform connections, Retell webhook endpoint, inbound protection endpoint, customer/active-client/subscription/call-minute metrics, open-support and pending-upgrade shortcuts.  
 **Cross-cutting modal:** Client Workspace → Customer Operations, with Receptionist Management, Quality & Compliance and notification settings embedded.
 
-The target grouping is provisional until the JavaScript/API audit confirms ownership, access roles, dependencies and deep links. Do not move, rename or remove tabs solely from this table.
+The first implementation uses the six target workspaces plus a separate Founder Tools group for Marketing outreach. Its final visibility remains subject to role/permission audit. The static JavaScript/API route audit is documented separately; authenticated behavior, roles, dependencies and deep links still require testing. Do not move, rename or remove tabs solely from this table.
 
 ## 3. Initial usability and design observations
 

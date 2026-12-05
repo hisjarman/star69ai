@@ -289,7 +289,7 @@ async function loadSecurityMonitor(){const root=$("#security-events"),range=$("#
     $("#app").classList.remove("hidden");
     $("#session-pill").textContent="Session active";
     if(!$("#user-button").children.length)clerk.mountUserButton($("#user-button"));
-    try{await refresh();await syncInboundProtection()}catch(e){note(e.message,true)}
+    try{await refresh();await syncInboundProtection()}catch(e){note(e.message,true)}try{await checkConnections()}catch(e){note("Platform configuration could not be checked.",true)}
    }else{
     $("#app").classList.add("hidden");
     $("#auth").classList.remove("hidden");

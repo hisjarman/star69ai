@@ -41,6 +41,7 @@ The approved new-customer model is one **$99/month managed membership** with **2
 | 300-minute bundle | $110 | One-time purchase |
 | 600-minute bundle | $160 | One-time purchase |
 | 1,200-minute bundle | $250 | One-time purchase |
+| 2,500-minute bundle | $475 | One-time purchase |
 
 Each paid membership month adds 200 minutes to the included-minute balance. Unused included minutes and purchased bundle minutes carry forward without a cap or expiration, including after membership cancellation. An active membership is required to use the receptionist. No automatic top-ups, recurring minute-bundle renewals or automatic overage charges are part of the default offer. New calls pause when eligible minutes are exhausted.
 

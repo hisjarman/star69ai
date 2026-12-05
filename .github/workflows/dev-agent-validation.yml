@@ -3,7 +3,8 @@ name: Star69AI autonomous agent validation
 on:
   pull_request:
     paths:
-      - "cloudflare/dev-agent-worker.js"\n      - "cloudflare/migrations/20261205_dev_agent_state.sql"
+      - "cloudflare/dev-agent-worker.js"
+      - "cloudflare/migrations/20261205_dev_agent_state.sql"
       - "scripts/dev-agent-runner.mjs"
       - ".github/workflows/star69ai-dev-agent-runner.yml"
       - ".github/workflows/dev-agent-validation.yml"
@@ -40,7 +41,8 @@ jobs:
           assert.match(worker, /check-runs/);
           assert.ok(worker.includes('"/pulls/"+task.pr_number+"/merge"'));
           assert.match(worker, /dev_task_events/);
-          assert.match(worker, /maybePlanNextTask/);\n          assert.match(worker, /dev_agent_state/);
+          assert.match(worker, /maybePlanNextTask/);
+          assert.match(worker, /dev_agent_state/);
           assert.match(worker, /autonomous_task_selected/);
           assert.match(worker, /STAR69AI_MASTER_DEVELOPMENT_DIRECTIVE/);
           assert.match(worker, /sha:headSha/);

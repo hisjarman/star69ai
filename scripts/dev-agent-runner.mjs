@@ -4,9 +4,8 @@ import { dirname } from "node:path";
 
 const fail = (message) => { console.error(message); process.exit(1); };
 const taskRaw = process.env.STAR69AI_TASK_JSON;
-const token = process.env.GITHUB_TOKEN;
 const repo = process.env.GITHUB_REPOSITORY;
-if (!taskRaw || !token || repo !== "hisjarman/star69ai") fail("Required runner context is missing.");
+if (!taskRaw || repo !== "hisjarman/star69ai") fail("Required runner context is missing.");
 let task;
 try { task = JSON.parse(taskRaw); } catch { fail("Task payload is invalid JSON."); }
 if (task.taskClass !== "docs_dry_run" ||
@@ -48,8 +47,9 @@ const report = [
   "- [x] Authenticated task dispatch reached the repository workflow.",
   "- [x] The runner accepted only the fixed documentation dry-run task class.",
   "- [x] The development Worker source passed Node syntax validation.",
-  "- [x] No application code, production configuration, customer data, billing, telephony, or deployment settings were changed.",
-  "- [ ] Pull request review and merge are intentionally not performed by this smoke test.",
+  "- [x] The runner committed and pushed one report branch.",
+  "- [ ] The orchestrator must verify the pushed branch and create the pull request.",
+  "- [ ] No merge or deployment is performed by this smoke test.",
   "",
   "This report is an execution record, not evidence that autonomous code generation or production readiness is complete.",
   ""
@@ -60,39 +60,4 @@ git(["add", reportPath]);
 git(["-c", "user.name=star69ai-dev-agent[bot]", "-c", "user.email=star69ai-dev-agent[bot]@users.noreply.github.com", "commit", "-m", "chore(agent): record isolated runner dry run"]);
 git(["push", "origin", "HEAD:" + branch]);
 
-const response = await fetch("https://api.github.com/repos/" + repo + "/pulls", {
-  method: "POST",
-  headers: {
-    authorization: "Bearer " + token,
-    accept: "application/vnd.github+json",
-    "content-type": "application/json",
-    "x-github-api-version": "2022-11-28",
-    "user-agent": "Star69AI-Development-Agent"
-  },
-  body: JSON.stringify({
-    title: "chore(agent): verify isolated development runner",
-    head: branch,
-    base: "main",
-    body: [
-      "## Purpose",
-      "Verify the isolated GitHub Actions runner using a fixed, documentation-only task.",
-      "",
-      "## Scope",
-      "- Adds one generated dry-run execution record under `docs/agent-runner/`.",
-      "- Does not change application/runtime code, production configuration, customer data, billing, telephony, secrets, or deployment workflows.",
-      "",
-      "## Validation",
-      "- `node --check cloudflare/dev-agent-worker.js`",
-      "- Runner accepted only the hard-coded `docs_dry_run` task class and exact acceptance criteria.",
-      "",
-      "## Release boundary",
-      "No merge or deployment is performed by this workflow. Review the run and PR manually."
-    ].join("\n")
-  })
-});
-if (!response.ok) {
-  const detail = await response.text();
-  fail("Pull request creation failed: HTTP " + response.status + " " + detail.slice(0, 400));
-}
-const pr = await response.json();
-console.log(JSON.stringify({ taskId: id, branch, reportPath, pullRequest: pr.html_url, pullRequestNumber: pr.number }));
+console.log(JSON.stringify({ taskId: id, branch, reportPath, pullRequest: "orchestrator_reconciliation_pending" }));

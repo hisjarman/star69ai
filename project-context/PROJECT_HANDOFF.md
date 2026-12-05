@@ -3359,3 +3359,27 @@ Implementation addendum — validation checkpoint:
 - Updated the fair-pricing launch plan to distinguish founder-approved draft amounts from verified unit economics. The 1,200- and 2,500-minute rates still require real provider-invoice and contribution-margin validation before any live sale. If the margin floor is not met, return to the founder rather than silently changing approved prices.
 - Branch: `pricing/50-minute-bundle-049-2026-12-05`. PR #400 is the review vehicle. This is source-only work: no merge, D1 production migration, Worker deployment, Stripe/PayPal setup, public price page, checkout activation, customer balance or billing behavior changed.
 - Separate work remains for the optional $5 prepaid PAYG top-up and its payment-provider decision; this bundle approval does not implement or authorize that separate wallet feature.
+
+
+## 2026-12-05 — Production release: live minute-bundle catalog
+
+- Founder explicitly approved merge and production activation of the six minute-bundle prices and the $99/month membership needed for initial customer-controlled checkout.
+- PR #400 merged by squash. Merge commit: `f3671398605836adc8b4a321cad108e96b6dde9a`.
+- Cloudflare Pages production project `star69ai-web` deployed that main commit successfully. Production URL: `https://star69ai.com`; deployment id `550db293-26d7-41af-9875-4f0326448050`.
+- Production D1 database `avr-trust-lab` was backed up with a completed D1 export immediately before catalog changes; pre-change time-travel bookmark: `00000241-00000004-00005138-809d4708155ec68a0a7a653c97cbae31`. Export task completed at bookmark `00000242-00000000-00005138-e6d6f858c217c65165f4daa9bb069ca7`.
+- Production D1 catalog was updated and verified: `membership_standard` ($99/month, 200 included minutes) and all six minute bundles are `status='active'`, `is_public=1`.
+- Live Stripe prices created, verified, activated and linked in D1:
+  - 50 min $24.50: product `prod_VjCf6O8RVSW1IS`, price `price_1UjJbrHY3UnchZwdI2YKQpvC`
+  - 100 min $45: product `prod_VjCfDrmB00euM8`, price `price_1UjJbtHY3UnchZwduNjsipZ3`
+  - 300 min $110: product `prod_VjCf0psoH0LLLK`, price `price_1UjJbvHY3UnchZwdyFWrzzGL`
+  - 600 min $160: product `prod_VjCfWuD5xecohh`, price `price_1UjJbxHY3UnchZwd0azxrlom`
+  - 1,200 min $250: product `prod_VjCfjhnfZxCqqC`, price `price_1UjJbzHY3UnchZwdpnLAtpzb`
+  - 2,500 min $475: product `prod_VkpGS1Lb20i1Yu`, price `price_1UjJc0HY3UnchZwdDjTBreiq`
+- The previous live prices for 50/100/300/600/1,200 minutes were deactivated after new prices were verified. Products now use the new prices as default_price.
+- Live Stripe webhook endpoint exists and is enabled at `https://avr-platform-api.hisjarman.workers.dev/webhooks/stripe`, with checkout completion and payment events enabled.
+- Cloudflare Worker `avr-platform-api` already had `CUSTOMER_CONTROLLED_BILLING_ENABLED=true`. Added secret binding `CUSTOMER_CONTROLLED_BILLING_LAUNCH_APPROVED=true`; Cloudflare created a new 100%-traffic Worker deployment `b1c2a173-9e47-4c87-9b60-96e26f7b51c3` / version `a61d17f7-4317-4fde-b02e-024073f3afd8`.
+- Verified production D1 counts before launch were zero customers, zero minute-bundle purchases, zero customer-controlled checkout intents and zero memberships. Therefore there were no existing customer subscriptions or bundle purchases to migrate.
+- Important remaining validation: no customer account exists to exercise authenticated signup/checkout end-to-end or complete a real payment/call. Do not claim an end-to-end customer purchase test passed. First customer should be treated as a monitored launch validation; confirm successful PayPal $69 setup payment, Stripe $99 membership + chosen bundle, webhook credit, minute balance, and inbound call gating before relying on production service.
+- Provider-cost margin for 1,200/2,500-minute bundles has not been independently verified. These prices are live by founder instruction; obtain actual Retell/telephony invoice data and monitor contribution. Pause a bundle if observed cost makes it unsustainable.
+- The separate $5 prepaid PAYG wallet/top-up feature is not part of this release; its payment flow and exhaustion policy still require a separate verified implementation.
+- Source migration updated to reflect production Stripe IDs and active/public catalog state. Branch: `release/live-minute-bundles-2026-12-05`; follow-up PR documents reproducibility. The source migration must not be applied to a different Stripe account or staging D1 without substituting the correct account's product/price IDs.

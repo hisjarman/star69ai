@@ -17,8 +17,9 @@ assert 'return {blocked:true,reason:"screening_unavailable"}' in screen
 assert 'if(screening.blocked)return {call_inbound:{reject:true}};' in worker
 
 # Legacy included-minute bank: all unused minutes carry forward, not 50%.
-assert "const banked=isCurrent?0:Math.max(0,included-used);" in worker
+assert "const banked=isCurrent?(active?0:Math.max(0,included-used)):Math.max(0,included-used);" in worker
 assert "Math.floor(Math.max(0,included-used)*0.5)" not in worker
+assert "if(!active)return {balanceMinutes:0" not in worker
 
 # Legacy vault records are preserved at cancellation/closure.
 forfeit_start = worker.index("async function forfeitMinuteVault(")

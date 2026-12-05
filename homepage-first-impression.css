@@ -271,7 +271,8 @@ body#top .s69-home-banner.is-arrival-complete .s69-home-banner__edge{opacity:0}
 @media(max-width:620px){
   body#top .s69-home-banner{height:clamp(126px,42vw,178px);max-height:178px}
   body#top .s69-home-banner__image,
-  body#top .s69-home-banner__scan{height:clamp(126px,42vw,178px)}
+  body#top .s69-home-banner__scan{height:100%}
+  body#top .s69-home-banner.is-arrival-complete{height:clamp(126px,42vw,178px);max-height:178px;margin-bottom:calc(-1 * clamp(126px,42vw,178px))}
 }
 @media(prefers-reduced-motion:reduce){
   body#top .s69-home-banner{transition:none}
@@ -289,10 +290,10 @@ body#top .s69-home-banner{
   z-index:0;
   display:block;
   width:100%;
-  height:auto;
-  max-height:none;
+  height:clamp(126px,18vw,260px);
+  max-height:260px;
   min-height:0;
-  aspect-ratio:3840 / 1645;
+  aspect-ratio:auto;
   overflow:hidden;
   margin:0;
   border-bottom:1px solid rgba(67,180,254,.32);
@@ -349,9 +350,9 @@ body#top .s69-home-banner__tagline{
 }
 body#top .s69-home-banner__tagline b{color:#7bd2ff;font-weight:400}
 body#top .s69-home-banner.is-arrival-complete{
-  height:auto;
-  max-height:none;
-  margin-bottom:-42.8385vw;
+  height:clamp(126px,18vw,260px);
+  max-height:260px;
+  margin-bottom:calc(-1 * clamp(126px,18vw,260px));
   border-bottom-color:rgba(67,180,254,.12);
 }
 body#top .s69-home-banner.is-arrival-complete .s69-home-banner__edge{opacity:.45}

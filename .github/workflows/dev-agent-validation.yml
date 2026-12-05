@@ -53,8 +53,14 @@ jobs:
           assert.match(worker, /planner_last_error/);
           assert.match(worker, /function extractAiText/);
           assert.match(worker, /ai_last_result_shape/);
+          assert.match(worker, /plannerMode/);
+          assert.match(worker, /plannerCaps/);
+          assert.match(worker, /planner_context_stats/);
+          assert.match(worker, /choiceContentLength/);
+          assert.match(worker, /finishReason/);
+          assert.match(worker, /planner:true/);
           assert.match(worker, /workers_ai_empty_response_retry/);
-          assert.match(worker, /ai\(env,prompt,1200\)/);
+          assert.match(worker, /ai\(env,prompt,1000\)/);
           assert.ok(worker.includes("Do not return shouldWork:false merely because unrelated PRs are open."));
           assert.ok(worker.includes("This newer delegation supersedes every older low-risk-only"));
           assert.match(worker, /dev_agent_state/);

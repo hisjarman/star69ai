@@ -148,3 +148,14 @@ No critical issue was verified from repository evidence alone.
 **Not ready for unrestricted launch of the new self-service billing model.** Source-level safeguards are present, but billing is deliberately gated, paid onboarding provisions a demo agent rather than a live phone service, deletion relies on manual multi-provider fulfillment, and production configuration and end-to-end acceptance were not independently verified in this audit.
 
 Existing public website and managed-service operations may be usable independently of the new checkout, but this repository-only review is insufficient to certify either full production readiness or legal/compliance status. Do not claim regulatory compliance, certification, or complete production readiness without the missing operational and legal evidence.
+
+
+## 2026-12-04 — isolated staging implementation status
+
+**Verified infrastructure created:** dedicated Cloudflare Pages project `star69ai-staging` (`star69ai-staging.pages.dev` only; no production custom domains; no deployment yet) and fresh empty Cloudflare D1 `star69ai-staging` (`8d360443-2052-459c-b12c-62e5998ba51f`; 0 tables, no bindings). A dedicated GitHub feature branch contains staging build/deploy definitions under review.
+
+**Isolation protections in the proposed build/config:** staging static build refuses production API/Clerk settings, requires the staging Worker and Clerk test key, rewrites live API/Clerk hosts, and scans generated files for the observed production endpoints/live publishable keys. The Worker config binds the new D1 only, fixes PayPal to sandbox, and disables customer-controlled billing launch approval/checkout. A staging D1 initialization workflow exists but has not been run. The Worker and Pages workflows have not been deployed; no provider secret values were read or copied.
+
+**Blocking dependencies:** staging Clerk development instance and backend credentials; staging-scoped Cloudflare API token/GitHub Actions secrets; Stripe test-mode key, webhook secret and test catalog IDs; PayPal sandbox app credentials and webhook; Retell test workspace/key/agent configured without live call routing. Confirm test credentials and test resources are isolated at provider level before attaching them.
+
+**Acceptance state:** NOT PASSED. Existing Pages previews and the existing production API/Clerk configuration remain unsafe for customer-journey tests. No staging signup, admin provisioning, tenant-isolation, Retell, Call Shield, usage, or sandbox payment test has been performed. Paid onboarding remains closed pending full acceptance and security review. Existing PR #398 remains a separate unmerged Call Shield fail-closed patch.

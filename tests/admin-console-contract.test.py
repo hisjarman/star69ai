@@ -32,14 +32,14 @@ list_customers_path = 'if(path==="/api/admin/customers"&&req.method==="GET")'
 assert worker.count(create_customer_path) == 1, "Admin form POST route is missing or duplicated"
 assert worker.count(list_customers_path) == 1, "Admin customer list route is missing or duplicated"
 create_start = worker.index(create_customer_path)
-create_end = worker.index(list_customers_path, create_start)
+create_end = worker.index('if(path==="/api/admin/setup-invoices"&&req.method==="GET")', create_start)
 create_route = worker[create_start:create_end]
 assert worker.index(guard) < create_start, "Customer creation must remain behind requireAdmin"
 for expected in ["business_name_required", "invalid_customer_email", "customer_email_already_exists",
                  "INSERT INTO avr_customers", "WHERE NOT EXISTS", "'pending',NULL,0",
                  "primary_email_address_id", "verification?.status", "customer_workspace_created"]:
     assert expected in create_route, f"Customer creation route is missing {expected}"
-for forbidden in ["stripeRequest(", "paypal", "retellApi(", "provision", "avr_paid_onboardings",
+for forbidden in ["striperequest(", "paypal", "retellapi(", "provision", "avr_paid_onboardings",
                   "avr_numbers", "subscription_status='active'"]:
     assert forbidden not in create_route.lower(), f"Workspace creation must not activate service or billing: {forbidden}"
 assert 'm==="customer_email_already_exists"' in worker, "Duplicate customer email should return a conflict"

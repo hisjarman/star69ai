@@ -35,7 +35,7 @@ const textExtensions = new Set([".html", ".js", ".mjs", ".css", ".json", ".xml",
 async function copyTree(from, to) {
   for (const entry of await readdir(from, { withFileTypes: true })) {
     if (from === root && excluded.has(entry.name)) continue;
-    if (sensitiveNames.has(entry.name) || /^\.env(?:\.|$)/.test(entry.name) || /(?:secret|credential|private[-_]?key)/i.test(entry.name)) continue;
+    if (sensitiveNames.has(entry.name) || /^\.env(?:\.|$)/.test(entry.name)) continue;
     const src = path.join(from, entry.name);
     const dst = path.join(to, entry.name);
     if (entry.isSymbolicLink()) continue;

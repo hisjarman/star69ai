@@ -1,3 +1,16 @@
+# Command Center PR validation and merge coordination — 2026-12-05
+
+- Latest PR #407 head: `7cb590e3efb3bac46380ce1b2679348013a951de`.
+- Cloudflare Pages branch preview deployment succeeded for this commit: `https://docs-admin-command-center-ux.star69ai-web.pages.dev`. This is a PR preview only; production was not deployed.
+- On the latest commit, Admin Console validation, static-site contract, general validation and Retell phone-order validation all passed. CodeQL remains pending; do not describe the PR as fully green until it completes.
+- Structural checks: six workspace groups, all 14 existing `data-tab` controls still map to their 14 existing panels, no duplicate HTML IDs, four in-console Help & Procedures triggers.
+- The initial UI work now prioritizes the operating-priority panel after the overview metrics, then grouped navigation, platform configuration panel and Help & Procedures. The Help guide includes a platform integrations procedure.
+- Added a contract-test section to require the approved navigation, in-console help, design tokens, Manrope Clerk typography and honest connection-status wording.
+- PR #406 remains open and separate. It also edits `admin/index.html` and `admin/admin.js` (Flex rate labels and the agent optimization-workbench shortcut). PR #407 now edits those files for visual/navigation changes and Clerk typography/startup connection status. Before either PR is merged, compare/reconcile the overlapping files and ensure both approved fixes survive. Do not merge either PR without explicit founder approval.
+- No authenticated browser walkthrough, viewport screenshot review, keyboard/screen-reader acceptance, provider transaction, Retell live agent change, phone purchase, inbound call or customer data operation was performed. The redesign is an initial implementation, not production-readiness certification.
+
+---
+
 # Command Center action-to-API static audit — 2026-12-05
 
 - Added `docs/knowledge-base/ADMIN_COMMAND_CENTER_ACTION_ROUTE_AUDIT.md`, mapping the 14 Admin Console tabs and separate Pricing Catalog page to their Worker route families.

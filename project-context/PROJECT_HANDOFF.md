@@ -13,6 +13,10 @@
 
 ---
 
+All older handoff entries below this activation record are historical snapshots. Any older wording that limits autonomous merges to low-risk/documentation-only work or requires founder approval for every merge to `main` is superseded by the 2026-12-05 founder delegation and current autonomous operating architecture.
+
+---
+
 # Autonomous engineering agent — Workers AI task planner and guarded merge loop — 2026-12-05 — PR #414
 
 - Expanded the isolated `star69ai-dev-agent` Worker from a fixed documentation-only test into a Workers AI engineering orchestrator. It reads the master directive, AGENTS.md, README, current handoff, design standards, autonomous-agent architecture and industry blueprint; selects one next unfinished task from the governing blueprint; and dispatches a bounded code-change task.

@@ -30,13 +30,13 @@ jobs:
           import assert from "node:assert/strict";
           import { readFileSync } from "node:fs";
           const worker = readFileSync("cloudflare/dev-agent-worker.js", "utf8");
-          const runner = readFileSync("scripts/dev-agent-runner.mjs", "utf8");
+          const runner = readFileSync("scripts/dev-agent-runner.mjs", "utf8");\n          const directive = readFileSync("STAR69AI_MASTER_DEVELOPMENT_DIRECTIVE.md", "utf8");\n          const agents = readFileSync("AGENTS.md", "utf8");\n          const architecture = readFileSync("docs/AUTONOMOUS_DEVELOPMENT_AGENT_OPERATING_ARCHITECTURE.md", "utf8");
           assert.match(worker, /env\.AI\.run/);
           assert.match(worker, /choices\?\.\[0\]\?\.message\?\.content/);
           assert.match(worker, /post_pr_review_approved/);
           assert.match(worker, /check-runs/);
           assert.ok(worker.includes('"/pulls/"+task.pr_number+"/merge"'));
-          assert.match(worker, /dev_task_events/);
+          assert.match(worker, /dev_task_events/);\n          assert.match(worker, /maybePlanNextTask/);\n          assert.match(worker, /autonomous_task_selected/);\n          assert.match(worker, /STAR69AI_MASTER_DEVELOPMENT_DIRECTIVE/);\n          assert.match(worker, /sha:headSha/);\n          assert.match(directive, /Founder delegation amendment/);\n          assert.match(agents, /Founder delegation amendment/);\n          assert.match(architecture, /Founder delegation amendment/);
           assert.match(runner, /taskClass !== "ai_code_change"/);
           assert.match(runner, /task\.patch/);
           assert.match(runner, /\["apply",/);

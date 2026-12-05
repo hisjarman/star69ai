@@ -3452,3 +3452,12 @@ Implementation addendum — validation checkpoint:
 - Read-only production D1 catalog inspection showed the $99 monthly membership and six minute bundles active/public with Stripe product and price IDs. Six- and twelve-month prepaid membership rows remain draft/non-public with no Stripe product/price IDs.
 - **Launch-state discrepancy requiring reconciliation:** README says customer checkout remains closed pending complete acceptance, but production D1 catalog rows are active/public. The Worker has `CUSTOMER_CONTROLLED_BILLING_ENABLED=true` and a `CUSTOMER_CONTROLLED_BILLING_LAUNCH_APPROVED` secret binding is present; the secret value is not exposed by Cloudflare settings inspection. Presence of a secret binding and active catalog rows do not prove the effective gate value or a successful checkout. Do not accept payments or advertise checkout as open until the effective server-side gate and a controlled end-to-end customer purchase are verified.
 - No authenticated customer/admin browser journey, live Stripe or PayPal transaction, phone purchase, Retell agent/customer assignment, external inbound call, customer data write or production configuration change was performed. These acceptance gates remain NOT TESTED.
+
+
+## 2026-12-05 — Admin Console Flex rate and optimization shortcut correction — BRANCH / PR REVIEW REQUIRED
+
+- Founder approved correcting two Admin Console defects identified in the source audit.
+- Updated all stale Admin Console Flex labels to **$0.49 per started minute**, matching the Worker constant; wallet estimated-minute display now divides balance cents by 49 rather than 65.
+- Repaired the per-agent **Open optimization workbench** action. It now reads the button's actual agent ID, selects that agent in the workbench, scrolls the workbench into view and focuses the selector. It does not publish or modify a Retell prompt.
+- Branch: `fix/admin-flex-rate-and-workbench-2026-12-05`. Application source changes only; no merge or production deployment is authorized by this work.
+- Validation required: JavaScript syntax, Admin Console source-contract/regression checks, diff review, CI and PR review. Confirm the shortcut only navigates/selects and does not invoke prompt publication. No production data, billing settings, wallets, Retell agents, D1, Worker or Pages deployment was changed.

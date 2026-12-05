@@ -1,4 +1,4 @@
-name: Star69AI development-agent runner
+name: Star69AI autonomous development runner
 
 on:
   repository_dispatch:
@@ -12,27 +12,32 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  documentation-dry-run:
-    if: github.repository == 'hisjarman/star69ai' && github.event.client_payload.task.taskClass == 'docs_dry_run'
+  ai-code-change:
+    if: github.repository == 'hisjarman/star69ai' && github.event.client_payload.task.taskClass == 'ai_code_change'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
-      - name: Check out the trusted default branch
+      - name: Check out trusted main
         uses: actions/checkout@v4
         with:
           ref: main
-          persist-credentials: true
+          persist-credentials: false
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22'
 
-      - name: Execute fixed documentation-only dry run
+      - name: Apply AI-generated files, validate, and push branch
         env:
           STAR69AI_TASK_JSON: ${{ toJSON(github.event.client_payload.task) }}
-          GITHUB_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
-          GITHUB_SERVER_URL: ${{ github.server_url }}
-          GITHUB_RUN_ID: ${{ github.run_id }}
         run: node scripts/dev-agent-runner.mjs
+
+      - name: Push validated task branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STAR69AI_TASK_ID: ${{ github.event.client_payload.task.id }}
+        run: |
+          gh auth setup-git
+          git push origin "HEAD:agent/ai-task-${STAR69AI_TASK_ID}"

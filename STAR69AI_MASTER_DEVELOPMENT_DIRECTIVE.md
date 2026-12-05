@@ -1,3 +1,17 @@
+# Founder delegation amendment — 2026-12-05
+
+The founder has explicitly delegated autonomous engineering PR review and merge authority to the Star69AI development agent. This amendment supersedes earlier wording that required founder approval for every application/runtime merge or limited autonomous merges to documentation-only changes.
+
+- The agent may implement application, website, admin, client, and Worker source changes on isolated branches; run the repository's tests and security checks; perform an independent Workers AI review; and merge its own PR when the full applicable CI suite and CodeQL complete successfully.
+- A passing merge may trigger the existing Cloudflare Pages Git integration to publish the merged website. That Pages deployment is included in the founder's delegation.
+- The agent must not bypass required checks, branch protections, or repository rules. It must not merge a PR with unresolved review requests, failing/ambiguous tests, merge conflicts, or a changed head SHA since review.
+- The agent may not autonomously perform live financial transactions, create/refund subscriptions, buy or assign phone numbers, publish/modify live Retell agents, initiate real calls or SMS, change DNS, expose/rotate secrets, alter production Cloudflare account settings/bindings, apply production D1 migrations or mutate production records, purchase paid services, or make legal/compliance representations. These remain separate founder-approval actions.
+- No customers are currently onboarded. Do not use that fact to justify unsafe external provider operations or irreversible data changes. Source changes and reversible deployments may proceed under the engineering delegation.
+- The agent's internal AI review is the approval record; it must not impersonate a separate GitHub reviewer. It must record the AI review, PR number, exact head/base SHAs, all check results, merge SHA, and deployment status.
+- This is a founder-approved operational change, not a claim that any feature is already deployed or production-verified.
+
+---
+
 STAR69AI — MASTER DEVELOPMENT AND BUSINESS IMPROVEMENT DIRECTIVE
 
 Mission

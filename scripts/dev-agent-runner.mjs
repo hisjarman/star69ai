@@ -31,14 +31,8 @@ for (let i = 0; i < patchPaths.length; i++) {
       /(^|\/)(\.env|secrets?)(\/|$)/i.test(path) ||
       /(^|\/)(wrangler\.toml|\.dev\.vars)$/i.test(path) ||
       !/\.(html|css|js|mjs|cjs|json|md|py|sql|yml|yaml|svg|txt)$/i.test(path)) fail("Patch path is not allowlisted: " + path);
-  if (new RegExp("^--- a/" + path.replace(/[.*+?^${}()|[\]\\]/g, "\\const patchPaths = [...task.patch.matchAll(/^\+\+\+ b\/(.+)$/gm)].map(match => match[1]);
-if (patchPaths.length < 1 || patchPaths.length > 5) fail("Patch must change between one and five files.");
-for (const path of patchPaths) {
-  if (path.startsWith("/") || path.split("/").some(part => !part || part === "." || part === "..") ||
-      path.startsWith(".git/") || path.startsWith(".github/") ||
-      /(^|\/)(\.env|secrets?)(\/|$)/i.test(path) ||
-      /(^|\/)(wrangler\.toml|\.dev\.vars)$/i.test(path) ||
-      !/\.(html|css|js|mjs|cjs|json|md|py|sql|yml|yaml|svg|txt)$/i.test(path)) fail("Patch path is not allowlisted: " + path);
+  const sourcePaths = [...task.patch.matchAll(/^--- a\/(.+)$/gm)].map(match => match[1]);
+  if (sourcePaths.some(sourcePath => !patchPaths.includes(sourcePath))) fail("Patch source path does not match its target.");
 }
 if (new Set(patchPaths).size !== patchPaths.length) fail("Patch contains duplicate file targets.");
 ") + "$", "m").test(task.patch) === false) {

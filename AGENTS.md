@@ -108,3 +108,15 @@ Never say "done", "live", "secure", "compliant", or "production-ready" when the 
 ## 10. Safe default
 
 When uncertain, choose the least destructive, reversible action: inspect first, work on a branch, use test data and provider sandboxes, keep production controls disabled, document uncertainty, and request founder approval before any irreversible or customer-impacting action.
+
+
+## 6. Governing industry blueprint and cross-agent context
+
+Before substantial work, also read `docs/STAR69AI_INDUSTRY_EXPECTATIONS_BLUEPRINT.md`. It is the governing product/engineering target for the entire managed receptionist lifecycle and launch acceptance criteria. It is a target, not a statement that each feature exists.
+
+Cross-agent entry points:
+- Codex and compatible coding agents: this root `AGENTS.md`.
+- Gemini-based tools / Google Antigravity: `GEMINI.md` and `.agent/rules/star69ai-blueprint.md`.
+- All tools: the industry blueprint, current project handoff and design standards are the shared source of truth.
+
+When a task concerns readiness, start with a read-only evidence-backed gap audit. Update the handoff after significant work and explicitly record what was not tested. Never infer completion from a UI, source file, passing unit test or stale chat.

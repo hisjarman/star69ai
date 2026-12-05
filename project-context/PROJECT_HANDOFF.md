@@ -3430,3 +3430,25 @@ Implementation addendum — validation checkpoint:
 - CodeQL Security Analysis was still running at the checkpoint; re-check the latest PR head before approval.
 - The PR remains unmerged. No production release is authorized. The existing standalone draft PR #398 still overlaps the Call Shield portion; PR #404 combines that correction with the Minute Vault fix.
 - Regression tests are source-contract checks plus syntax and existing repository workflows; they do not replace controlled D1 integration tests, a real sandbox call, authenticated customer browser acceptance, billing reconciliation or legal counsel review.
+
+
+## 2026-12-05 — Admin Console operations manual — DOCUMENTATION BRANCH / REVIEW REQUIRED
+
+- Added `docs/knowledge-base/ADMIN_CONSOLE_OPERATIONS_MANUAL.md`, a source-backed operating guide covering all current Admin Console tabs, controls, workflows, safety boundaries, provider-impacting actions, read-only views, pricing catalog, lifecycle fulfillment, troubleshooting and operating cadence.
+- Updated the knowledge-base index to list the manual for founder/operator use.
+- Reviewed current `admin/index.html`, `admin/admin.js`, `admin/billing-catalog.html`, `admin/billing-catalog.js`, README, AGENTS instructions, industry blueprint, Founder Operations Playbook, Call Shield manual, Account Lifecycle runbook and Security Monitoring runbook.
+- Recorded two source discrepancies for operator safety: the customer plan selector still labels Flex at $0.65/minute although the newer handoff specifies $0.49 per started minute; the per-agent “Open optimization workbench” shortcut has a mismatched data attribute. The manual warns operators not to rely on either control until corrected.
+- Branch: `docs/admin-console-operations-manual-2026-12-05`. Documentation-only. No application code, customer data, D1 migration, billing/provider state, Retell resource, Worker, Pages deployment, secret, DNS or production setting was changed.
+- Not verified by this documentation task: authenticated production browser walkthrough, every button's live behavior, responsive visual QA, payment acceptance, real Retell call routing or full customer lifecycle acceptance. This manual is source-backed operating guidance, not proof that onboarding is ready.
+- Review the branch and PR, run the relevant documentation/source checks, then obtain founder approval before merge.
+
+
+## 2026-12-05 — Read-only production acceptance snapshot after PR #404
+
+- Cloudflare Pages project `star69ai-web` reports production branch `main`, with `star69ai.com` and `www.star69ai.com` attached. The latest production Pages deployment observed was successful for merge commit `7f5c8d03cebd9c062a8612604e8a1b193489ff03` (PR #404).
+- Cloudflare Worker `avr-platform-api` latest deployment observed was serving 100% traffic on version `2d1a60d3-0440-42c3-8999-f285e81aa5c8`, uploaded from the PR #404 Minute Vault / Call Shield correction. No Worker deployment was performed by this audit.
+- PR #405 Admin Console manual preview deployment completed successfully for head commit `cfb8009431f50834b8d3f9f06734b5fec2542dff`; it is a preview only. No production Pages deployment occurred from PR #405.
+- Read-only production D1 aggregate counts: customers 0; memberships 0; paid onboarding records 0; calls 0; phone-number orders 0; support tickets 0; billing checkout intents 0; minute-bundle purchases 0; Flex wallets 0; demo requests 5. No customer PII was retrieved.
+- Read-only production D1 catalog inspection showed the $99 monthly membership and six minute bundles active/public with Stripe product and price IDs. Six- and twelve-month prepaid membership rows remain draft/non-public with no Stripe product/price IDs.
+- **Launch-state discrepancy requiring reconciliation:** README says customer checkout remains closed pending complete acceptance, but production D1 catalog rows are active/public. The Worker has `CUSTOMER_CONTROLLED_BILLING_ENABLED=true` and a `CUSTOMER_CONTROLLED_BILLING_LAUNCH_APPROVED` secret binding is present; the secret value is not exposed by Cloudflare settings inspection. Presence of a secret binding and active catalog rows do not prove the effective gate value or a successful checkout. Do not accept payments or advertise checkout as open until the effective server-side gate and a controlled end-to-end customer purchase are verified.
+- No authenticated customer/admin browser journey, live Stripe or PayPal transaction, phone purchase, Retell agent/customer assignment, external inbound call, customer data write or production configuration change was performed. These acceptance gates remain NOT TESTED.

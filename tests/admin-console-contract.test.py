@@ -43,7 +43,7 @@ for forbidden in ["stripeRequest(", "paypal", "retellApi(", "provision", "avr_pa
                   "avr_numbers", "subscription_status='active'"]:
     assert forbidden not in create_route.lower(), f"Workspace creation must not activate service or billing: {forbidden}"
 assert 'm==="customer_email_already_exists"' in worker, "Duplicate customer email should return a conflict"
-assert "no plan" in html.lower() and "no live call routing" in html.lower()
+assert "assign a plan" in html.lower() and "activate live call routing" in html.lower()
 
 # The public lead form is intentionally short; the longer discovery brief remains optional.
 assert 'id="quick-demo-form"' in get_started

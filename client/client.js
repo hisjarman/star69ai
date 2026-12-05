@@ -499,7 +499,7 @@ function renderAgentRequests(items){
     const offerNote=$("#billing-offer-note");if(offerNote){const prepaid=["six_month","annual"].includes(d.onboarding?.billing_cadence);if(prepaid){offerNote.textContent="Your existing legacy prepaid agreement controls the price, setup fee and discount for this account. The new $99 membership offer does not silently change legacy billing.";}else if(customer.hasPartnerReferral&&customer.partnerOfferMode==="discount"){offerNote.textContent="Your existing legacy partner referral terms apply only to the subscription covered by that agreement. The new $99 membership offer does not inherit a legacy discount.";}else if(customer.hasPartnerReferral){offerNote.textContent="Your partner referral is recorded for attribution under the applicable legacy agreement. New-customer pricing and partner offers are governed by the current written checkout terms.";}else{offerNote.textContent="The AI Challenge is a learning game only. Completing levels earns learning achievements; no subscription discount, coupon code or billing credit is awarded.";}}
    const stripePrice=customer.stripePlanPrice;
    let planPriceLabel="Price details unavailable";
-   if(customer.plan==="flex")planPriceLabel="$0.65 per AI minute";
+   if(customer.plan==="flex")planPriceLabel="$0.49 per AI minute";
    else if(customer.billingCadence==="six_month")planPriceLabel="6-month prepaid plan";
    else if(customer.billingCadence==="annual")planPriceLabel="12-month prepaid plan";
    else if(stripePrice&&Number.isFinite(Number(stripePrice.amountCents))){

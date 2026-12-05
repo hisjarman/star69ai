@@ -61,7 +61,7 @@ assert 'line_items["+nextLineIndex+"][price_data][unit_amount]' not in worker
 assert 'const paymentSteps=monthly?[["PayPal setup payment confirmed",setupPaid],["Monthly membership payment confirmed",paid]]' in (ROOT / "client" / "client.js").read_text(encoding="utf-8")
 dashboard = (ROOT / "client" / "index.html").read_text(encoding="utf-8")
 assert 'id="customer-controlled-billing-panel"' in dashboard
-assert '$99 membership includes 200 voice minutes each paid month' in dashboard
+assert 'Your $99 membership adds 200 voice minutes each paid month.' in dashboard
 assert 'data-plan="starter"' in dashboard and 'data-plan="growth"' in dashboard and 'data-plan="pro"' in dashboard
 client_js = (ROOT / "client" / "client.js").read_text(encoding="utf-8")
 assert 'if(legacyUsage)legacyUsage.hidden=true' in client_js and 'if(legacyBilling)legacyBilling.hidden=true' in client_js

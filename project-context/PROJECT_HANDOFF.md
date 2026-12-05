@@ -3351,3 +3351,11 @@ Implementation addendum — validation checkpoint:
 - The staging Worker config binds only the new D1, sets PayPal mode to sandbox, and keeps customer-controlled billing launch approval and related checkout flags false. No Stripe, PayPal, Clerk backend, Retell, email, or admin credentials have been copied from production.
 - Remaining external requirements: a Clerk development instance and backend secret/issuer; a staging-scoped Cloudflare API token and GitHub Actions secrets; Stripe test-mode API/webhook credentials and test catalog IDs if sandbox checkout is to be exercised; PayPal sandbox app credentials/webhook configuration; and a Retell test workspace/API key with a controlled test agent and no purchased/live phone routing.
 - Acceptance has not been run. Do not enable public paid onboarding or make a production deployment until signup, login, admin provisioning, tenant isolation, receptionist setup, controlled Retell test call, Call Shield, usage accounting, and sandbox payment pass against this isolated stack.
+
+
+### Staging schema follow-up — 2026-12-04
+
+- The repository's `cloudflare/schema.sql` was tried against the empty staging D1 and failed atomically because it assumes the historical `partner_commissions` table exists. No application objects were left by that attempt.
+- A schema-only baseline (`cloudflare/staging-schema.sql`) was generated from the existing isolated fullstage D1's `sqlite_master` definitions; its 30 application tables had no customer/business rows. The only eight source rows were draft catalog configuration and none were copied. A missing account-lifecycle migration is appended.
+- Cloudflare API multi-object schema apply was not reliable in this connector. Any temporary DDL objects created during diagnosis were dropped; current `star69ai-staging` remains empty/unbound. The corrected one-time workflow uses Wrangler against the new database and requires a typed confirmation input. CI will validate the baseline locally before remote initialization.
+- Remote schema initialization, Worker deployment, Pages deployment, and customer-journey tests are still pending.

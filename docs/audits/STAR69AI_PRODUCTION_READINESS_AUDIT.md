@@ -159,3 +159,8 @@ Existing public website and managed-service operations may be usable independent
 **Blocking dependencies:** staging Clerk development instance and backend credentials; staging-scoped Cloudflare API token/GitHub Actions secrets; Stripe test-mode key, webhook secret and test catalog IDs; PayPal sandbox app credentials and webhook; Retell test workspace/key/agent configured without live call routing. Confirm test credentials and test resources are isolated at provider level before attaching them.
 
 **Acceptance state:** NOT PASSED. Existing Pages previews and the existing production API/Clerk configuration remain unsafe for customer-journey tests. No staging signup, admin provisioning, tenant-isolation, Retell, Call Shield, usage, or sandbox payment test has been performed. Paid onboarding remains closed pending full acceptance and security review. Existing PR #398 remains a separate unmerged Call Shield fail-closed patch.
+
+
+### 2026-12-04 staging schema correction
+
+The first empty-DB attempt using `cloudflare/schema.sql` failed atomically because it expects an existing `partner_commissions` table. This was not a production DB; no production service or data was touched. A schema-only baseline was prepared from an existing isolated staging D1's SQLite metadata (80 table/index/trigger definitions; no rows were copied). That source had no customer/business records; eight draft catalog rows were deliberately excluded. The new staging D1 was returned to an empty state, and the corrected one-time Wrangler initializer requires a typed confirmation. CI must validate the baseline before it is run remotely. The staging D1 has not yet been initialized or bound to a deployed Worker.

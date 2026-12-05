@@ -20,6 +20,8 @@ jobs:
         run: node --check scripts/build-staging-site.mjs
       - name: Check Worker syntax
         run: node --input-type=module --check < cloudflare/platform-worker.js
+      - name: Validate clean staging D1 baseline locally
+        run: npx --yes wrangler@4 d1 execute star69ai-staging --local --file=cloudflare/staging-schema.sql --config=wrangler.staging.toml
       - name: Build with isolated test configuration and scan output
         env:
           STAGING_API_BASE: https://avr-platform-api-staging.hisjarman.workers.dev
@@ -27,7 +29,7 @@ jobs:
           STAGING_CLERK_PUBLISHABLE_KEY: pk_test_ci_isolated_placeholder
         run: |
           node scripts/build-staging-site.mjs
-          ! rg -n 'https://(api|trust|clerk|concierge)\.star69ai\.com|pk_live_' dist
+          ! grep -R -n -E 'https://(api|trust|clerk|concierge)\.star69ai\.com|pk_live_' dist
       - name: Verify staging Worker targets and safety flags
         run: |
           grep -q 'database_id = "8d360443-2052-459c-b12c-62e5998ba51f"' wrangler.staging.toml

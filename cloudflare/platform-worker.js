@@ -118,7 +118,7 @@ async function refreshMinuteVault(env,c){
    if(!rows.some(x=>x.period_key===currentKey))await env.DB.prepare("INSERT OR IGNORE INTO avr_minute_vault_periods(customer_id,period_key,plan_key,included_minutes) VALUES(?,?,?,?)").bind(c.id,currentKey,c.plan_key||"custom",currentAllowance).run();
   }
  }
- rows=(await env.DB.prepare("SELECT period_key,plan_key,included_minutes FROM avr_minute_vault_periods WHERE customer_id=? ORDER BY period_key").bind(c.id).all()).results||[];
+ rows=(await env.DB.prepare("SELECT period_key,plan_key,included_minutes,finalized FROM avr_minute_vault_periods WHERE customer_id=? ORDER BY period_key").bind(c.id).all()).results||[];
  if(!rows.length)return {balanceMinutes:0,usedFromVaultThisMonth:0,billableOverageMinutes:0,forfeited:false};
  const first=rows[0].period_key+"-01T00:00:00.000Z",startMs=Date.parse(first);
  const calls=await env.DB.prepare("SELECT start_timestamp,duration_ms FROM avr_calls WHERE customer_id=? AND start_timestamp>=?").bind(c.id,startMs).all();
@@ -143,11 +143,11 @@ async function refreshMinuteVault(env,c){
    }
    if(lot.remaining<=0)lots.shift();
   }
-  const banked=isCurrent?(active?0:Math.max(0,included-used)):Math.max(0,included-used);
+  const banked=isCurrent?(active&&Number(row.finalized||0)===0?0:Math.max(0,included-used)):Math.max(0,included-used);
   if(banked>0)lots.push({periodKey:row.period_key,remaining:banked});
   balance=lots.reduce((sum,lot)=>sum+lot.remaining,0);
   if(isCurrent){currentUsed=used;currentBankUsed=bankUsed;billable=remainingOverage}
-  await env.DB.prepare("UPDATE avr_minute_vault_periods SET used_minutes=?,banked_minutes=?,bank_used_minutes=?,balance_after_minutes=?,finalized=?,updated_at=? WHERE customer_id=? AND period_key=?").bind(used,banked,bankUsed,balance,isCurrent?0:1,now.toISOString(),c.id,row.period_key).run();
+  await env.DB.prepare("UPDATE avr_minute_vault_periods SET used_minutes=?,banked_minutes=?,bank_used_minutes=?,balance_after_minutes=?,finalized=?,updated_at=? WHERE customer_id=? AND period_key=?").bind(used,banked,bankUsed,balance,isCurrent&&active&&Number(row.finalized||0)===0?0:1,now.toISOString(),c.id,row.period_key).run();
  }
  return {balanceMinutes:balance,usedFromVaultThisMonth:currentBankUsed,billableOverageMinutes:billable,currentUsedMinutes:currentUsed,currentIncludedMinutes:Number(rows.find(x=>x.period_key===currentKey)?.included_minutes||currentAllowance),forfeited:false};
 }

@@ -1,3 +1,18 @@
+# Admin Command Center UX & operations blueprint — 2026-12-05 — FOUNDER APPROVED / IMPLEMENTATION PENDING
+
+- Founder approved a dedicated Admin Console Usability and Operations Completion project.
+- Created the durable design contract at `docs/knowledge-base/COMMAND_CENTER_UX_OPERATIONS_BLUEPRINT.md`. It defines the Star69AI Command Center visual lock, six-workspace information architecture, landing dashboard, interaction and safety rules, evidence/status model, embedded Help & Procedures, responsive/accessibility requirements, phased implementation and definition of done.
+- The established identity must be preserved: premium cinematic/futuristic starship command aesthetic; deep-space navy/near-black surfaces; restrained glass/depth; approved accents purple `#F461FE`, blue `#43B4FE`, green `#34FD78`; Michroma headings, Manrope interface text and selective IBM Plex Mono system labels. No generic admin template, marketing hero, clutter, tiny/low-contrast text or unexplained jargon.
+- The six target workspaces are Command Center, Customer Operations, Receptionist Management, Billing & Minute Vault, Quality & Compliance, and Platform & Integrations. Map all current tabs/routes/actions before moving or retiring anything; preserve working functionality.
+- Operating instructions must be accessible inside the Command Center through Help & Procedures, contextual guidance and recurring checklists. The canonical manual remains `docs/knowledge-base/ADMIN_CONSOLE_OPERATIONS_MANUAL.md`; avoid conflicting duplicate manuals.
+- Updated AI Assistant Working Context and Knowledge Base index so ChatGPT, Codex, Antigravity and future agents are instructed to follow this blueprint. Corrected the stale architecture statement in AI context to Cloudflare Pages.
+- Working branch: `docs/admin-command-center-ux-blueprint-2026-12-05`. This is a documentation/requirements foundation, not a completed UI redesign. No Admin Console application code, Worker, D1, customer records, billing, provider resources or production configuration was changed.
+- PR #406 remains separate and unmerged at the time of this handoff update. This blueprint branch is based on main and does not include PR #406's changes.
+- Next implementation work must begin with a full inventory of existing Admin Console tabs, routes, controls, API endpoints and procedures, followed by a mapped design and phased implementation. Test at 360px, 768px and 1280px, verify WCAG 2.2 AA and authenticated workflows, and document untested items.
+- No merge or production deployment without the founder's explicit approval.
+
+---
+
 # Founder pricing decision — 2026-12-05 — 50-minute bundle / REVIEW REQUIRED
 
 - Founder approved aligning the 50-minute one-time bundle with the separately approved prepaid pay-as-you-go usage rate: **$0.49 per minute**, total **$24.50** for 50 minutes.

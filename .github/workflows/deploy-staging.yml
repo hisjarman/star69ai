@@ -1,0 +1,49 @@
+name: Deploy isolated Star69AI staging
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: star69ai-isolated-staging
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/feat/isolated-staging-environments-2026-12-04'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Require isolated non-production configuration
+        env:
+          STAGING_API_BASE: ${{ vars.STAGING_API_BASE }}
+          STAGING_CLERK_FRONTEND_API: ${{ vars.STAGING_CLERK_FRONTEND_API }}
+          STAGING_CLERK_PUBLISHABLE_KEY: ${{ vars.STAGING_CLERK_PUBLISHABLE_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_STAGING_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          test "$STAGING_API_BASE" = "https://avr-platform-api-staging.hisjarman.workers.dev"
+          printf '%s' "$STAGING_CLERK_FRONTEND_API" | grep -Eq '^https://[a-zA-Z0-9-]+\.clerk\.accounts\.dev$'
+          printf '%s' "$STAGING_CLERK_PUBLISHABLE_KEY" | grep -Eq '^pk_test_[A-Za-z0-9_-]+$'
+          test -n "$CLOUDFLARE_API_TOKEN"
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+      - name: Build isolated static site
+        env:
+          STAGING_API_BASE: ${{ vars.STAGING_API_BASE }}
+          STAGING_CLERK_FRONTEND_API: ${{ vars.STAGING_CLERK_FRONTEND_API }}
+          STAGING_CLERK_PUBLISHABLE_KEY: ${{ vars.STAGING_CLERK_PUBLISHABLE_KEY }}
+        run: node scripts/build-staging-site.mjs
+      - name: Deploy only to the dedicated staging Pages project
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_STAGING_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx --yes wrangler@4 pages deploy dist --project-name star69ai-staging --branch staging

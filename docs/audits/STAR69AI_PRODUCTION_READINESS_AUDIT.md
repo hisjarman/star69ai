@@ -148,3 +148,43 @@ No critical issue was verified from repository evidence alone.
 **Not ready for unrestricted launch of the new self-service billing model.** Source-level safeguards are present, but billing is deliberately gated, paid onboarding provisions a demo agent rather than a live phone service, deletion relies on manual multi-provider fulfillment, and production configuration and end-to-end acceptance were not independently verified in this audit.
 
 Existing public website and managed-service operations may be usable independently of the new checkout, but this repository-only review is insufficient to certify either full production readiness or legal/compliance status. Do not claim regulatory compliance, certification, or complete production readiness without the missing operational and legal evidence.
+
+
+## 2026-12-04 — isolated staging implementation status
+
+**Verified infrastructure created:** dedicated Cloudflare Pages project `star69ai-staging` (`star69ai-staging.pages.dev` only; no production custom domains; no deployment yet) and fresh empty Cloudflare D1 `star69ai-staging` (`8d360443-2052-459c-b12c-62e5998ba51f`; 0 tables, no bindings). A dedicated GitHub feature branch contains staging build/deploy definitions under review.
+
+**Isolation protections in the proposed build/config:** staging static build refuses production API/Clerk settings, requires the staging Worker and Clerk test key, rewrites live API/Clerk hosts, and scans generated files for the observed production endpoints/live publishable keys. The Worker config binds the new D1 only, fixes PayPal to sandbox, and disables customer-controlled billing launch approval/checkout. A staging D1 initialization workflow exists but has not been run. The Worker and Pages workflows have not been deployed; no provider secret values were read or copied.
+
+**Blocking dependencies:** staging Clerk development instance and backend credentials; staging-scoped Cloudflare API token/GitHub Actions secrets; Stripe test-mode key, webhook secret and test catalog IDs; PayPal sandbox app credentials and webhook; Retell test workspace/key/agent configured without live call routing. Confirm test credentials and test resources are isolated at provider level before attaching them.
+
+**Acceptance state:** NOT PASSED. Existing Pages previews and the existing production API/Clerk configuration remain unsafe for customer-journey tests. No staging signup, admin provisioning, tenant-isolation, Retell, Call Shield, usage, or sandbox payment test has been performed. Paid onboarding remains closed pending full acceptance and security review. Existing PR #398 remains a separate unmerged Call Shield fail-closed patch.
+
+
+### 2026-12-04 staging schema correction
+
+The first empty-DB attempt using `cloudflare/schema.sql` failed atomically because it expects an existing `partner_commissions` table. This was not a production DB; no production service or data was touched. A schema-only baseline was prepared from an existing isolated staging D1's SQLite metadata (80 table/index/trigger definitions; no rows were copied). That source had no customer/business records; eight draft catalog rows were deliberately excluded. The new staging D1 was returned to an empty state, and the corrected one-time Wrangler initializer requires a typed confirmation. CI must validate the baseline before it is run remotely. The staging D1 has not yet been initialized or bound to a deployed Worker.
+
+
+**Migration validation update:** direct `wrangler d1 execute --file` failed locally on the multi-statement schema baseline; it did not write to remote staging. The workflow now uses a dedicated D1 migration directory and `d1 migrations apply`, with local CI validation before remote application. The remote staging database remains empty/unbound until that check passes.
+
+
+**D1 schema loader correction:** Wrangler's local multi-statement file path rejected the baseline at the second statement. The approach now uses a schema metadata JSON with one DDL object per request, validates an empty stage target and verifies object completeness. CI validates the DDL in memory before the guarded initializer can run. The new staging D1 remains empty/unbound; no customer data was created.
+
+
+**Staging D1 status:** the new isolated D1 has been initialized with schema only (31 tables, 44 indexes, 8 triggers); a per-table count check confirms zero rows. No production data or provider credentials were copied. It remains unbound; Worker deployment and provider configuration are pending.
+
+
+**Staging provider guard added:** when `STAR69AI_ENV=staging`, the Worker rejects requests if PayPal mode is not sandbox, the configured Stripe secret is not `sk_test_`, or a configured Clerk issuer is not under `.clerk.accounts.dev`. The guard does not change production behavior unless the staging environment marker is set.
+
+
+**Security review correction:** removed the remote D1 initializer after CodeQL identified file-derived SQL in its outbound request. The D1 has already been initialized through the Cloudflare connector and verified empty. Staging now also requires an explicit test-account marker before accepting a Retell API key.
+
+
+## 2026-12-04 — staging execution update
+
+The separate Pages project and D1 now exist. D1 has 31 tables, 44 indexes, and 8 triggers. Its only data are six `draft`, `is_public=0` catalog references to existing Stripe test-mode prices; all other tables remain empty. No test or live charge was made. The dedicated Worker is not deployed/bound and the Pages project has no deployment. No production customer data or production configuration was used or changed.
+
+PR #399 adds the guarded staging build and manual deployment workflows. At head `7228987ff6e84a233f1e3165d4126fa1534f76f4`, CodeQL, JS/TS analysis, schema smoke, phone-order validation and source checks pass. Cloudflare's automatic PR preview is hosted in the existing `star69ai-web` project and targets production services; it is not a staging environment and was not used for acceptance.
+
+**Acceptance remains NOT PASSED.** Required provider configuration: scoped Cloudflare staging GitHub Actions token/account ID; Clerk development instance and dedicated test admin/user; Stripe test secret and staging webhook secret; PayPal sandbox app and webhook; Retell test workspace/agent configured without live phone routing. Once securely configured, deploy the isolated Worker/Pages, bind only the staging D1, and test registration/login, workspace/admin provisioning, tenant isolation, receptionist configuration, a controlled test call, Call Shield, usage, payment/webhooks, replay/idempotency and failure cases. Keep production checkout and paid onboarding closed until that evidence and security review pass.

@@ -20,7 +20,8 @@ assert 'return {blocked:true,reason:"screening_unavailable"}' in screen
 assert 'if(screening.blocked)return {call_inbound:{reject:true}};' in worker
 
 # Legacy included-minute bank: all unused minutes carry forward, not 50%.
-assert "const banked=isCurrent?(active?0:Math.max(0,included-used)):Math.max(0,included-used);" in worker
+assert "const banked=isCurrent?(active&&Number(row.finalized||0)===0?0:Math.max(0,included-used)):Math.max(0,included-used);" in worker
+assert "isCurrent&&active&&Number(row.finalized||0)===0?0:1" in worker
 assert "Math.floor(Math.max(0,included-used)*0.5)" not in worker
 assert "if(!active)return {balanceMinutes:0" not in worker
 

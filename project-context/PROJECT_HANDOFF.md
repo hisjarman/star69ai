@@ -1,3 +1,19 @@
+# Command Center initial UI implementation — 2026-12-05 — REVIEW REQUIRED / NOT DEPLOYED
+
+- Began the first application-facing phase on the existing Command Center, preserving all current 14 data-tab sections and the separate Pricing Catalog route.
+- Replaced the single 14-tab horizontal navigation with grouped workspaces: Customer Operations, Receptionist Management, Billing & Minute Vault, Quality & Compliance, Platform & Integrations, plus Founder Tools for existing marketing outreach. Added direct Command Center overview and Help & Procedures entry points.
+- Added a “Today's operating priorities” shortcut panel for demos, support, phone orders and billing. These are navigation shortcuts and reflect existing count fields where available; they are not a persisted task-management system.
+- Added in-console Help & Procedures covering daily review, customer onboarding, receptionist/number changes, billing/Minute Vault, quality/compliance and a direct link to the full canonical Admin Console Operations Manual.
+- Added a dedicated scoped stylesheet `admin/command-center.css` using the approved deep-space navy/near-black surfaces, restrained glass/depth, purple `#F461FE`, blue `#43B4FE`, green `#34FD78`, Michroma headings, Manrope UI text and IBM Plex Mono metadata. Added progressive-enhancement interactions in `admin/command-center.js`.
+- Removed the redundant DM Sans/DM Mono font import from the Admin Console; site-wide `readability.css` supplies the approved type system.
+- Clarified the Platform connections copy: API reachability and configured provider credentials are configuration evidence, not proof of end-to-end billing, calls, number assignment or onboarding.
+- Updated the canonical Admin Console Operations Manual with the new navigation map and in-console help location.
+- Initial structural validation found 14 data-tab buttons, all 14 matching content panels, 147 unique HTML IDs and no duplicate IDs. Admin Console contract, static-site contract and phone-order validation checks passed on the current reviewed branch. CodeQL and general validation were still running at the last status check; verify the latest commit checks before review.
+- This is an initial usability implementation, not the full redesign definition of done. The remaining audit must inspect every action-to-Worker route, authorization/role behavior, CSS cascade, authenticated browser behavior, accessibility and 360px/768px/1280px layouts. No authenticated E2E customer, billing, Retell, phone purchase or inbound call test has been performed.
+- No production customer data, billing, provider resources, Worker or D1 records were changed. PR remains unmerged; no production deployment is authorized.
+
+---
+
 # Admin Command Center source inventory — 2026-12-05 — INITIAL MARKUP REVIEW
 
 - Added `docs/knowledge-base/ADMIN_COMMAND_CENTER_CURRENT_UI_INVENTORY.md` based on current `admin/index.html` on main.

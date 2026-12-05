@@ -1506,13 +1506,13 @@ async function screenInboundCaller(env,customerId,dialedNumber,callerNumber,call
   // HMAC is scoped to the client and dialed business line; raw caller IDs are never stored in Call Shield tables.
   const callerHash=await callShieldCallerHash(env.RETELL_API_KEY,String(customerId)+"|"+dialed+"|"+caller);
   const prior=await env.DB.prepare("SELECT decision,reason FROM avr_call_shield_events WHERE call_id=? LIMIT 1").bind(id).first();
-  if(prior)return {blocked:prior.decision==="rejected",duplicate:true,reason:prior.reason||"duplicate_event"};
+  if(prior)return {blocked:prior.decision!=="allowed",duplicate:true,reason:prior.reason||"duplicate_event"};
   const settings=await getCallShieldSettings(env,customerId);
   const now=new Date(),nowIso=now.toISOString(),windowStart=new Date(now.getTime()-settings.windowMinutes*60*1000).toISOString(),blockedUntil=new Date(now.getTime()+settings.cooldownMinutes*60*1000).toISOString();
   const inserted=await env.DB.prepare("INSERT OR IGNORE INTO avr_call_shield_events(call_id,customer_id,dialed_number,caller_hash,decision,reason,created_at) VALUES(?,?,?,?,'pending','screening',?)").bind(id,customerId,dialed,callerHash,nowIso).run();
   if(!inserted.meta?.changes){
    const duplicate=await env.DB.prepare("SELECT decision,reason FROM avr_call_shield_events WHERE call_id=? LIMIT 1").bind(id).first();
-   return {blocked:duplicate?.decision==="rejected",duplicate:true,reason:duplicate?.reason||"duplicate_event"};
+   return {blocked:duplicate?.decision!=="allowed",duplicate:true,reason:duplicate?.reason||"duplicate_event"};
   }
   const state=await env.DB.prepare("INSERT INTO avr_call_shield_state(customer_id,dialed_number,caller_hash,window_started_at,attempt_count,blocked_until,last_seen_at) VALUES(?,?,?, ?,1,NULL,?) ON CONFLICT(customer_id,dialed_number,caller_hash) DO UPDATE SET attempt_count=CASE WHEN avr_call_shield_state.window_started_at<=? THEN 1 ELSE avr_call_shield_state.attempt_count+1 END,window_started_at=CASE WHEN avr_call_shield_state.window_started_at<=? THEN excluded.window_started_at ELSE avr_call_shield_state.window_started_at END,blocked_until=CASE WHEN avr_call_shield_state.blocked_until>? THEN avr_call_shield_state.blocked_until WHEN avr_call_shield_state.window_started_at<=? THEN NULL WHEN avr_call_shield_state.attempt_count+1>=? THEN ? ELSE NULL END,last_seen_at=excluded.last_seen_at RETURNING attempt_count,blocked_until")
    .bind(customerId,dialed,callerHash,nowIso,nowIso,windowStart,windowStart,nowIso,windowStart,settings.maxAttempts+1,blockedUntil).first();
@@ -1520,9 +1520,9 @@ async function screenInboundCaller(env,customerId,dialedNumber,callerNumber,call
   await env.DB.prepare("UPDATE avr_call_shield_events SET decision=?,reason=? WHERE call_id=?").bind(blocked?"rejected":"allowed",blocked?"repeat_caller_burst_limit":"within_screening_limits",id).run();
   return {blocked,reason:blocked?"repeat_caller_burst_limit":"within_screening_limits",attempts:Number(state?.attempt_count||0),cooldownUntil:blocked?state.blocked_until:null};
  }catch(error){
-  // Screening failure must not disable existing billing reservations or reject every legitimate caller.
+  // Screening is an inbound safety gate. Unknown or incomplete screening outcomes must not be treated as allowed.
   console.error("call_shield_screening_unavailable",String(error?.message||"screening_unavailable"));
-  return {blocked:false,reason:"screening_unavailable"};
+  return {blocked:true,reason:"screening_unavailable"};
  }
 }
 async function retellInboundWebhook(req,env){

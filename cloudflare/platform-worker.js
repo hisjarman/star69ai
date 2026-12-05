@@ -24,7 +24,7 @@ async function clerkUser(req,env){
  return {id:c.sub,email:String(em.email_address).toLowerCase(),name:[u.first_name,u.last_name].filter(Boolean).join(" ")};
 }
 async function requireAdmin(req,env){const u=await clerkUser(req,env),allowed=(env.ADMIN_EMAILS||"").split(",").map(x=>x.trim().toLowerCase());if(!allowed.includes(u.email))throw Error("admin_access_required");return u}
-function fail(e,origin,env){const m=e?.message||"request_failed",status=m==="admin_access_required"||m==="customer_account_already_linked"||m==="customer_controlled_catalog_admin_disabled"||m==="customer_controlled_stripe_testmode_only"?403:m==="customer_account_match_ambiguous_contact_support"||m==="legacy_billing_migration_required"||m==="membership_status_requires_billing_action"||m==="membership_checkout_already_pending"||m==="recurring_bundle_already_active_or_pending"||m==="addon_already_active_or_pending"||m==="addon_checkout_already_pending"||m==="minute_balance_under_review"||m==="customer_controlled_tax_config_required"||m==="catalog_price_already_exists"||m==="create_stripe_product_first"||m==="catalog_product_and_price_required"||m==="quote_only_catalog_item_has_no_fixed_price"||m==="usage_addon_requires_metered_billing"||m==="catalog_item_not_fixed_price_activatable"||m==="minute_bundle_catalog_item_not_available"||m==="membership_catalog_item_not_available"?409:m==="customer_controlled_billing_not_enabled"||m==="clerk_backend_not_configured"||m==="call_email_not_configured_contact_support"||m==="email_sender_not_configured_check_resend"||m==="email_provider_temporarily_unavailable_try_again"?503:m==="email_provider_rate_limited_try_again"?429:m==="email_provider_rejected_request_contact_support"?502:m==="sign_in_required"||m.includes("session")||m.includes("signature")?401:m==="email_verification_required"?403:400;return json({error:m},status,origin,env)}
+function fail(e,origin,env){const m=e?.message||"request_failed",status=m==="admin_access_required"||m==="customer_account_already_linked"||m==="customer_controlled_catalog_admin_disabled"||m==="customer_controlled_stripe_testmode_only"?403:m==="customer_email_already_exists"||m==="clerk_user_already_linked"||m==="clerk_user_identity_email_mismatch"||m==="customer_email_already_exists"||m==="clerk_user_already_linked"||m==="clerk_user_identity_email_mismatch"||m==="customer_account_match_ambiguous_contact_support"||m==="legacy_billing_migration_required"||m==="membership_status_requires_billing_action"||m==="membership_checkout_already_pending"||m==="recurring_bundle_already_active_or_pending"||m==="addon_already_active_or_pending"||m==="addon_checkout_already_pending"||m==="minute_balance_under_review"||m==="customer_controlled_tax_config_required"||m==="catalog_price_already_exists"||m==="create_stripe_product_first"||m==="catalog_product_and_price_required"||m==="quote_only_catalog_item_has_no_fixed_price"||m==="usage_addon_requires_metered_billing"||m==="catalog_item_not_fixed_price_activatable"||m==="minute_bundle_catalog_item_not_available"||m==="membership_catalog_item_not_available"?409:m==="customer_controlled_billing_not_enabled"||m==="clerk_backend_not_configured"||m==="call_email_not_configured_contact_support"||m==="email_sender_not_configured_check_resend"||m==="email_provider_temporarily_unavailable_try_again"?503:m==="email_provider_rate_limited_try_again"?429:m==="email_provider_rejected_request_contact_support"?502:m==="sign_in_required"||m.includes("session")||m.includes("signature")?401:m==="email_verification_required"?403:400;return json({error:m},status,origin,env)}
 async function body(req,max=20000){const t=await req.text();if(t.length>max)throw Error("payload_too_large");try{return JSON.parse(t)}catch{throw Error("invalid_json")}}
 const planInfo={membership_99:{name:"Star69AI Membership",price:99,minutes:200,priceEnv:"STRIPE_PRICE_MEMBERSHIP_MONTHLY"},starter:{name:"Star69AI Membership",price:99,minutes:200,priceEnv:"STRIPE_PRICE_MEMBERSHIP_MONTHLY"},growth:{name:"Star69AI Membership",price:99,minutes:200,priceEnv:"STRIPE_PRICE_MEMBERSHIP_MONTHLY"},pro:{name:"Star69AI Membership",price:99,minutes:200,priceEnv:"STRIPE_PRICE_MEMBERSHIP_MONTHLY"}};
 async function clientStripePlanPrice(env,customer){
@@ -2221,7 +2221,38 @@ async function route(req,env){
   if(path==="/api/billing/portal"&&req.method==="POST"){const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c?.stripe_customer_id)throw Error("stripe_customer_not_found");const s=await stripeRequest(env,"billing_portal/sessions",{customer:c.stripe_customer_id,return_url:"https://star69ai.com/client/" });return json({url:s.url},200,origin,env)}
   if(path.startsWith("/api/admin/")){
    const u=await requireAdmin(req,env);
-   if(path==="/api/admin/setup-invoices"&&req.method==="GET"){
+if(path==="/api/admin/customers"&&req.method==="POST"){
+    const p=await body(req,8000);
+    const businessName=String(p.businessName||"").trim();
+    const email=String(p.email||"").trim().toLowerCase();
+    const contactName=String(p.contactName||"").trim();
+    const phone=String(p.phone||"").trim();
+    const notes=String(p.notes||"").trim();
+    const clerkUserId=String(p.clerkUserId||"").trim();
+    if(businessName.length<2)throw Error("business_name_required");
+    if(businessName.length>160||contactName.length>120||phone.length>40||notes.length>2000)throw Error("customer_field_too_long");
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)||email.length>254)throw Error("invalid_customer_email");
+    if(clerkUserId&&!/^user_[A-Za-z0-9]+$/.test(clerkUserId))throw Error("invalid_clerk_user_id");
+    if(clerkUserId){
+     if(!env.CLERK_SECRET_KEY)throw Error("clerk_backend_not_configured");
+     const linked=await env.DB.prepare("SELECT id FROM avr_customers WHERE clerk_user_id=? LIMIT 1").bind(clerkUserId).first();
+     if(linked)throw Error("clerk_user_already_linked");
+     const identityResponse=await fetch("https://api.clerk.com/v1/users/"+encodeURIComponent(clerkUserId),{headers:{Authorization:"Bearer "+env.CLERK_SECRET_KEY,Accept:"application/json"}});
+     if(!identityResponse.ok)throw Error(identityResponse.status===404?"clerk_user_not_found":"clerk_user_lookup_failed");
+     const identity=await identityResponse.json();
+     const primaryEmail=(identity.email_addresses||[]).find(x=>x.id===identity.primary_email_address_id);
+     if(!primaryEmail||String(primaryEmail.email_address||"").trim().toLowerCase()!==email||primaryEmail.verification?.status!=="verified")throw Error("clerk_user_identity_email_mismatch");
+    }
+    const existing=await env.DB.prepare("SELECT id FROM avr_customers WHERE lower(email)=? LIMIT 1").bind(email).first();
+    if(existing)throw Error("customer_email_already_exists");
+    const id=crypto.randomUUID(),now=new Date().toISOString();
+    const inserted=await env.DB.prepare("INSERT INTO avr_customers(id,business_name,contact_name,email,phone,clerk_user_id,status,plan_key,included_minutes,admin_notes,created_at,updated_at) SELECT ?,?,?,?,?,?,'pending',NULL,0,?,?,? WHERE NOT EXISTS (SELECT 1 FROM avr_customers WHERE lower(email)=?)")
+     .bind(id,businessName,contactName||null,email,phone||null,clerkUserId||null,notes||null,now,now,email).run();
+    if(Number(inserted.meta?.changes||0)!==1)throw Error("customer_email_already_exists");
+    await audit(env,u,"customer_workspace_created",id,{status:"pending",identityLinked:!!clerkUserId});
+    return json({created:true,customerId:id,status:"pending",identityLinked:!!clerkUserId,serviceActivated:false,billingStarted:false,phoneAssigned:false},201,origin,env);
+   }
+      if(path==="/api/admin/setup-invoices"&&req.method==="GET"){
     const [customers,invoices]=await Promise.all([
      env.DB.prepare("SELECT c.id,c.business_name,c.email,c.billing_cadence,p.id AS onboarding_id,p.setup_amount_cents,p.setup_status,p.plan_payment_status,p.status AS onboarding_status,p.paypal_order_purpose,p.paypal_capture_id,p.updated_at AS onboarding_updated_at FROM avr_customers c LEFT JOIN avr_paid_onboardings p ON p.id=(SELECT po.id FROM avr_paid_onboardings po WHERE po.customer_id=c.id ORDER BY po.created_at DESC LIMIT 1) ORDER BY c.created_at DESC LIMIT 500").all(),
      env.DB.prepare("SELECT i.id,i.customer_id,i.base_amount_cents,i.discount_amount_cents,i.amount_due_cents,i.discount_reason,i.status,i.paypal_invoice_url,i.created_at,i.sent_at,i.paid_at,c.business_name,c.email FROM avr_setup_invoices i LEFT JOIN avr_customers c ON c.id=i.customer_id ORDER BY i.created_at DESC LIMIT 300").all()

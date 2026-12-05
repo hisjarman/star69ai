@@ -5,6 +5,10 @@ ROOT = Path(__file__).resolve().parents[1]
 html = (ROOT / "admin" / "index.html").read_text(encoding="utf-8")
 admin = (ROOT / "admin" / "admin.js").read_text(encoding="utf-8")
 worker = (ROOT / "cloudflare" / "platform-worker.js").read_text(encoding="utf-8")
+get_started = (ROOT / "get-started.html").read_text(encoding="utf-8")
+app = (ROOT / "app.js").read_text(encoding="utf-8")
+home = (ROOT / "index.html").read_text(encoding="utf-8")
+hero_css = (ROOT / "homepage-first-impression.css").read_text(encoding="utf-8")
 
 # Every navigation tab must have a real content section.
 tabs = set(re.findall(r'data-tab="([^"]+)"', html))
@@ -21,6 +25,50 @@ setup_path = 'if(path==="/api/admin/setup-invoices"&&req.method==="GET")'
 assert worker.count(setup_path) == 1, "Expected exactly one GET-only setup payment route"
 guard = 'if(path.startsWith("/api/admin/")){\n   const u=await requireAdmin(req,env);'
 assert guard in worker, "Admin route authorization guard is missing"
+
+# Admin customer creation must exist as a protected, pending-only workspace operation.
+create_customer_path = 'if(path==="/api/admin/customers"&&req.method==="POST")'
+list_customers_path = 'if(path==="/api/admin/customers"&&req.method==="GET")'
+assert worker.count(create_customer_path) == 1, "Admin form POST route is missing or duplicated"
+assert worker.count(list_customers_path) == 1, "Admin customer list route is missing or duplicated"
+create_start = worker.index(create_customer_path)
+create_end = worker.index('if(path==="/api/admin/setup-invoices"&&req.method==="GET")', create_start)
+create_route = worker[create_start:create_end]
+assert worker.index(guard) < create_start, "Customer creation must remain behind requireAdmin"
+for expected in ["business_name_required", "invalid_customer_email", "customer_email_already_exists",
+                 "INSERT INTO avr_customers", "WHERE NOT EXISTS", "'pending',NULL,0",
+                 "primary_email_address_id", "verification?.status", "customer_workspace_created"]:
+    assert expected in create_route, f"Customer creation route is missing {expected}"
+for forbidden in ["striperequest(", "paypal", "retellapi(", "provision", "avr_paid_onboardings",
+                  "avr_numbers", "subscription_status='active'"]:
+    assert forbidden not in create_route.lower(), f"Workspace creation must not activate service or billing: {forbidden}"
+assert 'm==="customer_email_already_exists"' in worker, "Duplicate customer email should return a conflict"
+assert "assign a plan" in html.lower() and "activate live call routing" in html.lower()
+
+# The public lead form is intentionally short; the longer discovery brief remains optional.
+assert 'id="quick-demo-form"' in get_started
+for field in ['name="name"', 'name="email"', 'name="phone"', 'name="business"', 'name="industry"']:
+    assert field in get_started, f"Quick demo form is missing {field}"
+assert 'class="full-discovery-details"' in get_started, "Full discovery brief should be optional/collapsible"
+assert 'loading="lazy"' in get_started, "Optional Discovery Coach should not eagerly load"
+assert "quickDemoForm.addEventListener" in app
+assert 'DEMO_API_BASE + "/api/demo-requests"' in app
+assert "payload.discoveryComplete = false" in app
+assert "No account, subscription or payment was created." in app
+assert "Submit full discovery brief for review" in get_started
+assert "Submit onboarding request" not in get_started
+
+# First-screen homepage copy should explain the managed offer and use a direct demo CTA.
+hero_start = home.index('<section class="s69-hero')
+hero_end = home.index('<section class="call-rescue"', hero_start)
+hero = home[hero_start:hero_end]
+assert "Request a custom demo" in hero
+assert "More answered calls. Less work for your team." in hero
+for retired in ["Call insights, not just transcripts", "Reviewed improvement recommendations"]:
+    assert retired not in hero, f"Unverified content-intelligence claim remains in hero: {retired}"
+assert "Configured around your call flow" in hero and "Tested before launch" in hero
+assert "height:clamp(126px,18vw,260px)" in hero_css, "Homepage panorama still dominates the first viewport"
+
 route_start = worker.index(setup_path)
 route_end = worker.index('if(path==="/api/admin/phone-number-orders"', route_start)
 setup_route = worker[route_start:route_end]

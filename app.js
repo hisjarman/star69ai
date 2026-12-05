@@ -97,6 +97,52 @@ document.querySelectorAll('form[action*="formspree.io/f/mrppjqdb"]:not(#intake-f
 })();
 
 
+const quickDemoForm = document.querySelector("#quick-demo-form");
+if (quickDemoForm) {
+  quickDemoForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (!quickDemoForm.reportValidity()) return;
+    const submitButton = quickDemoForm.querySelector('button[type="submit"]');
+    const status = document.querySelector("#quick-demo-status");
+    const formData = new FormData(quickDemoForm);
+    const payload = Object.fromEntries(formData.entries());
+    payload.contactName = String(formData.get("name") || "").trim();
+    payload.businessName = String(formData.get("business") || "").trim();
+    payload.discoveryComplete = false;
+    payload.leadSource = "Quick Star69AI custom demo request";
+    payload.websiteHoneypot = "";
+    let accepted = false;
+    submitButton.disabled = true;
+    submitButton.textContent = "Sending request…";
+    status.textContent = "Sending your request securely…";
+    status.dataset.state = "pending";
+    try {
+      const response = await fetch(DEMO_API_BASE + "/api/demo-requests", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.accepted) throw new Error(result.error || "We couldn't send your demo request. Please try again.");
+      accepted = true;
+      try { await capturePartnerLead({name: payload.contactName, email: payload.email, business: payload.businessName}); } catch {}
+      quickDemoForm.reset();
+      status.textContent = result.notificationSent
+        ? "Request received. Our Crew will review your business and follow up. A confirmation email is on its way. No account, subscription or payment was created."
+        : "Request received. Our Crew will review your business and follow up. A confirmation email may not arrive. No account, subscription or payment was created.";
+      status.dataset.state = "success";
+      submitButton.textContent = "Request received";
+    } catch (error) {
+      status.textContent = error.message || "Your request could not be sent. Please try again or email support@star69ai.com.";
+      status.dataset.state = "error";
+      submitButton.textContent = "Request my custom demo →";
+    } finally {
+      submitButton.disabled = accepted;
+      if (!accepted) submitButton.disabled = false;
+    }
+  });
+}
+
 const form = document.querySelector("#intake-form");
 if (form) {
 const fields = [...form.children].filter(element => element.tagName === "FIELDSET");

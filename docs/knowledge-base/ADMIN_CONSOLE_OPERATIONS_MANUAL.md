@@ -477,6 +477,7 @@ These are deliberately recorded so operators do not mistake an imperfect control
 6. The phone-order panel records manual provider fulfillment; it does not purchase numbers.
 7. No one-click operation completes a full customer deletion across Stripe, PayPal, Retell, Resend, D1, Clerk and backups.
 8. Current repository documentation records authenticated production browser walkthroughs, responsive QA and complete customer payment/phone/call acceptance as outstanding gates at the time of this review. Do not claim those gates passed unless fresh evidence is recorded.
+9. A read-only production D1 snapshot on 2026-12-05 showed the monthly membership and six minute bundles as active/public with Stripe product/price IDs, while the README still describes customer checkout as closed pending acceptance. The launch-approval secret binding exists but its value is not readable through the settings inspection. Treat the actual checkout-open state as unresolved until a safe, authenticated end-to-end test confirms it; do not infer checkout availability from catalog status alone.
 
 ## 22. Change control and manual maintenance
 

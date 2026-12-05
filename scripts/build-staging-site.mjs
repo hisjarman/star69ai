@@ -23,11 +23,19 @@ requireValue(/^pk_test_[A-Za-z0-9_-]+$/.test(clerkKey),
 
 await rm(out, { recursive: true, force: true });
 await mkdir(out, { recursive: true });
-const excluded = new Set([".git", ".github", "node_modules", "dist", "work", "outputs", "docs", "project-context", "scripts", "tests", "cloudflare", ".wrangler", "research"]);
+const excluded = new Set([
+  ".git", ".github", ".well-known-private", "node_modules", "dist", "work", "outputs",
+  "docs", "project-context", "scripts", "tests", "cloudflare", ".wrangler", "research",
+  "CNAME", "sitemap.xml"
+]);
+const sensitiveNames = new Set([".env", ".dev.vars", ".npmrc", ".netrc", "wrangler.toml", "wrangler.json", "wrangler.jsonc"]);
+const sensitiveExtensions = new Set([".pem", ".key", ".p12", ".pfx", ".crt"]);
 const textExtensions = new Set([".html", ".js", ".mjs", ".css", ".json", ".xml", ".txt", ".webmanifest", ".svg"]);
+
 async function copyTree(from, to) {
   for (const entry of await readdir(from, { withFileTypes: true })) {
     if (from === root && excluded.has(entry.name)) continue;
+    if (sensitiveNames.has(entry.name) || /^\.env(?:\.|$)/.test(entry.name) || /(?:secret|credential|private[-_]?key)/i.test(entry.name)) continue;
     const src = path.join(from, entry.name);
     const dst = path.join(to, entry.name);
     if (entry.isSymbolicLink()) continue;
@@ -38,7 +46,7 @@ async function copyTree(from, to) {
     }
     if (!entry.isFile()) continue;
     const ext = path.extname(entry.name).toLowerCase();
-    if ([".md", ".py", ".sql", ".toml"].includes(ext)) continue;
+    if (sensitiveExtensions.has(ext) || [".md", ".py", ".sql", ".toml"].includes(ext)) continue;
     if (textExtensions.has(ext)) {
       let text = await readFile(src, "utf8");
       text = text
@@ -57,18 +65,29 @@ async function copyTree(from, to) {
     }
   }
 }
-await copyTree(root, out);
 
-const forbidden = ["https://api.star69ai.com", "https://trust.star69ai.com", "https://clerk.star69ai.com", "https://concierge.star69ai.com"];
+await copyTree(root, out);
+// Staging must never advertise production URLs to search engines.
+await writeFile(path.join(out, "robots.txt"), "User-agent: *\nDisallow: /\n", "utf8");
+
+const forbidden = [
+  "https://api.star69ai.com", "https://trust.star69ai.com",
+  "https://clerk.star69ai.com", "https://concierge.star69ai.com"
+];
 async function verifyTree(dir) {
   for (const entry of await readdir(dir, { withFileTypes: true })) {
     const file = path.join(dir, entry.name);
     if (entry.isDirectory()) { await verifyTree(file); continue; }
-    if (!entry.isFile() || !textExtensions.has(path.extname(entry.name).toLowerCase())) continue;
+    if (!entry.isFile()) continue;
+    requireValue(!sensitiveNames.has(entry.name) && !/^\.env(?:\.|$)/.test(entry.name),
+      "sensitive configuration file included: " + path.relative(out, file));
+    if (!textExtensions.has(path.extname(entry.name).toLowerCase())) continue;
     const text = await readFile(file, "utf8");
     requireValue(!forbidden.some(value => text.includes(value)), "production service URL remains in " + path.relative(out, file));
-    requireValue(!/pk_live_[A-Za-z0-9_-]+/.test(text), "production Clerk key remains in " + path.relative(out, file));
+    requireValue(!/pk_live_[A-Za-z0-9_-]+/.test(text), "production publishable key remains in " + path.relative(out, file));
   }
 }
 await verifyTree(out);
-console.log("Isolated staging site built and production endpoint scan passed.");
+requireValue(!(await readdir(out)).includes("CNAME"), "production CNAME must not be published to staging");
+requireValue(!(await readdir(out)).includes("sitemap.xml"), "production sitemap must not be published to staging");
+console.log("Isolated staging site built; production endpoints, keys, CNAME and sitemap checks passed.");

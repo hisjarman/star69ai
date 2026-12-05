@@ -515,3 +515,6 @@ Use the Help & Procedures entry in the workspace navigation. The in-console guid
 The Platform connections area checks API reachability and configured provider credentials. A positive credential/configuration indicator does **not** prove a successful payment, Retell call, number assignment or complete customer onboarding. Verify those workflows independently and record the actual outcome. Do not represent a build, preview, configuration check or green status indicator as end-to-end acceptance.
 
 The navigation redesign preserves the existing 14 data-tab panels and the separate Pricing Catalog page. If a workspace label or tab changes later, update this manual and the Command Center blueprint together.
+
+
+For the static source map of Admin Console tabs, action routes, Worker authorization boundary and known testing limitations, see [Admin Command Center Action-to-API Route Audit](ADMIN_COMMAND_CENTER_ACTION_ROUTE_AUDIT.md).

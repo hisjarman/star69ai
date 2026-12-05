@@ -63,7 +63,7 @@ jobs:
           assert.match(worker, /finishReason/);
           assert.match(worker, /reasoningLength/);
           assert.match(worker, /planner:true/);
-          assert.match(worker, /workers_ai_empty_response_retry/);
+          assert.match(worker, /workers_ai_json_retry_failed/);
           assert.match(worker, /ai\(env,prompt,1000\)/);
           assert.ok(worker.includes("Do not return shouldWork:false merely because unrelated PRs are open."));
           assert.ok(worker.includes("This newer delegation supersedes every older low-risk-only"));

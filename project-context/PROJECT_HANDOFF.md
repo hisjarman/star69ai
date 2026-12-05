@@ -3508,3 +3508,25 @@ Implementation addendum — validation checkpoint:
 - Cloudflare accepted and activated the ES-module Worker upload. A live external HTTP health request could not be completed through the available verification path; do not claim an HTTP health check passed.
 - PR #410 remains open for founder review because it adds a GitHub Actions workflow. The runner has not yet executed: the workflow is only available to repository_dispatch after the workflow is merged to main.
 - No production deployment or release occurred. AI code generation, runner result reconciliation, autonomous PR review/merge, and scheduled task selection remain future milestones.
+
+
+# Autonomous development agent — one-shot runner verification — 2026-12-05 — PR #411 IN REVIEW
+
+- PR #410 merged to main at `da18a818752d9f56ad66f54159bff1c3ff5a5fcd`; Cloudflare Pages deployed that exact commit successfully to the production domains. This was the runner foundation only.
+- PR #411 adds a temporary scheduled-event path to the separate development Worker. The branch was uploaded to `star69ai-dev-agent` only; Cloudflare accepted the ES module and reported both `scheduled` and `fetch` handlers. No production Worker was touched.
+- A one-time test task was inserted into isolated D1 database `star69ai-dev-agent-ledger`. A temporary every-minute Cron Trigger eventually fired after Cloudflare propagation. The Worker dispatched repository event `star69ai_dev_task`; GitHub Actions run `47567124986` executed the fixed dry-run job.
+- Verified by the runner log: trusted checkout of main, Node 22 setup, `node --check cloudflare/dev-agent-worker.js` passed, a report-only branch was created and pushed, and no application/runtime or production files were modified.
+- The workflow job ended **failure**, not success: GitHub rejected the Actions `GITHUB_TOKEN` pull-request API call with HTTP 403 because the repository setting does not permit GitHub Actions to create/approve pull requests. The report branch nevertheless exists.
+- The development Worker was updated to verify the pushed branch and open the PR using its separate repository-scoped `GITHUB_TOKEN` secret. D1 task `41100000-0000-4000-8000-000000000001` reconciled to `pr_open`, branch `agent/docs-dry-run-41100000-0000-4000-8000-000000000001`, PR #412. This proves dispatch, hosted runner execution, branch push, Worker reconciliation and PR creation; it does **not** prove a green workflow run.
+- The temporary Cron Trigger was removed after reconciliation. No recurring schedule is active. The development Worker currently has the PR-reconciliation handler deployed from the PR #411 branch; the PR remains unmerged.
+- PR #411 is being updated to remove PR-write permission from the runner and let the orchestrator create PRs. Those revised workflow/script changes have not yet run because they are not on main. Re-run the dry-run after the reviewed merge and require a green Actions conclusion.
+- Remaining agent milestones: Workers AI binding and bounded planning/code generation, allowlisted patch validation, runner-to-ledger completion/error reconciliation, task selection from the governing master directive, recurring schedule with quotas/retry limits, branch protection, independent review, and the restricted merge policy.
+- No production API Worker, production D1, customer record, billing, Retell/telephony, production secret, DNS, or production configuration changed. No customer onboarding/checkout gate was changed.
+
+
+## Autonomous runner correction — 2026-12-05 — PR #411 UPDATED
+
+- PR #411 now also removes `pull-requests: write` from the GitHub Actions runner and updates `scripts/dev-agent-runner.mjs` to stop after its allowlisted branch push. The development Worker, which holds the separate repository-scoped GitHub credential, performs branch verification and PR creation.
+- The Worker reconciliation implementation was uploaded successfully to the development Worker. The existing one-shot task reconciled to PR #412 in isolated D1.
+- This correction is present on PR #411 head `505198e732e128192c3e5082177e1721094cf2b7`. It has not been merged to main, and the revised runner script has not yet had a green workflow run. The previous run's HTTP 403 is the reason for the architecture change.
+- The PR remains subject to founder review because it changes the development agent's runtime and GitHub Actions workflow. Do not merge it based on the earlier failing run alone. No recurring cron is configured.

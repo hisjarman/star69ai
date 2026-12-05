@@ -98,24 +98,25 @@ async function reserveSubscriptionCall(env,customer,usage,callId){
 async function refreshMinuteVault(env,c){
  if(isFlexCustomer(c))return {balanceMinutes:0,usedFromVaultThisMonth:0,billableOverageMinutes:0,currentUsedMinutes:0,currentIncludedMinutes:0,forfeited:false};
  const active=c.status==="active"&&(["active","trialing"].includes(c.subscription_status)||["six_month","annual"].includes(c.billing_cadence));
- if(!active)return {balanceMinutes:0,usedFromVaultThisMonth:0,billableOverageMinutes:0,forfeited:false};
  const now=new Date(),currentKey=now.toISOString().slice(0,7),plan=planInfo[c.plan_key],currentAllowance=Number(plan?.minutes||c.included_minutes||0);
  let rows=(await env.DB.prepare("SELECT period_key,included_minutes,plan_key FROM avr_minute_vault_periods WHERE customer_id=? ORDER BY period_key").bind(c.id).all()).results||[];
- if(!rows.length){
-  await env.DB.prepare("INSERT OR IGNORE INTO avr_minute_vault_periods(customer_id,period_key,plan_key,included_minutes) VALUES(?,?,?,?)").bind(c.id,currentKey,c.plan_key||"custom",currentAllowance).run();
- }else{
-  const last=rows[rows.length-1],parts=last.period_key.split("-").map(Number);
-  let cursor=new Date(Date.UTC(parts[0],parts[1],1));
-  const currentDate=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),1));
-  let guard=0;
-  while(cursor<currentDate&&++guard<=36){
-   const key=cursor.toISOString().slice(0,7);
-   const allowance=key===currentKey?currentAllowance:Number(last.included_minutes||currentAllowance);
-   await env.DB.prepare("INSERT OR IGNORE INTO avr_minute_vault_periods(customer_id,period_key,plan_key,included_minutes) VALUES(?,?,?,?)").bind(c.id,key,key===currentKey?(c.plan_key||"custom"):(last.plan_key||"custom"),allowance).run();
-   cursor=new Date(Date.UTC(cursor.getUTCFullYear(),cursor.getUTCMonth()+1,1));
+ if(active){
+  if(!rows.length){
+   await env.DB.prepare("INSERT OR IGNORE INTO avr_minute_vault_periods(customer_id,period_key,plan_key,included_minutes) VALUES(?,?,?,?)").bind(c.id,currentKey,c.plan_key||"custom",currentAllowance).run();
+  }else{
+   const last=rows[rows.length-1],parts=last.period_key.split("-").map(Number);
+   let cursor=new Date(Date.UTC(parts[0],parts[1],1));
+   const currentDate=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),1));
+   let guard=0;
+   while(cursor<currentDate&&++guard<=36){
+    const key=cursor.toISOString().slice(0,7);
+    const allowance=key===currentKey?currentAllowance:Number(last.included_minutes||currentAllowance);
+    await env.DB.prepare("INSERT OR IGNORE INTO avr_minute_vault_periods(customer_id,period_key,plan_key,included_minutes) VALUES(?,?,?,?)").bind(c.id,key,key===currentKey?(c.plan_key||"custom"):(last.plan_key||"custom"),allowance).run();
+    cursor=new Date(Date.UTC(cursor.getUTCFullYear(),cursor.getUTCMonth()+1,1));
+   }
+   if(guard>36)throw Error("minute_vault_period_backfill_limit");
+   if(!rows.some(x=>x.period_key===currentKey))await env.DB.prepare("INSERT OR IGNORE INTO avr_minute_vault_periods(customer_id,period_key,plan_key,included_minutes) VALUES(?,?,?,?)").bind(c.id,currentKey,c.plan_key||"custom",currentAllowance).run();
   }
-  if(guard>36)throw Error("minute_vault_period_backfill_limit");
-  if(!rows.some(x=>x.period_key===currentKey))await env.DB.prepare("INSERT OR IGNORE INTO avr_minute_vault_periods(customer_id,period_key,plan_key,included_minutes) VALUES(?,?,?,?)").bind(c.id,currentKey,c.plan_key||"custom",currentAllowance).run();
  }
  rows=(await env.DB.prepare("SELECT period_key,plan_key,included_minutes FROM avr_minute_vault_periods WHERE customer_id=? ORDER BY period_key").bind(c.id).all()).results||[];
  if(!rows.length)return {balanceMinutes:0,usedFromVaultThisMonth:0,billableOverageMinutes:0,forfeited:false};
@@ -142,7 +143,7 @@ async function refreshMinuteVault(env,c){
    }
    if(lot.remaining<=0)lots.shift();
   }
-  const banked=isCurrent?0:Math.max(0,included-used);
+  const banked=isCurrent?(active?0:Math.max(0,included-used)):Math.max(0,included-used);
   if(banked>0)lots.push({periodKey:row.period_key,remaining:banked});
   balance=lots.reduce((sum,lot)=>sum+lot.remaining,0);
   if(isCurrent){currentUsed=used;currentBankUsed=bankUsed;billable=remainingOverage}

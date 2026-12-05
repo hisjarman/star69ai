@@ -42,7 +42,7 @@ expiry = worker[expiry_start:expiry_end]
 assert "return 0;" in expiry
 assert "UPDATE avr_included_minute_periods" not in expiry
 assert "carry_forward_out" in worker and "carry_forward_in" in worker
-assert "if(grant)await carryForwardCustomerControlledIncludedMinutes(env,customerId,grant.periodKey);" in worker
+assert "if(grant){nextGrantAt=grant.endsAt;await carryForwardCustomerControlledIncludedMinutes(env,customerId,grant.periodKey);}" in worker
 assert "for(let index=0;index<=monthIndex;index++)" in worker, "all paid months in a prepaid term must be granted"
 
 balance_start = worker.index("async function customerControlledBalance(")

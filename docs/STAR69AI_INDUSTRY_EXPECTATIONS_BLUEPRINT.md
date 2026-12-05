@@ -1,3 +1,10 @@
+# Founder engineering delegation amendment — 2026-12-05
+
+The founder has delegated autonomous review and merge authority for application/runtime, website, admin, client, and Worker-source PRs when the complete independent AI review, applicable CI/CodeQL, clean review state, exact reviewed head/base, and mergeability gates pass. The existing Cloudflare Pages Git integration may publish eligible merges. This supersedes older blanket statements requiring founder approval for every merge to `main`.
+
+Live financial/provider operations, production D1 writes/migrations, production Cloudflare settings/bindings, DNS/secrets, paid services, legal/compliance representations, GitHub workflow/permission changes, destructive/irreversible actions, and direct production Worker deployments remain separate founder-approval actions. This delegation does not authorize those operations.
+
+---
 # Star69AI Industry Expectations & Production Blueprint
 
 **Status:** Governing product and engineering standard  
@@ -19,7 +26,7 @@ Principles:
 - Server-side authorization and tenant isolation are mandatory. UI hiding is not security.
 - Fail safely when identity, payment, provisioning, call routing, usage or provider state cannot be verified.
 - Distinguish implemented, deployed, enabled, tested and customer-accepted. They are not interchangeable.
-- No merge to main, production setting changes, feature activation, provider purchases or data mutations without explicit founder authorization.
+- Eligible application/runtime, website, admin, client, and Worker-source PRs may be reviewed and merged by the autonomous development agent under the founder's 2026-12-05 delegation and the autonomous operating architecture; the existing Pages Git integration may publish those merges. This does not authorize live financial/provider operations, production D1 writes/migrations, production Cloudflare settings/bindings, DNS/secrets, paid services, legal/compliance representations, or direct production Worker deployments, which remain founder-approval actions.
 
 ## 2. Competitive expectation baseline
 

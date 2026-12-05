@@ -43,6 +43,8 @@ jobs:
           assert.match(worker, /dev_task_events/);
           assert.match(worker, /maybePlanNextTask/);
           assert.match(worker, /dev_agent_state/);
+          assert.match(worker, /neurons:/);
+          assert.match(worker, /maxNeuronsPerDay:7000/);
           assert.match(worker, /autonomous_task_selected/);
           assert.match(worker, /STAR69AI_MASTER_DEVELOPMENT_DIRECTIVE/);
           assert.match(worker, /sha:headSha/);

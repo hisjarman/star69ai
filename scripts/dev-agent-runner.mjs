@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { writeFileSync } from "node:fs";
+import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve, sep } from "node:path";
 
@@ -40,8 +40,9 @@ for (let i = 0; i < patchPaths.length; i++) {
 }
 if (new Set(patchPaths).size !== patchPaths.length) fail("Patch contains duplicate file targets.");
 
-const patchFile = join(tmpdir(), "star69ai-" + id + ".patch");
-writeFileSync(patchFile, task.patch, "utf8");
+const patchDirectory = mkdtempSync(join(tmpdir(), "star69ai-agent-"));
+const patchFile = join(patchDirectory, "task.patch");
+writeFileSync(patchFile, task.patch, { encoding: "utf8", flag: "wx", mode: 0o600 });
 git(["apply", "--check", patchFile]);
 git(["switch", "-c", branch]);
 git(["apply", patchFile]);

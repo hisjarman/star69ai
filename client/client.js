@@ -119,7 +119,7 @@ document.addEventListener("click",e=>{const link=e.target.closest(".knowledge-ca
   $("#usage-left").textContent=allowance?Math.max(0,allowance-used)+" included minutes remaining": "No included minutes on this account";
   $("#usage-total").textContent=used+" of "+allowance+" included minutes";
   const overageRate=OVERAGE_RATES[String(plan||"").toLowerCase()];
-  $("#overage-rate").textContent=String(plan||"").toLowerCase()==="flex"?money(0.65)+" / minute":overageRate===undefined?"See your plan":money(overageRate)+" / minute";
+  $("#overage-rate").textContent=String(plan||"").toLowerCase()==="flex"?money(0.49)+" / minute":overageRate===undefined?"See your plan":money(overageRate)+" / minute";
   $("#overage-estimate").textContent=String(plan||"").toLowerCase()==="flex"?"Prepaid wallet balance controls call access":"Estimated overage after vault: "+(overageRate===undefined?"—":money(over*overageRate));
   if($("#vault-balance"))$("#vault-balance").textContent=vault.toLocaleString();
   if($("#vault-used"))$("#vault-used").textContent=vaultUsed.toLocaleString()+" min";

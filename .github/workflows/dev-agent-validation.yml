@@ -39,7 +39,7 @@ jobs:
           assert.match(worker, /dev_task_events/);
           assert.match(runner, /taskClass !== "ai_code_change"/);
           assert.match(runner, /task\.patch/);
-          assert.match(runner, /git apply/);
+          assert.match(runner, /\["apply",/);
           assert.match(runner, /55000/);
           assert.match(runner, /part === "\.github"/);
           assert.match(runner, /secrets\?/);

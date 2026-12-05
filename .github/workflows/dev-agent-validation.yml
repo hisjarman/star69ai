@@ -49,6 +49,10 @@ jobs:
           assert.ok(worker.includes('"/pulls/"+task.pr_number+"/merge"'));
           assert.match(worker, /dev_task_events/);
           assert.match(worker, /maybePlanNextTask/);
+          assert.match(worker, /planner_last_decision/);
+          assert.match(worker, /planner_last_error/);
+          assert.ok(worker.includes("Do not return shouldWork:false merely because unrelated PRs are open."));
+          assert.ok(worker.includes("This newer delegation supersedes every older low-risk-only"));
           assert.match(worker, /dev_agent_state/);
           assert.match(worker, /neurons:/);
           assert.match(worker, /maxNeuronsPerDay:7000/);

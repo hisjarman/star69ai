@@ -2721,4 +2721,12 @@ if(path==="/api/admin/customers"&&req.method==="POST"){
   return json({error:"not_found"},404,origin,env)
  }catch(e){console.error("api_error",path,e.message);await recordSecurityEvent(env,req,e);return fail(e,origin,env)}
 }
-export default {async fetch(request,env){try{return await route(request,env)}catch(e){return json({error:"internal_error"},500,request.headers.get("Origin"),env)}}};
+export default {async fetch(request,env){try{
+ if(env.STAR69AI_ENV==="staging"){
+  const issuer=String(env.CLERK_ISSUER||"");
+  if(env.PAYPAL_MODE!=="sandbox"||(env.STRIPE_SECRET_KEY&&!env.STRIPE_SECRET_KEY.startsWith("sk_test_"))||(issuer&&!/^https:\/\/[a-zA-Z0-9-]+\.clerk\.accounts\.dev\/?$/.test(issuer))){
+   return json({error:"staging_configuration_unsafe"},503,request.headers.get("Origin"),env);
+  }
+ }
+ return await route(request,env)
+ }catch(e){return json({error:"internal_error"},500,request.headers.get("Origin"),env)}}};

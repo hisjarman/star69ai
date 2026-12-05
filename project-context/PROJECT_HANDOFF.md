@@ -3371,3 +3371,7 @@ The schema baseline is now stored as individual SQLite metadata statements in `c
 
 ### Staging D1 initialized — 2026-12-04
 The isolated staging D1 now contains schema only: 31 application tables, 44 indexes, and 8 triggers. I queried each table and confirmed zero rows. The schema was copied from existing isolated staging metadata plus the account-lifecycle migration; no catalog rows or customer data were copied. The D1 is still not bound to a Worker. The initializer is idempotent and rejects any non-empty table.
+
+
+### Staging credential guard
+The Worker entrypoint now fail-closes staging requests if PayPal is not explicitly sandbox, if a Stripe secret is not a test-mode key, or if a configured Clerk issuer is not a Clerk development host. This guard is only activated by `STAR69AI_ENV=staging`; no production deployment/configuration has been changed. CI checks the guard marker and Worker syntax.

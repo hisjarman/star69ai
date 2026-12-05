@@ -21,6 +21,7 @@ jobs:
           node --check scripts/build-staging-site.mjs
           node --check scripts/init-staging-d1.mjs
           node --input-type=module --check < cloudflare/platform-worker.js
+          grep -q 'staging_configuration_unsafe' cloudflare/platform-worker.js
       - name: Validate isolated staging D1 schema
         run: python3 scripts/validate-staging-schema.py
       - name: Build with isolated test configuration and scan output

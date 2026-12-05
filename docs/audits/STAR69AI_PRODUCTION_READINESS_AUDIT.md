@@ -173,3 +173,6 @@ The first empty-DB attempt using `cloudflare/schema.sql` failed atomically becau
 
 
 **Staging D1 status:** the new isolated D1 has been initialized with schema only (31 tables, 44 indexes, 8 triggers); a per-table count check confirms zero rows. No production data or provider credentials were copied. It remains unbound; Worker deployment and provider configuration are pending.
+
+
+**Staging provider guard added:** when `STAR69AI_ENV=staging`, the Worker rejects requests if PayPal mode is not sandbox, the configured Stripe secret is not `sk_test_`, or a configured Clerk issuer is not under `.clerk.accounts.dev`. The guard does not change production behavior unless the staging environment marker is set.

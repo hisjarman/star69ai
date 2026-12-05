@@ -1,5 +1,5 @@
 const REPOSITORY="hisjarman/star69ai";
-const MODEL="@cf/google/gemma-4-26b-a4b-it";
+const MODEL="@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 const MAX_TASK_CHARS=12000;
 const MAX_PATCH_BYTES=55000;
 const now=()=>new Date().toISOString();

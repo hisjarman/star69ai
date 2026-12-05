@@ -3300,3 +3300,32 @@ Implementation addendum — validation checkpoint:
 - Documentation-only change: no application code, customer data, billing, provider settings, Cloudflare production services, D1, DNS, or secrets changed. No tests or deployments performed by this documentation change.
 - Root `AGENTS.md` is now present on `main` following PR #394; this audit snapshot records the checkout that preceded that merge.
 
+
+
+## 2026-12-04 — Demo-first website funnel and admin customer workspace creation
+
+**Status: implementation committed to branch `fix/demo-funnel-admin-customer-create-2026-12-05`; review and CI pending. This work is not merged or deployed.**
+
+### Admin customer creation — root cause and correction
+- Confirmed the admin form submitted `POST /api/admin/customers`, but `cloudflare/platform-worker.js` had no POST handler for that path. The Worker authenticated the administrator, matched no route, and returned its explicit `404 admin_route_not_found` fallback. This was a missing route, not a Clerk session or email-validation failure.
+- Added the missing POST handler behind the existing `requireAdmin` guard. It validates input, rejects duplicate customer emails, and accepts an optional Clerk user ID only when Clerk confirms that the supplied ID's primary email is the same verified address entered in the form.
+- Creation inserts a **pending workspace only** (`status='pending'`, no plan, zero included minutes). It does not invite or create a Clerk user, provision an AI agent, assign or buy a phone number, activate call routing, create a subscription, or collect payment. When no Clerk ID is supplied, the existing `customerFor()` verified-email linking behavior attaches the workspace when the customer first signs in.
+- The route uses a duplicate guard in the insert as well as a pre-check, audits the workspace creation, and returns the created customer ID. Duplicate email and already-linked identity errors have conflict responses. Admin UI copy now clearly distinguishes a pending workspace from an activated customer.
+
+### Website and demo-request funnel
+- Reduced the initial homepage panorama to a responsive 126–260px desktop band (126–178px on mobile) while preserving the later arrival animation. This is intended to bring the primary hero action above the first viewport much sooner; final browser measurement remains required.
+- Rewrote the homepage hero support copy to explain the managed receptionist offer in plain language, changed the main CTA to **Request a custom demo**, and removed hero claims about call insights and reviewed recommendations that are not currently enabled under the privacy hardening.
+- Rebuilt the top of `get-started.html` around a five-field request (name, business email, phone, business name, industry). It posts to the existing public `POST /api/demo-requests` endpoint with `discoveryComplete=false`, which creates a demo-request record only. It does not create a customer account, subscription, or payment.
+- The longer discovery questionnaire remains available in a collapsed optional section. The Discovery Coach is lazy-loaded within that optional section. The detailed form's own submission, consent, and Formspree backup behavior are retained. The short form does not silently fall back to a second processor if the API is unreachable; it shows an error and asks the visitor to retry or contact support.
+
+### Files changed
+- `cloudflare/platform-worker.js`
+- `admin/admin.js`, `admin/index.html`
+- `index.html`, `homepage-first-impression.css`
+- `get-started.html`, `app.js`, `contact.css`
+- `tests/admin-console-contract.test.py`
+
+### Validation and production boundary
+- Added contract checks for the protected POST route, verified Clerk identity matching, duplicate-email handling, pending-only side-effect boundaries, the compact demo request, optional full discovery form, and homepage hero copy/layout.
+- No production customer was created, no live website form was submitted, no D1 data was changed, and no Worker/Pages deployment was performed in this task.
+- Next gates: run the GitHub admin-console validation workflow; review the branch diff; verify the public form and admin creation path in a safe staging environment; then perform the signed-in admin and mobile/desktop browser acceptance checks after an approved deployment. Do not enable checkout or mark onboarding open as part of this work.

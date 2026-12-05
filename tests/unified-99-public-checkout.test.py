@@ -16,7 +16,7 @@ assert "200 included voice minutes" in checkout_html
 assert "$99/month" in checkout_html
 assert "$69 one-time setup" in checkout_html
 assert "$495" in checkout_html and "$990" in checkout_html
-assert "50/$25" in checkout_html and "1,200/$250" in checkout_html
+assert "50/$24.50" in checkout_html and "2,500/$475" in checkout_html and "1,200/$250" in checkout_html
 assert "discoveryComplete=true" in checkout_js
 assert 'p.privacyConsent=data.get("privacyAccepted")==="on"' in checkout_js
 assert "legacy_public_checkout_disabled_use_demo_request" in worker
@@ -29,6 +29,9 @@ assert "$99/month" in get_started
 assert "$69 one-time setup" in get_started
 assert "$495 upfront" in get_started and "$990 upfront" in get_started
 assert "200 voice minutes" in get_started
+assert "unused included minutes carry forward without a cap or expiration" in get_started.lower()
+assert "50 minutes $24.50" in get_started and "2,500 minutes $475" in get_started
+assert "included minutes reset monthly and do not roll over" not in get_started.lower()
 
 print("Unified public checkout and guided onboarding assertions passed.")
 # New unified-membership accounts are isolated from legacy automatic overages.

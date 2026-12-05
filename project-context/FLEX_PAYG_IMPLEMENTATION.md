@@ -1,11 +1,11 @@
 # Star69AI Flex — pay-as-you-go implementation
 
 ## Approved commercial rules
-- Public price: $0.65 per AI voice minute.
+- Public price: **$0.49 per started AI voice minute** (49 cents per started minute; a $5 wallet credit covers 10 full minutes).
 - No monthly subscription, no included minutes, no subscription rollover and no Minute Vault.
 - The account must have a positive prepaid USD credit balance before it can receive inbound calls.
 - Credit is a prepaid usage balance; it is not cash-redeemable and is separate from subscription minute benefits.
-- A verified PayPal payment is manually posted by an administrator in this initial implementation. Do not claim automated PayPal top-ups or auto-reload.
+- Customers can add prepaid credit through the authenticated client portal using PayPal. The server creates the PayPal order and credits the wallet only after it verifies the completed order, customer ownership, reference, USD currency and exact amount. The minimum top-up is $5; amounts must be in $5 increments, up to $500. No postpaid billing or automatic reload is used.
 
 ## Merged and deployed foundation (2026-11-15)
 - Pull request #149 was squash-merged to `main` as `015db97e78d66386995a80f190dc20c3e2ba4892`.
@@ -18,7 +18,8 @@
 - Added the Flex pricing card and explicit disclosure to `pricing.html`.
 - Added D1 tables for Flex wallet status and an auditable credit ledger.
 - Added authenticated client wallet-balance API: `GET /api/client/payg-wallet`.
-- Added admin wallet listing and a manual verified-PayPal credit posting endpoint:
+- Added customer-initiated PayPal top-up and capture endpoints: `POST /api/client/payg-wallet/topup` and `POST /api/client/payg-wallet/topup/capture`.
+- Added admin wallet listing and retained a manual verified-PayPal credit posting endpoint for controlled administration:
   - `GET /api/admin/payg-wallets`
   - `POST /api/admin/payg-wallets/{customer_id}/credit`
 - Wallet top-ups require a unique PayPal invoice/transaction reference and are idempotent via the ledger uniqueness constraint.
@@ -39,5 +40,5 @@ Before selling/activating Flex, route the business number through a supported te
 ## Inbound webhook update — 2026-11-15
 - A separate pre-answer Retell inbound webhook endpoint is being added for customer-number eligibility checks: `/webhooks/retell/inbound`.
 - The subscription overage protection branch attaches that endpoint to newly assigned numbers and provides an admin action to attach it to existing assigned numbers.
-- For Flex, the endpoint remains fail-closed unless `PAYG_INGRESS_GATE_ENABLED=true` and the wallet is funded with positive balance. This branch does NOT deduct Flex usage from the wallet or implement a safe per-call balance reservation. Do not enable the flag or activate Flex based on the presence of the webhook alone.
-- Flex must still receive tested per-call usage deductions, concurrent-call protection and the agreed 10-minute in-progress-call allowance before the gate can be enabled.
+- For Flex, the endpoint remains fail-closed unless `PAYG_INGRESS_GATE_ENABLED=true` and the wallet is funded with sufficient positive balance. The current Worker now reserves available whole-minute capacity before allowing a call, limits the agent call duration to the reserved amount and Call Shield cap, and settles usage at $0.49 per started minute from the wallet ledger. Do not enable the flag or activate Flex based on source inspection alone; controlled inbound and concurrency tests are still required.
+- Flex must still pass controlled tests for per-call usage deductions, concurrent-call protection, maximum call duration, low-balance rejection and zero-balance rejection before the gate can be enabled. The current reservation code caps an individual reservation at 60 minutes before the Call Shield duration cap; do not describe this as a 10-minute allowance.

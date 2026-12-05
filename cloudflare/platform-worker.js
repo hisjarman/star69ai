@@ -1,3 +1,4 @@
+const FLEX_RATE_CENTS_PER_MINUTE=49;
 const DEFAULT_ORIGINS=["https://star69ai.com","https://www.star69ai.com","https://hisjarman.github.io"];
 const RETELL_INBOUND_DEMO_ALLOWLIST=new Map([["+14698193737","agent_cfad219b5d2d7a1708483e5a21"]]);
 // Require a second, explicit launch approval so a stale legacy flag cannot open billing.
@@ -54,7 +55,7 @@ async function reserveFlexCall(env,customer,balanceCents,callId){
  await env.DB.prepare("DELETE FROM avr_overage_call_reservations WHERE customer_id=? AND period_key='flex' AND expires_at<=?").bind(customer.id,now).run();
  const existing=await env.DB.prepare("SELECT reserved_ms FROM avr_overage_call_reservations WHERE call_id=? AND customer_id=? AND period_key='flex'").bind(callId,customer.id).first();
  if(existing)return Math.max(0,Number(existing.reserved_ms||0));
- const baseRemainingMs=Math.floor(Math.max(0,Number(balanceCents||0))/65)*60000;
+ const baseRemainingMs=Math.floor(Math.max(0,Number(balanceCents||0))/FLEX_RATE_CENTS_PER_MINUTE)*60000;
  const active=await env.DB.prepare("SELECT COALESCE(SUM(reserved_ms),0) AS reserved_ms FROM avr_overage_call_reservations WHERE customer_id=? AND period_key='flex' AND expires_at>?").bind(customer.id,now).first();
  const available=Math.max(0,baseRemainingMs-Number(active?.reserved_ms||0));
  const reserveMs=Math.min(3600000,Math.floor(available/60000)*60000);
@@ -677,7 +678,7 @@ async function startPublicFlexSignup(p,env,contact,email,phone,business,industry
  const discovery={website:String(p.website||"").slice(0,500),serviceArea:String(p.serviceArea||"").slice(0,1200),services:String(p.services||"").slice(0,4000),callVolume:String(p.callVolume||"").slice(0,120),hours:String(p.hours||"").slice(0,1000),callTasks:String(p.callTasks||"").slice(0,4000),faqs:String(p.faqs||"").slice(0,4000),notes:String(p.notes||"").slice(0,4000),planInterest:"flex",billingPreference:"pay_as_you_go",privacyNoticeAcknowledged:p.privacyAccepted===true,submittedAt:now};
  await env.DB.prepare("INSERT INTO avr_customers(id,business_name,contact_name,email,phone,status,plan_key,payg_enabled,included_minutes,billing_cadence,admin_notes,created_at,updated_at) VALUES(?,?,?,?,?,'pending',NULL,1,0,'monthly',?,?,?)").bind(customerId,business,contact,email,phone,"Flex account. Prepaid PayPal wallet credit is required before calls can be accepted; Star69AI must assign the receptionist and number before live service.",now,now).run();
  await env.DB.prepare("INSERT INTO avr_demo_requests(id,contact_name,email,phone,business_name,industry,details,lead_source,discovery_json,discovery_complete,status,customer_id,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,1,'new',?,?,?)").bind(leadId,contact,email,phone,business,industry,String(p.notes||"Flex pay-as-you-go activation request").slice(0,3000),"Public Flex signup",JSON.stringify(discovery),customerId,now,now).run();
- await recordCheckoutAcceptance(env,req,p,{customerId,email,businessName:business,planKey:"flex",cadence:"flex",monthlyPriceCents:0,setupFeeCents:0,includedMinutes:0,overageRate:null,overageCapPercent:0,flexStartedMinuteRate:65},human);
+ await recordCheckoutAcceptance(env,req,p,{customerId,email,businessName:business,planKey:"flex",cadence:"flex",monthlyPriceCents:0,setupFeeCents:0,includedMinutes:0,overageRate:null,overageCapPercent:0,flexStartedMinuteRate:FLEX_RATE_CENTS_PER_MINUTE},human);
  await env.DB.prepare("INSERT INTO avr_payg_wallets(customer_id,status) VALUES(?,'pending') ON CONFLICT(customer_id) DO NOTHING").bind(customerId).run();
  let accountDeliveryStatus="invitation_failed",invitationId=null;
  try{
@@ -1631,8 +1632,8 @@ async function retellWebhook(req,env){
   if(controlledReservation)await settleCustomerControlledCall(env,controlledReservation.customer_id,id,duration,eventKey);
   const flexReservation=await env.DB.prepare("SELECT customer_id,reserved_ms FROM avr_overage_call_reservations WHERE call_id=? AND period_key='flex'").bind(id).first();
   if(flexReservation){
-   const reservedMinutes=Math.max(1,Math.floor(Number(flexReservation.reserved_ms||60000)/60000)),actualMinutes=Math.max(1,Math.ceil(Math.max(0,Number(duration||flexReservation.reserved_ms||0))/60000)),chargedCents=Math.min(reservedMinutes,actualMinutes)*65;
-   await env.DB.prepare("INSERT OR IGNORE INTO avr_payg_wallet_ledger(id,customer_id,amount_cents,entry_type,source_ref,note,created_by) VALUES(?,?,?,'call_usage',?,?,?)").bind(crypto.randomUUID(),flexReservation.customer_id,-chargedCents,"retell_call_"+id,"Flex voice usage: "+Math.min(reservedMinutes,actualMinutes)+" minute(s) at $0.65/minute","retell_webhook").run();
+   const reservedMinutes=Math.max(1,Math.floor(Number(flexReservation.reserved_ms||60000)/60000)),actualMinutes=Math.max(1,Math.ceil(Math.max(0,Number(duration||flexReservation.reserved_ms||0))/60000)),chargedCents=Math.min(reservedMinutes,actualMinutes)*FLEX_RATE_CENTS_PER_MINUTE;
+   await env.DB.prepare("INSERT OR IGNORE INTO avr_payg_wallet_ledger(id,customer_id,amount_cents,entry_type,source_ref,note,created_by) VALUES(?,?,?,'call_usage',?,?,?)").bind(crypto.randomUUID(),flexReservation.customer_id,-chargedCents,"retell_call_"+id,"Flex voice usage: "+Math.min(reservedMinutes,actualMinutes)+" minute(s) at $0.49/minute","retell_webhook").run();
    const remaining=await env.DB.prepare("SELECT COALESCE(SUM(amount_cents),0) AS balance_cents FROM avr_payg_wallet_ledger WHERE customer_id=?").bind(flexReservation.customer_id).first();
    await env.DB.prepare("UPDATE avr_payg_wallets SET status=CASE WHEN ? > 0 THEN 'funded' ELSE 'pending' END,updated_at=? WHERE customer_id=?").bind(Number(remaining?.balance_cents||0),new Date().toISOString(),flexReservation.customer_id).run();
   }
@@ -1831,7 +1832,7 @@ async function route(req,env){
   if(path==="/api/client/payg-wallet/topup"&&req.method==="POST"){
    const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)throw Error("customer_account_not_found");await assertCustomerNotDeleting(env,c);if(!isFlexCustomer(c))throw Error("flex_wallet_only");
    const p=await body(req,2000),amount=Number(p.amount),amountCents=Math.round(amount*100);
-   if(!Number.isFinite(amount)||!Number.isInteger(amountCents)||amountCents<500||amountCents%500!==0)throw Error("topup_must_be_in_5_dollar_increments_between_5_and_500");
+   if(!Number.isFinite(amount)||!Number.isInteger(amountCents)||amountCents<500||amountCents>50000||amountCents%500!==0)throw Error("topup_must_be_in_5_dollar_increments_between_5_and_500");
    if(!env.PAYPAL_CLIENT_ID||!env.PAYPAL_CLIENT_SECRET)throw Error("paypal_not_configured");
    const now=new Date().toISOString(),topupId=crypto.randomUUID();
    await env.DB.prepare("INSERT INTO avr_payg_wallets(customer_id,status) VALUES(?,'pending') ON CONFLICT(customer_id) DO NOTHING").bind(c.id).run();
@@ -1865,7 +1866,7 @@ async function route(req,env){
    const balance=await env.DB.prepare("SELECT COALESCE(SUM(amount_cents),0) AS balance_cents FROM avr_payg_wallet_ledger WHERE customer_id=?").bind(c.id).first();
    const gateEnabled=env.PAYG_INGRESS_GATE_ENABLED==="true";const transactions=await env.DB.prepare("SELECT id,amount_cents,entry_type,source_ref,note,created_at FROM avr_payg_wallet_ledger WHERE customer_id=? ORDER BY created_at DESC LIMIT 25").bind(c.id).all();
    const assigned=await env.DB.prepare("SELECT phone_number FROM avr_numbers WHERE customer_id=? AND agent_id IS NOT NULL LIMIT 1").bind(c.id).first();
-   return json({plan:"flex",rateCentsPerMinute:65,currency:wallet?.currency||"usd",walletStatus:wallet?.status||"not_funded",balanceCents:Number(balance?.balance_cents||0),canReceiveCalls:c.status==="active"&&!!assigned&&!!wallet&&wallet.status==="funded"&&Number(balance?.balance_cents||0)>=65&&gateEnabled,assignedNumber:assigned?.phone_number||null,ingressGateEnabled:gateEnabled,transactions:transactions.results||[],activationNote:gateEnabled?"Wallet balance and per-call duration limits are enforced before the AI answers. Star69AI must assign a live number and agent before calls can connect.":"Inbound balance enforcement is not yet enabled for the current phone-number routing."},200,origin,env)
+   return json({plan:"flex",rateCentsPerMinute:FLEX_RATE_CENTS_PER_MINUTE,currency:wallet?.currency||"usd",walletStatus:wallet?.status||"not_funded",balanceCents:Number(balance?.balance_cents||0),canReceiveCalls:c.status==="active"&&!!assigned&&!!wallet&&wallet.status==="funded"&&Number(balance?.balance_cents||0)>=FLEX_RATE_CENTS_PER_MINUTE&&gateEnabled,assignedNumber:assigned?.phone_number||null,ingressGateEnabled:gateEnabled,transactions:transactions.results||[],activationNote:gateEnabled?"Wallet balance and per-call duration limits are enforced before the AI answers. Star69AI must assign a live number and agent before calls can connect.":"Inbound balance enforcement is not yet enabled for the current phone-number routing."},200,origin,env)
   }
   if(path==="/api/client/call-shield"&&(req.method==="GET"||req.method==="PUT")){
    const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);
@@ -2516,7 +2517,7 @@ if(path==="/api/admin/customers"&&req.method==="POST"){
 
    if(path==="/api/admin/payg-wallets"&&req.method==="GET"){
     const r=await env.DB.prepare("SELECT c.id AS customer_id,c.business_name,c.email,c.status AS account_status,COALESCE(w.status,'not_funded') AS wallet_status,COALESCE(w.currency,'usd') AS currency,COALESCE((SELECT SUM(l.amount_cents) FROM avr_payg_wallet_ledger l WHERE l.customer_id=c.id),0) AS balance_cents FROM avr_customers c LEFT JOIN avr_payg_wallets w ON w.customer_id=c.id WHERE c.payg_enabled=1 ORDER BY c.business_name LIMIT 500").all();
-    return json({wallets:r.results||[],rateCentsPerMinute:65,ingressGateEnabled:env.PAYG_INGRESS_GATE_ENABLED==="true"},200,origin,env)
+    return json({wallets:r.results||[],rateCentsPerMinute:FLEX_RATE_CENTS_PER_MINUTE,ingressGateEnabled:env.PAYG_INGRESS_GATE_ENABLED==="true"},200,origin,env)
    }
    const shieldAdminMatch=path.match(/^\/api\/admin\/customers\/([a-f0-9-]{36})\/call-shield$/i);
    if(shieldAdminMatch&&(req.method==="GET"||req.method==="PUT")){

@@ -119,7 +119,7 @@ document.addEventListener("click",e=>{const link=e.target.closest(".knowledge-ca
   $("#usage-left").textContent=allowance?Math.max(0,allowance-used)+" included minutes remaining": "No included minutes on this account";
   $("#usage-total").textContent=used+" of "+allowance+" included minutes";
   const overageRate=OVERAGE_RATES[String(plan||"").toLowerCase()];
-  $("#overage-rate").textContent=String(plan||"").toLowerCase()==="flex"?money(0.65)+" / minute":overageRate===undefined?"See your plan":money(overageRate)+" / minute";
+  $("#overage-rate").textContent=String(plan||"").toLowerCase()==="flex"?money(0.49)+" / minute":overageRate===undefined?"See your plan":money(overageRate)+" / minute";
   $("#overage-estimate").textContent=String(plan||"").toLowerCase()==="flex"?"Prepaid wallet balance controls call access":"Estimated overage after vault: "+(overageRate===undefined?"—":money(over*overageRate));
   if($("#vault-balance"))$("#vault-balance").textContent=vault.toLocaleString();
   if($("#vault-used"))$("#vault-used").textContent=vaultUsed.toLocaleString()+" min";
@@ -499,7 +499,7 @@ function renderAgentRequests(items){
     const offerNote=$("#billing-offer-note");if(offerNote){const prepaid=["six_month","annual"].includes(d.onboarding?.billing_cadence);if(prepaid){offerNote.textContent="Your existing legacy prepaid agreement controls the price, setup fee and discount for this account. The new $99 membership offer does not silently change legacy billing.";}else if(customer.hasPartnerReferral&&customer.partnerOfferMode==="discount"){offerNote.textContent="Your existing legacy partner referral terms apply only to the subscription covered by that agreement. The new $99 membership offer does not inherit a legacy discount.";}else if(customer.hasPartnerReferral){offerNote.textContent="Your partner referral is recorded for attribution under the applicable legacy agreement. New-customer pricing and partner offers are governed by the current written checkout terms.";}else{offerNote.textContent="The AI Challenge is a learning game only. Completing levels earns learning achievements; no subscription discount, coupon code or billing credit is awarded.";}}
    const stripePrice=customer.stripePlanPrice;
    let planPriceLabel="Price details unavailable";
-   if(customer.plan==="flex")planPriceLabel="$0.65 per AI minute";
+   if(customer.plan==="flex")planPriceLabel="$0.49 per AI minute";
    else if(customer.billingCadence==="six_month")planPriceLabel="6-month prepaid plan";
    else if(customer.billingCadence==="annual")planPriceLabel="12-month prepaid plan";
    else if(stripePrice&&Number.isFinite(Number(stripePrice.amountCents))){

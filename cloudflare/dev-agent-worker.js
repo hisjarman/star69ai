@@ -23,7 +23,7 @@ export default { async fetch(request, env) {
   await env.TASKS_DB.prepare("INSERT INTO dev_task_events (id,task_id,event_type,detail_json,created_at) VALUES (?,?,?,?,?)").bind(crypto.randomUUID(),id,"task_queued",JSON.stringify({source:"authenticated_dry_run_endpoint"}),timestamp).run();
   return json({id,status:"queued",taskClass:"docs_dry_run"},201);
  }
- const dispatchMatch=url.pathname.match(/^\\/v1\\/tasks\\/([0-9a-f-]{36})\\/dispatch$/i);
+ const dispatchMatch=url.pathname.match(/^\/v1\/tasks\/([0-9a-f-]{36})\/dispatch$/i);
  if(request.method==="POST"&&dispatchMatch){
   if(!env.GITHUB_TOKEN)return json({error:"github_credential_missing"},503);
   const id=dispatchMatch[1], task=await env.TASKS_DB.prepare("SELECT id,title,task_text,acceptance_json,status FROM dev_tasks WHERE id=?").bind(id).first();
@@ -39,9 +39,9 @@ export default { async fetch(request, env) {
   return json({id,status:"running",runner:"github-actions",scope:"documentation-dry-run-only"},202);
  }
  if(request.method==="GET" && url.pathname==="/v1/tasks"){const limit=Math.min(50,Math.max(1,Number(url.searchParams.get("limit")||20)));const result=await env.TASKS_DB.prepare("SELECT id,title,status,branch,pr_number,created_at,updated_at,started_at,completed_at,last_error FROM dev_tasks ORDER BY created_at DESC LIMIT ?").bind(limit).all();return json({tasks:result.results||[]});}
- const cancelMatch=url.pathname.match(/^\\/v1\\/tasks\\/([0-9a-f-]{36})\\/cancel$/i);
+ const cancelMatch=url.pathname.match(/^\/v1\/tasks\/([0-9a-f-]{36})\/cancel$/i);
  if(request.method==="POST"&&cancelMatch){const id=cancelMatch[1],task=await env.TASKS_DB.prepare("SELECT status FROM dev_tasks WHERE id=?").bind(id).first();if(!task)return json({error:"not_found"},404);if(!["queued","blocked"].includes(task.status))return json({error:"task_not_cancellable",status:task.status},409);const timestamp=now();await env.TASKS_DB.prepare("UPDATE dev_tasks SET status='cancelled',updated_at=? WHERE id=?").bind(timestamp,id).run();await env.TASKS_DB.prepare("INSERT INTO dev_task_events (id,task_id,event_type,detail_json,created_at) VALUES (?,?,?,?,?)").bind(crypto.randomUUID(),id,"task_cancelled",JSON.stringify({source:"authenticated_api"}),timestamp).run();return json({id,status:"cancelled"});}
- const taskMatch=url.pathname.match(/^\\/v1\\/tasks\\/([0-9a-f-]{36})$/i);
+ const taskMatch=url.pathname.match(/^\/v1\/tasks\/([0-9a-f-]{36})$/i);
  if(request.method==="GET"&&taskMatch){const task=await env.TASKS_DB.prepare("SELECT id,title,task_text,acceptance_json,status,branch,pr_number,created_at,updated_at,started_at,completed_at,last_error FROM dev_tasks WHERE id=?").bind(taskMatch[1]).first();if(!task)return json({error:"not_found"},404);const events=await env.TASKS_DB.prepare("SELECT event_type,detail_json,created_at FROM dev_task_events WHERE task_id=? ORDER BY created_at ASC").bind(taskMatch[1]).all();return json({task,events:events.results||[]});}
  return json({error:"not_found"},404);
 }};

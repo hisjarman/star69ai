@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve, sep } from "node:path";
 
@@ -58,16 +58,11 @@ for (const path of changed) {
   if (/\.(mjs|cjs|js)$/i.test(path)) execFileSync("node", ["--check", path], { stdio: "inherit" });
   if (/\.py$/i.test(path)) execFileSync("python", ["-m", "py_compile", path], { stdio: "inherit" });
 }
-if (existsSync("package.json")) {
-  if (existsSync("package-lock.json")) execFileSync("npm", ["ci", "--ignore-scripts", "--no-audit", "--no-fund"], { stdio: "inherit", timeout: 600000 });
-  execFileSync("npm", ["test", "--if-present"], { stdio: "inherit", timeout: 600000 });
-  execFileSync("npm", ["run", "build", "--if-present"], { stdio: "inherit", timeout: 600000 });
-}
 git(["diff", "--check"]);
 git(["add", "--", ...changed]);
 git(["diff", "--cached", "--check"]);
 const staged = output(["diff", "--cached", "--name-only"]).split("\n").filter(Boolean).sort();
 if (JSON.stringify(staged) !== JSON.stringify([...patchPaths].sort())) fail("Staged file set differs from the reviewed patch.");
 git(["-c", "user.name=star69ai-dev-agent[bot]", "-c", "user.email=star69ai-dev-agent[bot]@users.noreply.github.com", "commit", "-m", "feat(agent): implement " + String(task.title || "approved task").slice(0, 60)]);
-git(["push", "origin", "HEAD:" + branch]);
-console.log(JSON.stringify({ taskId: id, branch, changedFiles: changed, summary: task.summary || "" }));
+
+console.log(JSON.stringify({ taskId: id, branch, changedFiles: changed, summary: task.summary || "", note: "Repository tests and build checks run by GitHub PR workflows after branch publication." }));

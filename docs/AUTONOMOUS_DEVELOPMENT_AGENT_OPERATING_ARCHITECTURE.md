@@ -171,7 +171,7 @@ It must never autonomously:
 - Enable optional recording, transcription, SMS, outbound calling, or other data processing.
 - Introduce a paid dependency or upgrade a Cloudflare plan.
 
-Any task requiring one of these actions must be split into a safe preparatory PR and a founder approval request. An eligible low-risk PR may be merged under Section 7; merging does not authorize a production deployment or any other prohibited action.
+Any task requiring one of these actions must be split into a safe preparatory PR and a founder approval request. Any PR meeting the eligibility gates in Section 7 may be merged under the founder's delegation; merging does not authorize a production deployment or any other prohibited action.
 
 ## 8. Initial implementation milestones
 

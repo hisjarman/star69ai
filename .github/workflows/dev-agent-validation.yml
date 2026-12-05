@@ -57,6 +57,8 @@ jobs:
           assert.match(worker, /open_pr_scope_overlap_deferred/);
           assert.match(worker, /ai_generated_patch_has_no_source_or_test_changes/);
           assert.ok(worker.includes("Do not select documentation-only, roadmap, strategy, or future-expansion writing tasks"));
+          assert.ok(worker.includes("Prioritize in this order: self-service onboarding and account activation"));
+          assert.ok(worker.includes("eligible for retry after the cause is fixed"));
           assert.match(worker, /function extractAiText/);
           assert.match(worker, /ai_last_result_shape/);
           assert.match(worker, /plannerMode/);

@@ -3350,3 +3350,12 @@ Implementation addendum — validation checkpoint:
 - The live `/get-started.html` page was fetched through Cloudflare Browser Rendering after deployment and returned the updated “Request a Custom Demo” page HTML. Browser Rendering rate-limited subsequent homepage and Worker health-page checks; do not mark those checks as passed.
 - **Still required:** signed-in administrator browser acceptance of pending customer workspace creation (including duplicate email and verified Clerk identity cases); real demo form acceptance using a controlled test lead and confirmation that it reaches the admin queue; desktop/mobile visual acceptance at 360px, 768px and 1280px; and public homepage/Worker health smoke tests. No customer workspace, demo lead, payment, phone order, AI agent, or live call route was created or activated during this release.
 - Checkout remains closed. Pending workspace creation is not customer activation or proof that Star69AI is ready to onboard paying customers. Do not claim end-to-end production acceptance until the outstanding checks above are completed.
+
+
+## 2026-12-05 — Founder approval of complete minute-bundle price ladder
+
+- Founder approved the intended draft prices for all six minute bundles: 50 minutes $24.50 ($0.49/min); 100 minutes $45 ($0.45/min); 300 minutes $110 ($0.37/min); 600 minutes $160 ($0.27/min); 1,200 minutes $250 ($0.21/min); and 2,500 minutes $475 ($0.19/min).
+- Expanded the source migration to update all five existing draft/non-public bundle rows and insert the 2,500-minute row as draft/non-public. Catalog entries remain unavailable for purchase; no Stripe Price is created and no public flag/status is activated.
+- Updated the fair-pricing launch plan to distinguish founder-approved draft amounts from verified unit economics. The 1,200- and 2,500-minute rates still require real provider-invoice and contribution-margin validation before any live sale. If the margin floor is not met, return to the founder rather than silently changing approved prices.
+- Branch: `pricing/50-minute-bundle-049-2026-12-05`. PR #400 is the review vehicle. This is source-only work: no merge, D1 production migration, Worker deployment, Stripe/PayPal setup, public price page, checkout activation, customer balance or billing behavior changed.
+- Separate work remains for the optional $5 prepaid PAYG top-up and its payment-provider decision; this bundle approval does not implement or authorize that separate wallet feature.

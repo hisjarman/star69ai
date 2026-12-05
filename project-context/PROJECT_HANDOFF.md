@@ -1,3 +1,14 @@
+# Admin Command Center source inventory — 2026-12-05 — INITIAL MARKUP REVIEW
+
+- Added `docs/knowledge-base/ADMIN_COMMAND_CENTER_CURRENT_UI_INVENTORY.md` based on current `admin/index.html` on main.
+- Inventory identifies the 14 current tabs, separate Pricing Catalog route, overview/connection/KPI areas and Client Workspace modal, and maps each provisionally into the six founder-approved Command Center workspaces.
+- Initial markup findings include a single long 14-tab navigation, no prioritized needs-attention queue or operator checklist, page-level inline CSS, legacy DM Sans/DM Mono font import instead of the approved Manrope/Michroma/IBM Plex Mono system, and an oversized header wordmark needing responsive review.
+- Current main markup contains a stale $0.65/min Flex label; PR #406 separately contains the approved $0.49/min correction and remains independently reviewable.
+- This is an initial markup-only inventory, not a full behavioral/API audit. Next inspect admin/admin.js, Worker route mapping, CSS cascade/tokens, auth/roles, tenant boundaries, action safety and responsive states before changing the UI.
+- No application code, CSS, Worker, D1, customer data, billing, Retell, phone number, email or production setting was changed.
+
+---
+
 # Admin Command Center UX & operations blueprint — 2026-12-05 — FOUNDER APPROVED / IMPLEMENTATION PENDING
 
 - Founder approved a dedicated Admin Console Usability and Operations Completion project.

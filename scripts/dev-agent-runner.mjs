@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve, sep } from "node:path";
 
@@ -20,24 +20,22 @@ if (output(["status", "--porcelain"])) fail("Runner checkout is not clean.");
 
 const patchPaths = [...task.patch.matchAll(/^\+\+\+ b\/(.+)$/gm)].map(match => match[1]);
 const sections = [...task.patch.matchAll(/^diff --git a\/(.+?) b\/(.+)$/gm)];
+const sourcePaths = [...task.patch.matchAll(/^--- a\/(.+)$/gm)].map(match => match[1]);
 if (patchPaths.length < 1 || patchPaths.length > 5 || sections.length !== patchPaths.length ||
-    /GIT binary patch|^(?:new|old) file mode|^new file mode 120000/m.test(task.patch)) fail("Patch must contain one to five ordinary text-file changes.");
+    /GIT binary patch|^(?:new|old) file mode 120000|^new file mode 120000/m.test(task.patch)) {
+  fail("Patch must contain one to five ordinary text-file changes.");
+}
+if (sourcePaths.some(path => !patchPaths.includes(path))) fail("Patch source path does not match its target.");
 for (let i = 0; i < patchPaths.length; i++) {
   const path = patchPaths[i];
   const section = sections[i];
   if (!section || section[1] !== path || section[2] !== path ||
-      path.startsWith("/") || /\\s/.test(path) || path.split("/").some(part => !part || part === "." || part === "..") ||
-      path.startsWith(".git/") || path.startsWith(".github/") ||
+      path.startsWith("/") || /\s/.test(path) ||
+      path.split("/").some(part => !part || part === "." || part === ".." || part === ".git" || part === ".github") ||
       /(^|\/)(\.env|secrets?)(\/|$)/i.test(path) ||
       /(^|\/)(wrangler\.toml|\.dev\.vars)$/i.test(path) ||
-      !/\.(html|css|js|mjs|cjs|json|md|py|sql|yml|yaml|svg|txt)$/i.test(path)) fail("Patch path is not allowlisted: " + path);
-  const sourcePaths = [...task.patch.matchAll(/^--- a\/(.+)$/gm)].map(match => match[1]);
-  if (sourcePaths.some(sourcePath => !patchPaths.includes(sourcePath))) fail("Patch source path does not match its target.");
-}
-if (new Set(patchPaths).size !== patchPaths.length) fail("Patch contains duplicate file targets.");
-") + "$", "m").test(task.patch) === false) {
-    const isNewFile = new RegExp("^new file mode ", "m").test(task.patch);
-    if (!isNewFile) fail("Patch source path does not match its target.");
+      !/\.(html|css|js|mjs|cjs|json|md|py|sql|yml|yaml|svg|txt)$/i.test(path)) {
+    fail("Patch path is not allowlisted: " + path);
   }
 }
 if (new Set(patchPaths).size !== patchPaths.length) fail("Patch contains duplicate file targets.");
@@ -47,8 +45,13 @@ writeFileSync(patchFile, task.patch, "utf8");
 git(["apply", "--check", patchFile]);
 git(["switch", "-c", branch]);
 git(["apply", patchFile]);
-const changed = output(["diff", "--name-only"]).split("\n").filter(Boolean);
-if (!changed.length || changed.some(path => !patchPaths.includes(path))) fail("Applied diff differs from the reviewed file allowlist.");
+
+const trackedChanges = output(["diff", "--name-only"]).split("\n").filter(Boolean);
+const newFiles = output(["ls-files", "--others", "--exclude-standard"]).split("\n").filter(Boolean);
+const changed = [...new Set([...trackedChanges, ...newFiles])].sort();
+if (!changed.length || changed.length !== patchPaths.length || changed.some(path => !patchPaths.includes(path))) {
+  fail("Applied diff differs from the reviewed file allowlist.");
+}
 for (const path of changed) {
   const fullPath = resolve(process.cwd(), path);
   if (!fullPath.startsWith(process.cwd() + sep)) fail("Changed path escaped repository root.");
@@ -62,6 +65,9 @@ if (existsSync("package.json")) {
 }
 git(["diff", "--check"]);
 git(["add", "--", ...changed]);
+git(["diff", "--cached", "--check"]);
+const staged = output(["diff", "--cached", "--name-only"]).split("\n").filter(Boolean).sort();
+if (JSON.stringify(staged) !== JSON.stringify([...patchPaths].sort())) fail("Staged file set differs from the reviewed patch.");
 git(["-c", "user.name=star69ai-dev-agent[bot]", "-c", "user.email=star69ai-dev-agent[bot]@users.noreply.github.com", "commit", "-m", "feat(agent): implement " + String(task.title || "approved task").slice(0, 60)]);
 git(["push", "origin", "HEAD:" + branch]);
 console.log(JSON.stringify({ taskId: id, branch, changedFiles: changed, summary: task.summary || "" }));

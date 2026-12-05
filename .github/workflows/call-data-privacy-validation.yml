@@ -5,6 +5,7 @@ on:
     paths:
       - "cloudflare/platform-worker.js"
       - "tests/call-data-privacy.test.py"
+      - "tests/call-shield-fail-closed.test.py"
       - ".github/workflows/call-data-privacy-validation.yml"
 
 permissions:
@@ -22,3 +23,5 @@ jobs:
         run: node --check cloudflare/platform-worker.js
       - name: Verify call content is not retained by default
         run: python tests/call-data-privacy.test.py
+      - name: Verify inbound Call Shield fails closed
+        run: python tests/call-shield-fail-closed.test.py

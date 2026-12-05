@@ -1,3 +1,68 @@
+# Command Center PR validation and merge coordination — 2026-12-05
+
+- Latest PR #407 head: `7cb590e3efb3bac46380ce1b2679348013a951de`.
+- Cloudflare Pages branch preview deployment succeeded for this commit: `https://docs-admin-command-center-ux.star69ai-web.pages.dev`. This is a PR preview only; production was not deployed.
+- On the latest commit, Admin Console validation, static-site contract, general validation and Retell phone-order validation all passed. CodeQL remains pending; do not describe the PR as fully green until it completes.
+- Structural checks: six workspace groups, all 14 existing `data-tab` controls still map to their 14 existing panels, no duplicate HTML IDs, four in-console Help & Procedures triggers.
+- The initial UI work now prioritizes the operating-priority panel after the overview metrics, then grouped navigation, platform configuration panel and Help & Procedures. The Help guide includes a platform integrations procedure.
+- Added a contract-test section to require the approved navigation, in-console help, design tokens, Manrope Clerk typography and honest connection-status wording.
+- PR #406 remains open and separate. It also edits `admin/index.html` and `admin/admin.js` (Flex rate labels and the agent optimization-workbench shortcut). PR #407 now edits those files for visual/navigation changes and Clerk typography/startup connection status. Before either PR is merged, compare/reconcile the overlapping files and ensure both approved fixes survive. Do not merge either PR without explicit founder approval.
+- No authenticated browser walkthrough, viewport screenshot review, keyboard/screen-reader acceptance, provider transaction, Retell live agent change, phone purchase, inbound call or customer data operation was performed. The redesign is an initial implementation, not production-readiness certification.
+
+---
+
+# Command Center action-to-API static audit — 2026-12-05
+
+- Added `docs/knowledge-base/ADMIN_COMMAND_CENTER_ACTION_ROUTE_AUDIT.md`, mapping the 14 Admin Console tabs and separate Pricing Catalog page to their Worker route families.
+- Source inspection confirms `/api/admin/*` requests pass through the central `requireAdmin(req,env)` guard before route handlers. This is a source-level finding, not a substitute for authenticated authorization tests.
+- Identified external side-effect operations requiring explicit confirmation/evidence and controlled testing: Retell sync, phone assignment, billing-protection webhook sync, demo-agent provisioning, prompt proposal approval/rollback, individual marketing email sends and Pricing Catalog writes.
+- Reconfirmed that the public `/health` panel indicates API reachability/configuration only, not successful end-to-end payments, calls, number routing or customer onboarding.
+- Static audit does not prove production route execution, role/tenant isolation, browser behavior, external provider transactions, inbound calls, deletion fulfillment or accessibility. These remain acceptance gates.
+
+---
+
+# Command Center initial UI implementation — 2026-12-05 — REVIEW REQUIRED / NOT DEPLOYED
+
+- Began the first application-facing phase on the existing Command Center, preserving all current 14 data-tab sections and the separate Pricing Catalog route.
+- Replaced the single 14-tab horizontal navigation with grouped workspaces: Customer Operations, Receptionist Management, Billing & Minute Vault, Quality & Compliance, Platform & Integrations, plus Founder Tools for existing marketing outreach. Added direct Command Center overview and Help & Procedures entry points.
+- Added a “Today's operating priorities” shortcut panel for demos, support, phone orders and billing. These are navigation shortcuts and reflect existing count fields where available; they are not a persisted task-management system.
+- Added in-console Help & Procedures covering daily review, customer onboarding, receptionist/number changes, billing/Minute Vault, quality/compliance and a direct link to the full canonical Admin Console Operations Manual.
+- Added a dedicated scoped stylesheet `admin/command-center.css` using the approved deep-space navy/near-black surfaces, restrained glass/depth, purple `#F461FE`, blue `#43B4FE`, green `#34FD78`, Michroma headings, Manrope UI text and IBM Plex Mono metadata. Added progressive-enhancement interactions in `admin/command-center.js`.
+- Removed the redundant DM Sans/DM Mono font import from the Admin Console; site-wide `readability.css` supplies the approved type system.
+- Clarified the Platform connections copy: API reachability and configured provider credentials are configuration evidence, not proof of end-to-end billing, calls, number assignment or onboarding.
+- Updated the canonical Admin Console Operations Manual with the new navigation map and in-console help location.
+- Initial structural validation found 14 data-tab buttons, all 14 matching content panels, 147 unique HTML IDs and no duplicate IDs. Admin Console contract, static-site contract and phone-order validation checks passed on the current reviewed branch. CodeQL and general validation were still running at the last status check; verify the latest commit checks before review.
+- This is an initial usability implementation, not the full redesign definition of done. The remaining audit must inspect every action-to-Worker route, authorization/role behavior, CSS cascade, authenticated browser behavior, accessibility and 360px/768px/1280px layouts. No authenticated E2E customer, billing, Retell, phone purchase or inbound call test has been performed.
+- No production customer data, billing, provider resources, Worker or D1 records were changed. PR remains unmerged; no production deployment is authorized.
+
+---
+
+# Admin Command Center source inventory — 2026-12-05 — INITIAL MARKUP REVIEW
+
+- Added `docs/knowledge-base/ADMIN_COMMAND_CENTER_CURRENT_UI_INVENTORY.md` based on current `admin/index.html` on main.
+- Inventory identifies the 14 current tabs, separate Pricing Catalog route, overview/connection/KPI areas and Client Workspace modal, and maps each provisionally into the six founder-approved Command Center workspaces.
+- Initial markup findings include a single long 14-tab navigation, no prioritized needs-attention queue or operator checklist, page-level inline CSS, legacy DM Sans/DM Mono font import instead of the approved Manrope/Michroma/IBM Plex Mono system, and an oversized header wordmark needing responsive review.
+- Current main markup contains a stale $0.65/min Flex label; PR #406 separately contains the approved $0.49/min correction and remains independently reviewable.
+- This is an initial markup-only inventory, not a full behavioral/API audit. Next inspect admin/admin.js, Worker route mapping, CSS cascade/tokens, auth/roles, tenant boundaries, action safety and responsive states before changing the UI.
+- No application code, CSS, Worker, D1, customer data, billing, Retell, phone number, email or production setting was changed.
+
+---
+
+# Admin Command Center UX & operations blueprint — 2026-12-05 — FOUNDER APPROVED / IMPLEMENTATION PENDING
+
+- Founder approved a dedicated Admin Console Usability and Operations Completion project.
+- Created the durable design contract at `docs/knowledge-base/COMMAND_CENTER_UX_OPERATIONS_BLUEPRINT.md`. It defines the Star69AI Command Center visual lock, six-workspace information architecture, landing dashboard, interaction and safety rules, evidence/status model, embedded Help & Procedures, responsive/accessibility requirements, phased implementation and definition of done.
+- The established identity must be preserved: premium cinematic/futuristic starship command aesthetic; deep-space navy/near-black surfaces; restrained glass/depth; approved accents purple `#F461FE`, blue `#43B4FE`, green `#34FD78`; Michroma headings, Manrope interface text and selective IBM Plex Mono system labels. No generic admin template, marketing hero, clutter, tiny/low-contrast text or unexplained jargon.
+- The six target workspaces are Command Center, Customer Operations, Receptionist Management, Billing & Minute Vault, Quality & Compliance, and Platform & Integrations. Map all current tabs/routes/actions before moving or retiring anything; preserve working functionality.
+- Operating instructions must be accessible inside the Command Center through Help & Procedures, contextual guidance and recurring checklists. The canonical manual remains `docs/knowledge-base/ADMIN_CONSOLE_OPERATIONS_MANUAL.md`; avoid conflicting duplicate manuals.
+- Updated AI Assistant Working Context and Knowledge Base index so ChatGPT, Codex, Antigravity and future agents are instructed to follow this blueprint. Corrected the stale architecture statement in AI context to Cloudflare Pages.
+- Working branch: `docs/admin-command-center-ux-blueprint-2026-12-05`. This is a documentation/requirements foundation, not a completed UI redesign. No Admin Console application code, Worker, D1, customer records, billing, provider resources or production configuration was changed.
+- PR #406 remains separate and unmerged at the time of this handoff update. This blueprint branch is based on main and does not include PR #406's changes.
+- Next implementation work must begin with a full inventory of existing Admin Console tabs, routes, controls, API endpoints and procedures, followed by a mapped design and phased implementation. Test at 360px, 768px and 1280px, verify WCAG 2.2 AA and authenticated workflows, and document untested items.
+- No merge or production deployment without the founder's explicit approval.
+
+---
+
 # Founder pricing decision — 2026-12-05 — 50-minute bundle / REVIEW REQUIRED
 
 - Founder approved aligning the 50-minute one-time bundle with the separately approved prepaid pay-as-you-go usage rate: **$0.49 per minute**, total **$24.50** for 50 minutes.

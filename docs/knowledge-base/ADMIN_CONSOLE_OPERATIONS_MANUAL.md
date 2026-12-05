@@ -492,3 +492,29 @@ When the Admin Console gains, removes or changes a tab, field, status, provider 
 7. Update `project-context/PROJECT_HANDOFF.md` with the date, branch/PR, verified changes and remaining checks.
 
 **Operator rule:** If a control's behavior is not described here or the current UI differs from this manual, stop and ask for a source-backed procedure before using it.
+
+
+## Command Center navigation and in-console help — 2026-12-05
+
+The Admin Console now presents its existing tabs through grouped Command Center workspaces. This is a navigation and presentation change; it does not change the underlying Worker routes, permissions or business operations.
+
+- **Customer Operations:** Customers, Demo requests, Support inbox and Upgrade requests.
+- **Receptionist Management:** Agent changes, Phone orders and Agents & numbers.
+- **Billing & Minute Vault:** Billing events, Minute Vault (the existing Flex wallet view), Setup payments and Pricing catalog.
+- **Quality & Compliance:** Call activity, Account lifecycle and Security & traffic.
+- **Platform & Integrations:** shortcut to Platform connections and integration guidance.
+- **Founder Tools:** Marketing outreach.
+- **Command Center:** returns to the overview. **Help & Procedures** opens the in-console quick guide.
+
+### Help & Procedures
+
+Use the Help & Procedures entry in the workspace navigation. The in-console guide includes a daily operating review, customer onboarding sequence, receptionist/number-change precautions, billing and Minute Vault checks, quality/compliance reminders, and a link to this complete manual. The “Today's operating priorities” shortcuts are navigation aids, not a persisted task system and not proof that work has been completed.
+
+### Evidence interpretation
+
+The Platform connections area checks API reachability and configured provider credentials. A positive credential/configuration indicator does **not** prove a successful payment, Retell call, number assignment or complete customer onboarding. Verify those workflows independently and record the actual outcome. Do not represent a build, preview, configuration check or green status indicator as end-to-end acceptance.
+
+The navigation redesign preserves the existing 14 data-tab panels and the separate Pricing Catalog page. If a workspace label or tab changes later, update this manual and the Command Center blueprint together.
+
+
+For the static source map of Admin Console tabs, action routes, Worker authorization boundary and known testing limitations, see [Admin Command Center Action-to-API Route Audit](ADMIN_COMMAND_CENTER_ACTION_ROUTE_AUDIT.md).

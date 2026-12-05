@@ -19,6 +19,19 @@ const output = (args) => execFileSync("git", args, { encoding: "utf8" }).trim();
 if (output(["status", "--porcelain"])) fail("Runner checkout is not clean.");
 
 const patchPaths = [...task.patch.matchAll(/^\+\+\+ b\/(.+)$/gm)].map(match => match[1]);
+const sections = [...task.patch.matchAll(/^diff --git a\/(.+?) b\/(.+)$/gm)];
+if (patchPaths.length < 1 || patchPaths.length > 5 || sections.length !== patchPaths.length ||
+    /GIT binary patch|^(?:new|old) file mode|^new file mode 120000/m.test(task.patch)) fail("Patch must contain one to five ordinary text-file changes.");
+for (let i = 0; i < patchPaths.length; i++) {
+  const path = patchPaths[i];
+  const section = sections[i];
+  if (!section || section[1] !== path || section[2] !== path ||
+      path.startsWith("/") || /\\s/.test(path) || path.split("/").some(part => !part || part === "." || part === "..") ||
+      path.startsWith(".git/") || path.startsWith(".github/") ||
+      /(^|\/)(\.env|secrets?)(\/|$)/i.test(path) ||
+      /(^|\/)(wrangler\.toml|\.dev\.vars)$/i.test(path) ||
+      !/\.(html|css|js|mjs|cjs|json|md|py|sql|yml|yaml|svg|txt)$/i.test(path)) fail("Patch path is not allowlisted: " + path);
+  if (new RegExp("^--- a/" + path.replace(/[.*+?^${}()|[\]\\]/g, "\\const patchPaths = [...task.patch.matchAll(/^\+\+\+ b\/(.+)$/gm)].map(match => match[1]);
 if (patchPaths.length < 1 || patchPaths.length > 5) fail("Patch must change between one and five files.");
 for (const path of patchPaths) {
   if (path.startsWith("/") || path.split("/").some(part => !part || part === "." || part === "..") ||
@@ -26,6 +39,12 @@ for (const path of patchPaths) {
       /(^|\/)(\.env|secrets?)(\/|$)/i.test(path) ||
       /(^|\/)(wrangler\.toml|\.dev\.vars)$/i.test(path) ||
       !/\.(html|css|js|mjs|cjs|json|md|py|sql|yml|yaml|svg|txt)$/i.test(path)) fail("Patch path is not allowlisted: " + path);
+}
+if (new Set(patchPaths).size !== patchPaths.length) fail("Patch contains duplicate file targets.");
+") + "$", "m").test(task.patch) === false) {
+    const isNewFile = new RegExp("^new file mode ", "m").test(task.patch);
+    if (!isNewFile) fail("Patch source path does not match its target.");
+  }
 }
 if (new Set(patchPaths).size !== patchPaths.length) fail("Patch contains duplicate file targets.");
 

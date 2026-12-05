@@ -1,63 +1,52 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
+import { mkdirSync, writeFileSync, existsSync } from "node:fs";
+import { dirname, resolve, sep } from "node:path";
 
 const fail = (message) => { console.error(message); process.exit(1); };
-const taskRaw = process.env.STAR69AI_TASK_JSON;
-const repo = process.env.GITHUB_REPOSITORY;
-if (!taskRaw || repo !== "hisjarman/star69ai") fail("Required runner context is missing.");
+const raw = process.env.STAR69AI_TASK_JSON;
+if (!raw || process.env.GITHUB_REPOSITORY !== "hisjarman/star69ai") fail("Missing or untrusted runner context.");
 let task;
-try { task = JSON.parse(taskRaw); } catch { fail("Task payload is invalid JSON."); }
-if (task.taskClass !== "docs_dry_run" ||
-    task.title !== "Autonomous runner dry-run verification" ||
-    !/^[0-9a-f-]{36}$/i.test(task.id || "") ||
-    !Array.isArray(task.acceptanceCriteria) ||
-    task.acceptanceCriteria.length !== 4) {
-  fail("Task is outside the fixed documentation-only dry-run allowlist.");
-}
-const expected = [
-  "Only create a dry-run report under docs/agent-runner/",
-  "Run the fixed repository source syntax check",
-  "Open a pull request targeting main",
-  "Do not merge or deploy"
-];
-if (task.acceptanceCriteria.some((item, i) => item !== expected[i])) fail("Dry-run acceptance criteria do not match the allowlist.");
+try { task = JSON.parse(raw); } catch { fail("Invalid task payload."); }
+if (task.taskClass !== "ai_code_change" || !/^[0-9a-f-]{36}$/i.test(task.id || "") ||
+    !Array.isArray(task.files) || task.files.length < 1 || task.files.length > 5) fail("Task is outside the AI code-change contract.");
 
 const id = task.id.toLowerCase();
-const branch = `agent/docs-dry-run-${id}`;
-const reportPath = `docs/agent-runner/dry-run-${id}.md`;
-const runUrl = process.env.GITHUB_SERVER_URL + "/" + repo + "/actions/runs/" + process.env.GITHUB_RUN_ID;
-
+const branch = "agent/ai-task-" + id;
 const git = (args) => execFileSync("git", args, { stdio: "inherit" });
 const output = (args) => execFileSync("git", args, { encoding: "utf8" }).trim();
 if (output(["status", "--porcelain"])) fail("Runner checkout is not clean.");
 git(["switch", "-c", branch]);
-execFileSync("node", ["--check", "cloudflare/dev-agent-worker.js"], { stdio: "inherit" });
 
-const report = [
-  "# Star69AI development-agent runner dry run",
-  "",
-  "- Task ID: `" + id + "`",
-  "- Runner: GitHub Actions hosted runner",
-  "- Scope: documentation-only validation",
-  "- Workflow run: " + runUrl,
-  "",
-  "## Verified steps",
-  "",
-  "- [x] Authenticated task dispatch reached the repository workflow.",
-  "- [x] The runner accepted only the fixed documentation dry-run task class.",
-  "- [x] The development Worker source passed Node syntax validation.",
-  "- [x] The runner committed and pushed one report branch.",
-  "- [ ] The orchestrator must verify the pushed branch and create the pull request.",
-  "- [ ] No merge or deployment is performed by this smoke test.",
-  "",
-  "This report is an execution record, not evidence that autonomous code generation or production readiness is complete.",
-  ""
-].join("\n");
-mkdirSync(dirname(reportPath), { recursive: true });
-writeFileSync(reportPath, report, { flag: "wx" });
-git(["add", reportPath]);
-git(["-c", "user.name=star69ai-dev-agent[bot]", "-c", "user.email=star69ai-dev-agent[bot]@users.noreply.github.com", "commit", "-m", "chore(agent): record isolated runner dry run"]);
+const seen = new Set();
+const changed = [];
+for (const file of task.files) {
+  if (!file || typeof file.path !== "string" || typeof file.content !== "string") fail("Malformed generated file.");
+  const path = file.path.replaceAll("\\", "/");
+  if (path.startsWith("/") || path.split("/").some(part => !part || part === "." || part === "..") ||
+      path.startsWith(".git/") || path.startsWith(".github/") ||
+      /(^|\/)(\.env|secrets?)(\/|$)/i.test(path) ||
+      /(^|\/)(wrangler\.toml|\.dev\.vars)$/i.test(path) ||
+      !/\.(html|css|js|mjs|cjs|json|md|py|sql|yml|yaml|svg|txt)$/i.test(path)) fail("Generated path is not allowlisted: " + path);
+  if (seen.has(path)) fail("Duplicate generated path: " + path);
+  seen.add(path);
+  if (Buffer.byteLength(file.content, "utf8") > 18000) fail("Generated file exceeds the per-file size limit.");
+  const target = resolve(process.cwd(), path);
+  if (!target.startsWith(process.cwd() + sep)) fail("Path escaped repository root.");
+  mkdirSync(dirname(target), { recursive: true });
+  writeFileSync(target, file.content, { encoding: "utf8" });
+  changed.push(path);
+}
+if (changed.reduce((n, p) => n + Buffer.byteLength(p, "utf8"), 0) > 30000) fail("Generated change set exceeds the file-path budget.");
+
+for (const path of changed) {
+  if (/\.(mjs|cjs|js)$/i.test(path)) execFileSync("node", ["--check", path], { stdio: "inherit" });
+  if (/\.py$/i.test(path)) execFileSync("python", ["-m", "py_compile", path], { stdio: "inherit" });
+}
+if (changed.some(path => path === "package.json" || path === "package-lock.json") && existsSync("package-lock.json")) {
+  execFileSync("npm", ["ci", "--ignore-scripts", "--no-audit", "--no-fund"], { stdio: "inherit", timeout: 600000 });
+}
+git(["diff", "--check"]);
+git(["add", "--", ...changed]);
+git(["-c", "user.name=star69ai-dev-agent[bot]", "-c", "user.email=star69ai-dev-agent[bot]@users.noreply.github.com", "commit", "-m", "feat(agent): implement " + String(task.title || "approved task").slice(0, 60)]);
 git(["push", "origin", "HEAD:" + branch]);
-
-console.log(JSON.stringify({ taskId: id, branch, reportPath, pullRequest: "orchestrator_reconciliation_pending" }));
+console.log(JSON.stringify({ taskId: id, branch, changedFiles: changed, summary: task.summary || "" }));

@@ -23,7 +23,9 @@ Execute the phases below sequentially. Do not stop for routine approval between 
 Existing architecture
 
 - Repository: "hisjarman/star69ai"
-- Production website: GitHub Pages.
+- Production website: Cloudflare Pages. The Cloudflare Pages project `star69ai-web` is connected to this repository, deploys the repository root from `main`, and serves the approved production domains `star69ai.com` and `www.star69ai.com`.
+- Backend: Cloudflare Workers on the founder's current Free plan, plus Cloudflare D1. Do not introduce Workers Paid-only features, Containers, or new paid dependencies without explicit approval.
+- GitHub Actions is the command-execution runner for repository builds, tests, and automation. A Cloudflare Worker may orchestrate and use Workers AI, but it is not itself a general-purpose Linux shell.
 - Backend: Cloudflare Workers.
 - Database: Cloudflare D1.
 - Existing Retell AI integration must be preserved and improved.

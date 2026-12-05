@@ -131,5 +131,8 @@ assert "DM Sans" not in admin and "DM Mono" not in admin, "Retired Admin Console
 
 # Platform connection copy must not imply that credentials prove an end-to-end workflow.
 assert "does not prove that a payment" in html.lower()
+assert 'data-open-help="platform"' in html, "Platform integration help shortcut is missing"
+assert "06 / PLATFORM" in html and "07 / REFERENCE" in html, "Platform and full-manual procedures are missing"
+assert "await checkConnections()" in admin, "Platform configuration status should load after administrator sign-in"
 
 print("Admin console contract checks passed.")

@@ -40,7 +40,8 @@ Never convert “verified in source” into “live” or “tested.”
 
 ## Admin Command Center design
 
-- [Current UI Inventory](ADMIN_COMMAND_CENTER_CURRENT_UI_INVENTORY.md) — initial markup inventory and six-workspace mapping; behavioral/API audit remains outstanding.\n\n- [Command Center UX & Operations Blueprint](COMMAND_CENTER_UX_OPERATIONS_BLUEPRINT.md) — founder-approved design, navigation, embedded help, evidence model, implementation phases and acceptance criteria. All agents must read this before changing the internal Admin Console.\n- [Admin Console Operations Manual](ADMIN_CONSOLE_OPERATIONS_MANUAL.md) — current procedures and control behavior.\n\n## Related standards
+- [Current UI Inventory](ADMIN_COMMAND_CENTER_CURRENT_UI_INVENTORY.md) — markup inventory and six-workspace mapping.
+- [Action-to-API Route Audit](ADMIN_COMMAND_CENTER_ACTION_ROUTE_AUDIT.md) — static mapping of admin UI workflows to Cloudflare Worker route families, authorization boundary and remaining test limitations.\n\n- [Command Center UX & Operations Blueprint](COMMAND_CENTER_UX_OPERATIONS_BLUEPRINT.md) — founder-approved design, navigation, embedded help, evidence model, implementation phases and acceptance criteria. All agents must read this before changing the internal Admin Console.\n- [Admin Console Operations Manual](ADMIN_CONSOLE_OPERATIONS_MANUAL.md) — current procedures and control behavior.\n\n## Related standards
 
 - [Official Brand Language Guide](../STAR69AI_BRAND_LANGUAGE_GUIDE.md)
 - [Design, Readability & Content Standards](../STAR69AI_DESIGN_CONTENT_STANDARDS.md)

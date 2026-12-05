@@ -6,6 +6,8 @@ on:
       - "cloudflare/platform-worker.js"
       - "pricing.html"
       - "checkout.js"
+      - "checkout.html"
+      - "get-started.html"
       - "client/client.js"
       - "client/index.html"
       - "terms.html"

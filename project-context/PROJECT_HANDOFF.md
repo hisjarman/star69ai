@@ -3575,3 +3575,13 @@ Implementation addendum — validation checkpoint:
 - The Worker reconciliation implementation was uploaded successfully to the development Worker. The existing one-shot task reconciled to PR #412 in isolated D1.
 - This correction is present on PR #411 head `505198e732e128192c3e5082177e1721094cf2b7`. It has not been merged to main, and the revised runner script has not yet had a green workflow run. The previous run's HTTP 403 is the reason for the architecture change.
 - The PR remains subject to founder review because it changes the development agent's runtime and GitHub Actions workflow. Do not merge it based on the earlier failing run alone. No recurring cron is configured.
+
+
+# Workers AI runtime correction — 2026-12-05 — model compatibility
+
+- PR #419 merged to main at `4b6208882cf8b120ec19d7e4656f1430b911c2f8`; the autonomous-agent validation, CodeQL, Minute Vault/Call Shield regression checks, and Cloudflare Pages build/deployment checks completed successfully.
+- Uploaded the merged PR #419 development Worker source to the isolated Cloudflare Worker `star69ai-dev-agent`, preserving its existing `AI`, `TASKS_DB`, `GITHUB_TOKEN` and `AGENT_API_TOKEN` bindings. The one-minute Cron Trigger remains configured. No production API Worker or production D1 was changed.
+- The first scheduled planner run still returned an empty assistant content field from `@cf/google/gemma-4-26b-a4b-it` (the response contained reasoning but no final content and ended with `finish_reason=length`). The retry therefore also failed; the Worker recorded a sanitized response-shape diagnostic and entered its six-hour idle backoff.
+- A direct Cloudflare Workers AI API test confirmed `@cf/meta/llama-3.3-70b-instruct-fp8-fast` returned the expected JSON completion, while the Gemma model returned no final content for the same short JSON request. This is a model-output compatibility failure, not a GitHub runner failure.
+- Next correction: switch the development Worker model constant to the tested Llama 3.3 model, add a CI assertion for the selected model, deploy that change only to `star69ai-dev-agent`, clear the planner idle backoff in the isolated agent ledger, and verify a complete task-to-PR-to-checks-to-AI-review-to-merge cycle. Keep the 7,000-neuron daily budget and task limits.
+- Do not report autonomous operation as proven until a real task reaches a verified merged PR and the deployment is independently checked. Production financial, telephony, customer-data and production D1 operations remain approval-gated.

@@ -331,3 +331,14 @@ Do not claim Retell's published unit price is the customer's full delivered cost
 - One-time minute bundle purchases are available. Recurring bundles, add-ons and usage-based billing require explicit opt-in.
 - Do not automatically charge for overages, SMS or other usage beyond the customer's chosen cap.
 - Any changes to this policy require an updated price book, checkout disclosure, terms, Stripe catalog and client console before publication.
+
+
+## Founder-approved Minute Vault policy supersession — 2026-12-05
+
+The policy below supersedes all earlier draft statements in this plan about 50% carry-forward, expiration, or forfeiture:
+
+- All unused included minutes and all purchased minutes carry forward without a cap or time-based expiration.
+- Balances remain in the customer account after membership cancellation or service termination. An active membership is required to use the receptionist and consume saved minutes.
+- Minutes remain non-cash, non-transferable service capacity. Do not delete or reduce earned balances because of cancellation, account status, provider outage, billing synchronization failure or administrative error.
+- The Worker must preserve append-only ledger history and support carrying included minutes across paid periods without expiry; bundle purchases remain credited to the customer's permanent minute balance.
+- Customer-facing order terms, portal explanations and support procedures must match this policy. Obtain legal review before treating the revised website terms as counsel-approved.

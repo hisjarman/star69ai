@@ -1,7 +1,7 @@
 # Star69AI AI Assistant Working Context
 
 **Audience:** ChatGPT, coding agents, future AI assistants, contractors and developers.  
-**Review date:** 2026-11-18.  
+**Review date:** 2026-12-05.  
 **Owner:** Founder / operator.
 
 ## Mission and business model
@@ -13,7 +13,7 @@ Brand: **Star69AI**. Tagline: **Communications, Evolved.** Founder: Solomon Jarm
 ## Architecture — preserve it
 
 - Repository: hisjarman/star69ai.
-- Public website and portal frontends: GitHub Pages, repository root.
+- Public website and portal frontends: Cloudflare Pages project `star69ai-web`, connected to this GitHub repository with production branch `main`.
 - Backend: Cloudflare Workers.
 - Database: Cloudflare D1.
 - Authentication: Clerk, with authorization enforced by backend APIs.
@@ -25,7 +25,21 @@ Brand: **Star69AI**. Tagline: **Communications, Evolved.** Founder: Solomon Jarm
 - Production Workers inspected: avr-platform-api, avr-trust-lab-api, star69ai-concierge.
 - Main platform Worker uses a D1 binding and Workers AI binding named AI. Default Intelligence model in source is @cf/zai-org/glm-4.7-flash, overridable with INTELLIGENCE_MODEL.
 
-Do not introduce Render, Manus or obsolete deployment paths. Do not replace Clerk, Retell, Stripe, GitHub Pages or Cloudflare without demonstrated technical need and explicit approval.
+Do not introduce Render, Manus or obsolete deployment paths. Do not replace Clerk, Retell, Stripe or Cloudflare without demonstrated technical need and explicit approval.
+
+## Admin Command Center design lock — founder approved 2026-12-05
+
+Before changing the internal Admin Console, read `COMMAND_CENTER_UX_OPERATIONS_BLUEPRINT.md`. It is the durable design and usability contract for the Command Center and applies to ChatGPT, Codex, Antigravity, contractors and all future agents.
+
+- Preserve the premium, cinematic, futuristic Star69AI identity: deep-space navy/near-black surfaces, restrained glass/depth, readable text, and approved accents purple `#F461FE`, blue `#43B4FE`, green `#34FD78`.
+- Use Michroma for major headings, Manrope for interface/body text, and IBM Plex Mono sparingly for system metadata. Follow the global Design/Readability Standards and Brand Language Guide.
+- Internal Admin Console identity is **Command Center**. Organize around Command Center, Customer Operations, Receptionist Management, Billing & Minute Vault, Quality & Compliance, Platform & Integrations. Map and preserve all existing functions before reorganizing.
+- The Admin Console must be understandable to a non-developer operator. Plain-language labels first; contextual technical detail second. Avoid generic admin-template styling, clutter, tiny text, unexplained jargon, decorative hero artwork and dead controls.
+- Put Help & Procedures, contextual instructions and explicit operating checklists inside the application. The canonical procedure source is `ADMIN_CONSOLE_OPERATIONS_MANUAL.md`; do not fork conflicting manuals.
+- Status must distinguish source-verified, production-configured, end-to-end tested and not verified. A green connection/configuration check is not proof of a working customer workflow.
+- Preserve existing behavior, security, tenant isolation and authorization. No production data, billing, phone purchase or live Retell changes during visual work.
+- Test 360px, 768px and 1280px; WCAG 2.2 AA, keyboard, focus, reduced motion and responsive behavior.
+- No merge or production deployment without explicit founder approval.
 
 ## Non-negotiable development workflow
 

@@ -303,7 +303,7 @@ async function init(){
  let loadTimer=null;
  try{
   if(!window.Clerk)throw Error("Clerk failed to load.");
-  const clerkLoad=window.Clerk.load({ui:{ClerkUI:window.__internal_ClerkUICtor},appearance:{variables:{colorPrimary:"#70e1cb",colorPrimaryForeground:"#10252b",colorBackground:"#182831",colorForeground:"#eaf1f2",colorInput:"#203943",colorInputForeground:"#eaf1f2",colorBorder:"#38535c",colorMuted:"#203943",colorMutedForeground:"#b6c3c7",colorRing:"#70e1cb",borderRadius:"12px",fontFamily:'"DM Sans",sans-serif'}}});
+  const clerkLoad=window.Clerk.load({ui:{ClerkUI:window.__internal_ClerkUICtor},appearance:{variables:{colorPrimary:"#70e1cb",colorPrimaryForeground:"#10252b",colorBackground:"#182831",colorForeground:"#eaf1f2",colorInput:"#203943",colorInputForeground:"#eaf1f2",colorBorder:"#38535c",colorMuted:"#203943",colorMutedForeground:"#b6c3c7",colorRing:"#70e1cb",borderRadius:"12px",fontFamily:'"Manrope",sans-serif'}}});
   await Promise.race([clerkLoad,new Promise((_,reject)=>{loadTimer=setTimeout(()=>reject(Error("Secure sign-in did not initialize within 15 seconds. Tap the sign-in button to retry.")),15000)})]);
   clerk=window.Clerk;
   if(clerk.isSignedIn){await activate()}else{

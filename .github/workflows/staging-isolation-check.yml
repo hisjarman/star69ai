@@ -16,12 +16,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check staging build script syntax
-        run: node --check scripts/build-staging-site.mjs
-      - name: Check Worker syntax
-        run: node --input-type=module --check < cloudflare/platform-worker.js
-      - name: Validate staging migration locally
-        run: npx --yes wrangler@4 d1 migrations apply star69ai-staging --local --config=wrangler.staging.toml
+      - name: Check staging scripts and Worker syntax
+        run: |
+          node --check scripts/build-staging-site.mjs
+          node --check scripts/init-staging-d1.mjs
+          node --input-type=module --check < cloudflare/platform-worker.js
+      - name: Validate isolated staging D1 schema
+        run: python3 scripts/validate-staging-schema.py
       - name: Build with isolated test configuration and scan output
         env:
           STAGING_API_BASE: https://avr-platform-api-staging.hisjarman.workers.dev

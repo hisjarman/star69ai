@@ -1,0 +1,420 @@
+{
+  "source": "isolated-staging-schema-metadata-only",
+  "objects": [
+    {
+      "type": "table",
+      "name": "avr_admin_audit",
+      "sql": "CREATE TABLE avr_admin_audit (id TEXT PRIMARY KEY, admin_user_id TEXT NOT NULL, action TEXT NOT NULL, customer_id TEXT, detail_json TEXT, created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')))"
+    },
+    {
+      "type": "table",
+      "name": "avr_agents",
+      "sql": "CREATE TABLE avr_agents (agent_id TEXT PRIMARY KEY, agent_name TEXT, customer_id TEXT, voice_id TEXT, language TEXT, status TEXT NOT NULL DEFAULT 'active', raw_json TEXT, synced_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')))"
+    },
+    {
+      "type": "table",
+      "name": "avr_billing_catalog",
+      "sql": "CREATE TABLE avr_billing_catalog (\n  catalog_key TEXT PRIMARY KEY,\n  item_type TEXT NOT NULL CHECK(item_type IN ('membership','minute_bundle','recurring_addon','one_time_service','usage_addon')),\n  display_name TEXT NOT NULL,\n  description TEXT NOT NULL DEFAULT '',\n  billing_type TEXT NOT NULL CHECK(billing_type IN ('recurring','one_time','usage','quote')),\n  amount_cents INTEGER CH --- TRUNCATED --- 1,898 chars"
+    },
+    {
+      "type": "table",
+      "name": "avr_billing_checkout_intents",
+      "sql": "CREATE TABLE avr_billing_checkout_intents (\n  intent_id TEXT PRIMARY KEY,\n  customer_id TEXT NOT NULL REFERENCES avr_customers(id) ON DELETE RESTRICT,\n  intent_type TEXT NOT NULL CHECK(intent_type IN ('initial_membership','membership_and_bundle','minute_bundle','recurring_bundle','addon','one_time_service')),\n  membership_key TEXT REFERENCES avr_billing_catalog(catalog_key),\n  bundle --- TRUNCATED --- 1,390 chars"
+    },
+    {
+      "type": "table",
+      "name": "avr_billing_consent_events",
+      "sql": "CREATE TABLE avr_billing_consent_events (\n  event_id TEXT PRIMARY KEY,\n  customer_id TEXT NOT NULL REFERENCES avr_customers(id) ON DELETE RESTRICT,\n  event_type TEXT NOT NULL CHECK(event_type IN ('membership_selected','bundle_selected','recurring_bundle_opt_in','recurring_bundle_opt_out','overage_opt_in','overage_opt_out','spending_cap_changed','membership_paused','membership_resumed', --- TRUNCATED --- 1,076 chars"
+    },
+    {
+      "type": "table",
+      "name": "avr_billing_events",
+      "sql": "CREATE TABLE avr_billing_events (event_id TEXT PRIMARY KEY, customer_id TEXT, event_type TEXT NOT NULL, event_created INTEGER, payload_json TEXT, processed_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')))"
+    },
+    {
+      "type": "table",
+      "name": "avr_call_email_settings",
+      "sql": "CREATE TABLE avr_call_email_settings (\n  customer_id TEXT PRIMARY KEY REFERENCES avr_customers(id) ON DELETE CASCADE,\n  enabled INTEGER NOT NULL DEFAULT 0 CHECK(enabled IN (0,1)),\n  recipients_json TEXT NOT NULL DEFAULT '[]',\n  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))\n)"
+    },
+    {
+      "type": "table",
+      "name": "avr_calls",
+      "sql": "CREATE TABLE avr_calls (call_id TEXT PRIMARY KEY, customer_id TEXT, agent_id TEXT, phone_number TEXT, from_number TEXT, to_number TEXT, direction TEXT, call_status TEXT, duration_ms INTEGER, start_timestamp INTEGER, end_timestamp INTEGER, transcript TEXT, recording_url TEXT, call_summary TEXT, user_sentiment TEXT, disconnection_reason TEXT, raw_json TEXT, created_at TEXT NOT NULL DEFAULT ( --- TRUNCATED --- 430 chars"
+    },
+    {
+      "type": "table",
+      "name": "avr_checkout_evidence_events",
+      "sql": "CREATE TABLE avr_checkout_evidence_events (\n  event_id TEXT PRIMARY KEY,\n  customer_id TEXT NOT NULL,\n  onboarding_id TEXT,\n  event_type TEXT NOT NULL CHECK(event_type IN ('purchase_terms_accepted','payment_confirmed')),\n  email TEXT NOT NULL,\n  business_name TEXT NOT NULL,\n  plan_key TEXT NOT NULL,\n  billing_cadence TEXT NOT NULL,\n  terms_version TEXT NOT NULL,\n  privacy_version --- TRUNCATED --- 713 chars"
+    },
+    {
+      "type": "table",
+      "name": "avr_customer_addon_entitlements",
+      "sql": "CREATE TABLE avr_customer_addon_entitlements (\n  entitlement_id TEXT PRIMARY KEY,\n  customer_id TEXT NOT NULL REFERENCES avr_customers(id) ON DELETE RESTRICT,\n  catalog_key TEXT NOT NULL REFERENCES avr_billing_catalog(catalog_key),\n  status TEXT NOT NULL CHECK(status IN ('pending','active','past_due','paused','canceled','expired')),\n  stripe_subscription_id TEXT,\n  stripe_subscription --- TRUNCATED --- 811 chars"
+    },
+    {
+      "type": "table",
+      "name": "avr_customer_billing_conflicts",
+      "sql": "CREATE TABLE avr_customer_billing_conflicts (\n  conflict_id TEXT PRIMARY KEY,\n  customer_id TEXT NOT NULL REFERENCES avr_customers(id) ON DELETE RESTRICT,\n  conflict_type TEXT NOT NULL CHECK(conflict_type IN ('multiple_memberships')),\n  stripe_subscription_id TEXT NOT NULL UNIQUE,\n  existing_membership_id TEXT,\n  status TEXT NOT NULL DEFAULT 'open' CHECK(status IN ('open','resolved' --- TRUNCATED --- 582 chars"
+    },
+    {
+      "type": "table",
+      "name": "avr_customer_billing_profiles",
+      "sql": "CREATE TABLE avr_customer_billing_profiles (\n  customer_id TEXT PRIMARY KEY REFERENCES avr_customers(id) ON DELETE RESTRICT,\n  billing_model TEXT NOT NULL CHECK(billing_model IN ('legacy_v1','customer_controlled_v1')),\n  service_status TEXT NOT NULL DEFAULT 'pending' CHECK(service_status IN ('pending','active','paused','suspended','canceled')),\n  calls_enabled INTEGER NOT NULL DEFAULT --- TRUNCATED --- 1,134 chars"
+    },
+    {
+      "type": "table",
+      "name": "avr_customer_memberships",
+      "sql": "CREATE TABLE avr_customer_memberships (\n  membership_id TEXT PRIMARY KEY,\n  customer_id TEXT NOT NULL REFERENCES avr_customers(id) ON DELETE RESTRICT,\n  membership_key TEXT NOT NULL REFERENCES avr_billing_catalog(catalog_key),\n  status TEXT NOT NULL CHECK(status IN ('pending','incomplete','active','trialing','past_due','unpaid','paused','canceled','incomplete_expired')),\n  stripe_cus --- TRUNCATED --- 1,300 chars"
+    },
+    {
+      "type": "table",
+      "name": "avr_customers",
+      "sql": "CREATE TABLE avr_customers (id TEXT PRIMARY KEY, business_name TEXT NOT NULL, contact_name TEXT, email TEXT NOT NULL, phone TEXT, clerk_user_id TEXT UNIQUE, status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','active','suspended','closed')), plan_key TEXT CHECK(plan_key IN ('starter','growth','pro')), stripe_customer_id TEXT UNIQUE, stripe_subscription_id TEXT, subscription_s --- TRUNCATED --- 637 chars"
+    },
+    {
+      "type": "table",
+      "name": "avr_demo_requests",
+      "sql": "CREATE TABLE avr_demo_requests (\n id TEXT PRIMARY KEY, contact_name TEXT NOT NULL, email TEXT NOT NULL, phone TEXT NOT NULL,\n business_name TEXT NOT NULL, industry TEXT NOT NULL, details TEXT,\n lead_source TEXT NOT NULL DEFAULT 'Website demo request',\n status TEXT NOT NULL DEFAULT 'new' CHECK(status IN ('new','reviewing','approved','creating_demo','demo_created','demo_presented','conve --- TRUNCATED --- 724 chars"
+    },
+    {
+      "type": "table",
+      "name": "avr_included_minute_ledger",
+      "sql": "CREATE TABLE avr_included_minute_ledger (\n  event_id TEXT PRIMARY KEY,\n  customer_id TEXT NOT NULL REFERENCES avr_customers(id) ON DELETE RESTRICT,\n  membership_id TEXT NOT NULL REFERENCES avr_customer_memberships(membership_id) ON DELETE RESTRICT,\n  period_key TEXT NOT NULL,\n  event_type TEXT NOT NULL CHECK(event_type IN ('monthly_grant','usage_debit','reservation_release','expiry',' --- TRUNCATED --- 802 chars"
+    },
+    {
+      "type": "table",
+      "name": "avr_included_minute_periods",
+      "sql": "CREATE TABLE avr_included_minute_periods (\n  period_id TEXT PRIMARY KEY,\n  customer_id TEXT NOT NULL REFERENCES avr_customers(id) ON DELETE RESTRICT,\n  membership_id TEXT NOT NULL REFERENCES avr_customer_memberships(membership_id) ON DELETE RESTRICT,\n  period_key TEXT NOT NULL,\n  starts_at TEXT NOT NULL,\n  ends_at TEXT NOT NULL,\n  granted_seconds INTEGER NOT NULL CHECK(granted_seco --- TRUNCATED --- 1,022 chars"
+    },
+    {
+      "type": "table",
+      "name": "avr_minute_balances",
+      "sql": "CREATE TABLE avr_minute_balances (\n  customer_id TEXT PRIMARY KEY REFERENCES avr_customers(id) ON DELETE RESTRICT,\n  available_seconds INTEGER NOT NULL DEFAULT 0 CHECK(available_seconds >= 0),\n  reserved_seconds INTEGER NOT NULL DEFAULT 0 CHECK(reserved_seconds >= 0),\n  disputed_seconds INTEGER NOT NULL DEFAULT 0 CHECK(disputed_seconds >= 0),\n  lifetime_credited_seconds INTEGER NOT NU --- TRUNCATED --- 608 chars"
+    },
+    {
+      "type": "table",
+      "name": "avr_minute_bundle_payment_adjustments",
+      "sql": "CREATE TABLE avr_minute_bundle_payment_adjustments (adjustment_id TEXT PRIMARY KEY, purchase_id TEXT NOT NULL REFERENCES avr_minute_bundle_purchases(purchase_id) ON DELETE RESTRICT, customer_id TEXT NOT NULL REFERENCES avr_customers(id) ON DELETE RESTRICT, adjustment_type TEXT NOT NULL CHECK(adjustment_type IN ('refund','dispute_opened','dispute_won','dispute_lost')), external_reference TE --- TRUNCATED --- 782 chars"
+    },
+    {
+      "type": "table",
+      "name": "avr_minute_bundle_purchases",
+      "sql": "CREATE TABLE avr_minute_bundle_purchases (\n  purchase_id TEXT PRIMARY KEY,\n  customer_id TEXT NOT NULL REFERENCES avr_customers(id) ON DELETE RESTRICT,\n  catalog_key TEXT NOT NULL REFERENCES avr_billing_catalog(catalog_key),\n  purchase_type TEXT NOT NULL CHECK(purchase_type IN ('one_time','recurring')),\n  stripe_checkout_session_id TEXT,\n  stripe_invoice_id TEXT,\n  stripe_invoice_l --- TRUNCATED --- 1,191 chars"
+    },
+    {
+      "type": "table",
+      "name": "avr_minute_bundle_subscriptions",
+      "sql": "CREATE TABLE avr_minute_bundle_subscriptions (\n  bundle_subscription_id TEXT PRIMARY KEY,\n  customer_id TEXT NOT NULL REFERENCES avr_customers(id) ON DELETE RESTRICT,\n  catalog_key TEXT NOT NULL REFERENCES avr_billing_catalog(catalog_key),\n  stripe_customer_id TEXT,\n  stripe_subscription_id TEXT NOT NULL UNIQUE,\n  stripe_subscription_item_id TEXT,\n  stripe_price_id TEXT NOT NULL,\n  --- TRUNCATED --- 794 chars"
+    },
+    {
+      "type": "table",
+      "name": "avr_minute_ledger",
+      "sql": "CREATE TABLE avr_minute_ledger (\n  event_id TEXT PRIMARY KEY,\n  customer_id TEXT NOT NULL REFERENCES avr_customers(id) ON DELETE RESTRICT,\n  event_type TEXT NOT NULL CHECK(event_type IN ('bundle_credit','usage_debit','refund_reversal','chargeback_reversal','admin_credit','admin_debit','legacy_migration_credit','promotional_credit','promotional_expiry','cancellation_forfeit')),\n  delta --- TRUNCATED --- 1,074 chars"
+    },
+    {
+      "type": "table",
+      "name": "avr_minute_reservations",
+      "sql": "CREATE TABLE avr_minute_reservations (\n  call_id TEXT PRIMARY KEY,\n  customer_id TEXT NOT NULL REFERENCES avr_customers(id) ON DELETE RESTRICT,\n  reserved_seconds INTEGER NOT NULL CHECK(reserved_seconds > 0),\n  settled_seconds INTEGER NOT NULL DEFAULT 0 CHECK(settled_seconds >= 0),\n  status TEXT NOT NULL DEFAULT 'reserved' CHECK(status IN ('reserved','settled','released','expired','rej --- TRUNCATED --- 856 chars"
+    },
+    {
+      "type": "table",
+      "name": "avr_numbers",
+      "sql": "CREATE TABLE avr_numbers (phone_number TEXT PRIMARY KEY, nickname TEXT, customer_id TEXT, agent_id TEXT, phone_number_type TEXT, raw_json TEXT, synced_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')))"
+    },
+    {
+      "type": "table",
+      "name": "avr_prepaid_membership_terms",
+      "sql": "CREATE TABLE avr_prepaid_membership_terms (term_id TEXT PRIMARY KEY, customer_id TEXT NOT NULL REFERENCES avr_customers(id) ON DELETE RESTRICT, membership_id TEXT NOT NULL UNIQUE REFERENCES avr_customer_memberships(membership_id) ON DELETE RESTRICT, payment_provider TEXT NOT NULL CHECK(payment_provider='paypal'), paypal_order_id TEXT NOT NULL UNIQUE, paypal_capture_id TEXT NOT NULL UNIQUE,  --- TRUNCATED --- 997 chars"
+    },
+    {
+      "type": "table",
+      "name": "avr_public_demo_agents",
+      "sql": "CREATE TABLE avr_public_demo_agents (\n  slug TEXT PRIMARY KEY,\n  label TEXT NOT NULL,\n  agent_id TEXT NOT NULL UNIQUE,\n  active INTEGER NOT NULL DEFAULT 1 CHECK(active IN (0,1)),\n  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),\n  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))\n)"
+    },
+    {
+      "type": "table",
+      "name": "avr_public_demo_call_events",
+      "sql": "CREATE TABLE avr_public_demo_call_events (\n  id TEXT PRIMARY KEY,\n  visitor_hash TEXT NOT NULL,\n  demo_slug TEXT NOT NULL,\n  call_id TEXT,\n  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))\n)"
+    },
+    {
+      "type": "table",
+      "name": "avr_stripe_dispute_cases",
+      "sql": "CREATE TABLE avr_stripe_dispute_cases (dispute_id TEXT PRIMARY KEY, customer_id TEXT NOT NULL REFERENCES avr_customers(id) ON DELETE RESTRICT, charge_id TEXT, payment_intent_id TEXT, status TEXT NOT NULL CHECK(status IN ('open','won','lost','needs_review')), prior_service_status TEXT CHECK(prior_service_status IS NULL OR prior_service_status IN ('pending','active','paused','suspended','can --- TRUNCATED --- 721 chars"
+    },
+    {
+      "type": "table",
+      "name": "avr_webhook_events",
+      "sql": "CREATE TABLE avr_webhook_events (provider TEXT NOT NULL, event_id TEXT NOT NULL, received_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')), PRIMARY KEY(provider,event_id))"
+    },
+    {
+      "type": "table",
+      "name": "partner_commissions",
+      "sql": "CREATE TABLE partner_commissions (id TEXT PRIMARY KEY, affiliate_application_id TEXT NOT NULL, customer_id TEXT NOT NULL, stripe_invoice_id TEXT NOT NULL, stripe_subscription_id TEXT, invoice_amount_cents INTEGER NOT NULL, commission_rate REAL NOT NULL, commission_amount_cents INTEGER NOT NULL, currency TEXT NOT NULL DEFAULT 'usd', status TEXT NOT NULL DEFAULT 'pending', invoice_paid_at TEX --- TRUNCATED --- 841 chars"
+    },
+    {
+      "type": "index",
+      "name": "avr_billing_addon_cancel_consent_idx",
+      "sql": "CREATE UNIQUE INDEX avr_billing_addon_cancel_consent_idx\n  ON avr_billing_consent_events(customer_id,request_reference)\n  WHERE event_type='addon_canceled' AND request_reference IS NOT NULL"
+    },
+    {
+      "type": "index",
+      "name": "avr_billing_bundle_cancel_consent_idx",
+      "sql": "CREATE UNIQUE INDEX avr_billing_bundle_cancel_consent_idx\n  ON avr_billing_consent_events(customer_id,request_reference)\n  WHERE event_type IN ('recurring_bundle_opt_out','recurring_bundle_canceled') AND request_reference IS NOT NULL"
+    },
+    {
+      "type": "index",
+      "name": "avr_billing_catalog_public_idx",
+      "sql": "CREATE INDEX avr_billing_catalog_public_idx\n  ON avr_billing_catalog(item_type, status, is_public, sort_order)"
+    },
+    {
+      "type": "index",
+      "name": "avr_billing_catalog_stripe_price_uq",
+      "sql": "CREATE UNIQUE INDEX avr_billing_catalog_stripe_price_uq\n  ON avr_billing_catalog(stripe_price_id) WHERE stripe_price_id IS NOT NULL"
+    },
+    {
+      "type": "index",
+      "name": "avr_billing_checkout_intents_customer_idx",
+      "sql": "CREATE INDEX avr_billing_checkout_intents_customer_idx\n  ON avr_billing_checkout_intents(customer_id, created_at DESC)"
+    },
+    {
+      "type": "index",
+      "name": "avr_billing_checkout_intents_status_idx",
+      "sql": "CREATE INDEX avr_billing_checkout_intents_status_idx\n  ON avr_billing_checkout_intents(status, created_at DESC)"
+    },
+    {
+      "type": "index",
+      "name": "avr_billing_consent_customer_date_idx",
+      "sql": "CREATE INDEX avr_billing_consent_customer_date_idx\n  ON avr_billing_consent_events(customer_id, server_timestamp DESC)"
+    },
+    {
+      "type": "index",
+      "name": "avr_billing_consent_related_idx",
+      "sql": "CREATE INDEX avr_billing_consent_related_idx\n  ON avr_billing_consent_events(customer_id, related_entity_type, related_entity_id)"
+    },
+    {
+      "type": "index",
+      "name": "avr_billing_membership_cancel_consent_idx",
+      "sql": "CREATE UNIQUE INDEX avr_billing_membership_cancel_consent_idx\n  ON avr_billing_consent_events(customer_id,request_reference)\n  WHERE event_type='membership_canceled' AND request_reference IS NOT NULL"
+    },
+    {
+      "type": "index",
+      "name": "avr_billing_one_pending_addon_idx",
+      "sql": "CREATE UNIQUE INDEX avr_billing_one_pending_addon_idx\n  ON avr_billing_checkout_intents(customer_id,addon_key)\n  WHERE status='pending' AND intent_type='addon'"
+    },
+    {
+      "type": "index",
+      "name": "avr_billing_one_pending_membership_checkout_idx",
+      "sql": "CREATE UNIQUE INDEX avr_billing_one_pending_membership_checkout_idx\n  ON avr_billing_checkout_intents(customer_id)\n  WHERE status='pending' AND intent_type IN ('initial_membership','membership_and_bundle')"
+    },
+    {
+      "type": "index",
+      "name": "avr_billing_one_pending_recurring_bundle_idx",
+      "sql": "CREATE UNIQUE INDEX avr_billing_one_pending_recurring_bundle_idx\n  ON avr_billing_checkout_intents(customer_id,bundle_key)\n  WHERE status='pending' AND intent_type='recurring_bundle'"
+    },
+    {
+      "type": "index",
+      "name": "avr_calls_customer_date_idx",
+      "sql": "CREATE INDEX avr_calls_customer_date_idx ON avr_calls(customer_id,start_timestamp DESC)"
+    },
+    {
+      "type": "index",
+      "name": "avr_checkout_evidence_customer_idx",
+      "sql": "CREATE INDEX avr_checkout_evidence_customer_idx ON avr_checkout_evidence_events(customer_id, server_timestamp DESC)"
+    },
+    {
+      "type": "index",
+      "name": "avr_checkout_evidence_onboarding_idx",
+      "sql": "CREATE INDEX avr_checkout_evidence_onboarding_idx ON avr_checkout_evidence_events(onboarding_id, server_timestamp DESC)"
+    },
+    {
+      "type": "index",
+      "name": "avr_customer_addon_entitlements_customer_idx",
+      "sql": "CREATE INDEX avr_customer_addon_entitlements_customer_idx\n  ON avr_customer_addon_entitlements(customer_id, status, created_at DESC)"
+    },
+    {
+      "type": "index",
+      "name": "avr_customer_addon_entitlements_one_active_idx",
+      "sql": "CREATE UNIQUE INDEX avr_customer_addon_entitlements_one_active_idx\n  ON avr_customer_addon_entitlements(customer_id, catalog_key)\n  WHERE status IN ('pending','active','past_due','paused')"
+    },
+    {
+      "type": "index",
+      "name": "avr_customer_addon_entitlements_subscription_idx",
+      "sql": "CREATE UNIQUE INDEX avr_customer_addon_entitlements_subscription_idx\n  ON avr_customer_addon_entitlements(stripe_subscription_id) WHERE stripe_subscription_id IS NOT NULL"
+    },
+    {
+      "type": "index",
+      "name": "avr_customer_billing_conflicts_customer_idx",
+      "sql": "CREATE INDEX avr_customer_billing_conflicts_customer_idx\n  ON avr_customer_billing_conflicts(customer_id,status,created_at DESC)"
+    },
+    {
+      "type": "index",
+      "name": "avr_customer_billing_profiles_model_status_idx",
+      "sql": "CREATE INDEX avr_customer_billing_profiles_model_status_idx\n  ON avr_customer_billing_profiles(billing_model, service_status)"
+    },
+    {
+      "type": "index",
+      "name": "avr_customer_memberships_one_current_idx",
+      "sql": "CREATE UNIQUE INDEX avr_customer_memberships_one_current_idx\n  ON avr_customer_memberships(customer_id)\n  WHERE status IN ('pending','incomplete','active','trialing','past_due','unpaid','paused')"
+    },
+    {
+      "type": "index",
+      "name": "avr_customer_memberships_status_period_idx",
+      "sql": "CREATE INDEX avr_customer_memberships_status_period_idx\n  ON avr_customer_memberships(status, current_period_end)"
+    },
+    {
+      "type": "index",
+      "name": "avr_demo_requests_customer_unique_idx",
+      "sql": "CREATE UNIQUE INDEX avr_demo_requests_customer_unique_idx ON avr_demo_requests(customer_id) WHERE customer_id IS NOT NULL"
+    },
+    {
+      "type": "index",
+      "name": "avr_demo_requests_email_created_idx",
+      "sql": "CREATE INDEX avr_demo_requests_email_created_idx ON avr_demo_requests(email,created_at DESC)"
+    },
+    {
+      "type": "index",
+      "name": "avr_demo_requests_status_created_idx",
+      "sql": "CREATE INDEX avr_demo_requests_status_created_idx ON avr_demo_requests(status,created_at DESC)"
+    },
+    {
+      "type": "index",
+      "name": "avr_included_ledger_customer_date_idx",
+      "sql": "CREATE INDEX avr_included_ledger_customer_date_idx\n  ON avr_included_minute_ledger(customer_id,created_at DESC)"
+    },
+    {
+      "type": "index",
+      "name": "avr_included_period_customer_active_idx",
+      "sql": "CREATE INDEX avr_included_period_customer_active_idx\n  ON avr_included_minute_periods(customer_id,status,ends_at)"
+    },
+    {
+      "type": "index",
+      "name": "avr_minute_bundle_adjustments_customer_idx",
+      "sql": "CREATE INDEX avr_minute_bundle_adjustments_customer_idx ON avr_minute_bundle_payment_adjustments(customer_id,created_at DESC)"
+    },
+    {
+      "type": "index",
+      "name": "avr_minute_bundle_adjustments_purchase_idx",
+      "sql": "CREATE INDEX avr_minute_bundle_adjustments_purchase_idx ON avr_minute_bundle_payment_adjustments(purchase_id,adjustment_type,created_at)"
+    },
+    {
+      "type": "index",
+      "name": "avr_minute_bundle_checkout_session_uq",
+      "sql": "CREATE UNIQUE INDEX avr_minute_bundle_checkout_session_uq\n  ON avr_minute_bundle_purchases(stripe_checkout_session_id) WHERE stripe_checkout_session_id IS NOT NULL"
+    },
+    {
+      "type": "index",
+      "name": "avr_minute_bundle_invoice_line_uq",
+      "sql": "CREATE UNIQUE INDEX avr_minute_bundle_invoice_line_uq\n  ON avr_minute_bundle_purchases(stripe_invoice_line_id) WHERE stripe_invoice_line_id IS NOT NULL"
+    },
+    {
+      "type": "index",
+      "name": "avr_minute_bundle_purchases_customer_idx",
+      "sql": "CREATE INDEX avr_minute_bundle_purchases_customer_idx\n  ON avr_minute_bundle_purchases(customer_id, created_at DESC)"
+    },
+    {
+      "type": "index",
+      "name": "avr_minute_bundle_subscriptions_customer_idx",
+      "sql": "CREATE INDEX avr_minute_bundle_subscriptions_customer_idx\n  ON avr_minute_bundle_subscriptions(customer_id, status, created_at DESC)"
+    },
+    {
+      "type": "index",
+      "name": "avr_minute_bundle_subscriptions_one_current_idx",
+      "sql": "CREATE UNIQUE INDEX avr_minute_bundle_subscriptions_one_current_idx\n  ON avr_minute_bundle_subscriptions(customer_id, catalog_key)\n  WHERE status IN ('incomplete','active','past_due','unpaid','paused')"
+    },
+    {
+      "type": "index",
+      "name": "avr_minute_ledger_customer_date_idx",
+      "sql": "CREATE INDEX avr_minute_ledger_customer_date_idx\n  ON avr_minute_ledger(customer_id, created_at DESC)"
+    },
+    {
+      "type": "index",
+      "name": "avr_minute_ledger_source_idx",
+      "sql": "CREATE INDEX avr_minute_ledger_source_idx\n  ON avr_minute_ledger(source_type, source_reference)"
+    },
+    {
+      "type": "index",
+      "name": "avr_minute_reservations_customer_status_idx",
+      "sql": "CREATE INDEX avr_minute_reservations_customer_status_idx\n  ON avr_minute_reservations(customer_id, status, expires_at)"
+    },
+    {
+      "type": "index",
+      "name": "avr_minute_reservations_included_period_idx",
+      "sql": "CREATE INDEX avr_minute_reservations_included_period_idx\n  ON avr_minute_reservations(included_period_id,status)"
+    },
+    {
+      "type": "index",
+      "name": "avr_prepaid_membership_terms_customer_status_idx",
+      "sql": "CREATE INDEX avr_prepaid_membership_terms_customer_status_idx ON avr_prepaid_membership_terms(customer_id,status,ends_at)"
+    },
+    {
+      "type": "index",
+      "name": "avr_public_demo_global_rate_idx",
+      "sql": "CREATE INDEX avr_public_demo_global_rate_idx ON avr_public_demo_call_events(demo_slug, created_at DESC)"
+    },
+    {
+      "type": "index",
+      "name": "avr_public_demo_visitor_rate_idx",
+      "sql": "CREATE INDEX avr_public_demo_visitor_rate_idx ON avr_public_demo_call_events(visitor_hash, created_at DESC)"
+    },
+    {
+      "type": "index",
+      "name": "avr_stripe_dispute_cases_customer_idx",
+      "sql": "CREATE INDEX avr_stripe_dispute_cases_customer_idx ON avr_stripe_dispute_cases(customer_id,status,created_at DESC)"
+    },
+    {
+      "type": "trigger",
+      "name": "avr_billing_consent_no_delete",
+      "sql": "CREATE TRIGGER avr_billing_consent_no_delete\n  BEFORE DELETE ON avr_billing_consent_events\n  BEGIN SELECT RAISE(ABORT, 'billing consent evidence is append-only'); END"
+    },
+    {
+      "type": "trigger",
+      "name": "avr_billing_consent_no_update",
+      "sql": "CREATE TRIGGER avr_billing_consent_no_update\n  BEFORE UPDATE ON avr_billing_consent_events\n  BEGIN SELECT RAISE(ABORT, 'billing consent evidence is append-only'); END"
+    },
+    {
+      "type": "trigger",
+      "name": "avr_checkout_evidence_no_delete",
+      "sql": "CREATE TRIGGER avr_checkout_evidence_no_delete BEFORE DELETE ON avr_checkout_evidence_events BEGIN SELECT RAISE(ABORT, 'checkout evidence is append-only'); END"
+    },
+    {
+      "type": "trigger",
+      "name": "avr_checkout_evidence_no_update",
+      "sql": "CREATE TRIGGER avr_checkout_evidence_no_update BEFORE UPDATE ON avr_checkout_evidence_events BEGIN SELECT RAISE(ABORT, 'checkout evidence is append-only'); END"
+    },
+    {
+      "type": "trigger",
+      "name": "avr_included_minute_ledger_no_delete",
+      "sql": "CREATE TRIGGER avr_included_minute_ledger_no_delete\n  BEFORE DELETE ON avr_included_minute_ledger\n  BEGIN SELECT RAISE(ABORT,'included-minute ledger is append-only'); END"
+    },
+    {
+      "type": "trigger",
+      "name": "avr_included_minute_ledger_no_update",
+      "sql": "CREATE TRIGGER avr_included_minute_ledger_no_update\n  BEFORE UPDATE ON avr_included_minute_ledger\n  BEGIN SELECT RAISE(ABORT,'included-minute ledger is append-only'); END"
+    },
+    {
+      "type": "trigger",
+      "name": "avr_minute_ledger_no_delete",
+      "sql": "CREATE TRIGGER avr_minute_ledger_no_delete\n  BEFORE DELETE ON avr_minute_ledger\n  BEGIN SELECT RAISE(ABORT, 'minute ledger is append-only'); END"
+    },
+    {
+      "type": "trigger",
+      "name": "avr_minute_ledger_no_update",
+      "sql": "CREATE TRIGGER avr_minute_ledger_no_update\n  BEFORE UPDATE ON avr_minute_ledger\n  BEGIN SELECT RAISE(ABORT, 'minute ledger is append-only'); END"
+    },
+    {
+      "type": "table",
+      "name": "avr_account_lifecycle_requests",
+      "sql": "CREATE TABLE IF NOT EXISTS avr_account_lifecycle_requests (\n  request_id TEXT PRIMARY KEY,\n  customer_id TEXT NOT NULL REFERENCES avr_customers(id) ON DELETE RESTRICT,\n  clerk_user_id TEXT NOT NULL,\n  request_type TEXT NOT NULL CHECK(request_type IN ('membership_cancel','account_deletion')),\n  status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','processing','completed','rejected','needs_review')),\n  requested_email TEXT NOT NULL,\n  provider_action_json TEXT NOT NULL DEFAULT '{}',\n  retention_notice TEXT,\n  fulfillment_evidence TEXT,\n  idempotency_key TEXT NOT NULL UNIQUE,\n  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),\n  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),\n  completed_at TEXT\n)"
+    },
+    {
+      "type": "table",
+      "name": "avr_account_lifecycle_customer_idx",
+      "sql": "CREATE INDEX IF NOT EXISTS avr_account_lifecycle_customer_idx\n  ON avr_account_lifecycle_requests(customer_id,created_at DESC)"
+    },
+    {
+      "type": "table",
+      "name": "avr_account_lifecycle_one_open_request_idx",
+      "sql": "CREATE UNIQUE INDEX IF NOT EXISTS avr_account_lifecycle_one_open_request_idx\n  ON avr_account_lifecycle_requests(customer_id,request_type)\n  WHERE status IN ('pending','processing','needs_review')"
+    }
+  ]
+}

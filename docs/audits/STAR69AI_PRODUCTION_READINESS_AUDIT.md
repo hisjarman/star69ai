@@ -167,3 +167,6 @@ The first empty-DB attempt using `cloudflare/schema.sql` failed atomically becau
 
 
 **Migration validation update:** direct `wrangler d1 execute --file` failed locally on the multi-statement schema baseline; it did not write to remote staging. The workflow now uses a dedicated D1 migration directory and `d1 migrations apply`, with local CI validation before remote application. The remote staging database remains empty/unbound until that check passes.
+
+
+**D1 schema loader correction:** Wrangler's local multi-statement file path rejected the baseline at the second statement. The approach now uses a schema metadata JSON with one DDL object per request, validates an empty stage target and verifies object completeness. CI validates the DDL in memory before the guarded initializer can run. The new staging D1 remains empty/unbound; no customer data was created.

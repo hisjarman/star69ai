@@ -3363,3 +3363,7 @@ Implementation addendum — validation checkpoint:
 
 ### D1 migration runner correction
 CI showed direct Wrangler `d1 execute --file` is not suitable for the schema-only multi-statement baseline in this repository. The staging D1 config now points to a dedicated migrations directory, CI uses `wrangler d1 migrations apply --local`, and the remote initializer is a typed-confirmation workflow. Current staging D1 remains empty/unbound pending the corrected workflow test.
+
+
+### Staging D1 loader validation
+The schema baseline is now stored as individual SQLite metadata statements in `cloudflare/staging-schema.json`. `scripts/init-staging-d1.mjs` checks the exact staging database, rejects unexpected objects or any non-empty tables, applies each object independently and verifies completeness. `scripts/validate-staging-schema.py` validates all 83 objects against in-memory SQLite. Remote initialization remains pending until CI passes.

@@ -42,7 +42,7 @@ assert "if(grant)await carryForwardCustomerControlledIncludedMinutes(env,custome
 balance_start = worker.index("async function customerControlledBalance(")
 balance_end = worker.index("async function releaseCustomerControlledReservation(", balance_start)
 balance_fn = worker[balance_start:balance_end]
-assert "status='active'"" in balance_fn
+assert "status='active'" in balance_fn
 assert "ends_at>strftime" not in balance_fn
 
 # Reservations can use carried balances after their original paid-month end.

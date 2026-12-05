@@ -3461,3 +3461,15 @@ Implementation addendum — validation checkpoint:
 - Repaired the per-agent **Open optimization workbench** action. It now reads the button's actual agent ID, selects that agent in the workbench, scrolls the workbench into view and focuses the selector. It does not publish or modify a Retell prompt.
 - Branch: `fix/admin-flex-rate-and-workbench-2026-12-05`. Application source changes only; no merge or production deployment is authorized by this work.
 - Validation required: JavaScript syntax, Admin Console source-contract/regression checks, diff review, CI and PR review. Confirm the shortcut only navigates/selects and does not invoke prompt publication. No production data, billing settings, wallets, Retell agents, D1, Worker or Pages deployment was changed.
+
+
+## 2026-12-05 — Autonomous development agent foundation — BRANCH / PR REVIEW REQUIRED
+
+- Founder approved the recommended no-Codex, no-Workers-upgrade architecture for autonomous Star69AI development.
+- Corrected the master directive's obsolete production-hosting statement: production website is Cloudflare Pages, repository `main` is the Pages production branch, and Cloudflare Workers remain the backend on the current Free plan.
+- The approved architecture is a separate `star69ai-dev-agent` Cloudflare Worker using a Workers AI binding for bounded task planning/analysis, GitHub APIs for repository coordination, and GitHub Actions hosted runners for actual shell commands, builds and tests. The Worker is an orchestrator, not a Linux shell. Cloudflare Containers are excluded because they require a paid Workers plan.
+- The existing GitHub Actions Worker deployment workflow from PR #392 is already present on `main`; do not duplicate it. It targets production `avr-platform-api` and must not be repurposed as the development agent runner.
+- Development agent must use a separate task ledger and least-privilege GitHub credential, operate only on isolated feature branches, create PRs, and never merge to `main`, deploy production, mutate production D1, change billing, or perform live Retell/phone/customer actions. All provider-impacting operations remain human-approved.
+- Initial rollout is staged: (1) documentation/architecture correction; (2) isolated Worker + task ledger; (3) GitHub Actions runner and allowlisted command contract; (4) dry-run against a disposable task; (5) bounded scheduled execution after a successful dry run. Every run must record its prompt/task, branch, commit, commands, test results, PR, and stop reason.
+- No Cloudflare Worker, D1 database, GitHub secret, Pages setting, production code, customer data, billing configuration, DNS, or production deployment was changed in this foundation step.
+- Branch: `ops/autonomous-dev-agent-foundation-2026-12-05`. This entry is a dated record of the foundation work, not evidence that the autonomous agent is deployed or operational.

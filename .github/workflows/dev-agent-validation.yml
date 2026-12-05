@@ -41,6 +41,10 @@ jobs:
           assert.match(worker, /check-runs/);
           assert.match(worker, /ghGraphQL/);
           assert.match(worker, /reviewThreads/);
+          assert.ok(worker.includes('details.base?.ref!=="main"'));
+          assert.ok(worker.includes('details.head?.repo?.full_name!==REPOSITORY'));
+          assert.ok(worker.includes('saved.baseSha===details.base.sha'));
+          assert.ok(worker.includes('latest.base?.sha!==details.base.sha'));
           assert.match(worker, /combined.state==="failure"/);
           assert.ok(worker.includes('"/pulls/"+task.pr_number+"/merge"'));
           assert.match(worker, /dev_task_events/);

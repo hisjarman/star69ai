@@ -3379,3 +3379,13 @@ The Worker entrypoint now fail-closes staging requests if PayPal is not explicit
 
 ### Initializer security review correction
 CodeQL identified the D1 initializer's file-derived SQL in an outbound request. Since the new D1 is initialized and verified, the remote initializer/workflow has been removed. Keep the schema-only metadata and local SQLite validator for reproducibility; any future schema changes must go through reviewed migrations. Staging rejects a Retell key unless `RETELL_STAGING_TEST_ACCOUNT=confirmed` is explicitly set after provider account isolation is verified.
+
+
+## Staging execution update — 2026-12-04
+
+- Cloudflare staging Pages `star69ai-staging.pages.dev` and D1 `star69ai-staging` are separate resources; the D1 schema is initialized with 31 tables, 44 indexes, and 8 triggers. No production customer data was copied.
+- The only staging D1 rows currently present are six draft, unpublished billing-catalog references to pre-existing Stripe **test-mode** prices. Each row is `status='draft'` and `is_public=0`; metadata records staging and `stripe_livemode=false`. No payment or subscription was created. All other staging tables remain empty.
+- PR #399 adds the staging-only static build and guarded Worker config. Latest head `7228987ff6e84a233f1e3165d4126fa1534f76f4` passed CodeQL, JavaScript/TypeScript analysis, schema smoke, phone-order validation, and other source checks. The Cloudflare GitHub integration also deployed a preview under the existing `star69ai-web` project; that preview still targets production services and must not be used for staging acceptance.
+- The dedicated staging Worker is not deployed or bound; the dedicated Pages project has no deployment. No production configuration, DNS, live billing, or production customer data was changed. Checkout remains gated and no customer journey acceptance has passed.
+- Required to continue: add the scoped staging Cloudflare token/account ID and Clerk development test instance values to protected GitHub Actions settings; set staging Worker secrets for Clerk, Stripe test mode/webhook, and PayPal sandbox; supply a PayPal sandbox app/webhook; and provide a Retell test workspace/agent with no live phone routing. Add the Retell staging marker only after verifying that isolation. Never send secret values in chat.
+- After credentials are configured, deploy only the dedicated staging resources, then execute signup/login, workspace/admin provisioning, cross-tenant denial, receptionist configuration, controlled Retell test call, Call Shield, usage accounting, and sandbox payment/webhook checks. Do not merge/deploy to production, open public checkout, or declare paid-onboarding readiness until the acceptance evidence and security review pass.

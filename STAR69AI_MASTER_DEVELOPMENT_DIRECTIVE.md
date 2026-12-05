@@ -28,7 +28,7 @@ Primary objective: Build a complete, repeatable customer journey:
 
 Discovery → Qualification → Customized Demo → Quality Testing → Presentation → Customer Approval → Production Activation → Ongoing Customer Success → Retention.
 
-Execute the phases below sequentially. Do not stop for routine approval between phases. Stop for approval before merging changes into "main".
+Execute the phases below sequentially. Do not stop for routine approval between phases. The founder has delegated review and merge authority for eligible application/runtime, website, admin, client, and Worker-source PRs under the autonomous operating architecture; do not ask for per-PR approval when all gates pass. Stop for approval before prohibited live financial/provider operations, production D1 writes/migrations, DNS/secrets/bindings, paid services, legal/compliance representations, or direct production Worker deployments.
 
 ---
 
@@ -65,7 +65,7 @@ GitHub rules
 5. Work on a dedicated integration branch.
 6. Make logical, documented commits for each development phase.
 7. Keep "main" untouched.
-8. The autonomous development agent may approve and merge only PRs that meet the low-risk autonomous-merge policy in `docs/AUTONOMOUS_DEVELOPMENT_AGENT_OPERATING_ARCHITECTURE.md`. All other merges require my explicit approval.
+8. The autonomous development agent may internally review and merge its own PRs for application/runtime, website, admin, client, and Worker-source changes when all conditions in `docs/AUTONOMOUS_DEVELOPMENT_AGENT_OPERATING_ARCHITECTURE.md` are met. This is not limited to documentation-only or low-risk changes. It must not bypass required checks or branch protections. Founder approval remains required for the external/production operations listed in the delegation amendment and architecture stop boundaries.
 9. Do not overwrite or discard existing work without investigating it.
 10. If a previously working implementation exists in another branch or commit, compare it before attempting a replacement.
 
@@ -471,7 +471,7 @@ When all six phases are implemented:
 
 Final approval boundary
 
-The autonomous development agent may merge only low-risk, non-production-impacting PRs that satisfy the documented autonomous-merge policy and all required checks. All application/runtime changes, production-impacting changes, security/authentication/billing/telephony/data changes, workflow permission changes, and any PR with uncertain impact remain blocked for founder approval. Never bypass branch protection or required checks.
+The autonomous development agent may internally review and merge its own PRs for application/runtime, website, admin, client, and Worker-source changes when all documented autonomous-merge conditions and required checks pass. This delegation is not limited to low-risk or documentation-only changes. Live financial/provider operations, production D1 writes/migrations, DNS/secrets/bindings, paid services, legal/compliance representations, GitHub workflow/permission changes, destructive/irreversible actions, and direct production Worker deployments remain blocked for separate founder approval. Never bypass branch protection or required checks.
 
 Do not switch production traffic.
 

@@ -41,7 +41,7 @@ jobs:
           assert.match(worker, /check-runs/);
           assert.match(worker, /ghGraphQL/);
           assert.match(worker, /reviewThreads/);
-          assert.match(worker, /combined.state!=="success"/);
+          assert.match(worker, /combined.state==="failure"/);
           assert.ok(worker.includes('"/pulls/"+task.pr_number+"/merge"'));
           assert.match(worker, /dev_task_events/);
           assert.match(worker, /maybePlanNextTask/);

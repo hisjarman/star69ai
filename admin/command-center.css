@@ -120,3 +120,7 @@
 @media(prefers-reduced-motion:reduce){
  .admin-command-center *, .admin-command-center *:before,.admin-command-center *:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
+
+.admin-command-center .cc-help-grid article.is-highlighted{border-color:rgba(244,97,254,.62);box-shadow:0 0 0 2px rgba(244,97,254,.12),0 10px 26px rgba(0,0,0,.18)}
+.admin-command-center .cc-help-grid article:focus-within{border-color:rgba(67,180,254,.5)}
+.admin-command-center #connections-panel,.admin-command-center #command-center-home{scroll-margin-top:18px}

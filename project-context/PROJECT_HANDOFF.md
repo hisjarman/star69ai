@@ -3430,3 +3430,14 @@ Implementation addendum — validation checkpoint:
 - CodeQL Security Analysis was still running at the checkpoint; re-check the latest PR head before approval.
 - The PR remains unmerged. No production release is authorized. The existing standalone draft PR #398 still overlaps the Call Shield portion; PR #404 combines that correction with the Minute Vault fix.
 - Regression tests are source-contract checks plus syntax and existing repository workflows; they do not replace controlled D1 integration tests, a real sandbox call, authenticated customer browser acceptance, billing reconciliation or legal counsel review.
+
+
+## 2026-12-05 — Admin Console operations manual — DOCUMENTATION BRANCH / REVIEW REQUIRED
+
+- Added `docs/knowledge-base/ADMIN_CONSOLE_OPERATIONS_MANUAL.md`, a source-backed operating guide covering all current Admin Console tabs, controls, workflows, safety boundaries, provider-impacting actions, read-only views, pricing catalog, lifecycle fulfillment, troubleshooting and operating cadence.
+- Updated the knowledge-base index to list the manual for founder/operator use.
+- Reviewed current `admin/index.html`, `admin/admin.js`, `admin/billing-catalog.html`, `admin/billing-catalog.js`, README, AGENTS instructions, industry blueprint, Founder Operations Playbook, Call Shield manual, Account Lifecycle runbook and Security Monitoring runbook.
+- Recorded two source discrepancies for operator safety: the customer plan selector still labels Flex at $0.65/minute although the newer handoff specifies $0.49 per started minute; the per-agent “Open optimization workbench” shortcut has a mismatched data attribute. The manual warns operators not to rely on either control until corrected.
+- Branch: `docs/admin-console-operations-manual-2026-12-05`. Documentation-only. No application code, customer data, D1 migration, billing/provider state, Retell resource, Worker, Pages deployment, secret, DNS or production setting was changed.
+- Not verified by this documentation task: authenticated production browser walkthrough, every button's live behavior, responsive visual QA, payment acceptance, real Retell call routing or full customer lifecycle acceptance. This manual is source-backed operating guidance, not proof that onboarding is ready.
+- Review the branch and PR, run the relevant documentation/source checks, then obtain founder approval before merge.

@@ -1,3 +1,15 @@
+# Workers AI autonomous engineering implementation — 2026-12-05 — PR IN REVIEW
+
+- Added a general AI code-change path to the isolated development agent. Authenticated task intake now plans against repository context, asks Workers AI to generate a bounded file set, performs a separate AI review, and dispatches only an approved patch to the hosted GitHub Actions runner.
+- The runner accepts only the `ai_code_change` task class, validates file paths and size limits, checks JavaScript syntax and Python compilation for changed files, runs `git diff --check`, and pushes an isolated feature branch. It does not receive or expose Cloudflare secrets.
+- The Cloudflare orchestrator is designed to reconcile pushed branches, open PRs, independently review the resulting PR diff, and squash-merge only after GitHub checks and combined commit status are green.
+- The development Worker uses its own isolated D1 ledger and existing Workers AI binding. The production API Worker, production D1, billing, customer onboarding, Retell/telephony and production secrets are not part of this implementation.
+- Required activation steps after merge: deploy `cloudflare/dev-agent-worker.js` to the separate `star69ai-dev-agent` Worker while preserving its AI, D1 and secret bindings; configure a one-minute Cron Trigger for task/PR reconciliation; run a real low-risk AI-generated documentation task end-to-end; verify PR checks, AI review, auto-merge and D1 event history.
+- Current limitation: this PR is source implementation, not proof of an active autonomous development loop. Do not claim automatic merging or recurring task execution until the end-to-end verification succeeds. AI output and runner path/size checks are not substitutes for CI, and the agent must record any acceptance checks it cannot perform.
+- The agent does not deploy production Worker code directly. GitHub Actions and the existing Cloudflare Pages Git integration remain the deployment paths; the Worker deployment workflow still requires its documented GitHub Actions secrets.
+
+---
+
 # Founder pricing decision — 2026-12-05 — 50-minute bundle / REVIEW REQUIRED
 
 - Founder approved aligning the 50-minute one-time bundle with the separately approved prepaid pay-as-you-go usage rate: **$0.49 per minute**, total **$24.50** for 50 minutes.

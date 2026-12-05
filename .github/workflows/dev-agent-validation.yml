@@ -58,6 +58,9 @@ jobs:
           assert.match(worker, /planner_context_stats/);
           assert.match(worker, /choiceContentLength/);
           assert.match(worker, /finishReason/);
+          assert.match(worker, /chat_template_kwargs:\{enable_thinking:false\}/);
+          assert.match(worker, /max_completion_tokens:maxTokens/);
+          assert.match(worker, /reasoningLength/);
           assert.match(worker, /planner:true/);
           assert.match(worker, /workers_ai_empty_response_retry/);
           assert.match(worker, /ai\(env,prompt,1000\)/);

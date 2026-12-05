@@ -30,8 +30,8 @@ jobs:
         run: |
           test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::Add the staging-scoped Cloudflare API token as CLOUDFLARE_STAGING_API_TOKEN."; exit 1; }
           test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::Add CLOUDFLARE_ACCOUNT_ID to GitHub Actions secrets."; exit 1; }
-      - name: Initialize isolated D1 from schema-only baseline
+      - name: Apply schema-only staging migrations
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_STAGING_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: npx --yes wrangler@4 d1 execute star69ai-staging --remote --file=cloudflare/staging-schema.sql --config=wrangler.staging.toml
+        run: npx --yes wrangler@4 d1 migrations apply star69ai-staging --remote --config=wrangler.staging.toml --yes

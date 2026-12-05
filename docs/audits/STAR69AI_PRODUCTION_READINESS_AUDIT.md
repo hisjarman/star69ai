@@ -164,3 +164,6 @@ Existing public website and managed-service operations may be usable independent
 ### 2026-12-04 staging schema correction
 
 The first empty-DB attempt using `cloudflare/schema.sql` failed atomically because it expects an existing `partner_commissions` table. This was not a production DB; no production service or data was touched. A schema-only baseline was prepared from an existing isolated staging D1's SQLite metadata (80 table/index/trigger definitions; no rows were copied). That source had no customer/business records; eight draft catalog rows were deliberately excluded. The new staging D1 was returned to an empty state, and the corrected one-time Wrangler initializer requires a typed confirmation. CI must validate the baseline before it is run remotely. The staging D1 has not yet been initialized or bound to a deployed Worker.
+
+
+**Migration validation update:** direct `wrangler d1 execute --file` failed locally on the multi-statement schema baseline; it did not write to remote staging. The workflow now uses a dedicated D1 migration directory and `d1 migrations apply`, with local CI validation before remote application. The remote staging database remains empty/unbound until that check passes.

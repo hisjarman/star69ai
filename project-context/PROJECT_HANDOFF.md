@@ -3359,3 +3359,7 @@ Implementation addendum — validation checkpoint:
 - A schema-only baseline (`cloudflare/staging-schema.sql`) was generated from the existing isolated fullstage D1's `sqlite_master` definitions; its 30 application tables had no customer/business rows. The only eight source rows were draft catalog configuration and none were copied. A missing account-lifecycle migration is appended.
 - Cloudflare API multi-object schema apply was not reliable in this connector. Any temporary DDL objects created during diagnosis were dropped; current `star69ai-staging` remains empty/unbound. The corrected one-time workflow uses Wrangler against the new database and requires a typed confirmation input. CI will validate the baseline locally before remote initialization.
 - Remote schema initialization, Worker deployment, Pages deployment, and customer-journey tests are still pending.
+
+
+### D1 migration runner correction
+CI showed direct Wrangler `d1 execute --file` is not suitable for the schema-only multi-statement baseline in this repository. The staging D1 config now points to a dedicated migrations directory, CI uses `wrangler d1 migrations apply --local`, and the remote initializer is a typed-confirmation workflow. Current staging D1 remains empty/unbound pending the corrected workflow test.

@@ -56,10 +56,6 @@ export default {
   }
  },
 
-  const task=await env.TASKS_DB.prepare("SELECT id,title,task_text,acceptance_json,status FROM dev_tasks WHERE status='queued' AND title=? AND task_text=? ORDER BY created_at ASC LIMIT 1").bind(DRY_RUN_TITLE,DRY_RUN_TEXT).first();
-  if(!task)return;
-  await dispatchDryRunTask(task,env,"temporary_one_shot_cron_verification");
- },
  async fetch(request,env){
   const url=new URL(request.url);
   if(request.method==="GET"&&url.pathname==="/health")return json({service:"star69ai-dev-agent",status:"online",mode:"orchestrator-runner-foundation",taskLedger:"connected",githubRunner:"repository-dispatch-dry-run-only",scheduler:"one-shot-dry-run-queue-only",authenticatedTaskIntake:Boolean(env.AGENT_API_TOKEN),githubCredentialConfigured:Boolean(env.GITHUB_TOKEN),productionAccess:false,timestamp:now()});

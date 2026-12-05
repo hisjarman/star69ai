@@ -3383,3 +3383,13 @@ Implementation addendum — validation checkpoint:
 - Provider-cost margin for 1,200/2,500-minute bundles has not been independently verified. These prices are live by founder instruction; obtain actual Retell/telephony invoice data and monitor contribution. Pause a bundle if observed cost makes it unsustainable.
 - The separate $5 prepaid PAYG wallet/top-up feature is not part of this release; its payment flow and exhaustion policy still require a separate verified implementation.
 - Source migration updated to reflect production Stripe IDs and active/public catalog state. Branch: `release/live-minute-bundles-2026-12-05`; follow-up PR documents reproducibility. The source migration must not be applied to a different Stripe account or staging D1 without substituting the correct account's product/price IDs.
+
+
+# Flex prepaid rate correction — 2026-12-05 — IMPLEMENTED ON BRANCH / DEPLOYMENT PENDING
+
+- Founder requested the remaining production billing discrepancy be fixed and deployed. The latest approved Flex rate is **$0.49 per started minute**, with a $5 minimum prepaid PayPal top-up and no postpaid billing.
+- Audit found the Flex Worker reservation math, call-end debit, customer API response, admin wallet API, signup metadata and client portal still used $0.65/minute. Updated these references to one Worker constant (`FLEX_RATE_CENTS_PER_MINUTE=49`), including reserve capacity, actual usage debit, eligibility threshold, customer/admin API responses and setup metadata. Updated client portal rate display and disclosure to $0.49.
+- The existing PayPal top-up flow is present in source: $5 minimum, $5 increments, maximum $500; server-created order; authenticated capture; verification of order/customer/reference/status/currency/exact amount; and wallet-ledger credit. This is source inspection, not a successful real payment test.
+- Updated `project-context/FLEX_PAYG_IMPLEMENTATION.md` to remove obsolete manual-credit and $0.65 claims and document current source behavior. Added a regression test for rate consistency, $5 top-up constraints, prepaid-only charging and the fail-closed ingress switch.
+- Branch: `fix/flex-prepaid-rate-049-2026-12-05`. Production deployment remains pending until CI and review pass. Do not enable `PAYG_INGRESS_GATE_ENABLED` or activate Flex numbers as part of this rate correction; controlled inbound-call, low-balance and concurrency acceptance tests remain mandatory.
+- No production customer, wallet, ledger, PayPal transaction, phone assignment, D1 data or live billing record is changed by this source correction.

@@ -3375,3 +3375,7 @@ The isolated staging D1 now contains schema only: 31 application tables, 44 inde
 
 ### Staging credential guard
 The Worker entrypoint now fail-closes staging requests if PayPal is not explicitly sandbox, if a Stripe secret is not a test-mode key, or if a configured Clerk issuer is not a Clerk development host. This guard is only activated by `STAR69AI_ENV=staging`; no production deployment/configuration has been changed. CI checks the guard marker and Worker syntax.
+
+
+### Initializer security review correction
+CodeQL identified the D1 initializer's file-derived SQL in an outbound request. Since the new D1 is initialized and verified, the remote initializer/workflow has been removed. Keep the schema-only metadata and local SQLite validator for reproducibility; any future schema changes must go through reviewed migrations. Staging rejects a Retell key unless `RETELL_STAGING_TEST_ACCOUNT=confirmed` is explicitly set after provider account isolation is verified.

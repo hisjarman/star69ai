@@ -2724,7 +2724,7 @@ if(path==="/api/admin/customers"&&req.method==="POST"){
 export default {async fetch(request,env){try{
  if(env.STAR69AI_ENV==="staging"){
   const issuer=String(env.CLERK_ISSUER||"");
-  if(env.PAYPAL_MODE!=="sandbox"||(env.STRIPE_SECRET_KEY&&!env.STRIPE_SECRET_KEY.startsWith("sk_test_"))||(issuer&&!/^https:\/\/[a-zA-Z0-9-]+\.clerk\.accounts\.dev\/?$/.test(issuer))){
+  if((env.RETELL_API_KEY&&env.RETELL_STAGING_TEST_ACCOUNT!=="confirmed")||env.PAYPAL_MODE!=="sandbox"||(env.STRIPE_SECRET_KEY&&!env.STRIPE_SECRET_KEY.startsWith("sk_test_"))||(issuer&&!/^https:\/\/[a-zA-Z0-9-]+\.clerk\.accounts\.dev\/?$/.test(issuer))){
    return json({error:"staging_configuration_unsafe"},503,request.headers.get("Origin"),env);
   }
  }

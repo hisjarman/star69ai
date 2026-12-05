@@ -176,3 +176,6 @@ The first empty-DB attempt using `cloudflare/schema.sql` failed atomically becau
 
 
 **Staging provider guard added:** when `STAR69AI_ENV=staging`, the Worker rejects requests if PayPal mode is not sandbox, the configured Stripe secret is not `sk_test_`, or a configured Clerk issuer is not under `.clerk.accounts.dev`. The guard does not change production behavior unless the staging environment marker is set.
+
+
+**Security review correction:** removed the remote D1 initializer after CodeQL identified file-derived SQL in its outbound request. The D1 has already been initialized through the Cloudflare connector and verified empty. Staging now also requires an explicit test-account marker before accepting a Retell API key.

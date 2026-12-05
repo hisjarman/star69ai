@@ -3594,3 +3594,10 @@ Implementation addendum — validation checkpoint:
 - A direct Workers AI API test confirmed that JSON mode using `response_format: { type: "json_object" }` returns a valid JSON object from the selected Llama 3.3 model.
 - Next correction: apply JSON mode to every planner, code-generation and review inference; accept a structured `response` object when supplied; retry one empty/malformed response within the existing 7,000-neuron daily budget; record only sanitized response-shape diagnostics. Do not store prompts, generated code, reasoning text or secret values in diagnostic state.
 - The current blocked task remains a failed test record until the JSON-mode fix is deployed. - The task selector now also defers proposed work when an existing open PR shares multiple specific scope terms, preventing parallel billing/Minute Vault implementation while PRs #354, #357, and #359 remain open. This is a deterministic guard in addition to the planner prompt. After merge/deploy, cancel that failed record in the isolated agent ledger, clear only its planner cooldown, and let the agent select and execute a fresh bounded task. No production billing, customer data, telephony, production D1 or live provider operation is changed.
+
+
+# Autonomous source-code task enforcement — 2026-12-05
+
+- After PR #422 was merged and deployed, the next autonomous selection chose `Implement Phase 6: Future Expansion Architecture`. The generated patch was documentation-only; the independent AI reviewer rejected it before GitHub dispatch. The task was marked blocked, with no branch, runner execution, or PR created.
+- Add a deterministic source/test-file requirement after patch generation and strengthen the planner prompt to exclude documentation-only roadmap/future-expansion tasks unless the founder explicitly requests documentation. This prevents the agent from spending code-generation/review budget on tasks that do not advance implementation.
+- Preserve the existing safety boundaries, JSON mode, open-PR scope overlap guard, 7,000-neuron daily cap, three-task daily cap, and no-live-provider-operation rule.

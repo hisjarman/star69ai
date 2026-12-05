@@ -9,6 +9,9 @@ The founder has explicitly delegated autonomous engineering PR review and merge 
 - No customers are currently onboarded. Do not use that fact to justify unsafe external provider operations or irreversible data changes. Source changes and reversible deployments may proceed under the engineering delegation.
 - The agent's internal AI review is the approval record; it must not impersonate a separate GitHub reviewer. It must record the AI review, PR number, exact head/base SHAs, all check results, merge SHA, and deployment status.
 - This is a founder-approved operational change, not a claim that any feature is already deployed or production-verified.
+## Launch-critical development priority amendment — 2026-12-05
+
+Complete and verify launch-critical core work before Phase 6 future expansion. Prioritize customer self-service onboarding/account activation, membership billing and Minute Vault, inbound call answering/routing, client dashboard and admin-console operations, then security/privacy/reliability. Do not assign autonomous development capacity to optional expansion proposals, strategy documents, or documentation-only tasks while these launch-critical code paths remain incomplete. Prefer application/runtime source changes and executable tests; documentation work is eligible only when it directly unblocks launch.
 
 ---
 

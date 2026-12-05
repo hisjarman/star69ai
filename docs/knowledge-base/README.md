@@ -38,7 +38,7 @@ Never convert “verified in source” into “live” or “tested.”
 - [Administrator Operations Manual](CALL_SHIELD_ADMIN_MANUAL.md) — internal only; do not publish to customers.
 - [Public Call Shield Learning Center](../../learning-center/call-shield.html)
 
-## Related standards
+## Admin Command Center design\n\n- [Command Center UX & Operations Blueprint](COMMAND_CENTER_UX_OPERATIONS_BLUEPRINT.md) — founder-approved design, navigation, embedded help, evidence model, implementation phases and acceptance criteria. All agents must read this before changing the internal Admin Console.\n- [Admin Console Operations Manual](ADMIN_CONSOLE_OPERATIONS_MANUAL.md) — current procedures and control behavior.\n\n## Related standards
 
 - [Official Brand Language Guide](../STAR69AI_BRAND_LANGUAGE_GUIDE.md)
 - [Design, Readability & Content Standards](../STAR69AI_DESIGN_CONTENT_STANDARDS.md)

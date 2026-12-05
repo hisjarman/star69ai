@@ -3405,3 +3405,28 @@ Implementation addendum — validation checkpoint:
 - Branch: `docs/industry-expectations-blueprint-2026-12-05`. Documentation-only change. No application code, tests, D1, Worker, Pages deployment, provider configuration, billing, customer records, phone numbers, secrets or production settings were changed.
 - The blueprint is a target standard, not evidence that every capability exists. The next work item is a read-only, repository-wide and production-evidence gap audit against its requirements, followed by a prioritized implementation plan. Do not begin broad implementation until the audit is reviewed.
 - This branch has not been merged to `main` or deployed. Other tools will see these instructions when they open this branch or a merged copy; tool-level enforcement is not guaranteed, so contributors must be instructed to use the repository's current branch and read the files above.
+
+
+## 2026-12-05 — PR #403 merge correction
+
+- Correction to the earlier “DOCUMENTATION BRANCH / REVIEW REQUIRED” entry: PR #403 was subsequently squash-merged to `main` at commit `7880ffc0022bb2f603c47dd606f8271a7d868b22`. The industry blueprint and cross-agent instructions are present on `main`; the prior statement that the branch was not merged is historical and superseded by this correction.
+- PR #403 changed documentation/instructions only. No application deployment was manually requested or performed as part of that merge.
+
+## 2026-12-05 — Minute Vault and Call Shield corrective implementation — branch review pending
+
+- Founder authorized implementation on a dedicated branch only; no merge, deployment, production setting change, provider action, payment, phone operation or production data mutation is authorized by this work.
+- Branch: `fix/minute-vault-permanent-carryforward-and-call-shield-2026-12-05`.
+- Worker source changes: Call Shield screening exceptions and duplicate events without an explicit `allowed` decision now reject inbound calls; legacy included-minute banking changes from 50% to 100%; legacy vault balances are preserved rather than deleted at cancellation/account closure; customer-controlled included-minute expiry is disabled; and reservation/balance queries include all active carried-forward periods even after their original paid-month end.
+- Customer-facing source changes: pricing/checkout/portal copy now states that unused included and purchased minutes carry forward without a cap or expiration, including after cancellation; active membership remains required to use the receptionist. The 50-minute bundle is corrected to $24.50 ($0.49/minute). The pricing page no longer lists taxes as an extra line item.
+- Documentation: README catalog status now distinguishes the active/public monthly membership and six bundle catalog entries from the draft prepaid offers, while correctly retaining the checkout acceptance gate.
+- Validation still required: add/execute regression tests, run Worker/client syntax checks, inspect the full diff, verify every SQL placeholder/bind count, verify all customer-facing and legal wording, and check CI. This branch is not merged or deployed. No real customer or balance data was changed.
+
+
+## 2026-12-05 — PR #404 validation checkpoint
+
+- PR #404 is open and ready for review: https://github.com/hisjarman/star69ai/pull/404. Current implementation branch head at this checkpoint: `b59c481577d1ac1c6113e60850e67606933cee63`.
+- Passed on this PR head: Worker/client JavaScript syntax; Minute Vault permanent-carry-forward and Call Shield fail-closed regression checks; unified membership/public onboarding regression checks; Cloudflare Pages static-site contract; legal readability; call-data privacy; admin console; Retell phone-order; Flex prepaid pricing; and optional Retell add-on catalog validation.
+- Cloudflare automatically created a **branch preview only** for the PR: https://fix-minute-vault-permanent-c.star69ai-web.pages.dev (deployment ID `de41c754-4f1f-4982-8cc9-c58e3c9b4b83`). This is not the production custom domain. No Worker deployment, production Pages deployment, D1 mutation, billing/provider action or customer operation was initiated by this work.
+- CodeQL Security Analysis was still running at the checkpoint; re-check the latest PR head before approval.
+- The PR remains unmerged. No production release is authorized. The existing standalone draft PR #398 still overlaps the Call Shield portion; PR #404 combines that correction with the Minute Vault fix.
+- Regression tests are source-contract checks plus syntax and existing repository workflows; they do not replace controlled D1 integration tests, a real sandbox call, authenticated customer browser acceptance, billing reconciliation or legal counsel review.

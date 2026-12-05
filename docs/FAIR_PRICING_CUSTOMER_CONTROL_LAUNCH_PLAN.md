@@ -25,7 +25,7 @@ The existing public offer and implementation are not yet this model:
 - Pro: $399/month with 1,200 included minutes; $0.36/min advertised overage.
 - Flex: no membership; $0.65 per started minute from a prepaid PayPal wallet.
 - Monthly customers have a separate $99 setup fee; six- and twelve-month prepaid offers have separate discount and setup-waiver rules.
-- Existing Minute Vault banks 50% of unused included minutes, consumes current-month allowance first and older Vault lots FIFO, and deletes remaining Vault periods on subscription cancellation.
+- Superseded by the founder's 2026-12-05 policy: all unused included and purchased minutes carry forward without a cap or expiration; cancellation preserves the balance. The Worker consolidates carried included minutes into the current paid period before reservation.
 - Subscription calls have a 75% overage ceiling; overage billing is separately authorized and current automatic usage collection is not to be represented as fully metered/verified until its release gates pass.
 - The client portal has a Stripe Billing Portal link and read-only displays of agents and phone numbers. It does not yet provide the complete customer-controlled pause, agent deactivation, number release/port-out, and Vault-preservation experience proposed here.
 - The Worker stores plan prices/minute entitlements in `planInfo`; checkout, webhook plan mapping, usage reservations, overage, D1 and dashboard copy are coupled to those values.
@@ -80,7 +80,7 @@ Retain Flex only as a separate optional usage choice after membership is active.
 
 ### Minute Vault
 
-- Purchased bundle minutes roll over while the customer's membership is active and paid; there is no monthly expiration during eligible active service.
+- Purchased bundle minutes carry forward without a time limit, including after membership cancellation; an active membership is required to use the receptionist.
 - Keep a transaction-level credit ledger, not just a mutable balance.
 - Consume the oldest eligible paid bundle credits first (FIFO); identify promotional credits separately and disclose any different rules before award.
 - Show current purchased balance, promotional balance, total available, purchases, usage, reversals and adjustments.
@@ -96,7 +96,7 @@ Retain Flex only as a separate optional usage choice after membership is active.
 - No recurring bundle renewal unless the customer affirmatively enables it.
 - Display the next charge date and exact amount before confirmation.
 - Membership pause stops membership renewal and new call answering under a clearly defined pause agreement. Preserve agent configuration and eligible minute balances during the agreed pause window. Any number-hosting/carrier charge continues only if the customer explicitly elects to retain the number and sees its price.
-- Cancellation stops future membership and bundle renewals. Clearly warn that remaining minutes will be forfeited on the effective cancellation date, subject to applicable law. Already-incurred usage and explicitly retained third-party charges remain payable.
+- Cancellation stops future membership and bundle renewals. Remaining included and purchased minute balances remain in the account without expiration; an active membership is required to use them. Already-incurred usage and explicitly retained third-party charges remain payable.
 - Do not charge a reactivation fee for a simple pause/reactivation. Quote substantial reconfiguration work before it begins.
 
 ### Agent and phone-number controls
@@ -111,7 +111,7 @@ Retain Flex only as a separate optional usage choice after membership is active.
 ## Billing and entitlement architecture
 
 1. Replace plan-only Stripe catalog assumptions with separate recurring membership Prices and one-time/recurring minute-bundle Prices. Maintain server-side catalog mapping and validate active Price IDs, currency, amount and interval.
-2. Checkout must show recurring membership, any recurring bundle, one-time bundle, setup/onboarding fee, phone-number/provider charges (if known), taxes, and first/next charge dates as distinct line items.
+2. Checkout must show recurring membership, any recurring bundle, one-time bundle, setup/onboarding fee, phone-number/provider charges (if known), and first/next charge dates as distinct line items. The current product configuration does not display or collect tax through Star69AI checkout.
 3. Record the customer's explicit choices and accepted price snapshot in the existing append-only checkout evidence pattern.
 4. Build an append-only D1 minute ledger with idempotent provider event IDs, bundle purchase lots, credit grants, usage reservations/settlements, reversals/refunds, promotional credits and audited admin adjustments.
 5. Ensure concurrent calls cannot reserve more minutes than the available balance. Reconcile reservations against authoritative voice-provider call events and documented rounding rules.
@@ -327,7 +327,18 @@ Do not claim Retell's published unit price is the customer's full delivered cost
 - Standard onboarding: $0, limited to the documented standard onboarding scope in the selected membership.
 - Custom onboarding, integrations, additional locations, complex workflows and work beyond the defined included scope: separately quoted using this price book.
 - No mandatory setup fee for standard customers. Do not silently add a setup fee at checkout.
-- Minute credits: non-cash, non-transferable and non-resalable; unused purchased credits roll over only while membership is active and paid, and are forfeited on effective cancellation after clear disclosure, subject to applicable law.
+- Minute credits: non-cash, non-transferable and non-resalable; unused included and purchased minutes carry forward without a cap or expiration, including after cancellation. An active membership is required to use the receptionist.
 - One-time minute bundle purchases are available. Recurring bundles, add-ons and usage-based billing require explicit opt-in.
 - Do not automatically charge for overages, SMS or other usage beyond the customer's chosen cap.
 - Any changes to this policy require an updated price book, checkout disclosure, terms, Stripe catalog and client console before publication.
+
+
+## Founder-approved Minute Vault policy supersession — 2026-12-05
+
+The policy below supersedes all earlier draft statements in this plan about 50% carry-forward, expiration, or forfeiture:
+
+- All unused included minutes and all purchased minutes carry forward without a cap or time-based expiration.
+- Balances remain in the customer account after membership cancellation or service termination. An active membership is required to use the receptionist and consume saved minutes.
+- Minutes remain non-cash, non-transferable service capacity. Do not delete or reduce earned balances because of cancellation, account status, provider outage, billing synchronization failure or administrative error.
+- The Worker must preserve append-only ledger history and support carrying included minutes across paid periods without expiry; bundle purchases remain credited to the customer's permanent minute balance.
+- Customer-facing order terms, portal explanations and support procedures must match this policy. Obtain legal review before treating the revised website terms as counsel-approved.

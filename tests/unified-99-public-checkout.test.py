@@ -16,7 +16,7 @@ assert "200 included voice minutes" in checkout_html
 assert "$99/month" in checkout_html
 assert "$69 one-time setup" in checkout_html
 assert "$495" in checkout_html and "$990" in checkout_html
-assert "50/$25" in checkout_html and "1,200/$250" in checkout_html
+assert "50/$24.50" in checkout_html and "2,500/$475" in checkout_html and "1,200/$250" in checkout_html
 assert "discoveryComplete=true" in checkout_js
 assert 'p.privacyConsent=data.get("privacyAccepted")==="on"' in checkout_js
 assert "legacy_public_checkout_disabled_use_demo_request" in worker
@@ -29,6 +29,9 @@ assert "$99/month" in get_started
 assert "$69 one-time setup" in get_started
 assert "$495 upfront" in get_started and "$990 upfront" in get_started
 assert "200 voice minutes" in get_started
+assert "unused included minutes carry forward without a cap or expiration" in get_started.lower()
+assert "50 minutes $24.50" in get_started and "2,500 minutes $475" in get_started
+assert "included minutes reset monthly and do not roll over" not in get_started.lower()
 
 print("Unified public checkout and guided onboarding assertions passed.")
 # New unified-membership accounts are isolated from legacy automatic overages.
@@ -61,7 +64,7 @@ assert 'line_items["+nextLineIndex+"][price_data][unit_amount]' not in worker
 assert 'const paymentSteps=monthly?[["PayPal setup payment confirmed",setupPaid],["Monthly membership payment confirmed",paid]]' in (ROOT / "client" / "client.js").read_text(encoding="utf-8")
 dashboard = (ROOT / "client" / "index.html").read_text(encoding="utf-8")
 assert 'id="customer-controlled-billing-panel"' in dashboard
-assert '$99 membership includes 200 voice minutes each paid month' in dashboard
+assert 'Your $99 membership adds 200 voice minutes each paid month.' in dashboard
 assert 'data-plan="starter"' in dashboard and 'data-plan="growth"' in dashboard and 'data-plan="pro"' in dashboard
 client_js = (ROOT / "client" / "client.js").read_text(encoding="utf-8")
 assert 'if(legacyUsage)legacyUsage.hidden=true' in client_js and 'if(legacyBilling)legacyBilling.hidden=true' in client_js
@@ -256,7 +259,7 @@ privacy_notice = (ROOT / "privacy.html").read_text(encoding="utf-8")
 terms_notice = (ROOT / "terms.html").read_text(encoding="utf-8")
 assert "Effective December 4, 2026" in privacy_notice
 assert "The request is not instant erasure" in privacy_notice
-assert "Effective December 3, 2026" in terms_notice
+assert "Effective December 5, 2026" in terms_notice
 assert "Canceling a subscription does not delete the customer account" in terms_notice
 
 assert "customerProfileAnonymized:status===" in worker

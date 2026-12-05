@@ -98,26 +98,27 @@ async function reserveSubscriptionCall(env,customer,usage,callId){
 async function refreshMinuteVault(env,c){
  if(isFlexCustomer(c))return {balanceMinutes:0,usedFromVaultThisMonth:0,billableOverageMinutes:0,currentUsedMinutes:0,currentIncludedMinutes:0,forfeited:false};
  const active=c.status==="active"&&(["active","trialing"].includes(c.subscription_status)||["six_month","annual"].includes(c.billing_cadence));
- if(!active)return {balanceMinutes:0,usedFromVaultThisMonth:0,billableOverageMinutes:0,forfeited:false};
  const now=new Date(),currentKey=now.toISOString().slice(0,7),plan=planInfo[c.plan_key],currentAllowance=Number(plan?.minutes||c.included_minutes||0);
  let rows=(await env.DB.prepare("SELECT period_key,included_minutes,plan_key FROM avr_minute_vault_periods WHERE customer_id=? ORDER BY period_key").bind(c.id).all()).results||[];
- if(!rows.length){
-  await env.DB.prepare("INSERT OR IGNORE INTO avr_minute_vault_periods(customer_id,period_key,plan_key,included_minutes) VALUES(?,?,?,?)").bind(c.id,currentKey,c.plan_key||"custom",currentAllowance).run();
- }else{
-  const last=rows[rows.length-1],parts=last.period_key.split("-").map(Number);
-  let cursor=new Date(Date.UTC(parts[0],parts[1],1));
-  const currentDate=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),1));
-  let guard=0;
-  while(cursor<currentDate&&++guard<=36){
-   const key=cursor.toISOString().slice(0,7);
-   const allowance=key===currentKey?currentAllowance:Number(last.included_minutes||currentAllowance);
-   await env.DB.prepare("INSERT OR IGNORE INTO avr_minute_vault_periods(customer_id,period_key,plan_key,included_minutes) VALUES(?,?,?,?)").bind(c.id,key,key===currentKey?(c.plan_key||"custom"):(last.plan_key||"custom"),allowance).run();
-   cursor=new Date(Date.UTC(cursor.getUTCFullYear(),cursor.getUTCMonth()+1,1));
+ if(active){
+  if(!rows.length){
+   await env.DB.prepare("INSERT OR IGNORE INTO avr_minute_vault_periods(customer_id,period_key,plan_key,included_minutes) VALUES(?,?,?,?)").bind(c.id,currentKey,c.plan_key||"custom",currentAllowance).run();
+  }else{
+   const last=rows[rows.length-1],parts=last.period_key.split("-").map(Number);
+   let cursor=new Date(Date.UTC(parts[0],parts[1],1));
+   const currentDate=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),1));
+   let guard=0;
+   while(cursor<currentDate&&++guard<=36){
+    const key=cursor.toISOString().slice(0,7);
+    const allowance=key===currentKey?currentAllowance:Number(last.included_minutes||currentAllowance);
+    await env.DB.prepare("INSERT OR IGNORE INTO avr_minute_vault_periods(customer_id,period_key,plan_key,included_minutes) VALUES(?,?,?,?)").bind(c.id,key,key===currentKey?(c.plan_key||"custom"):(last.plan_key||"custom"),allowance).run();
+    cursor=new Date(Date.UTC(cursor.getUTCFullYear(),cursor.getUTCMonth()+1,1));
+   }
+   if(guard>36)throw Error("minute_vault_period_backfill_limit");
+   if(!rows.some(x=>x.period_key===currentKey))await env.DB.prepare("INSERT OR IGNORE INTO avr_minute_vault_periods(customer_id,period_key,plan_key,included_minutes) VALUES(?,?,?,?)").bind(c.id,currentKey,c.plan_key||"custom",currentAllowance).run();
   }
-  if(guard>36)throw Error("minute_vault_period_backfill_limit");
-  if(!rows.some(x=>x.period_key===currentKey))await env.DB.prepare("INSERT OR IGNORE INTO avr_minute_vault_periods(customer_id,period_key,plan_key,included_minutes) VALUES(?,?,?,?)").bind(c.id,currentKey,c.plan_key||"custom",currentAllowance).run();
  }
- rows=(await env.DB.prepare("SELECT period_key,plan_key,included_minutes FROM avr_minute_vault_periods WHERE customer_id=? ORDER BY period_key").bind(c.id).all()).results||[];
+ rows=(await env.DB.prepare("SELECT period_key,plan_key,included_minutes,finalized FROM avr_minute_vault_periods WHERE customer_id=? ORDER BY period_key").bind(c.id).all()).results||[];
  if(!rows.length)return {balanceMinutes:0,usedFromVaultThisMonth:0,billableOverageMinutes:0,forfeited:false};
  const first=rows[0].period_key+"-01T00:00:00.000Z",startMs=Date.parse(first);
  const calls=await env.DB.prepare("SELECT start_timestamp,duration_ms FROM avr_calls WHERE customer_id=? AND start_timestamp>=?").bind(c.id,startMs).all();
@@ -142,19 +143,20 @@ async function refreshMinuteVault(env,c){
    }
    if(lot.remaining<=0)lots.shift();
   }
-  const banked=isCurrent?0:Math.floor(Math.max(0,included-used)*0.5);
+  const banked=isCurrent?(active&&Number(row.finalized||0)===0?0:Math.max(0,included-used)):Math.max(0,included-used);
   if(banked>0)lots.push({periodKey:row.period_key,remaining:banked});
   balance=lots.reduce((sum,lot)=>sum+lot.remaining,0);
   if(isCurrent){currentUsed=used;currentBankUsed=bankUsed;billable=remainingOverage}
-  await env.DB.prepare("UPDATE avr_minute_vault_periods SET used_minutes=?,banked_minutes=?,bank_used_minutes=?,balance_after_minutes=?,finalized=?,updated_at=? WHERE customer_id=? AND period_key=?").bind(used,banked,bankUsed,balance,isCurrent?0:1,now.toISOString(),c.id,row.period_key).run();
+  await env.DB.prepare("UPDATE avr_minute_vault_periods SET used_minutes=?,banked_minutes=?,bank_used_minutes=?,balance_after_minutes=?,finalized=?,updated_at=? WHERE customer_id=? AND period_key=?").bind(used,banked,bankUsed,balance,isCurrent&&active&&Number(row.finalized||0)===0?0:1,now.toISOString(),c.id,row.period_key).run();
  }
  return {balanceMinutes:balance,usedFromVaultThisMonth:currentBankUsed,billableOverageMinutes:billable,currentUsedMinutes:currentUsed,currentIncludedMinutes:Number(rows.find(x=>x.period_key===currentKey)?.included_minutes||currentAllowance),forfeited:false};
 }
 async function forfeitMinuteVault(env,customerId,reason,detail={}){
+ // Membership cancellation or account closure disables service, but does not erase earned minute balances.
  const total=await env.DB.prepare("SELECT COALESCE(balance_after_minutes,0) AS balance FROM avr_minute_vault_periods WHERE customer_id=? ORDER BY period_key DESC LIMIT 1").bind(customerId).first();
  const periods=await env.DB.prepare("SELECT COUNT(*) AS total FROM avr_minute_vault_periods WHERE customer_id=?").bind(customerId).first();
- if(Number(periods?.total||0)>0)await env.DB.prepare("INSERT INTO avr_minute_vault_events(id,customer_id,event_type,minutes,detail_json) VALUES(?,?,?,?,?)").bind(crypto.randomUUID(),customerId,"forfeited_on_cancellation",Number(total?.balance||0),JSON.stringify({reason,...detail})).run();
- await env.DB.prepare("DELETE FROM avr_minute_vault_periods WHERE customer_id=?").bind(customerId).run();
+ if(Number(periods?.total||0)>0)await env.DB.prepare("INSERT INTO avr_minute_vault_events(id,customer_id,event_type,minutes,detail_json) VALUES(?,?,?,?,?)").bind(crypto.randomUUID(),customerId,"preserved_on_service_end",Number(total?.balance||0),JSON.stringify({reason,...detail,balancePreserved:true,expires:false})).run();
+ return {balancePreserved:true,expires:false};
 }
 async function customerControlledBillingProfile(env,customerId){
  return await env.DB.prepare("SELECT p.*,m.membership_id,m.membership_key,CASE WHEN pt.status='active' AND pt.ends_at>strftime('%Y-%m-%dT%H:%M:%fZ','now') THEN 'active' WHEN pt.status IN ('expired','refunded','disputed','canceled') THEN 'canceled' ELSE m.status END AS membership_status,m.stripe_subscription_id,COALESCE(pt.starts_at,m.current_period_start) AS current_period_start,COALESCE(pt.ends_at,m.current_period_end) AS current_period_end,m.interval_unit,COALESCE(pt.prepaid_months,m.interval_count) AS interval_count,pt.status AS prepaid_term_status,pt.payment_provider AS membership_payment_provider FROM avr_customer_billing_profiles p LEFT JOIN avr_customer_memberships m ON m.customer_id=p.customer_id AND m.status IN ('pending','incomplete','active','trialing','past_due','unpaid','paused') LEFT JOIN avr_prepaid_membership_terms pt ON pt.membership_id=m.membership_id WHERE p.customer_id=? LIMIT 1").bind(customerId).first();
@@ -240,48 +242,65 @@ async function grantCustomerControlledIncludedAllowance(env,profile){
  while(monthIndex>0&&addUtcMonthsClamped(anchorDate,monthIndex).getTime()>now)monthIndex--;
  while(addUtcMonthsClamped(anchorDate,monthIndex+1).getTime()<=now)monthIndex++;
  if(monthIndex<0||monthIndex>=termMonths)return null;
- const starts=addUtcMonthsClamped(anchorDate,monthIndex),ends=addUtcMonthsClamped(anchorDate,monthIndex+1);
- if(starts.getTime()>=termEnd||ends.getTime()<=starts.getTime())return null;
  const catalog=await env.DB.prepare("SELECT minutes_granted FROM avr_billing_catalog WHERE catalog_key=? AND item_type='membership' LIMIT 1").bind(profile.membership_key).first();
  const minutes=Math.max(0,Math.floor(Number(catalog?.minutes_granted||0)));
  if(minutes!==200)return null;
- const periodStart=starts.toISOString(),periodEnd=new Date(Math.min(ends.getTime(),termEnd)).toISOString();
- const periodKey=periodStart.slice(0,10),idempotencyKey="included:"+profile.membership_id+":"+periodKey,nowIso=new Date(now).toISOString();
- const periodId=crypto.randomUUID(),seconds=minutes*60;
- await env.DB.prepare("INSERT OR IGNORE INTO avr_included_minute_periods(period_id,customer_id,membership_id,period_key,starts_at,ends_at,granted_seconds,available_seconds,reserved_seconds,consumed_seconds,status,idempotency_key,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,0,0,'active',?,?,?)")
-  .bind(periodId,profile.customer_id,profile.membership_id,periodKey,periodStart,periodEnd,seconds,seconds,idempotencyKey,nowIso,nowIso).run();
- await env.DB.prepare("INSERT OR IGNORE INTO avr_included_minute_ledger(event_id,customer_id,membership_id,period_key,event_type,delta_seconds,idempotency_key,available_after_seconds,reserved_after_seconds,detail_json,created_at) SELECT ?,?,?,?,?,?,?,available_seconds,reserved_seconds,?,? FROM avr_included_minute_periods WHERE customer_id=? AND membership_id=? AND period_key=?")
-  .bind(crypto.randomUUID(),profile.customer_id,profile.membership_id,periodKey,"monthly_grant",seconds,idempotencyKey+":ledger",JSON.stringify({minutes,startsAt:periodStart,endsAt:periodEnd}),nowIso,profile.customer_id,profile.membership_id,periodKey).run();
- return {periodKey,startsAt:periodStart,endsAt:periodEnd,grantedSeconds:seconds};
+ let currentGrant=null;
+ for(let index=0;index<=monthIndex;index++){
+  const starts=addUtcMonthsClamped(anchorDate,index),ends=addUtcMonthsClamped(anchorDate,index+1);
+  if(starts.getTime()>=termEnd||ends.getTime()<=starts.getTime())continue;
+  const periodStart=starts.toISOString(),periodEnd=new Date(Math.min(ends.getTime(),termEnd)).toISOString();
+  const periodKey=periodStart.slice(0,10),idempotencyKey="included:"+profile.membership_id+":"+periodKey,nowIso=new Date(now).toISOString();
+  const periodId=crypto.randomUUID(),seconds=minutes*60;
+  await env.DB.prepare("INSERT OR IGNORE INTO avr_included_minute_periods(period_id,customer_id,membership_id,period_key,starts_at,ends_at,granted_seconds,available_seconds,reserved_seconds,consumed_seconds,status,idempotency_key,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,0,0,'active',?,?,?)")
+   .bind(periodId,profile.customer_id,profile.membership_id,periodKey,periodStart,periodEnd,seconds,seconds,idempotencyKey,nowIso,nowIso).run();
+  await env.DB.prepare("INSERT OR IGNORE INTO avr_included_minute_ledger(event_id,customer_id,membership_id,period_key,event_type,delta_seconds,idempotency_key,available_after_seconds,reserved_after_seconds,detail_json,created_at) SELECT ?,?,?,?,?,?,?,available_seconds,reserved_seconds,?,? FROM avr_included_minute_periods WHERE customer_id=? AND membership_id=? AND period_key=?")
+   .bind(crypto.randomUUID(),profile.customer_id,profile.membership_id,periodKey,"monthly_grant",seconds,idempotencyKey+":ledger",JSON.stringify({minutes,startsAt:periodStart,endsAt:periodEnd}),nowIso,profile.customer_id,profile.membership_id,periodKey).run();
+  if(index===monthIndex)currentGrant={periodKey,startsAt:periodStart,endsAt:periodEnd,grantedSeconds:seconds};
+ }
+ return currentGrant;
 }
 async function expireCustomerControlledIncludedPeriods(env,customerId){
- const now=new Date().toISOString();
- const rows=await env.DB.prepare("SELECT period_id,customer_id,membership_id,period_key,available_seconds FROM avr_included_minute_periods WHERE customer_id=? AND status='active' AND ends_at<=? AND available_seconds>0 ORDER BY ends_at LIMIT 100").bind(customerId,now).all();
- for(const row of rows.results||[]){
-  const expired=Math.max(0,Number(row.available_seconds||0));
-  await env.DB.batch([
-   env.DB.prepare("UPDATE avr_included_minute_periods SET available_seconds=0,status='expired',updated_at=? WHERE period_id=? AND status='active' AND ends_at<=?").bind(now,row.period_id,now),
-   env.DB.prepare("INSERT OR IGNORE INTO avr_included_minute_ledger(event_id,customer_id,membership_id,period_key,event_type,delta_seconds,idempotency_key,available_after_seconds,reserved_after_seconds,detail_json,created_at) SELECT ?,?,?,?,'expiry',?,?,0,reserved_seconds,?,? FROM avr_included_minute_periods WHERE period_id=? AND changes()=1").bind(crypto.randomUUID(),row.customer_id,row.membership_id,row.period_key,-expired,"included-expiry:"+row.period_id,JSON.stringify({expiredSeconds:expired}),now,row.period_id)
+ // Included minutes carry forward without a time limit. This compatibility hook
+ // intentionally performs no expiry or balance mutation.
+ return 0;
+}
+async function carryForwardCustomerControlledIncludedMinutes(env,customerId,currentPeriodKey){
+ const current=await env.DB.prepare("SELECT period_id FROM avr_included_minute_periods WHERE customer_id=? AND period_key=? AND status='active' LIMIT 1").bind(customerId,currentPeriodKey).first();
+ if(!current)return 0;
+ const prior=await env.DB.prepare("SELECT period_id,period_key,available_seconds FROM avr_included_minute_periods WHERE customer_id=? AND period_key<? AND status='active' AND available_seconds>0 ORDER BY starts_at").bind(customerId,currentPeriodKey).all();
+ let moved=0;
+ for(const row of prior.results||[]){
+  const seconds=Math.max(0,Number(row.available_seconds||0));
+  if(!seconds)continue;
+  const now=new Date().toISOString();
+  const result=await env.DB.batch([
+   env.DB.prepare("UPDATE avr_included_minute_periods SET available_seconds=0,updated_at=? WHERE period_id=? AND status='active' AND available_seconds=?").bind(now,row.period_id,seconds),
+   env.DB.prepare("UPDATE avr_included_minute_periods SET available_seconds=available_seconds+?,updated_at=? WHERE period_id=? AND status='active' AND changes()=1").bind(seconds,now,current.period_id),
+   env.DB.prepare("INSERT OR IGNORE INTO avr_included_minute_ledger(event_id,customer_id,membership_id,period_key,event_type,delta_seconds,idempotency_key,available_after_seconds,reserved_after_seconds,detail_json,created_at) SELECT ?,customer_id,membership_id,period_key,'carry_forward_out',?,?,available_seconds,reserved_seconds,?,? FROM avr_included_minute_periods WHERE period_id=? AND changes()=1").bind(crypto.randomUUID(),-seconds,"included-carry-out:"+row.period_id+":"+current.period_id,JSON.stringify({toPeriod:currentPeriodKey}),now,row.period_id),
+   env.DB.prepare("INSERT OR IGNORE INTO avr_included_minute_ledger(event_id,customer_id,membership_id,period_key,event_type,delta_seconds,idempotency_key,available_after_seconds,reserved_after_seconds,detail_json,created_at) SELECT ?,customer_id,membership_id,period_key,'carry_forward_in',?,?,available_seconds,reserved_seconds,?,? FROM avr_included_minute_periods WHERE period_id=? AND changes()=1").bind(crypto.randomUUID(),seconds,"included-carry-in:"+row.period_id+":"+current.period_id,JSON.stringify({fromPeriod:row.period_key}),now,current.period_id)
   ]);
+  if(Number(result?.[0]?.meta?.changes||0)===1&&Number(result?.[1]?.meta?.changes||0)===1)moved+=seconds;
  }
- return (rows.results||[]).length;
+ return moved;
 }
 async function customerControlledBalance(env,customerId){
- const profile=await customerControlledBillingProfile(env,customerId);
+ const profile=await customerControlledBillingProfile(env,customerId);let nextGrantAt=null;
  if(profile?.billing_model==="customer_controlled_v1"){
   await expireCustomerControlledIncludedPeriods(env,customerId);
-  await grantCustomerControlledIncludedAllowance(env,profile);
+  const grant=await grantCustomerControlledIncludedAllowance(env,profile);
+  if(grant){nextGrantAt=grant.endsAt;await carryForwardCustomerControlledIncludedMinutes(env,customerId,grant.periodKey);}
  }
  const row=await env.DB.prepare("SELECT available_seconds,reserved_seconds,disputed_seconds,lifetime_credited_seconds,lifetime_consumed_seconds,updated_at FROM avr_minute_balances WHERE customer_id=? LIMIT 1").bind(customerId).first();
- const included=await env.DB.prepare("SELECT COALESCE(SUM(available_seconds),0) AS available_seconds,COALESCE(SUM(reserved_seconds),0) AS reserved_seconds,MIN(ends_at) AS next_reset_at FROM avr_included_minute_periods WHERE customer_id=? AND status='active' AND ends_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')").bind(customerId).first();
- return {availableSeconds:Math.max(0,Number(row?.available_seconds||0)),reservedSeconds:Math.max(0,Number(row?.reserved_seconds||0)),includedAvailableSeconds:Math.max(0,Number(included?.available_seconds||0)),includedReservedSeconds:Math.max(0,Number(included?.reserved_seconds||0)),includedNextResetAt:included?.next_reset_at||null,disputedSeconds:Math.max(0,Number(row?.disputed_seconds||0)),lifetimeCreditedSeconds:Math.max(0,Number(row?.lifetime_credited_seconds||0)),lifetimeConsumedSeconds:Math.max(0,Number(row?.lifetime_consumed_seconds||0)),updatedAt:row?.updated_at||null};
+ const included=await env.DB.prepare("SELECT COALESCE(SUM(available_seconds),0) AS available_seconds,COALESCE(SUM(reserved_seconds),0) AS reserved_seconds FROM avr_included_minute_periods WHERE customer_id=? AND status='active'").bind(customerId).first();
+ return {availableSeconds:Math.max(0,Number(row?.available_seconds||0)),reservedSeconds:Math.max(0,Number(row?.reserved_seconds||0)),includedAvailableSeconds:Math.max(0,Number(included?.available_seconds||0)),includedReservedSeconds:Math.max(0,Number(included?.reserved_seconds||0)),includedNextGrantAt:nextGrantAt,disputedSeconds:Math.max(0,Number(row?.disputed_seconds||0)),lifetimeCreditedSeconds:Math.max(0,Number(row?.lifetime_credited_seconds||0)),lifetimeConsumedSeconds:Math.max(0,Number(row?.lifetime_consumed_seconds||0)),updatedAt:row?.updated_at||null};
 }
 async function releaseCustomerControlledReservation(env,callId,status="released"){
  const row=await env.DB.prepare("SELECT customer_id,reserved_seconds,included_period_id,included_reserved_seconds,bundle_reserved_seconds FROM avr_minute_reservations WHERE call_id=? AND status='reserved' LIMIT 1").bind(callId).first();
  if(!row)return false;
  const now=new Date().toISOString(),included=Math.max(0,Number(row.included_reserved_seconds||0)),bundle=Math.max(0,Number(row.bundle_reserved_seconds||0))||Math.max(0,Number(row.reserved_seconds||0)-included);
  const statements=[env.DB.prepare("UPDATE avr_minute_reservations SET status=?,updated_at=? WHERE call_id=? AND status='reserved'").bind(status,now,callId)];
- if(included>0)statements.push(env.DB.prepare("UPDATE avr_included_minute_periods SET available_seconds=available_seconds+CASE WHEN status='active' AND ends_at>strftime('%Y-%m-%dT%H:%M:%fZ','now') THEN ? ELSE 0 END,reserved_seconds=MAX(0,reserved_seconds-?),updated_at=? WHERE period_id=? AND changes()=1").bind(included,included,now,row.included_period_id));
+ if(included>0)statements.push(env.DB.prepare("UPDATE avr_included_minute_periods SET available_seconds=available_seconds+?,reserved_seconds=MAX(0,reserved_seconds-?),updated_at=? WHERE period_id=? AND changes()=1").bind(included,included,now,row.included_period_id));
  statements.push(env.DB.prepare("UPDATE avr_minute_balances SET available_seconds=available_seconds+?,reserved_seconds=MAX(0,reserved_seconds-?),updated_at=? WHERE customer_id=? AND changes()=1").bind(bundle,bundle,now,row.customer_id));
  const result=await env.DB.batch(statements);
  return Number(result?.[0]?.meta?.changes||0)===1;
@@ -305,12 +324,12 @@ async function reserveCustomerControlledCall(env,customerId,callId,maxDurationMs
  const requested=Math.min(balance.includedAvailableSeconds+balance.availableSeconds,maxSeconds);
  if(requested<1)return 0;
  const includedReserved=Math.min(balance.includedAvailableSeconds,requested),bundleReserved=requested-includedReserved;
- const activePeriod=includedReserved>0?await env.DB.prepare("SELECT period_id FROM avr_included_minute_periods WHERE customer_id=? AND status='active' AND ends_at>strftime('%Y-%m-%dT%H:%M:%fZ','now') AND available_seconds>=? ORDER BY starts_at DESC LIMIT 1").bind(customerId,includedReserved).first():null;
+ const activePeriod=includedReserved>0?await env.DB.prepare("SELECT period_id FROM avr_included_minute_periods WHERE customer_id=? AND status='active' AND available_seconds>=? ORDER BY starts_at DESC LIMIT 1").bind(customerId,includedReserved).first():null;
  if(includedReserved>0&&!activePeriod)return 0;
  await env.DB.prepare("INSERT OR IGNORE INTO avr_minute_balances(customer_id) VALUES(?)").bind(customerId).run();
  const nowSeconds=Math.floor(Date.now()/1000),expires=nowSeconds+3600,now=new Date().toISOString(),periodId=activePeriod?.period_id||null;
  const statements=[
-  env.DB.prepare("INSERT OR IGNORE INTO avr_minute_reservations(call_id,customer_id,reserved_seconds,status,expires_at,included_period_id,included_reserved_seconds,bundle_reserved_seconds,created_at,updated_at) SELECT ?,?,?, 'reserved',?,?,?,?,?,? FROM avr_minute_balances b WHERE b.customer_id=? AND b.available_seconds>=? AND b.disputed_seconds=0 AND EXISTS(SELECT 1 FROM avr_customer_billing_profiles p WHERE p.customer_id=b.customer_id AND p.billing_model='customer_controlled_v1' AND p.service_status='active' AND p.calls_enabled=1) AND EXISTS(SELECT 1 FROM avr_customer_memberships m WHERE m.customer_id=b.customer_id AND m.current_period_end>strftime('%Y-%m-%dT%H:%M:%fZ','now') AND (m.status IN ('active','trialing') OR EXISTS(SELECT 1 FROM avr_prepaid_membership_terms pt WHERE pt.membership_id=m.membership_id AND pt.status='active' AND pt.ends_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')))) AND (?=0 OR EXISTS(SELECT 1 FROM avr_included_minute_periods ip WHERE ip.period_id=? AND ip.customer_id=b.customer_id AND ip.status='active' AND ip.ends_at>strftime('%Y-%m-%dT%H:%M:%fZ','now') AND ip.available_seconds>=?))")
+  env.DB.prepare("INSERT OR IGNORE INTO avr_minute_reservations(call_id,customer_id,reserved_seconds,status,expires_at,included_period_id,included_reserved_seconds,bundle_reserved_seconds,created_at,updated_at) SELECT ?,?,?, 'reserved',?,?,?,?,?,? FROM avr_minute_balances b WHERE b.customer_id=? AND b.available_seconds>=? AND b.disputed_seconds=0 AND EXISTS(SELECT 1 FROM avr_customer_billing_profiles p WHERE p.customer_id=b.customer_id AND p.billing_model='customer_controlled_v1' AND p.service_status='active' AND p.calls_enabled=1) AND EXISTS(SELECT 1 FROM avr_customer_memberships m WHERE m.customer_id=b.customer_id AND m.current_period_end>strftime('%Y-%m-%dT%H:%M:%fZ','now') AND (m.status IN ('active','trialing') OR EXISTS(SELECT 1 FROM avr_prepaid_membership_terms pt WHERE pt.membership_id=m.membership_id AND pt.status='active' AND pt.ends_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')))) AND (?=0 OR EXISTS(SELECT 1 FROM avr_included_minute_periods ip WHERE ip.period_id=? AND ip.customer_id=b.customer_id AND ip.status='active' AND ip.available_seconds>=?))")
    .bind(callId,customerId,requested,expires,periodId,includedReserved,bundleReserved,now,now,customerId,bundleReserved,includedReserved,periodId,includedReserved)
  ];
  if(includedReserved>0)statements.push(env.DB.prepare("UPDATE avr_included_minute_periods SET available_seconds=available_seconds-?,reserved_seconds=reserved_seconds+?,updated_at=? WHERE period_id=? AND changes()=1 AND available_seconds>=?").bind(includedReserved,includedReserved,now,periodId,includedReserved));
@@ -329,7 +348,7 @@ async function settleCustomerControlledCall(env,customerId,callId,durationMs,pro
  const releaseIncluded=includedReserved-chargedIncluded,releaseBundle=bundleReserved-chargedBundle,excess=Math.max(0,actual-reserved),now=new Date().toISOString();
  const statements=[env.DB.prepare("UPDATE avr_minute_reservations SET status='settled',settled_seconds=?,provider_event_id=?,updated_at=? WHERE call_id=? AND status='reserved'").bind(charged,providerEventId||null,now,callId)];
  if(includedReserved>0){
-  statements.push(env.DB.prepare("UPDATE avr_included_minute_periods SET available_seconds=available_seconds+CASE WHEN status='active' AND ends_at>strftime('%Y-%m-%dT%H:%M:%fZ','now') THEN ? ELSE 0 END,reserved_seconds=MAX(0,reserved_seconds-?),consumed_seconds=consumed_seconds+?,updated_at=? WHERE period_id=? AND changes()=1").bind(releaseIncluded,includedReserved,chargedIncluded,now,reservation.included_period_id));
+  statements.push(env.DB.prepare("UPDATE avr_included_minute_periods SET available_seconds=available_seconds+?,reserved_seconds=MAX(0,reserved_seconds-?),consumed_seconds=consumed_seconds+?,updated_at=? WHERE period_id=? AND changes()=1").bind(releaseIncluded,includedReserved,chargedIncluded,now,reservation.included_period_id));
   if(chargedIncluded>0)statements.push(env.DB.prepare("INSERT INTO avr_included_minute_ledger(event_id,customer_id,membership_id,period_key,event_type,delta_seconds,idempotency_key,available_after_seconds,reserved_after_seconds,detail_json) SELECT ?,customer_id,membership_id,period_key,'usage_debit',?,?,available_seconds,reserved_seconds,? FROM avr_included_minute_periods WHERE period_id=? AND changes()=1").bind(crypto.randomUUID(),-chargedIncluded,"retell:call:"+callId+":included-debit",JSON.stringify({callId,providerEventId:providerEventId||null,actualSeconds:actual}),reservation.included_period_id));
  }
  statements.push(env.DB.prepare("UPDATE avr_minute_balances SET available_seconds=available_seconds+?,reserved_seconds=MAX(0,reserved_seconds-?),disputed_seconds=disputed_seconds+?,lifetime_consumed_seconds=lifetime_consumed_seconds+?,updated_at=? WHERE customer_id=? AND changes()=1").bind(releaseBundle,bundleReserved,excess,chargedBundle,now,customerId));
@@ -1507,13 +1526,13 @@ async function screenInboundCaller(env,customerId,dialedNumber,callerNumber,call
   // HMAC is scoped to the client and dialed business line; raw caller IDs are never stored in Call Shield tables.
   const callerHash=await callShieldCallerHash(env.RETELL_API_KEY,String(customerId)+"|"+dialed+"|"+caller);
   const prior=await env.DB.prepare("SELECT decision,reason FROM avr_call_shield_events WHERE call_id=? LIMIT 1").bind(id).first();
-  if(prior)return {blocked:prior.decision==="rejected",duplicate:true,reason:prior.reason||"duplicate_event"};
+  if(prior)return {blocked:prior.decision!=="allowed",duplicate:true,reason:prior.reason||"duplicate_event"};
   const settings=await getCallShieldSettings(env,customerId);
   const now=new Date(),nowIso=now.toISOString(),windowStart=new Date(now.getTime()-settings.windowMinutes*60*1000).toISOString(),blockedUntil=new Date(now.getTime()+settings.cooldownMinutes*60*1000).toISOString();
   const inserted=await env.DB.prepare("INSERT OR IGNORE INTO avr_call_shield_events(call_id,customer_id,dialed_number,caller_hash,decision,reason,created_at) VALUES(?,?,?,?,'pending','screening',?)").bind(id,customerId,dialed,callerHash,nowIso).run();
   if(!inserted.meta?.changes){
    const duplicate=await env.DB.prepare("SELECT decision,reason FROM avr_call_shield_events WHERE call_id=? LIMIT 1").bind(id).first();
-   return {blocked:duplicate?.decision==="rejected",duplicate:true,reason:duplicate?.reason||"duplicate_event"};
+   return {blocked:duplicate?.decision!=="allowed",duplicate:true,reason:duplicate?.reason||"duplicate_event"};
   }
   const state=await env.DB.prepare("INSERT INTO avr_call_shield_state(customer_id,dialed_number,caller_hash,window_started_at,attempt_count,blocked_until,last_seen_at) VALUES(?,?,?, ?,1,NULL,?) ON CONFLICT(customer_id,dialed_number,caller_hash) DO UPDATE SET attempt_count=CASE WHEN avr_call_shield_state.window_started_at<=? THEN 1 ELSE avr_call_shield_state.attempt_count+1 END,window_started_at=CASE WHEN avr_call_shield_state.window_started_at<=? THEN excluded.window_started_at ELSE avr_call_shield_state.window_started_at END,blocked_until=CASE WHEN avr_call_shield_state.blocked_until>? THEN avr_call_shield_state.blocked_until WHEN avr_call_shield_state.window_started_at<=? THEN NULL WHEN avr_call_shield_state.attempt_count+1>=? THEN ? ELSE NULL END,last_seen_at=excluded.last_seen_at RETURNING attempt_count,blocked_until")
    .bind(customerId,dialed,callerHash,nowIso,nowIso,windowStart,windowStart,nowIso,windowStart,settings.maxAttempts+1,blockedUntil).first();
@@ -1521,9 +1540,9 @@ async function screenInboundCaller(env,customerId,dialedNumber,callerNumber,call
   await env.DB.prepare("UPDATE avr_call_shield_events SET decision=?,reason=? WHERE call_id=?").bind(blocked?"rejected":"allowed",blocked?"repeat_caller_burst_limit":"within_screening_limits",id).run();
   return {blocked,reason:blocked?"repeat_caller_burst_limit":"within_screening_limits",attempts:Number(state?.attempt_count||0),cooldownUntil:blocked?state.blocked_until:null};
  }catch(error){
-  // Screening failure must not disable existing billing reservations or reject every legitimate caller.
+  // Inbound screening is a safety gate: unknown outcomes must never be treated as allowed.
   console.error("call_shield_screening_unavailable",String(error?.message||"screening_unavailable"));
-  return {blocked:false,reason:"screening_unavailable"};
+  return {blocked:true,reason:"screening_unavailable"};
  }
 }
 async function retellInboundWebhook(req,env){
@@ -2189,7 +2208,7 @@ async function route(req,env){
    if(!profile||profile.billing_model!=="customer_controlled_v1"){
     const legacyCustomer=!!(c.plan_key||c.stripe_subscription_id||isFlexCustomer(c));
     if(legacyCustomer)return json({available:false,legacyCustomer:true,billingModel:"legacy_v1"},200,origin,env);
-    return json({available:true,enrolled:false,billingModel:"customer_controlled_v1",serviceStatus:"not_started",callsEnabled:false,overageEnabled:false,overageCapCents:0,autoBundleRenewalEnabled:false,membership:null,minuteVault:{availableSeconds:0,reservedSeconds:0,includedAvailableSeconds:0,includedReservedSeconds:0,includedNextResetAt:null,disputedSeconds:0,availableMinutes:0,reservedMinutes:0,lifetimeCreditedSeconds:0,lifetimeConsumedSeconds:0,updatedAt:null},purchases:[],ledger:[],addons:[],canReceiveCalls:false},200,origin,env);
+    return json({available:true,enrolled:false,billingModel:"customer_controlled_v1",serviceStatus:"not_started",callsEnabled:false,overageEnabled:false,overageCapCents:0,autoBundleRenewalEnabled:false,membership:null,minuteVault:{availableSeconds:0,reservedSeconds:0,includedAvailableSeconds:0,includedReservedSeconds:0,includedNextGrantAt:null,disputedSeconds:0,availableMinutes:0,reservedMinutes:0,lifetimeCreditedSeconds:0,lifetimeConsumedSeconds:0,updatedAt:null},purchases:[],ledger:[],addons:[],canReceiveCalls:false},200,origin,env);
    }
    await expireCustomerControlledReservations(env,c.id);
    const [balance,purchases,ledger,addons]=await Promise.all([
@@ -2199,7 +2218,7 @@ async function route(req,env){
     env.DB.prepare("SELECT catalog_key,status,quantity,usage_cap,current_period_end,activated_at,canceled_at FROM avr_customer_addon_entitlements WHERE customer_id=? ORDER BY created_at DESC LIMIT 100").bind(c.id).all()
    ]);
    const membership=profile.membership_id?{key:profile.membership_key,status:profile.membership_status,currentPeriodEnd:profile.current_period_end}:null;
-   return json({available:true,billingModel:profile.billing_model,serviceStatus:profile.service_status,callsEnabled:Number(profile.calls_enabled)===1,overageEnabled:Number(profile.overage_enabled)===1,overageCapCents:Number(profile.overage_cap_cents||0),autoBundleRenewalEnabled:Number(profile.auto_bundle_renewal_enabled)===1,membership,minuteVault:{availableSeconds:balance.availableSeconds,reservedSeconds:balance.reservedSeconds,includedAvailableSeconds:balance.includedAvailableSeconds,includedReservedSeconds:balance.includedReservedSeconds,includedNextResetAt:balance.includedNextResetAt,disputedSeconds:balance.disputedSeconds,availableMinutes:Math.round(balance.availableSeconds/60*100)/100,reservedMinutes:Math.round(balance.reservedSeconds/60*100)/100,lifetimeCreditedSeconds:balance.lifetimeCreditedSeconds,lifetimeConsumedSeconds:balance.lifetimeConsumedSeconds,updatedAt:balance.updatedAt},purchases:purchases.results||[],ledger:ledger.results||[],addons:addons.results||[],canReceiveCalls:customerControlledMembershipActive(profile)&&profile.service_status==="active"&&Number(profile.calls_enabled)===1&&(balance.availableSeconds+balance.includedAvailableSeconds)>0&&balance.disputedSeconds===0},200,origin,env);
+   return json({available:true,billingModel:profile.billing_model,serviceStatus:profile.service_status,callsEnabled:Number(profile.calls_enabled)===1,overageEnabled:Number(profile.overage_enabled)===1,overageCapCents:Number(profile.overage_cap_cents||0),autoBundleRenewalEnabled:Number(profile.auto_bundle_renewal_enabled)===1,membership,minuteVault:{availableSeconds:balance.availableSeconds,reservedSeconds:balance.reservedSeconds,includedAvailableSeconds:balance.includedAvailableSeconds,includedReservedSeconds:balance.includedReservedSeconds,includedNextGrantAt:balance.includedNextGrantAt,disputedSeconds:balance.disputedSeconds,availableMinutes:Math.round(balance.availableSeconds/60*100)/100,reservedMinutes:Math.round(balance.reservedSeconds/60*100)/100,lifetimeCreditedSeconds:balance.lifetimeCreditedSeconds,lifetimeConsumedSeconds:balance.lifetimeConsumedSeconds,updatedAt:balance.updatedAt},purchases:purchases.results||[],ledger:ledger.results||[],addons:addons.results||[],canReceiveCalls:customerControlledMembershipActive(profile)&&profile.service_status==="active"&&Number(profile.calls_enabled)===1&&(balance.availableSeconds+balance.includedAvailableSeconds)>0&&balance.disputedSeconds===0},200,origin,env);
   }
   if(path==="/api/client/billing/customer-controlled/controls"&&req.method==="PATCH"){
    const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);

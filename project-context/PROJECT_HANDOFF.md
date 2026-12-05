@@ -3522,3 +3522,11 @@ Implementation addendum — validation checkpoint:
 - PR #411 is being updated to remove PR-write permission from the runner and let the orchestrator create PRs. Those revised workflow/script changes have not yet run because they are not on main. Re-run the dry-run after the reviewed merge and require a green Actions conclusion.
 - Remaining agent milestones: Workers AI binding and bounded planning/code generation, allowlisted patch validation, runner-to-ledger completion/error reconciliation, task selection from the governing master directive, recurring schedule with quotas/retry limits, branch protection, independent review, and the restricted merge policy.
 - No production API Worker, production D1, customer record, billing, Retell/telephony, production secret, DNS, or production configuration changed. No customer onboarding/checkout gate was changed.
+
+
+## Autonomous runner correction — 2026-12-05 — PR #411 UPDATED
+
+- PR #411 now also removes `pull-requests: write` from the GitHub Actions runner and updates `scripts/dev-agent-runner.mjs` to stop after its allowlisted branch push. The development Worker, which holds the separate repository-scoped GitHub credential, performs branch verification and PR creation.
+- The Worker reconciliation implementation was uploaded successfully to the development Worker. The existing one-shot task reconciled to PR #412 in isolated D1.
+- This correction is present on PR #411 head `505198e732e128192c3e5082177e1721094cf2b7`. It has not been merged to main, and the revised runner script has not yet had a green workflow run. The previous run's HTTP 403 is the reason for the architecture change.
+- The PR remains subject to founder review because it changes the development agent's runtime and GitHub Actions workflow. Do not merge it based on the earlier failing run alone. No recurring cron is configured.

@@ -37,7 +37,10 @@ jobs:
           assert.match(worker, /check-runs/);
           assert.ok(worker.includes('"/pulls/"+task.pr_number+"/merge"'));
           assert.match(worker, /dev_task_events/);
-          assert.match(runner, /taskClass !== "ai_code_change"/);\n          assert.match(runner, /task\\.patch/);\n          assert.match(runner, /git apply/);\n          assert.match(runner, /55000/);
+          assert.match(runner, /taskClass !== "ai_code_change"/);
+          assert.match(runner, /task\.patch/);
+          assert.match(runner, /git apply/);
+          assert.match(runner, /55000/);
           assert.match(runner, /path\.startsWith\("\.github\/"\)/);
           assert.match(runner, /secrets\?/);
           assert.match(runner, /git\(\["diff", "--check"\]\)/);

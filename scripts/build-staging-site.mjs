@@ -23,7 +23,7 @@ requireValue(/^pk_test_[A-Za-z0-9_-]+$/.test(clerkKey),
 
 await rm(out, { recursive: true, force: true });
 await mkdir(out, { recursive: true });
-const excluded = new Set([".git", ".github", "node_modules", "dist", "work", "outputs"]);
+const excluded = new Set([".git", ".github", "node_modules", "dist", "work", "outputs", "docs", "project-context", "scripts", "tests", "cloudflare", ".wrangler", "research"]);
 const textExtensions = new Set([".html", ".js", ".mjs", ".css", ".json", ".xml", ".txt", ".webmanifest", ".svg"]);
 async function copyTree(from, to) {
   for (const entry of await readdir(from, { withFileTypes: true })) {
@@ -38,6 +38,7 @@ async function copyTree(from, to) {
     }
     if (!entry.isFile()) continue;
     const ext = path.extname(entry.name).toLowerCase();
+    if ([".md", ".py", ".sql", ".toml"].includes(ext)) continue;
     if (textExtensions.has(ext)) {
       let text = await readFile(src, "utf8");
       text = text

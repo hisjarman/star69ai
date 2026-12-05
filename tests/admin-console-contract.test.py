@@ -112,4 +112,24 @@ for behavior in ["function filteredCustomerRows()", "function renderCustomers()"
 assert "URL.createObjectURL(blob)" in admin, "CSV export should generate a local download without a new API"
 assert "if(/^[\\s]*[=+\\-@]/.test(text))" in admin, "CSV export must neutralize spreadsheet formula injection"
 
+
+# The Command Center redesign must preserve every existing tab and expose operating help in-app.
+for expected in [
+    'class="cc-navigation"', 'Customer Operations', 'Receptionist Management',
+    'Billing &amp; Minute Vault', 'Quality &amp; Compliance', 'Platform &amp; Integrations',
+    'Founder Tools', 'id="operator-help"', 'data-open-help', 'data-scroll-target',
+    'ADMIN_CONSOLE_OPERATIONS_MANUAL.md', 'command-center.css', 'command-center.js'
+]:
+    assert expected in html, f"Command Center navigation/help is missing {expected}"
+
+# The approved Command Center palette and type system must remain present in its scoped stylesheet.
+command_css = (ROOT / "admin" / "command-center.css").read_text(encoding="utf-8")
+for token in ["#07111f", "#f461fe", "#43b4fe", "#34fd78", "Michroma", "Manrope", "IBM Plex Mono"]:
+    assert token.lower() in command_css.lower(), f"Command Center design token is missing {token}"
+assert 'fontFamily:\'"Manrope",sans-serif\'' in admin, "Clerk sign-in typography must follow the Command Center font system"
+assert "DM Sans" not in admin and "DM Mono" not in admin, "Retired Admin Console font references remain"
+
+# Platform connection copy must not imply that credentials prove an end-to-end workflow.
+assert "does not prove that a payment" in html.lower()
+
 print("Admin console contract checks passed.")

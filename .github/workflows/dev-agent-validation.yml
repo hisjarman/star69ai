@@ -39,6 +39,9 @@ jobs:
           assert.match(worker, /choices\?\.\[0\]\?\.message\?\.content/);
           assert.match(worker, /post_pr_review_approved/);
           assert.match(worker, /check-runs/);
+          assert.match(worker, /ghGraphQL/);
+          assert.match(worker, /reviewThreads/);
+          assert.match(worker, /combined.state!=="success"/);
           assert.ok(worker.includes('"/pulls/"+task.pr_number+"/merge"'));
           assert.match(worker, /dev_task_events/);
           assert.match(worker, /maybePlanNextTask/);

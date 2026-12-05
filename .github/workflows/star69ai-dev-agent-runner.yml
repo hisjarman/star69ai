@@ -6,7 +6,6 @@ on:
 
 permissions:
   contents: write
-  pull-requests: write
 
 concurrency:
   group: star69ai-dev-agent-${{ github.event.client_payload.task.id }}

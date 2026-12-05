@@ -170,3 +170,6 @@ The first empty-DB attempt using `cloudflare/schema.sql` failed atomically becau
 
 
 **D1 schema loader correction:** Wrangler's local multi-statement file path rejected the baseline at the second statement. The approach now uses a schema metadata JSON with one DDL object per request, validates an empty stage target and verifies object completeness. CI validates the DDL in memory before the guarded initializer can run. The new staging D1 remains empty/unbound; no customer data was created.
+
+
+**Staging D1 status:** the new isolated D1 has been initialized with schema only (31 tables, 44 indexes, 8 triggers); a per-table count check confirms zero rows. No production data or provider credentials were copied. It remains unbound; Worker deployment and provider configuration are pending.

@@ -26,13 +26,10 @@ for (const table of tables) {
   const count = await query('SELECT COUNT(*) AS rows FROM "' + table.name.replaceAll('"', '""') + '"');
   if (Number(count[0]?.rows || 0) !== 0) throw new Error("Staging D1 is not empty; refusing initialization.");
 }
-function idempotent(sql, type) {
-  return sql.replace(/^CREATE TABLE /i, "CREATE TABLE IF NOT EXISTS ")
-    .replace(/^CREATE UNIQUE INDEX /i, "CREATE UNIQUE INDEX IF NOT EXISTS ")
-    .replace(/^CREATE INDEX /i, "CREATE INDEX IF NOT EXISTS ")
-    .replace(/^CREATE TRIGGER /i, "CREATE TRIGGER IF NOT EXISTS ");
+function idempotent(sql) {
+  return sql.replace(/^(CREATE TABLE|CREATE UNIQUE INDEX|CREATE INDEX|CREATE TRIGGER)(?!\\s+IF NOT EXISTS)/i, "$1 IF NOT EXISTS");
 }
-for (const item of objects) await query(idempotent(item.sql, item.type));
+for (const item of objects) await query(idempotent(item.sql));
 const final = await query("SELECT type,name FROM sqlite_master WHERE type IN ('table','index','trigger') AND sql IS NOT NULL AND name NOT LIKE 'sqlite_%' AND name<>'_cf_KV'");
 const missing = [...expected].filter(name => !final.some(item => item.name === name));
 if (missing.length) throw new Error("Staging D1 initialization incomplete; missing: " + missing.join(", "));

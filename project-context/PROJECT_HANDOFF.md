@@ -3367,3 +3367,7 @@ CI showed direct Wrangler `d1 execute --file` is not suitable for the schema-onl
 
 ### Staging D1 loader validation
 The schema baseline is now stored as individual SQLite metadata statements in `cloudflare/staging-schema.json`. `scripts/init-staging-d1.mjs` checks the exact staging database, rejects unexpected objects or any non-empty tables, applies each object independently and verifies completeness. `scripts/validate-staging-schema.py` validates all 83 objects against in-memory SQLite. Remote initialization remains pending until CI passes.
+
+
+### Staging D1 initialized — 2026-12-04
+The isolated staging D1 now contains schema only: 31 application tables, 44 indexes, and 8 triggers. I queried each table and confirmed zero rows. The schema was copied from existing isolated staging metadata plus the account-lifecycle migration; no catalog rows or customer data were copied. The D1 is still not bound to a Worker. The initializer is idempotent and rejects any non-empty table.

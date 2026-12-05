@@ -1,3 +1,13 @@
+# Command Center action-to-API static audit — 2026-12-05
+
+- Added `docs/knowledge-base/ADMIN_COMMAND_CENTER_ACTION_ROUTE_AUDIT.md`, mapping the 14 Admin Console tabs and separate Pricing Catalog page to their Worker route families.
+- Source inspection confirms `/api/admin/*` requests pass through the central `requireAdmin(req,env)` guard before route handlers. This is a source-level finding, not a substitute for authenticated authorization tests.
+- Identified external side-effect operations requiring explicit confirmation/evidence and controlled testing: Retell sync, phone assignment, billing-protection webhook sync, demo-agent provisioning, prompt proposal approval/rollback, individual marketing email sends and Pricing Catalog writes.
+- Reconfirmed that the public `/health` panel indicates API reachability/configuration only, not successful end-to-end payments, calls, number routing or customer onboarding.
+- Static audit does not prove production route execution, role/tenant isolation, browser behavior, external provider transactions, inbound calls, deletion fulfillment or accessibility. These remain acceptance gates.
+
+---
+
 # Command Center initial UI implementation — 2026-12-05 — REVIEW REQUIRED / NOT DEPLOYED
 
 - Began the first application-facing phase on the existing Command Center, preserving all current 14 data-tab sections and the separate Pricing Catalog route.

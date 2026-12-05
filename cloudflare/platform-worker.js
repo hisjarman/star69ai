@@ -285,15 +285,15 @@ async function carryForwardCustomerControlledIncludedMinutes(env,customerId,curr
  return moved;
 }
 async function customerControlledBalance(env,customerId){
- const profile=await customerControlledBillingProfile(env,customerId);
+ const profile=await customerControlledBillingProfile(env,customerId);let nextGrantAt=null;
  if(profile?.billing_model==="customer_controlled_v1"){
   await expireCustomerControlledIncludedPeriods(env,customerId);
   const grant=await grantCustomerControlledIncludedAllowance(env,profile);
-  if(grant)await carryForwardCustomerControlledIncludedMinutes(env,customerId,grant.periodKey);
+  if(grant){nextGrantAt=grant.endsAt;await carryForwardCustomerControlledIncludedMinutes(env,customerId,grant.periodKey);}
  }
  const row=await env.DB.prepare("SELECT available_seconds,reserved_seconds,disputed_seconds,lifetime_credited_seconds,lifetime_consumed_seconds,updated_at FROM avr_minute_balances WHERE customer_id=? LIMIT 1").bind(customerId).first();
  const included=await env.DB.prepare("SELECT COALESCE(SUM(available_seconds),0) AS available_seconds,COALESCE(SUM(reserved_seconds),0) AS reserved_seconds FROM avr_included_minute_periods WHERE customer_id=? AND status='active'").bind(customerId).first();
- return {availableSeconds:Math.max(0,Number(row?.available_seconds||0)),reservedSeconds:Math.max(0,Number(row?.reserved_seconds||0)),includedAvailableSeconds:Math.max(0,Number(included?.available_seconds||0)),includedReservedSeconds:Math.max(0,Number(included?.reserved_seconds||0)),includedNextGrantAt:profile?.current_period_end||null,disputedSeconds:Math.max(0,Number(row?.disputed_seconds||0)),lifetimeCreditedSeconds:Math.max(0,Number(row?.lifetime_credited_seconds||0)),lifetimeConsumedSeconds:Math.max(0,Number(row?.lifetime_consumed_seconds||0)),updatedAt:row?.updated_at||null};
+ return {availableSeconds:Math.max(0,Number(row?.available_seconds||0)),reservedSeconds:Math.max(0,Number(row?.reserved_seconds||0)),includedAvailableSeconds:Math.max(0,Number(included?.available_seconds||0)),includedReservedSeconds:Math.max(0,Number(included?.reserved_seconds||0)),includedNextGrantAt:nextGrantAt,disputedSeconds:Math.max(0,Number(row?.disputed_seconds||0)),lifetimeCreditedSeconds:Math.max(0,Number(row?.lifetime_credited_seconds||0)),lifetimeConsumedSeconds:Math.max(0,Number(row?.lifetime_consumed_seconds||0)),updatedAt:row?.updated_at||null};
 }
 async function releaseCustomerControlledReservation(env,callId,status="released"){
  const row=await env.DB.prepare("SELECT customer_id,reserved_seconds,included_period_id,included_reserved_seconds,bundle_reserved_seconds FROM avr_minute_reservations WHERE call_id=? AND status='reserved' LIMIT 1").bind(callId).first();

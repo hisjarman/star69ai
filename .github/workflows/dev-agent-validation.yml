@@ -54,6 +54,7 @@ jobs:
           assert.match(worker, /status='queued' OR \(status='planning' AND updated_at<\?/);
           assert.ok(worker.includes("if(queued)await processQueuedTask(queued,env)"));
           assert.ok(worker.includes("WHERE id=? AND status='planning'"));
+          assert.ok(worker.includes("processQueuedTask(task,env)"));
           assert.match(worker, /planner_last_decision/);
           assert.match(worker, /planner_last_error/);
           assert.match(worker, /function validTaskSelection/);

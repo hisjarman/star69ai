@@ -3802,3 +3802,10 @@ PR #424 merged on `2026-12-06` with passing development validation, regression v
 - Explicitly enforce a white card with dark navy headings, body copy, price, and accessible blue CTA, overriding inherited theme/readability rules that produced low-contrast light text on a light surface. Keep the recommendation label high contrast and move it into normal flow on narrow screens.
 - Only the pricing page stylesheet and its cache-busting reference are changed. No pricing amounts, billing behavior, checkout, homepage hero, customer data, or production services are changed.
 - Validation required: inspect the Cloudflare Pages preview at 360px, 768px and 1280px; confirm the primary membership card is centered and every card text/CTA has strong contrast. Do not claim visual QA or production deployment until verified.
+
+
+## Pricing card dark-surface contrast correction — 2026-12-06 — PR pending
+- Founder reported the previous white-card correction still rendered pale text on a white surface. Replaced the pricing and minute-bundle card presentation with a deep navy/blue command-deck surface and forced high-contrast light text across nested elements, with bright blue CTAs. Applied the same contrast treatment to optional add-on cards.
+- Bumped the pricing stylesheet cache key to v3 so browsers fetch the corrected CSS.
+- Presentation-only: no prices, payment methods, checkout, billing logic, customer data, Workers, D1, or production settings changed.
+- Browser verification at 360px, 768px and 1280px and production deployment confirmation remain required; do not claim visual QA or live deployment until observed.

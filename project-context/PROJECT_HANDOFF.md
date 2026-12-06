@@ -3839,3 +3839,13 @@ PR #424 merged on `2026-12-06` with passing development validation, regression v
 - Moved the shared /readability.css to the final stylesheet position and bumped pricing-sales.css cache key to v4.
 - Presentation-only. No pricing, bundle amounts, Minute Vault rules, checkout, payment providers, customer data, Workers or D1 behavior changed.
 - Required before merge: inspect 360px, 768px and 1280px browser views and confirm comfortable reading, no overflow, and no unintended impact to the top hero/cards. Do not claim browser QA or production deployment until verified.
+
+
+# Public Star69AI overview page — 2026-12-06 — PR pending
+
+- Added `what-is-star69ai.html`, a public “What Is Star69AI?” overview explaining the managed AI receptionist service, supported call-handling capabilities, the done-for-you operating model, and the Star Crew role descriptions.
+- Used existing repository imagery only: `assets/image_hero.webp`, `assets/earth.jpeg`, and the four approved `assets/crew/*.svg` portraits. No new generated or third-party image assets were added.
+- Added page metadata, canonical URL, social preview metadata, AboutPage structured data, responsive layouts, and a sitemap entry.
+- Kept feature claims conditional on customer configuration, integrations and provider availability. Clarified that the Star Crew labels describe service roles, not four autonomous agents operating each account.
+- Scope is a new static public content page plus sitemap and handoff documentation. No pricing, checkout, authentication, customer data, Worker, D1, Retell resources, phone routing, secrets or production settings changed.
+- Before release: run applicable static/SEO checks; verify all image paths and navigation; inspect 360px, 768px and 1280px layouts; confirm the new page and sitemap entry on the deployed custom domain. Do not claim production publication until the merge and Cloudflare Pages deployment are verified.

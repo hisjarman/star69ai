@@ -1,3 +1,8 @@
+
+
+## Managed-service capability blueprint (2026-12-05)
+
+For all customer-facing receptionist, portal, admin, integration, support, billing, QA and operations work, read and follow `docs/STAR69AI_MANAGED_SERVICE_CAPABILITY_BLUEPRINT.md`. It extends this repository's industry expectations blueprint with the full Retell-backed agency capability catalogue, explicit provider/API limitations, managed change workflow, evidence-based capability status vocabulary, implementation matrix and phased acceptance plan. It does not authorize live provider, billing, production D1, secrets, DNS, legal/compliance or production Worker operations.
 # Founder delegation amendment — 2026-12-05
 
 The founder has explicitly delegated autonomous engineering PR review and merge authority to the Star69AI development agent. This amendment supersedes earlier wording that required founder approval for every application/runtime merge or limited autonomous merges to documentation-only changes.

@@ -1,6 +1,6 @@
 # Star69AI Crew Operations
 
-**Status:** Crew task engine implemented in code; production activation requires the additive D1 migration and successful deployment verification.
+**Status:** PR #446 merged; production D1 migration applied; Worker deployed at 100% traffic. Cloudflare Pages production UI deployment is queued and must be verified before calling the customer interface live.
 **Product model:** Managed AI receptionist with human oversight.
 
 ## Operating model
@@ -83,3 +83,10 @@ Customers can submit a change request from Mission Control. It enters `approval_
 
 ### Production activation gate
 Before merge/deploy: export a D1 backup, apply the additive migration to the verified production binding `avr-trust-lab` (UUID `6cf68b12-2aa8-4ed4-9f92-8a7824520d1a`), verify both tables and indexes, then merge/deploy. Do not apply to staging or the dev-agent ledger.
+
+### Deployment verification — 2026-12-06
+- PR #446 merged as `e5f8432405931f1d74d4d15048ef8400a0413cfe`; all PR checks including CodeQL passed.
+- Production D1 migration applied after a full SQL export backup. Both Crew tables, three indexes and the immutable-event update trigger were verified on `avr-trust-lab`. The delete trigger was removed so account deletion can cascade.
+- Worker `avr-platform-api` deployed version `e8db0bde-abf8-4516-8943-8e0a6226ce21` at 100% traffic.
+- Cloudflare Pages production deployment `57ad36d2-fb3d-4f4d-8b85-ca27e133659b` for the merged commit was still queued at the last check. Do not claim the client/admin Crew interface is live until that deployment completes.
+- No authenticated customer end-to-end task was submitted during deployment verification; perform one controlled smoke test after Pages completes.

@@ -1,3 +1,15 @@
+# Isolated staging recovery on current main — 2026-12-06
+
+- The earlier staging PR #399 was 31 commits behind current main and diverged, so it is not safe to merge as-is. Its six validation workflows passed on its historical head, but that does not validate current main.
+- Ported the staging-only workflows, static-site build guard, isolated D1 schema metadata, and staging Worker config onto a fresh branch from current main: `feat/isolated-staging-environments-rebased-2026-12-06`.
+- Reapplied the staging Worker fail-closed guard to the current main Worker rather than replacing current production code with the older PR snapshot.
+- Dedicated staging resources exist: Pages project `star69ai-staging` and D1 `star69ai-staging` (ID `8d360443-2052-459c-b12c-62e5998ba51f`). No staging Worker deployment or staging Pages deployment is verified yet.
+- Required protected GitHub settings are still missing/unverified: `CLOUDFLARE_STAGING_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `STAGING_API_BASE`, `STAGING_CLERK_FRONTEND_API`, and `STAGING_CLERK_PUBLISHABLE_KEY`. Staging Worker secrets also require isolated Clerk development credentials, Stripe test secret/webhook secret, PayPal sandbox credentials, and a verified Retell test workspace.
+- Do not copy production secrets into staging. Do not enable live checkout or Retell live routing in staging. Do not deploy or enable public onboarding until staging auth, tenant isolation, provisioning, controlled test calls, Call Shield, usage, and sandbox payment/webhook tests pass.
+- This recovery is code/config only. It does not deploy the Worker/Pages staging environment or modify production settings.
+
+---
+
 # Autonomous development agent — queued-task recovery — 2026-12-06 — PR #438 MERGED / DEV WORKER DEPLOYED
 
 - PR #438 merged to `main` as `db930aeb8dd94707f0d0802f5cc3baba35faafd3` after the autonomous-agent validation, CodeQL, JavaScript/TypeScript analysis, and Cloudflare Pages checks passed.

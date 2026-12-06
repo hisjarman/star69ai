@@ -3624,3 +3624,9 @@ PR #424 merged on `2026-12-06` with passing development validation, regression v
 ## 2026-12-06 — Planner avoids repeated deferred scopes
 
 - After PR #429 deployed, the live planner correctly deferred `Implement membership billing and Minute Vault` because open PR #407 already covered the scope. To prevent repeated 30-minute retries of the same blocked area, include the previous planner decision in the next selection prompt and explicitly require the model to choose a different uncovered launch-critical source/test task.
+
+
+## 2026-12-06 — Bounded overlap re-selection
+
+- PR #431 added previous-decision context. The live planner still proposed membership billing/Minute Vault, which correctly overlapped PR #407; the overlap guard deferred it, but the planner did not move to another subsystem.
+- PR #432 adds up to two bounded re-selection attempts after an overlap, explicitly excluding the rejected scope, and strips non-scope PR body sections (Evidence/Safety/Validation/etc.) from overlap matching to avoid false positives from explanatory text. If no uncovered task is found, it safely defers for 30 minutes.

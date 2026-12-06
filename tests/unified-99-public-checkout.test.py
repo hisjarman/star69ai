@@ -282,3 +282,19 @@ assert 'finalNoticeSent' in worker
 
 assert "notificationAddress:status===" in worker
 assert "Send the final notice manually to" in admin_script
+
+# Minute bundles are customer-initiated one-time purchases only. No automatic
+# overage consent, saved-card collection, or recurring bundle renewal is offered.
+assert "No automatic overages or surprise usage charges" in dashboard
+assert "Unused monthly included minutes expire at the end of each paid billing period" in dashboard
+assert "Purchased Minute Vault credits never expire" in dashboard
+assert "I authorize Star69AI to charge my saved card automatically" not in dashboard
+assert "Add card for automatic overage" not in dashboard
+assert "Automatic minute-bundle renewal is not offered" in dashboard
+assert "No automatic overages or surprise usage charges" in client_js
+assert "/api/client/overage-payment-method/setup" not in client_js
+assert 'if(bundleMode!=="one_time")throw Error("recurring_minute_bundles_not_offered")' in worker
+assert "billing_type='one_time'" in worker
+assert "minute_bundles_only_no_overage" in worker
+
+print("Minute-only customer-facing billing assertions passed.")

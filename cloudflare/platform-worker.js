@@ -73,9 +73,7 @@ async function reserveSubscriptionCall(env,customer,usage,callId){
  if(!callId)return 0;
  const included=Math.max(0,Number(usage.currentIncludedMinutes||planInfo[customer.plan_key]?.minutes||customer.included_minutes||0));
  const vaultBudget=Math.max(0,Number(usage.balanceMinutes||0)+Number(usage.usedFromVaultThisMonth||0));
- const overageAuthorized=!!customer.stripe_payment_method_id&&customer.overage_payment_status==="active";
- const overageBudget=overageAuthorized?subscriptionOverageCap(customer):0;
- const maxUsageMs=(included+vaultBudget+overageBudget)*60000;
+ const maxUsageMs=(included+vaultBudget)*60000;
  const monthStart=Date.UTC(new Date().getUTCFullYear(),new Date().getUTCMonth(),1);
  const rows=await env.DB.prepare("SELECT start_timestamp,duration_ms FROM avr_calls WHERE customer_id=? AND start_timestamp>=?").bind(customer.id,Math.floor(monthStart/1000)).all();
  let usedMs=0;
@@ -1574,6 +1572,8 @@ async function retellInboundWebhook(req,env){
   return {call_inbound:{override_agent_id:demoAgentId,agent_override:{agent:{max_call_duration_ms:180000}}}};
  }
  if(!number?.customer_id||!number.agent_id)return {call_inbound:{reject:true}};
+ const assignedAgent=await env.DB.prepare("SELECT customer_id FROM avr_agents WHERE agent_id=? LIMIT 1").bind(number.agent_id).first();
+ if(!assignedAgent||assignedAgent.customer_id!==number.customer_id)return {call_inbound:{reject:true}};
  const customer=await env.DB.prepare("SELECT * FROM avr_customers WHERE id=? LIMIT 1").bind(number.customer_id).first();
  if(!customer||customer.status!=="active")return {call_inbound:{reject:true}};
  // A dialed number may only invoke its exact assigned agent; never accept a
@@ -1603,7 +1603,7 @@ async function retellInboundWebhook(req,env){
  if(!["active","trialing"].includes(customer.subscription_status)&&!prepaid)return {call_inbound:{reject:true}};
  const usage=await refreshMinuteVault(env,customer),cap=subscriptionOverageCap(customer),periodKey=new Date().toISOString().slice(0,7);
  const reservedMs=await reserveSubscriptionCall(env,customer,usage,callId);
- if(reservedMs<60000){await sendOverageProtectionNotice(env,customer,periodKey,"blocked_75",Number(usage.billableOverageMinutes||0),cap,cap);return {call_inbound:{reject:true}}}
+ if(reservedMs<60000)return {call_inbound:{reject:true}}
  const over=Number(usage.billableOverageMinutes||0);
  
  return {call_inbound:{override_agent_id:agentId,agent_override:{agent:{max_call_duration_ms:Math.min(reservedMs,shieldSettings.maxCallDurationMinutes*60000)}}}};
@@ -1677,7 +1677,7 @@ async function retellWebhook(req,env){
   const controlled=customer?await customerControlledBillingProfile(env,customer.id):null;
   if(customer&&customer.status==="active"&&!isFlexCustomer(customer)&&controlled?.billing_model!=="customer_controlled_v1"){
    const usage=await refreshMinuteVault(env,customer),limit=subscriptionOverageCap(customer),periodKey=new Date().toISOString().slice(0,7),over=Number(usage.billableOverageMinutes||0);
-   if(over>0){try{await billSubscriptionOverage(env,customer,usage)}catch(e){console.error("overage_billing_failed",customer.id,e.message)}}
+   // No automatic overage billing: the customer must purchase another minute bundle.
    if(limit>0&&over>=Math.max(1,Math.ceil(limit*0.5)))await sendOverageProtectionNotice(env,customer,periodKey,"warning_50",over,limit,limit);
    if(over>=limit)await sendOverageProtectionNotice(env,customer,periodKey,"blocked_75",over,limit,limit);
   }

@@ -3602,3 +3602,6 @@ Implementation addendum — validation checkpoint:
 - After PR #422 was merged and deployed, the next autonomous selection chose `Implement Phase 6: Future Expansion Architecture`. The generated patch was documentation-only; the independent AI reviewer rejected it before GitHub dispatch. The task was marked blocked, with no branch, runner execution, or PR created.
 - Add a deterministic source/test-file requirement after patch generation and strengthen the planner prompt to exclude documentation-only roadmap/future-expansion tasks unless the founder explicitly requests documentation. This prevents the agent from spending code-generation/review budget on tasks that do not advance implementation.
 - Preserve the existing safety boundaries, JSON mode, open-PR scope overlap guard, 7,000-neuron daily cap, three-task daily cap, and no-live-provider-operation rule.
+
+
+PR #424 merged on `2026-12-06` with passing development validation, regression validation, CodeQL, and Cloudflare Pages checks. It adds deterministic rejection of generated documentation-only patches and strengthens launch-critical task selection. PR #425 expands the planner's open-PR inventory from 25 to 100 entries because older billing/Minute Vault PRs #354 and #357 were missing from the prior context.

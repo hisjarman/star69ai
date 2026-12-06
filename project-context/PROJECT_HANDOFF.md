@@ -1,3 +1,14 @@
+# Autonomous development agent — daily AI budget reserve and duplicate-task cleanup — 2026-12-06
+
+- Confirmed the development Worker had consumed 7,058.41 recorded neurons on 2026-12-06 against its 7,000-neuron internal ceiling. The final inference crossed the pre-call check by 58.41 neurons; this was an internal budget-boundary issue, not evidence that paid usage was authorized.
+- Set the development-agent daily ceiling to 5,000 neurons, reserving a 5,000-neuron planning allocation within Cloudflare's 10,000-neuron Free allowance for customer-facing Crew tasks and other Workers AI use. Account-wide usage is shared; the reserve is a target and must not be described as guaranteed available balance.
+- Added a planner-level budget check before repository-context collection/inference. When the development ceiling is reached, the planner records a deferral until 00:05 UTC after the next daily reset; queued work remains safely queued. The one-minute Cron Trigger remains in place so queued work can resume without manual intervention.
+- Confirmed the queued task “Update client dashboard usage display” was already implemented by merged PR #443 and is present in `client/client.js` and `client/index.html`; its duplicate task entry was cancelled in the isolated development ledger with an audit event. No customer-facing code or production data was changed by this cleanup.
+- Scope: isolated `star69ai-dev-agent` source, validation workflow, autonomous-agent operating architecture and this handoff only. No production API Worker, customer D1, billing, Retell, phone numbers, DNS, secrets, or paid services changed.
+- Required validation: Worker syntax, runner syntax, static safety-contract assertions, full repository CI and CodeQL. Deploy only the isolated development Worker from the reviewed merged source while preserving all existing bindings and Cron Trigger.
+
+---
+
 # Client Mission Control layout and navigation correction — 2026-12-06 — PR pending
 
 - Fixed malformed HTML in `client/index.html`: the Phone Numbers page had one extra closing `</div>` after the assigned-number list. That tag prematurely closed the shared client layout/content containers, leaving subsequent page panels outside their intended parent and causing the reported page/menu overlap and broken page rendering.

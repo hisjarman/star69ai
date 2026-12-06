@@ -110,7 +110,10 @@ jobs:
           assert.ok(worker.includes("This newer delegation supersedes every older low-risk-only"));
           assert.match(worker, /dev_agent_state/);
           assert.match(worker, /neurons:/);
-          assert.match(worker, /maxNeuronsPerDay:7000/);
+          assert.match(worker, /const MAX_DAILY_NEURONS=5000;/);
+          assert.match(worker, /maxNeuronsPerDay:MAX_DAILY_NEURONS/);
+          assert.match(worker, /daily_ai_budget_deferred/);
+          assert.match(worker, /setUTCHours\(24,5,0,0\)/);
           assert.match(worker, /autonomous_task_selected/);
           assert.match(worker, /STAR69AI_MASTER_DEVELOPMENT_DIRECTIVE/);
           assert.match(worker, /sha:headSha/);

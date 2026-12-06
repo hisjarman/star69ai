@@ -3612,3 +3612,10 @@ PR #424 merged on `2026-12-06` with passing development validation, regression v
 - PR #426 expanded the planner to inspect up to 100 open PRs; the active Worker deployment is `e97f5ba3-b9fc-4930-a78d-2d2193f6cfc2` (version `4bd65840-9f47-47a2-8d67-1c7b86f9c8db`, 100% traffic).
 - The `2026-12-06T00:02:36Z` planner response was valid JSON but returned `shouldWork:true` with an empty title; the Worker safely rejected it as `autonomous_task_selection_invalid`. PR #427 adds one semantic schema-repair attempt and a 30-minute bounded defer if required fields remain missing.
 - Failed/unsuitable task records from the earlier malformed-JSON and documentation-only attempts are cancelled. Preserve neuron counters (`neurons:2026-12-05` = `2787.82`; `neurons:2026-12-06` = `268.60` at the time of this note) when resetting planner cooldown.
+
+
+## 2026-12-06 — Task/title coherence and full-scope overlap guard
+
+- PR #427 added one bounded schema-repair attempt and validated that planner output contains a title, task description, and 2–8 acceptance criteria. The live planner then selected `Implement self-service onboarding and account activation` but supplied task text `Complete the customer-controlled membership and Minute Vault implementation`; the acceptance criteria also included Minute Vault. The task was safely blocked before runner dispatch because the plan did not have sufficient implementation context.
+- Add a title/task coherence check and compare the combined task title, description, and acceptance criteria against all open PR titles, branches, and bodies. Treat overlap in protected launch-critical scopes (billing, membership, Minute Vault, onboarding, telephony, admin, security) as a deterministic deferral even when the task title itself uses different words.
+- No branch or runner was created for task `c5a03c66-4c09-495e-85d2-4c14dfaec896`; it was canceled in the isolated D1 ledger. Preserve all neuron counters.

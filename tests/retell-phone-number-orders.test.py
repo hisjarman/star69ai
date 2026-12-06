@@ -70,6 +70,8 @@ checks = [
     'inbound_agents:[],inbound_agent_id:null,outbound_agents:[{agent_id:agentId,weight:1}]',
     'inbound_agents:[],inbound_agent_id:null,inbound_webhook_url:',
     'retell_inbound_fail_closed_verification_failed',
+    'RETELL_INBOUND_DEMO_ALLOWLIST.get(row.phone_number)===row.agent_id',
+    '(row.customer_id&&row.agent_id)',
     'const verified=await retellApi(env,"/get-phone-number/"+encodeURIComponent(row.phone_number),"GET")',
     'const verified=await retellApi(env,"/get-phone-number/"+encodeURIComponent(phone),"GET")',
 ]

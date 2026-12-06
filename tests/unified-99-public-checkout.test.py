@@ -35,12 +35,12 @@ assert "unused included minutes expire at the end of each paid monthly period" i
 assert "50 minutes $24.50" in get_started and "2,500 minutes $475" in get_started
 
 print("Unified public checkout and guided onboarding assertions passed.")
-# New unified-membership accounts are isolated from legacy automatic overages.
+# All membership customers are minute-bundle only; no automatic overage capacity or invoice path.
 assert 'membership_99:{name:"Star69AI Membership",price:99,minutes:400' in worker
-assert 'customer?.plan_key==="membership_99"' in worker
-assert 'unified_membership_overage_disabled' in worker
-assert 'if(customer?.plan_key==="membership_99"||(!customer?.plan_key&&Number(customer?.included_minutes)===400))return 0' in worker
-assert 'automatic_overages_not_available_for_unified_membership' in worker
+assert "function subscriptionOverageCap(_customer)" in worker
+assert 'minute_bundles_only_no_overage' in worker
+assert 'automatic_overages_not_offered_minute_bundles_only' in worker
+assert 'overageEnabled:false,overageCapCents:0,autoBundleRenewalEnabled:false' in worker
 # Legacy avr_customers.plan_key CHECK only permits starter/growth/pro; the new membership must use NULL + 400 minutes.
 assert "plan_key=CASE WHEN ? IN ('flex','membership_99') THEN NULL" in worker
 assert "plan_key=CASE WHEN plan_key='membership_99' OR ?='membership_99' THEN NULL" in worker

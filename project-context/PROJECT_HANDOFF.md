@@ -1,3 +1,13 @@
+# Customer usage visibility — rebased implementation — 2026-12-06
+
+- Ported the customer-usage work from PR #441 onto current main after the staging recovery merge advanced main.
+- Added authenticated tenant-scoped `GET /api/client/usage-summary` in the current platform Worker; customer identity is resolved server-side.
+- Mission Control displays monthly used minutes, total remaining, purchased Minute Vault, included balance and reserved minutes. Lightweight usage refresh runs every 30 seconds while signed in and when the tab becomes visible.
+- Preserves legacy and Flex billing behavior. Does not enable checkout, alter payment flags, change production D1 data, or modify Retell configuration.
+- This rebased PR supersedes the original PR #441 branch. Run all required CI and CodeQL before merge. Production Worker deployment and authenticated live customer verification remain separate release steps.
+
+---
+
 # Isolated staging recovery on current main — 2026-12-06
 
 - The earlier staging PR #399 was 31 commits behind current main and diverged, so it is not safe to merge as-is. Its six validation workflows passed on its historical head, but that does not validate current main.

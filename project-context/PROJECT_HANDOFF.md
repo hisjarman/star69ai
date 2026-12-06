@@ -1,3 +1,14 @@
+# Managed-service capability blueprint — 2026-12-05 — PR preparation
+
+- Added `docs/STAR69AI_MANAGED_SERVICE_CAPABILITY_BLUEPRINT.md` as the detailed companion to the governing industry expectations blueprint.
+- Defines the complete agency-grade customer experience: discovery, onboarding, business knowledge, receptionist behavior, inbound call handling, phone provisioning, integrations, customer Mission Control, analytics, support, agency operations, change requests, QA, trust and billing.
+- Records the Retell number API limitation accurately: documented API purchase by area code or known exact number; the documented list endpoint is not unpurchased inventory search. Does not invent a live inventory endpoint or add a second carrier.
+- Adds an evidence-based capability status vocabulary, initial implementation matrix, phased delivery order and strict acceptance definition.
+- This is a documentation/specification change only. No application source, production Worker, D1 schema/data, billing, customer record, Retell agent/number, secrets, DNS or production settings changed.
+- The implementation matrix is an initial audit baseline, not a claim of production readiness. The next engineering task is a repository-wide evidence audit mapping each capability to current UI, Worker routes, D1 schema, provider support, tests, deployment state and operational instructions. Do not change status without evidence.
+
+---
+
 # Autonomous development agent — queued-task recovery — 2026-12-06 — PR #438 MERGED / DEV WORKER DEPLOYED
 
 - PR #438 merged to `main` as `db930aeb8dd94707f0d0802f5cc3baba35faafd3` after the autonomous-agent validation, CodeQL, JavaScript/TypeScript analysis, and Cloudflare Pages checks passed.

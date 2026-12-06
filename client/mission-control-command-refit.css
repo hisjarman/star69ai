@@ -96,3 +96,33 @@ h1,h2,h3,.cockpit-brand-word{font-family:"Michroma","Manrope",sans-serif!importa
 .star-crew-slogan::before,.star-crew-slogan::after{content:"";display:inline-block;width:clamp(10px,2vw,28px);height:1px;margin:0 10px 4px;background:linear-gradient(90deg,transparent,rgba(67,180,254,.65))}
 .star-crew-slogan::after{background:linear-gradient(90deg,rgba(67,180,254,.65),transparent)}
 @media(max-width:760px){.star-crew-slogan{display:none}}
+
+/* Star Crew visual command deck — first-screen roster inspired by the approved concept. */
+body:has(#workspace){background:
+ radial-gradient(ellipse at 50% 0%,rgba(23,93,166,.20),transparent 44%),
+ radial-gradient(ellipse at 92% 22%,rgba(112,44,153,.13),transparent 32%),
+ linear-gradient(180deg,#020713 0%,#061329 54%,#020713 100%)!important}
+#workspace .star-crew-command{position:relative;isolation:isolate;overflow:hidden;margin:0 0 22px;padding:clamp(16px,2vw,26px);border:1px solid rgba(67,180,254,.48);border-radius:15px;background:linear-gradient(135deg,rgba(4,17,42,.97),rgba(8,20,49,.93) 52%,rgba(26,14,50,.92));box-shadow:0 18px 48px rgba(0,0,0,.34),inset 0 1px rgba(255,255,255,.08),0 0 28px rgba(67,180,254,.09)}
+#workspace .star-crew-command:before{content:"";position:absolute;inset:0;z-index:-1;opacity:.48;background:radial-gradient(ellipse at 50% 0%,rgba(67,180,254,.25),transparent 58%),repeating-linear-gradient(0deg,transparent 0 39px,rgba(67,180,254,.045) 40px),repeating-linear-gradient(90deg,transparent 0 39px,rgba(67,180,254,.035) 40px)}
+.star-crew-command-head{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:18px}
+.star-crew-command-head h2{margin:5px 0 7px;font-size:clamp(20px,2vw,29px);color:#F4F8FF}
+.star-crew-command-head p{margin:0;color:#B7CBE2;font-size:15px}
+.crew-online-indicator{flex:0 0 auto;display:inline-flex;align-items:center;gap:9px;padding:9px 12px;border:1px solid rgba(52,253,120,.4);border-radius:6px;background:rgba(52,253,120,.08);color:#9AFFBA;font:600 11px "IBM Plex Mono",monospace;letter-spacing:.06em}
+.crew-online-indicator i,.crew-card-status i{width:8px;height:8px;border-radius:50%;background:#34FD78;box-shadow:0 0 12px #34FD78}
+.star-crew-roster{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+.star-crew-card{--crew-accent:#43B4FE;min-width:0;overflow:hidden;border:1px solid color-mix(in srgb,var(--crew-accent) 72%,transparent);border-radius:11px;background:linear-gradient(180deg,rgba(7,21,47,.92),rgba(3,12,29,.98));box-shadow:0 0 19px color-mix(in srgb,var(--crew-accent) 15%,transparent),inset 0 1px rgba(255,255,255,.07);transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+.star-crew-card:hover{transform:translateY(-3px);border-color:var(--crew-accent);box-shadow:0 8px 28px color-mix(in srgb,var(--crew-accent) 22%,transparent)}
+.crew-dex{--crew-accent:#F461FE}.crew-guardian{--crew-accent:#43B4FE}.crew-relay{--crew-accent:#34FD78}
+.crew-portrait{height:clamp(150px,18vw,230px);overflow:hidden;background:radial-gradient(ellipse at 50% 28%,color-mix(in srgb,var(--crew-accent) 30%,transparent),transparent 68%),#08152D;border-bottom:1px solid color-mix(in srgb,var(--crew-accent) 58%,transparent)}
+.crew-portrait img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 28%;filter:saturate(1.08) contrast(1.04)}
+.crew-card-copy{padding:13px 14px 14px;text-align:center}
+.crew-card-copy h3{margin:0 0 5px;color:#F6FAFF;font-size:clamp(17px,1.5vw,22px)}
+.crew-role{display:block;color:var(--crew-accent);font:700 11px "IBM Plex Mono",monospace;letter-spacing:.12em}
+.crew-card-copy p{min-height:42px;margin:9px 0 11px;color:#D2E1F2;font-size:14px;line-height:1.5}
+.crew-card-status{display:inline-flex;align-items:center;gap:7px;color:#A8F6C0;font:600 12px "IBM Plex Mono",monospace}
+.crew-card-status i{width:7px;height:7px}
+.star-crew-footnote{margin:14px 0 0;color:#A8BCD4;font-size:12px;line-height:1.55}
+.crew-directory-portrait{display:block;width:100%;height:220px;object-fit:cover;object-position:center 28%;margin:0 0 16px;border:1px solid rgba(67,180,254,.36);border-radius:9px;background:#07162D;box-shadow:0 0 20px rgba(67,180,254,.10)}
+@media(max-width:900px){.star-crew-roster{grid-template-columns:repeat(2,minmax(0,1fr))}.crew-portrait{height:220px}}
+@media(max-width:520px){.star-crew-command-head{align-items:flex-start;flex-direction:column}.star-crew-roster{gap:9px}.crew-portrait{height:clamp(145px,48vw,205px)}.crew-card-copy{padding:11px 9px}.crew-card-copy p{font-size:13px;min-height:58px}}
+@media(prefers-reduced-motion:reduce){.star-crew-card{transition:none}}

@@ -1,3 +1,27 @@
+# Mission Control original artwork integrated — 2026-12-06
+
+- Added all seven founder-supplied visual assets from the main repository assets directory to this implementation branch: four original crew portraits, empty spaceship deck background, desktop dashboard reference, and mobile dashboard reference.
+- Replaced the temporary SVG roster portraits in client/index.html with the exact approved PNG artwork: Eli (female, blue), Dex (male, purple), Guardian (cyan), Relay (green). Kept the original names, roles, card order, accessible alt text and existing client workflows.
+- Applied the empty spaceship-deck image as the authenticated Mission Control background with a dark readability overlay. On mobile (520px and below), the roster changes to the requested single-column stack in Eli → Dex → Guardian → Relay order.
+- Desktop and mobile dashboard reference images are retained in assets/ as the approved visual references; they are not substituted for the functioning, responsive portal.
+- Pricing, legal copy, authentication, tenant data, APIs, billing, D1, Workers, Retell and telephony behavior were not changed.
+- Still required before merge/deploy: run repository checks and inspect authenticated portal at 360px, 768px and 1280px; verify original PNGs and background load, mobile drawer works, no horizontal overflow, and compare logo with Admin Command Center. Do not claim visual QA or production deployment until observed.
+
+---
+
+# Mission Control visual correction — 2026-12-06 — implementation PR in progress
+
+- Founder approved a coordinated client/admin presentation correction after reporting mobile layout breakage, inconsistent client logo, persistent green interface color, incorrect crew portraits, and a client dashboard that did not match the approved starship command-deck concept.
+- Recovered the four previously generated original Star Crew portraits from the Library: Eli, Dex, Guardian, and Relay. The original files were materialized and optimized locally, but still need to be added as binary repository assets before the avatar replacement can be considered complete. Keep the currently committed portrait paths until those assets are committed.
+- Client header and sidebar brand asset now use the same `assets/main_logo.webp` lockup as the admin Command Center.
+- Added a final unified client Mission Control visual layer: blue/purple primary controls and navigation, green reserved for positive/live status, starship-style roster cards, mobile header/slogan layout, responsive 2-column crew and metric grids, safe-area-aware navigation drawer, and content overflow protection.
+- Removed a malformed literal `\n` sequence from the client document head and bumped the refit stylesheet cache version.
+- Scope is presentation-only: no API, auth, tenant access, customer data, billing, D1, Worker, Retell, phone routing, or production settings changed.
+- Required validation before merge/deploy: CI and CodeQL, browser checks at 360px, 768px, and 1280px, confirm the original avatar assets render, verify mobile drawer open/close and all dashboard modules remain below the persistent header, and compare client logo with admin logo.
+- Do not claim mobile visual verification or production deployment until those checks are observed.
+
+---
+
 
 
 # Star Crew Mission Control visual redesign — 2026-12-06 — PR pending

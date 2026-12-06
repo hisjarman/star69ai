@@ -69,6 +69,9 @@ checks = [
     "sync_and_assign_the_purchased_retell_number_to_this_customer_first",
     'inbound_agents:[],inbound_agent_id:null,outbound_agents:[{agent_id:agentId,weight:1}]',
     'inbound_agents:[],inbound_agent_id:null,inbound_webhook_url:',
+    'retell_inbound_fail_closed_verification_failed',
+    'const verified=await retellApi(env,"/get-phone-number/"+encodeURIComponent(row.phone_number),"GET")',
+    'const verified=await retellApi(env,"/get-phone-number/"+encodeURIComponent(phone),"GET")',
 ]
 for check in checks:
     assert check in worker, f"Missing worker safety guard: {check}"

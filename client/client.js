@@ -494,9 +494,27 @@ function renderAgentRequests(items){
    }).join(""):'<div class="empty">No intelligence reports yet. The system analyzes each call when Retell marks it call_analyzed.</div>';
   }catch(e){status.textContent="Could not load intelligence: "+e.message;root.innerHTML='<div class="empty">Intelligence data is temporarily unavailable.</div>'}
  }
+ async function loadCrewTasks(){
+  const root=$("#crew-task-list");if(!root)return;
+  try{const d=await api("/api/client/crew/tasks"),tasks=d.tasks||[];
+   const labels={running:"Running",completed:"Completed",approval_required:"Awaiting Star69AI review",approved_for_human_execution:"Approved for human fulfillment",rejected:"Not approved",failed:"Could not complete"};
+   root.innerHTML=tasks.length?tasks.map(t=>'<article class="resource"><div><b>'+safe(t.role.toUpperCase())+' · '+safe(t.task_type.replaceAll("_"," "))+'</b><span class="small">'+safe(t.request_summary)+'</span><span class="small">Status: '+safe(labels[t.status]||t.status)+' · '+safe(new Date(t.created_at).toLocaleString())+'</span>'+(t.result?.summary?'<p>'+safe(t.result.summary)+'</p>':t.result?.finding?'<p>'+safe(t.result.finding)+'</p>':t.result?.guidance?'<p>'+safe(t.result.guidance)+'</p>':"")+'</div></article>').join(""):'<div class="empty">No Crew activity yet. Run a read-only review or submit a managed request.</div>';
+  }catch(e){root.innerHTML='<div class="empty">Crew activity unavailable: '+safe(e.message)+'</div>'}
+ }
+ async function submitCrewTask(role,taskType,summary){
+  const status=$("#crew-task-status");if(status)status.textContent="Crew is processing the task…";
+  try{const d=await api("/api/client/crew/tasks",{method:"POST",body:JSON.stringify({role,taskType,summary,idempotencyKey:"crew-"+crypto.randomUUID()})});
+   if(status)status.textContent=d.status==="approval_required"?"Request sent to Star69AI for human review.":d.status==="completed"?"Task completed and recorded.": "Task status: "+d.status;
+   await loadCrewTasks();
+  }catch(e){if(status)status.textContent="Could not submit task: "+e.message;note(e.message,true)}
+ }
  async function loadCrewOperations(){
   const set=(id,message)=>{const node=$("#"+id);if(node)node.textContent=message};
   set("crew-eli-status","Navigator interface is available in this workspace.");
+  $("#crew-task-list")?.querySelector(".empty")&&loadCrewTasks();
+  document.querySelectorAll("[data-crew-run]").forEach(b=>{if(b.dataset.boundCrew==="1")return;b.dataset.boundCrew="1";b.addEventListener("click",()=>{const [role,type]=b.dataset.crewRun.split(":");b.disabled=true;submitCrewTask(role,type,"Run the standard read-only "+type.replaceAll("_"," ")+" for my account.").finally(()=>b.disabled=false)})});
+  const form=$("#crew-change-request-form");if(form&&!form.dataset.bound){form.dataset.bound="1";form.addEventListener("submit",e=>{e.preventDefault();const b=$("#crew-change-submit");b.disabled=true;submitCrewTask($("#crew-change-role").value,"managed_change_request",$("#crew-change-summary").value.trim()).then(()=>{form.reset()}).finally(()=>b.disabled=false)})}
+  loadCrewTasks();
   const [dex,guardian,relay]=await Promise.allSettled([
    api("/api/client/intelligence"),
    api("/api/client/call-shield"),

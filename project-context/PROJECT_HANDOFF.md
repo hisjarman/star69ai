@@ -3765,3 +3765,13 @@ PR #424 merged on `2026-12-06` with passing development validation, regression v
 - Updated only the client/admin HTML stylesheet/font references. Existing routes, event handlers, APIs, customer data, authentication and authorization were not changed.
 - Branch: `feat/mission-control-command-interface-2026-12-06`. No merge or production deployment performed.
 - Validation so far: GitHub compare confirms four focused changed files and branch is current with main. Browser visual testing at 360px, 768px and 1280px, keyboard navigation, and live production visual verification remain required before declaring the refit complete.
+
+
+# Star Crew homepage + Mission Control experience — 2026-12-06 — PR #449 expanded
+
+- Confirmed the seven founder-supplied assets are already committed under the repository-root `assets/` directory; no duplicate `public/assets/` copy or hosting-root migration is required for the current Cloudflare Pages root deployment.
+- Homepage first impression now includes the supplied desktop/mobile swapped dashboard artwork and a concise managed-value explanation: 200 included minutes, approximately 40 five-minute calls as an illustrative estimate, compared with a $29 DIY tool. The copy clearly labels the call estimate and preserves the existing no-automatic-top-up/no-surprise-overage promise.
+- Client Mission Control crew cards now use the exact approved Eli/Dex/Guardian/Relay portrait PNGs and have accessible full-width action buttons. Eli opens the existing Eli assistant. Dex, Guardian and Relay take the customer to the existing Crew request interface with a role-specific draft message; the customer must submit the request, and managed changes remain subject to human review.
+- The portal uses the approved empty spaceship-deck background and responsive four/two/one-column crew layout. Existing Calls, Usage, Billing, assigned receptionist, integrations, auth, tenant-scoped APIs and Crew task workflows remain in place.
+- Pricing/legal copy and checkout logic were not modified. The existing homepage pricing copy remains authoritative.
+- Validation still required: inspect the latest Cloudflare Pages branch preview at 360px, 768px and 1280px; confirm the image files load, buttons open the correct destination, the mobile drawer works, no horizontal overflow exists, and homepage content does not overlap the protected arrival/banner experience. Do not merge or claim deployment success until CI/CodeQL and browser review are complete.

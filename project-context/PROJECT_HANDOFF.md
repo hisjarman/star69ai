@@ -3809,3 +3809,11 @@ PR #424 merged on `2026-12-06` with passing development validation, regression v
 - Bumped the pricing stylesheet cache key to v3 so browsers fetch the corrected CSS.
 - Presentation-only: no prices, payment methods, checkout, billing logic, customer data, Workers, D1, or production settings changed.
 - Browser verification at 360px, 768px and 1280px and production deployment confirmation remain required; do not claim visual QA or live deployment until observed.
+
+
+## Minute-bundle section heading readability correction — 2026-12-06 — implementation branch
+- Founder reported the top pricing section was readable but the “CUSTOMER-CONTROLLED VOICE USAGE / Add minutes when your business needs them” intro remained uncomfortable to read.
+- Applied a dedicated deep-navy command-deck panel to the minute-bundle section heading, with a clearly legible cyan technical label, larger white heading, blue emphasis, and 16–17px high-contrast explanatory copy. Reflows to one column on mobile.
+- Moved the shared /readability.css to the final stylesheet position and bumped pricing-sales.css cache key to v4.
+- Presentation-only. No pricing, bundle amounts, Minute Vault rules, checkout, payment providers, customer data, Workers or D1 behavior changed.
+- Required before merge: inspect 360px, 768px and 1280px browser views and confirm comfortable reading, no overflow, and no unintended impact to the top hero/cards. Do not claim browser QA or production deployment until verified.

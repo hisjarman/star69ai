@@ -161,3 +161,26 @@ db.execute("""
 assert db.execute("SELECT available_seconds,reserved_seconds,status FROM expiry_sim WHERE period_id='current-period'").fetchone() == (12000, 0, "active")
 
 print("PASS: 400-minute catalog, expiring included allowance, separate permanent Minute Vault, included-first allocation and boundary-safe reservations.")
+
+# Minute-only usage protection: every customer has an isolated wallet, calls reserve
+# included minutes first and purchased bundles second, and Retell receives a hard
+# per-call duration no greater than the customer's reserved balance.
+assert "function subscriptionOverageCap(_customer)" in worker
+assert 'return 0;' in worker[worker.index("function subscriptionOverageCap"):worker.index("async function reserveSubscriptionCall")]
+assert 'minute_bundles_only_no_overage' in worker
+assert 'automatic_overages_not_offered_minute_bundles_only' in worker
+assert 'if(!agentId||agentId!==String(number.agent_id))return {call_inbound:{reject:true}};' in worker
+assert 'Math.min(reservedMs,maxCallDurationMs)' in worker
+assert 'Math.min(reservedMs,shieldSettings.maxCallDurationMinutes*60000)' in worker
+assert 'Math.min(balance.includedAvailableSeconds,requested)' in worker
+assert 'bundleReserved=requested-includedReserved' in worker
+assert 'billing_type=\'one_time\'' in worker
+assert 'recurring_minute_bundles_not_offered' in worker
+assert 'overageEnabled:false,overageCapCents:0,autoBundleRenewalEnabled:false' in worker
+
+minute_only_migration = (ROOT / "cloudflare" / "migrations" / "20261206_minute_bundle_only_billing.sql").read_text(encoding="utf-8")
+assert "overage_enabled=0" in minute_only_migration
+assert "overage_cap_cents=0" in minute_only_migration
+assert "auto_bundle_renewal_enabled=0" in minute_only_migration
+
+print("PASS: customer-isolated minute reservations, exact agent/number mapping, one-time bundles only, and no automatic overage.")

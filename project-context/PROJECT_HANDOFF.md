@@ -3718,3 +3718,16 @@ PR #424 merged on `2026-12-06` with passing development validation, regression v
 - Cloudflare Pages production deployment `57ad36d2-fb3d-4f4d-8b85-ca27e133659b` for merged commit was queued at last check. Verify completion before claiming customer/admin UI is live.
 - Crew capabilities: Eli customer guidance; Dex 30-day aggregate performance review via Workers AI when bound; Guardian read-only Call Shield review; Relay read-only phone-order review. Customer changes enter approval queue; admin approval means human fulfillment only, never automatic production mutation.
 - Complete one authenticated customer smoke test for each read-only task and one managed-change approval/rejection test once the Pages UI deployment completes. No customer test tasks were created during this deployment.
+
+
+---
+
+# Mission Control command-interface visual refit — 2026-12-06 — PR pending
+
+- Added a presentation-only command-interface layer for the client Mission Control and agency Command Center. It uses the approved Star69AI palette: deep-space navy, blue primary controls, selective violet emphasis, and green only for healthy/live/positive status.
+- Loaded the approved Michroma display, Manrope interface and IBM Plex Mono technical typography on both authenticated interfaces.
+- Client portal: added `client/mission-control-command-refit.css`; raised the sticky command rail above module content, kept the desktop sidebar persistently above the content plane, removed the module-entry transform stacking behavior, and retained the mobile drawer as the intentional overlay navigation.
+- Admin console: added `admin/command-center-refit.css`; made the section navigation a persistent horizontally scrollable command bar below the sticky header, restyled primary/secondary controls, panels, inputs and the existing client-workspace modal.
+- Updated only the client/admin HTML stylesheet/font references. Existing routes, event handlers, APIs, customer data, authentication and authorization were not changed.
+- Branch: `feat/mission-control-command-interface-2026-12-06`. No merge or production deployment performed.
+- Validation so far: GitHub compare confirms four focused changed files and branch is current with main. Browser visual testing at 360px, 768px and 1280px, keyboard navigation, and live production visual verification remain required before declaring the refit complete.

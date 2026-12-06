@@ -1,0 +1,103 @@
+/* Star69AI Command Center — Starfleet-inspired operational console.
+   Scoped visual layer only; no admin actions, permissions or API behavior change. */
+:root{
+  --cc-void:#020713;--cc-surface:#08162D;--cc-panel:#0B1C36;
+  --cc-line:rgba(67,180,254,.27);--cc-blue:#43B4FE;--cc-purple:#F461FE;
+  --cc-green:#34FD78;--cc-text:#EDF6FF;--cc-muted:#A8BCD4;
+}
+html,body{background:#020713!important;color:var(--cc-text)!important}
+body{
+  background-image:radial-gradient(ellipse at 14% 0%,rgba(67,180,254,.13),transparent 34%),radial-gradient(ellipse at 88% 16%,rgba(244,97,254,.09),transparent 30%),linear-gradient(180deg,#030918,#050C1E 58%,#020713)!important;
+  color-scheme:dark;font-family:"Manrope",Arial,sans-serif!important;
+}
+h1,h2,h3,h4{font-family:"Michroma","Manrope",sans-serif!important;font-weight:400!important;letter-spacing:.01em}
+.eyebrow,.tabs,.tab-count,.pill,.status,.small code{font-family:"IBM Plex Mono",monospace!important}
+.shell{max-width:1680px!important;padding:18px clamp(12px,2.4vw,32px) 32px!important}
+.top{
+  position:sticky!important;top:6px!important;z-index:140!important;
+  min-height:64px!important;padding:8px 18px!important;
+  border:1px solid rgba(67,180,254,.4)!important;border-radius:12px!important;
+  background:linear-gradient(105deg,rgba(4,13,34,.98),rgba(10,22,52,.96) 58%,rgba(22,13,48,.95))!important;
+  box-shadow:0 14px 38px rgba(0,0,0,.36),inset 0 1px rgba(255,255,255,.07),0 0 24px rgba(67,180,254,.08)!important;
+  backdrop-filter:blur(18px);
+}
+.top:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,#43B4FE,#F461FE,#34FD78);box-shadow:0 0 18px rgba(67,180,254,.5)}
+.top .brand img{max-height:48px!important;filter:drop-shadow(0 0 12px rgba(67,180,254,.18))}
+#session-pill{border:1px solid rgba(67,180,254,.4)!important;background:rgba(67,180,254,.09)!important;color:#A9DCFF!important}
+#app{position:relative;isolation:isolate}
+#connections-panel{border:1px solid var(--cc-line)!important;background:linear-gradient(145deg,rgba(11,28,55,.96),rgba(5,15,34,.98))!important}
+#app>.grid{gap:14px!important}
+.card,.panel{
+  border:1px solid rgba(93,154,219,.24)!important;border-radius:12px!important;
+  background:linear-gradient(145deg,rgba(13,27,58,.96),rgba(6,15,37,.98))!important;
+  box-shadow:0 12px 30px rgba(0,0,0,.20),inset 0 1px rgba(255,255,255,.035)!important;color:var(--cc-text)!important;
+}
+.metric small,.eyebrow{color:#8CCFFF!important;letter-spacing:.13em}
+.metric strong{color:#F3F8FF!important}
+.metric em,.small,p{color:var(--cc-muted)}
+.resource,.empty{border-color:rgba(67,180,254,.2)!important;background:rgba(7,22,45,.76)!important;color:var(--cc-text)!important}
+a{color:#8CCFFF!important}
+a:hover{color:#D6B0FF!important}
+.tabs{
+  position:sticky!important;top:78px!important;z-index:110!important;
+  display:flex!important;flex-wrap:nowrap!important;gap:6px!important;
+  max-width:100%;overflow-x:auto!important;overflow-y:hidden!important;
+  margin:18px 0 18px!important;padding:10px!important;
+  border:1px solid rgba(67,180,254,.34)!important;border-radius:11px!important;
+  background:rgba(3,12,30,.96)!important;box-shadow:0 14px 34px rgba(0,0,0,.38)!important;
+  backdrop-filter:blur(18px);scrollbar-width:thin;scrollbar-color:rgba(67,180,254,.45) transparent;
+}
+.tab{
+  flex:0 0 auto!important;min-height:39px!important;padding:9px 13px!important;
+  border:1px solid rgba(67,180,254,.23)!important;border-radius:7px!important;
+  background:linear-gradient(120deg,rgba(18,54,91,.56),rgba(37,27,75,.48))!important;
+  color:#BBD5EE!important;font:600 11px/1.25 "Manrope",sans-serif!important;white-space:nowrap;
+}
+.tab:hover{border-color:rgba(67,180,254,.62)!important;background:rgba(27,85,133,.42)!important;color:#F4FAFF!important}
+.tab.active{
+  border-color:rgba(67,180,254,.82)!important;
+  background:linear-gradient(112deg,rgba(18,111,186,.58),rgba(74,52,139,.62))!important;
+  color:#fff!important;box-shadow:inset 0 -2px #43B4FE,0 0 18px rgba(67,180,254,.12)!important;
+}
+.tab-count{display:inline-flex;align-items:center;justify-content:center;min-width:19px;padding:2px 5px;border:1px solid rgba(244,97,254,.34);border-radius:20px;background:rgba(244,97,254,.10);color:#E9B4F4!important;font-size:9px}
+button,.button,.btn{
+  border:1px solid rgba(111,190,255,.76)!important;border-radius:7px!important;
+  background:linear-gradient(112deg,#126FBA 0%,#315FC1 54%,#7136B8 100%)!important;
+  color:#F7FBFF!important;font-family:"Manrope",sans-serif!important;font-weight:700!important;
+  box-shadow:0 7px 20px rgba(28,108,194,.16),inset 0 1px rgba(255,255,255,.13)!important;
+}
+button:hover,.button:hover,.btn:hover{border-color:#B7DCFF!important;background:linear-gradient(112deg,#218DDA,#456FCE 54%,#8950CE)!important;color:#fff!important;box-shadow:0 0 22px rgba(67,180,254,.24)!important}
+button.secondary,.btn.secondary,.button.secondary{border-color:rgba(124,155,220,.56)!important;background:linear-gradient(110deg,rgba(24,75,125,.3),rgba(93,48,131,.24))!important;color:#DCEEFF!important}
+button.danger,.btn.danger{border-color:rgba(248,113,113,.6)!important;background:rgba(127,29,29,.32)!important;color:#FFD4D4!important}
+.status.active,.status.success{border-color:rgba(52,253,120,.35)!important;background:rgba(52,253,120,.08)!important;color:#8DFFB5!important}
+.status.pending,.status.queued{border-color:rgba(255,214,107,.35)!important;background:rgba(255,214,107,.08)!important;color:#FFE29A!important}
+.status.failed,.status.error,.status.suspended{border-color:rgba(248,113,113,.35)!important;background:rgba(248,113,113,.08)!important;color:#FFB4B4!important}
+input,select,textarea{border:1px solid rgba(103,166,224,.3)!important;border-radius:7px!important;background:#07162D!important;color:#EDF6FF!important}
+input:focus,select:focus,textarea:focus{border-color:#43B4FE!important;box-shadow:0 0 0 3px rgba(67,180,254,.13)!important;outline:none!important}
+input::placeholder,textarea::placeholder{color:#819AB7!important}
+.admin-modal{z-index:1000!important;background:rgba(1,6,18,.80)!important;backdrop-filter:blur(10px)}
+.admin-modal-backdrop{background:rgba(1,6,18,.78)!important;backdrop-filter:blur(10px)}
+.admin-modal-panel{border:1px solid rgba(67,180,254,.48)!important;border-radius:13px!important;background:linear-gradient(145deg,#0B1C36,#071329)!important;box-shadow:0 28px 90px rgba(0,0,0,.68),0 0 36px rgba(67,180,254,.10)!important}
+.admin-modal-panel .panel{background:rgba(9,25,49,.92)!important;border-color:rgba(67,180,254,.22)!important}
+.admin-modal-panel h2,.admin-modal-panel h3{color:#F3F8FF!important}
+#notice,#auth-notice{border-color:rgba(67,180,254,.32)!important;background:rgba(67,180,254,.08)!important;color:#DCEEFF!important}
+#notice.error,#auth-notice.error{border-color:rgba(248,113,113,.42)!important;background:rgba(127,29,29,.2)!important;color:#FFD4D4!important}
+.table-wrap{max-width:100%;overflow-x:auto}
+table{color:#EDF6FF!important}th{background:#0B1C36!important;color:#A9C8E8!important}td{color:#EAF4FF!important}tbody tr{background:rgba(9,25,49,.8)!important}tbody tr:hover{background:rgba(24,57,96,.7)!important}
+@media(max-width:760px){
+  .shell{padding:9px 9px 24px!important}.top{top:4px!important;min-height:56px!important;padding:7px 12px!important}
+  .tabs{top:64px!important;margin:12px 0!important;padding:7px!important;gap:5px!important}
+  .tab{min-height:36px!important;padding:8px 10px!important;font-size:10px!important}
+  .admin-modal{padding:8px!important}.admin-modal-panel{max-height:calc(100svh - 16px)!important}
+}
+@media(prefers-reduced-motion:reduce){.tabs,.tab,button,.btn{transition:none!important}}
+
+/* Star Crew reassurance line in the persistent Command Center header. */
+.star-crew-slogan{
+  flex:1 1 auto;min-width:0;margin:0 18px;text-align:center;
+  color:#C6DDF4;font:500 clamp(10px,1.05vw,13px)/1.5 "Manrope",sans-serif;
+  letter-spacing:.045em;text-wrap:balance;
+}
+.star-crew-slogan::before,.star-crew-slogan::after{content:"";display:inline-block;width:clamp(10px,2vw,28px);height:1px;margin:0 10px 4px;background:linear-gradient(90deg,transparent,rgba(67,180,254,.65))}
+.star-crew-slogan::after{background:linear-gradient(90deg,rgba(67,180,254,.65),transparent)}
+@media(max-width:760px){.star-crew-slogan{display:none}}

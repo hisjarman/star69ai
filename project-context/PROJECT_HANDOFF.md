@@ -3624,3 +3624,10 @@ PR #424 merged on `2026-12-06` with passing development validation, regression v
 ## 2026-12-06 — Planner avoids repeated deferred scopes
 
 - After PR #429 deployed, the live planner correctly deferred `Implement membership billing and Minute Vault` because open PR #407 already covered the scope. To prevent repeated 30-minute retries of the same blocked area, include the previous planner decision in the next selection prompt and explicitly require the model to choose a different uncovered launch-critical source/test task.
+
+
+## 2026-12-06 — Narrow open-PR overlap to actual scope
+
+- The full-task overlap guard correctly caught duplicate billing/Minute Vault work, but it also falsely deferred inbound call answering because PR #398's body mentioned adjacent inbound-call context while its actual title/branch is about Call Shield screening. PR #407's admin-command-center PR similarly contained adjacent billing/Minute Vault references in its body.
+- Keep full task description and acceptance-criteria matching, but compare against actual PR titles and branch names for deterministic overlap. Do not infer implementation scope from PR body mentions alone; PR bodies can include exclusions, rationale, or adjacent context. Use specific feature terms (answering/routing vs screening/shield; billing/membership/Minute Vault vs admin command center).
+- The previous false-positive decision is cleared after deployment so the planner can reconsider the uncovered answering/routing task while still respecting actual open PR scopes.

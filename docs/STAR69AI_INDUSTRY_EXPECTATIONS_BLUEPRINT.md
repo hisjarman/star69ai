@@ -1,3 +1,8 @@
+
+
+## Companion managed-service capability specification
+
+The detailed customer-facing capability catalogue, Retell API boundaries, customer/admin responsibility split, implementation matrix, change-management workflow, privacy gates and phased acceptance criteria are maintained in [STAR69AI Managed Service Capability Blueprint](STAR69AI_MANAGED_SERVICE_CAPABILITY_BLUEPRINT.md). Read both documents before substantial product or engineering work. The companion document expands this blueprint; it does not claim that listed capabilities are implemented or live.
 # Founder engineering delegation amendment — 2026-12-05
 
 The founder has delegated autonomous review and merge authority for application/runtime, website, admin, client, and Worker-source PRs when the complete independent AI review, applicable CI/CodeQL, clean review state, exact reviewed head/base, and mergeability gates pass. The existing Cloudflare Pages Git integration may publish eligible merges. This supersedes older blanket statements requiring founder approval for every merge to `main`.

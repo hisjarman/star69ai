@@ -55,6 +55,10 @@ jobs:
           assert.match(worker, /response_format:\{type:"json_object"\}/);
           assert.match(worker, /function parseAiObject/);
           assert.match(worker, /open_pr_scope_overlap_deferred/);
+          assert.match(worker, /invalid_task_selection_skipped/);
+          assert.match(worker, /headingLike/);
+          assert.match(worker, /acceptanceCriteria.length>=2/);
+          assert.ok(worker.includes("Never use a section heading, document title, amendment heading"));
           assert.match(worker, /per_page=100/);
           assert.match(worker, /slice\(0,100\)/);
           assert.ok(worker.includes("complete open PR list"));

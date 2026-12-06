@@ -32,9 +32,7 @@ assert "$69 one-time setup" in get_started
 assert "$495 upfront" in get_started and "$990 upfront" in get_started
 assert "400 voice minutes" in get_started
 assert "unused included minutes expire at the end of each paid monthly period" in get_started.lower()
-assert "unused included minutes expire at the end of each paid monthly period" in get_started.lower()
 assert "50 minutes $24.50" in get_started and "2,500 minutes $475" in get_started
-assert "unused included minutes expire at the end of each paid monthly period" in get_started.lower()
 
 print("Unified public checkout and guided onboarding assertions passed.")
 # New unified-membership accounts are isolated from legacy automatic overages.
@@ -71,7 +69,9 @@ assert 'line_items["+nextLineIndex+"][price_data][unit_amount]' not in worker
 assert 'const paymentSteps=monthly?[["PayPal setup payment confirmed",setupPaid],["Monthly membership payment confirmed",paid]]' in (ROOT / "client" / "client.js").read_text(encoding="utf-8")
 dashboard = (ROOT / "client" / "index.html").read_text(encoding="utf-8")
 assert 'id="customer-controlled-billing-panel"' in dashboard
-assert 'Your $99 membership adds 400 voice minutes each paid month.' in dashboard
+assert 'Your $99 membership includes 400 voice minutes each paid month.' in dashboard
+assert "unused included minutes expire at the end of that paid billing period" in dashboard.lower()
+assert "purchased minute vault credits never expire" in dashboard.lower()
 assert 'data-plan="starter"' in dashboard and 'data-plan="growth"' in dashboard and 'data-plan="pro"' in dashboard
 client_js = (ROOT / "client" / "client.js").read_text(encoding="utf-8")
 assert 'if(legacyUsage)legacyUsage.hidden=true' in client_js and 'if(legacyBilling)legacyBilling.hidden=true' in client_js

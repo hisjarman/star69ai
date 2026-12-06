@@ -65,10 +65,9 @@ async function reserveFlexCall(env,customer,balanceCents,callId){
  if(Number(inserted.meta?.changes||0)!==1)return 0;
  return reserveMs;
 }
-function subscriptionOverageCap(customer){
- if(customer?.plan_key==="membership_99"||(!customer?.plan_key&&Number(customer?.included_minutes)===400))return 0;
- const included=Math.max(0,Math.floor(Number(planInfo[customer.plan_key]?.minutes||customer.included_minutes||0)));
- return Math.floor(included*0.75);
+function subscriptionOverageCap(_customer){
+ // Star69AI is minute-bundle only: there is no automatic overage allowance.
+ return 0;
 }
 async function reserveSubscriptionCall(env,customer,usage,callId){
  if(!callId)return 0;
@@ -370,12 +369,12 @@ async function settleCustomerControlledCall(env,customerId,callId,durationMs,pro
 }
 async function creditCustomerControlledBundle(env,customerId,catalog,source){
  const minutes=Math.floor(Number(catalog?.minutes_granted||0));
- if(!customerId||catalog?.item_type!=="minute_bundle"||catalog?.status!=="active"||Number(catalog?.is_public)!==1||minutes<1)throw Error("minute_bundle_catalog_item_invalid");
+ if(!customerId||catalog?.item_type!=="minute_bundle"||catalog?.billing_type!=="one_time"||catalog?.status!=="active"||Number(catalog?.is_public)!==1||minutes<1)throw Error("minute_bundle_catalog_item_invalid");
  const seconds=minutes*60,now=new Date().toISOString(),purchaseId=crypto.randomUUID(),amountCents=Math.max(0,Math.round(Number(source.amountCents||0))),currency=String(source.currency||"usd").toLowerCase();
  const checkoutSessionId=source.checkoutSessionId||null,invoiceId=source.invoiceId||null,lineId=source.invoiceLineId||null,subscriptionId=source.subscriptionId||null,subscriptionItemId=source.subscriptionItemId||null,paymentIntentId=source.paymentIntentId||null,eventId=source.eventId||null;
  const idempotencyKey=String(source.idempotencyKey||"");
  if(!idempotencyKey)throw Error("minute_bundle_idempotency_key_required");
- const purchaseType=catalog.billing_type==="recurring"?"recurring":"one_time",sourceType=lineId?"stripe_invoice_line":"stripe_checkout_session",sourceReference=lineId||checkoutSessionId||invoiceId||idempotencyKey;
+ const purchaseType="one_time",sourceType=lineId?"stripe_invoice_line":"stripe_checkout_session",sourceReference=lineId||checkoutSessionId||invoiceId||idempotencyKey;
  const detail=JSON.stringify({catalogKey:catalog.catalog_key,minutesGranted:minutes,sourceType,invoiceId,lineId,checkoutSessionId,eventId});
  const results=await env.DB.batch([
   env.DB.prepare("INSERT OR IGNORE INTO avr_minute_balances(customer_id) VALUES(?)").bind(customerId),
@@ -423,6 +422,8 @@ async function stripeRequest(env,path,params={},method="POST",idempotencyKey=nul
 
 const OVERAGE_RATE_CENTS={starter:55,growth:45,pro:36};
 async function billSubscriptionOverage(env,customer,usage){
+ // No Star69AI customer is billed automatically beyond purchased minutes.
+ return {queued:false,reason:"minute_bundles_only_no_overage"};
  // The unified $99 membership never authorizes automatic overage invoices.
  if(customer?.plan_key==="membership_99"||(!customer?.plan_key&&Number(customer?.included_minutes)===400))return {queued:false,reason:"unified_membership_overage_disabled"};
  const totalMinutes=Math.max(0,Math.floor(Number(usage.billableOverageMinutes||0))),rate=OVERAGE_RATE_CENTS[customer.plan_key];
@@ -877,8 +878,7 @@ async function createCustomerControlledCheckout(user,customer,p,env){
  if(!customerControlledBillingEnabled(env))throw Error("customer_controlled_billing_not_enabled");
  if(p.termsAccepted!==true||p.billingAuthorizationAccepted!==true)throw Error("billing_consent_required");
  const bundleKey=String(p.bundleKey||"").trim(),bundleMode=String(p.bundlePurchaseMode||"one_time").trim();
- if(bundleKey&& !["one_time","recurring"].includes(bundleMode))throw Error("minute_bundle_purchase_mode_invalid");
- if(bundleMode==="recurring"&&p.recurringBundleAccepted!==true)throw Error("recurring_bundle_consent_required");
+ if(bundleMode!=="one_time")throw Error("recurring_minute_bundles_not_offered");
  const profile=await customerControlledBillingProfile(env,customer.id),hasControlledMembership=profile?.billing_model==="customer_controlled_v1"&&customerControlledMembershipActive(profile),nowIso=new Date().toISOString();
  await env.DB.prepare("UPDATE avr_billing_checkout_intents SET status='expired',updated_at=? WHERE customer_id=? AND status='pending' AND expires_at<=?").bind(nowIso,customer.id,nowIso).run();
  if(!hasControlledMembership){
@@ -893,7 +893,7 @@ async function createCustomerControlledCheckout(user,customer,p,env){
  if(profile?.billing_model==="customer_controlled_v1"&&profile.membership_status&&(!["active","trialing"].includes(profile.membership_status)||profile.service_status!=="active"))throw Error("membership_status_requires_billing_action");
  let bundle=null;
  if(bundleKey){
-  bundle=await env.DB.prepare("SELECT * FROM avr_billing_catalog WHERE catalog_key=? AND item_type='minute_bundle' AND status='active' AND is_public=1 AND stripe_price_id IS NOT NULL AND amount_cents IS NOT NULL LIMIT 1").bind(bundleKey).first();
+  bundle=await env.DB.prepare("SELECT * FROM avr_billing_catalog WHERE catalog_key=? AND item_type='minute_bundle' AND billing_type='one_time' AND status='active' AND is_public=1 AND stripe_price_id IS NOT NULL AND amount_cents IS NOT NULL LIMIT 1").bind(bundleKey).first();
   if(!bundle||bundle.billing_type!==(bundleMode==="recurring"?"recurring":"one_time"))throw Error("minute_bundle_catalog_item_not_available");
  }else if(hasControlledMembership)throw Error("minute_bundle_selection_required");
  if(hasControlledMembership&&bundleMode==="recurring"){
@@ -1576,7 +1576,10 @@ async function retellInboundWebhook(req,env){
  if(!number?.customer_id||!number.agent_id)return {call_inbound:{reject:true}};
  const customer=await env.DB.prepare("SELECT * FROM avr_customers WHERE id=? LIMIT 1").bind(number.customer_id).first();
  if(!customer||customer.status!=="active")return {call_inbound:{reject:true}};
- const agentId=String(incoming.agent_id||number.agent_id||"");if(!agentId)return {call_inbound:{reject:true}};
+ // A dialed number may only invoke its exact assigned agent; never accept a
+ // stale or cross-tenant Retell agent mapping for this customer's number.
+ const agentId=String(incoming.agent_id||"").trim();
+ if(!agentId||agentId!==String(number.agent_id))return {call_inbound:{reject:true}};
  const shieldSettings=await getCallShieldSettings(env,customer.id);
  const screening=await screenInboundCaller(env,customer.id,phone,callerNumber,callId);
  if(screening.blocked)return {call_inbound:{reject:true}};
@@ -1851,6 +1854,7 @@ async function route(req,env){
    return json({approved:true,subscriptionPaid:ob.plan_payment_status==="paid",setupRequired:ob.setup_status==="pending"},200,origin,env);
   }
   if(path==="/api/client/overage-payment-method/setup"&&req.method==="POST"){
+   throw Error("automatic_overages_not_offered_minute_bundles_only");
    const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)throw Error("customer_account_not_found");
    if(c.plan_key==="membership_99"||(!c.plan_key&&Number(c.included_minutes)===400))throw Error("automatic_overages_not_available_for_unified_membership");
    if(!planInfo[c.plan_key]||c.subscription_status==="canceled")throw Error("active_subscription_plan_required");
@@ -2237,7 +2241,7 @@ async function route(req,env){
   if(path==="/api/client/billing/customer-controlled/catalog"&&req.method==="GET"){
    const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);
    if(!customerControlledBillingEnabled(env))return json({available:false,items:[]},200,origin,env);
-   const rows=await env.DB.prepare("SELECT catalog_key,item_type,display_name,description,billing_type,amount_cents,currency,minutes_granted,interval_unit,interval_count,sort_order FROM avr_billing_catalog WHERE status='active' AND is_public=1 ORDER BY sort_order").all();
+   const rows=await env.DB.prepare("SELECT catalog_key,item_type,display_name,description,billing_type,amount_cents,currency,minutes_granted,interval_unit,interval_count,sort_order FROM avr_billing_catalog WHERE status='active' AND is_public=1 AND (item_type='membership' OR (item_type='minute_bundle' AND billing_type='one_time')) ORDER BY sort_order").all();
    return json({available:(rows.results||[]).length>0,items:rows.results||[]},200,origin,env);
   }
   if(path==="/api/client/usage-summary"&&req.method==="GET"){
@@ -2277,7 +2281,7 @@ async function route(req,env){
     env.DB.prepare("SELECT catalog_key,status,quantity,usage_cap,current_period_end,activated_at,canceled_at FROM avr_customer_addon_entitlements WHERE customer_id=? ORDER BY created_at DESC LIMIT 100").bind(c.id).all()
    ]);
    const membership=profile.membership_id?{key:profile.membership_key,status:profile.membership_status,currentPeriodEnd:profile.current_period_end}:null;
-   return json({available:true,billingModel:profile.billing_model,serviceStatus:profile.service_status,callsEnabled:Number(profile.calls_enabled)===1,overageEnabled:Number(profile.overage_enabled)===1,overageCapCents:Number(profile.overage_cap_cents||0),autoBundleRenewalEnabled:Number(profile.auto_bundle_renewal_enabled)===1,membership,minuteVault:{availableSeconds:balance.availableSeconds,reservedSeconds:balance.reservedSeconds,includedAvailableSeconds:balance.includedAvailableSeconds,includedReservedSeconds:balance.includedReservedSeconds,includedNextGrantAt:balance.includedNextGrantAt,disputedSeconds:balance.disputedSeconds,availableMinutes:Math.round(balance.availableSeconds/60*100)/100,reservedMinutes:Math.round(balance.reservedSeconds/60*100)/100,lifetimeCreditedSeconds:balance.lifetimeCreditedSeconds,lifetimeConsumedSeconds:balance.lifetimeConsumedSeconds,updatedAt:balance.updatedAt},purchases:purchases.results||[],ledger:ledger.results||[],addons:addons.results||[],canReceiveCalls:customerControlledMembershipActive(profile)&&profile.service_status==="active"&&Number(profile.calls_enabled)===1&&(balance.availableSeconds+balance.includedAvailableSeconds)>0&&balance.disputedSeconds===0},200,origin,env);
+   return json({available:true,billingModel:profile.billing_model,serviceStatus:profile.service_status,callsEnabled:Number(profile.calls_enabled)===1,overageEnabled:false,overageCapCents:0,autoBundleRenewalEnabled:false,membership,minuteVault:{availableSeconds:balance.availableSeconds,reservedSeconds:balance.reservedSeconds,includedAvailableSeconds:balance.includedAvailableSeconds,includedReservedSeconds:balance.includedReservedSeconds,includedNextGrantAt:balance.includedNextGrantAt,disputedSeconds:balance.disputedSeconds,availableMinutes:Math.round(balance.availableSeconds/60*100)/100,reservedMinutes:Math.round(balance.reservedSeconds/60*100)/100,lifetimeCreditedSeconds:balance.lifetimeCreditedSeconds,lifetimeConsumedSeconds:balance.lifetimeConsumedSeconds,updatedAt:balance.updatedAt},purchases:purchases.results||[],ledger:ledger.results||[],addons:addons.results||[],canReceiveCalls:customerControlledMembershipActive(profile)&&profile.service_status==="active"&&Number(profile.calls_enabled)===1&&(balance.availableSeconds+balance.includedAvailableSeconds)>0&&balance.disputedSeconds===0},200,origin,env);
   }
   if(path==="/api/client/billing/customer-controlled/controls"&&req.method==="PATCH"){
    const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);

@@ -3,7 +3,7 @@
  const ua=navigator.userAgent||'', uaLooksDesktop=/Windows NT|Macintosh|X11|Linux x86_64|CrOS/i.test(ua), uaLooksMobile=/Android.*Mobile|iPhone|iPad|iPod|Mobile/i.test(ua);
  const desktopSiteMode=uaLooksDesktop||(!!navigator.userAgentData&&!navigator.userAgentData.mobile)||!uaLooksMobile;
  if(desktopSiteMode) document.documentElement.classList.add("cockpit-desktop-mode");
- const API="https://api.star69ai.com", OVERAGE_RATES={starter:0.55,growth:0.45,pro:0.36};
+ const API="https://api.star69ai.com";
  const $=s=>document.querySelector(s);
  let clerk=null,customer=null,loading=false,usageRefreshInFlight=false,usageRefreshTimer=null,allCalls=[],callEmailDefault="",flexCanReceiveCalls=false,customerControlledBillingState=null,customerControlledCatalog=[];
  function note(t,e=false){const n=$("#notice");n.textContent=t;n.classList.remove("hidden","error");if(e)n.classList.add("error")}
@@ -329,11 +329,10 @@ function renderCalls(calls,defaultEmail=""){
    const eventNames={bundle_credit:"Bundle purchased",usage_debit:"Call usage",refund_reversal:"Refund reversal",chargeback_reversal:"Payment dispute",admin_credit:"Crew adjustment",admin_debit:"Crew adjustment",legacy_migration_credit:"Legacy balance transfer",promotional_credit:"Promotional minutes",promotional_expiry:"Promotion expired",cancellation_forfeit:"Legacy cancellation adjustment",preserved_on_service_end:"Minute balance preserved"};
    $("#cc-ledger-history").innerHTML=ledger.length?ledger.slice(0,12).map(x=>{const seconds=Number(x.delta_seconds||0),value=(Math.abs(seconds)/60).toFixed(2)+" min",positive=seconds>0;return '<div class="cc-history-row"><div><b>'+safe(eventNames[x.event_type]||x.event_type)+'</b><small>'+safe(fmtDate(x.created_at))+'</small></div><strong class="'+(positive?"cc-history-credit":"cc-history-debit")+'">'+(positive?"+":"−")+safe(value)+'</strong></div>'}).join(""):'<p class="small">Your minute activity will appear here after your first bundle purchase or call.</p>';
    if(!checkoutButton.dataset.bound){checkoutButton.dataset.bound="1";checkoutButton.addEventListener("click",async()=>{
-    const selectedBundle=bundleSelect.selectedOptions[0],bundleKey=bundleSelect.value,mode=selectedBundle?.dataset.billingType==="recurring"?"recurring":"one_time",membershipKey=activeMembership?null:membershipSelect.value;
+    const selectedBundle=bundleSelect.selectedOptions[0],bundleKey=bundleSelect.value,mode="one_time",membershipKey=activeMembership?null:membershipSelect.value;
     if((activeMembership&&!bundleKey)||(!activeMembership&&!membershipKey)){note(activeMembership?"Select a minute bundle before continuing.":"Select a membership; an additional minute bundle is optional.",true);return}
     if(!$("#cc-terms-accepted").checked||!$("#cc-billing-authorized").checked){note("Please confirm the service terms and billing authorization.",true);return}
-    if(mode==="recurring"&&!$("#cc-recurring-opt-in").checked){note("Recurring minute bundles require your separate opt-in.",true);return}
-    const original=checkoutButton.textContent;checkoutButton.disabled=true;checkoutButton.textContent="Preparing secure checkout…";
+        const original=checkoutButton.textContent;checkoutButton.disabled=true;checkoutButton.textContent="Preparing secure checkout…";
     try{const result=await api("/api/client/billing/customer-controlled/checkout",{method:"POST",body:JSON.stringify({membershipKey,bundleKey:bundleKey||null,bundlePurchaseMode:mode,termsAccepted:true,billingAuthorizationAccepted:true,recurringBundleAccepted:mode==="recurring"&&!!bundleKey,idempotencyKey:crypto.randomUUID()})});if(!result.url)throw Error("Secure checkout could not be created.");window.location.assign(result.url)}
     catch(error){$("#cc-checkout-status").textContent=error.message||"Checkout could not be started.";note(error.message||"Checkout could not be started.",true);checkoutButton.disabled=false;checkoutButton.textContent=original}
    })}
@@ -726,6 +725,5 @@ $("#billing-portal").onclick=async()=>{try{const d=await api("/api/billing/porta
  document.querySelectorAll(".plan-btn").forEach(b=>b.onclick=async()=>{try{b.disabled=true;const d=await api("/api/billing/checkout",{method:"POST",body:JSON.stringify({plan:b.dataset.plan,cadence:$("#billing-cadence")?.value||"monthly",promoCode:$("#billing-promo-code")?.value||""})});location.href=d.url}catch(e){const messages={invalid_promo_code:"That offer code is not valid. Check the code and try again.",challenge_offer_not_configured:"The challenge discount is not active in checkout yet. Please contact Star69AI before paying.",partner_offer_not_configured:"The partner discount is not active in checkout yet. Please contact Star69AI before paying.",prepaid_price_not_configured:"That prepaid billing option is not configured yet. Please contact Star69AI before paying.",prepaid_offer_cannot_be_combined_with_promo:"Prepaid savings cannot be combined with a first-month offer. Clear the code or choose monthly billing."};note(messages[e.message]||e.message,true);b.disabled=false}});
  const params=new URLSearchParams(location.search);
  if(params.has("billing"))note(params.get("billing")==="success"?"Checkout completed. Your subscription will appear after Stripe confirms the webhook.":"Checkout was cancelled.");
- if(params.has("overage_card"))note(params.get("overage_card")==="success"?"Card setup completed. Stripe is confirming your saved payment method. Refresh shortly.":"Card setup was cancelled.");
- init();
+  init();
 })();

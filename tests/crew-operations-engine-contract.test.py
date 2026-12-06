@@ -15,7 +15,7 @@ assert "WHERE customer_id=?" in WORKER
 assert "approved_for_human_execution" in WORKER
 assert "human_fulfillment_only" in WORKER
 assert "avr_crew_task_events_no_update" in SQL
-assert "DROP TRIGGER IF EXISTS avr_crew_task_events_no_delete" in (ROOT/"cloudflare"/"migrations"/"20261205_crew_event_retention.sql").read_text(encoding="utf-8")
+assert "DROP TRIGGER IF EXISTS avr_crew_task_events_no_delete" in (ROOT/"cloudflare"/"migrations"/"20261205_crew_operations_engine_retention.sql").read_text(encoding="utf-8")
 assert 'api("/api/client/crew/tasks"' in JS
 assert "idempotencyKey" in JS and "Promise.allSettled" in JS
 assert 'data-tab="crew-operations"' in ADMIN_HTML

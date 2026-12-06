@@ -391,6 +391,23 @@
    <p class="small">Where to look: Phone Numbers and Integrations, or contact Crew Support for a managed change.</p><p class="small crew-live-status" id="crew-relay-status" role="status">Checking communications requests…</p><button class="btn secondary" type="button" data-page="phone-numbers">Open Phone Numbers →</button>
   </article>
  </section>
+ <section class="panel crew-operations-panel">
+  <div class="eyebrow">MISSION CONTROL · LIVE OPERATIONS</div><h2>Assign a task to the Crew</h2>
+  <p>Run a read-only review or submit a managed change request. Read-only tasks run against your account data and are recorded here. Service changes go to Star69AI for human review.</p>
+  <div class="crew-task-actions">
+   <button class="btn secondary" type="button" data-crew-run="eli:customer_guidance">Ask Eli for guidance</button>
+   <button class="btn secondary" type="button" data-crew-run="dex:performance_review">Run Dex performance review</button>
+   <button class="btn secondary" type="button" data-crew-run="guardian:security_review">Run Guardian security review</button>
+   <button class="btn secondary" type="button" data-crew-run="relay:communications_review">Run Relay communications review</button>
+  </div>
+  <form id="crew-change-request-form" class="support-form">
+   <div class="field"><label for="crew-change-role">Route managed request to</label><select id="crew-change-role"><option value="eli">Eli · Navigation</option><option value="dex">Dex · Performance</option><option value="guardian">Guardian · Security</option><option value="relay">Relay · Communications</option></select></div>
+   <div class="field full"><label for="crew-change-summary">What would you like the Crew to change or investigate?</label><textarea id="crew-change-summary" maxlength="1200" rows="3" required placeholder="Describe the requested change. Do not include passwords or payment details."></textarea></div>
+   <button class="btn primary" type="submit" id="crew-change-submit">Submit for human review</button>
+   <p class="small" id="crew-task-status" role="status">Live tasks and requests are recorded to your account.</p>
+  </form>
+  <h3>Recent Crew activity</h3><div id="crew-task-list" class="resource-list"><div class="empty">Loading Crew activity…</div></div>
+ </section>
  <section class="panel">
   <div class="eyebrow">ONE CREW · ONE MANAGED SERVICE</div><h2>Who is actually responsible?</h2>
   <p>Your Star69AI Crew manages the work behind your receptionist. We configure and test your service, monitor its operation, and review sensitive or business-critical changes. The named roles make those responsibilities easier to understand; they do not replace human oversight or create extra charges.</p>

@@ -484,3 +484,8 @@ Do not change live customer subscriptions.
 Present the completed implementation, test evidence, outstanding risks, and pull request for my approval.
 
 The ultimate standard of success is not how much code was written. It is whether Star69AI can repeatedly acquire, configure, test, present, onboard, support, and retain paying customers reliably.
+
+
+## Launch-critical development priority amendment — 2026-12-05
+
+Complete and verify launch-critical core work before Phase 6 future expansion. Prioritize customer self-service onboarding/account activation, membership billing and Minute Vault, inbound call answering/routing, client dashboard and admin-console operations, then security/privacy/reliability. Do not assign autonomous development capacity to optional expansion proposals, strategy documents, or documentation-only tasks while these launch-critical code paths remain incomplete. Prefer application/runtime source changes and executable tests; documentation work is eligible only when it directly unblocks launch.

@@ -5,7 +5,7 @@
  if(desktopSiteMode) document.documentElement.classList.add("cockpit-desktop-mode");
  const API="https://api.star69ai.com", OVERAGE_RATES={starter:0.55,growth:0.45,pro:0.36};
  const $=s=>document.querySelector(s);
- let clerk=null,customer=null,loading=false,allCalls=[],callEmailDefault="",flexCanReceiveCalls=false,customerControlledBillingState=null,customerControlledCatalog=[];
+ let clerk=null,customer=null,loading=false,usageRefreshInFlight=false,usageRefreshTimer=null,allCalls=[],callEmailDefault="",flexCanReceiveCalls=false,customerControlledBillingState=null,customerControlledCatalog=[];
  function note(t,e=false){const n=$("#notice");n.textContent=t;n.classList.remove("hidden","error");if(e)n.classList.add("error")}
  async function api(path,opts={}){const token=await clerk.session?.getToken();if(!token)throw Error("Please sign in again.");const r=await fetch(API+path,{...opts,headers:{Accept:"application/json",...(opts.body?{"Content-Type":"application/json"}:{}),Authorization:"Bearer "+token,...(opts.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok){const error=new Error(d.error||"Request failed ("+r.status+")");error.referenceId=d.referenceId||null;error.providerCode=d.providerCode||null;error.providerStatus=d.providerStatus||r.status;throw error}return d}
  function safe(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
@@ -208,6 +208,31 @@ document.addEventListener("click",e=>{const link=e.target.closest(".knowledge-ca
 
  const addonNames={custom_ai_workflow:"Custom AI Workflow",custom_integration:"Custom Business Integration",directory_operator:"Intelligent Directory Operator"};
  function addonStatus(v){return ({requested:"Request received",approved:"Approved",in_progress:"In progress",active:"Active",declined:"Not approved",cancelled:"Cancelled"})[v]||v}
+ async function refreshUsageSummary(){
+  if(!customer||document.hidden||usageRefreshInFlight)return;
+  usageRefreshInFlight=true;
+  try{
+   const data=await api("/api/client/usage-summary");
+   if(!data.available)return;
+   const set=(selector,value)=>{const node=$(selector);if(node)node.textContent=value};
+   const used=Math.max(0,Number(data.usedMinutes||0)),available=Math.max(0,Number(data.availableMinutes||0)),reserved=Math.max(0,Number(data.reservedMinutes||0));
+   if(data.billingModel==="customer_controlled_v1"){
+    set("#cc-used-minutes",used.toFixed(2));
+    set("#cc-total-remaining",available.toFixed(2));
+    set("#cc-available-minutes",Math.max(0,Number(data.vaultAvailableMinutes||0)).toFixed(2));
+    set("#cc-included-minutes",Math.max(0,Number(data.includedAvailableMinutes||0)).toFixed(2));
+    set("#cc-reserved-minutes",reserved.toFixed(2));
+    set("#cc-usage-updated","Updated "+new Date(data.updatedAt||Date.now()).toLocaleTimeString());
+   }else{
+    set("#usage-included-used",used.toFixed(2)+" min");
+    set("#usage-included-remaining",Math.max(0,Number(data.includedAvailableMinutes||0)).toFixed(2)+" min");
+    set("#usage-vault-available",Math.max(0,Number(data.vaultAvailableMinutes||0)).toFixed(2)+" min");
+    set("#usage-left",available.toFixed(2)+" minutes available");
+    set("#minutes-used",used.toFixed(2));
+   }
+  }catch(error){console.warn("Usage refresh unavailable",error)}
+  finally{usageRefreshInFlight=false}
+ }
  async function loadCustomerControlledBilling(){
   const query=new URLSearchParams(window.location.search),billingReturn=query.get("billing"),returnIntentId=query.get("intent_id");
   if(billingReturn==="customer-controlled-cancelled"||billingReturn==="addon-cancelled"){
@@ -530,6 +555,7 @@ function renderAgentRequests(items){
    await Promise.all([loadAddons(),loadTickets(),loadCallEmailSettings(),loadAgentConfiguration(),loadFlexWallet(),loadCustomerControlledBilling(),loadAccountLifecycle()]);
    renderReceptionistStatus(d);
    renderAgentOptions();
+   await refreshUsageSummary();
   }catch(e){note(e.message,true)}
   finally{loading=false;$("#refresh-dashboard").disabled=false}
  }
@@ -538,8 +564,9 @@ function renderAgentRequests(items){
    if(!window.Clerk)throw Error("Clerk failed to load.");
    await window.Clerk.load({ui:{ClerkUI:window.__internal_ClerkUICtor},appearance:{variables:{colorPrimary:"#70e1cb",colorPrimaryForeground:"#10252b",colorBackground:"#182831",colorForeground:"#eaf1f2",colorInput:"#203943",colorInputForeground:"#eaf1f2",colorBorder:"#38535c",colorMuted:"#203943",colorMutedForeground:"#b6c3c7",colorRing:"#70e1cb",borderRadius:"12px",fontFamily:'"DM Sans",sans-serif'}}});
    clerk=window.Clerk;
-   if(clerk.isSignedIn){$("#auth").classList.add("hidden");clerk.mountUserButton($("#user-button"));await load()}else showSignedOut();
-   clerk.addListener(()=>{if(clerk.isSignedIn)load();else showSignedOut()});
+   if(clerk.isSignedIn){$("#auth").classList.add("hidden");clerk.mountUserButton($("#user-button"));await load();usageRefreshTimer=setInterval(refreshUsageSummary,30000)}else showSignedOut();
+   clerk.addListener(()=>{if(clerk.isSignedIn){load();if(!usageRefreshTimer)usageRefreshTimer=setInterval(refreshUsageSummary,30000)}else{if(usageRefreshTimer){clearInterval(usageRefreshTimer);usageRefreshTimer=null}customer=null;showSignedOut()}});
+   document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshUsageSummary()});
   }catch(e){note(e.message,true)}
  }
  document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));

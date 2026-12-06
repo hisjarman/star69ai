@@ -299,6 +299,7 @@ assert "No automatic overages or surprise usage charges" in client_js
 assert "/api/client/overage-payment-method/setup" not in client_js
 assert 'if(bundleMode!=="one_time")throw Error("recurring_minute_bundles_not_offered")' in worker
 assert "billing_type='one_time'" in worker
-assert "minute_bundles_only_no_overage" in worker
+assert "async function billSubscriptionOverage" not in worker
+assert "async function sendOverageProtectionNotice" not in worker
 
 print("Minute-only customer-facing billing assertions passed.")

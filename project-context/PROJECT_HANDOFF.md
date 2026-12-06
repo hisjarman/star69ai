@@ -3602,3 +3602,10 @@ Implementation addendum — validation checkpoint:
 - After PR #422 was merged and deployed, the next autonomous selection chose `Implement Phase 6: Future Expansion Architecture`. The generated patch was documentation-only; the independent AI reviewer rejected it before GitHub dispatch. The task was marked blocked, with no branch, runner execution, or PR created.
 - Add a deterministic source/test-file requirement after patch generation and strengthen the planner prompt to exclude documentation-only roadmap/future-expansion tasks unless the founder explicitly requests documentation. This prevents the agent from spending code-generation/review budget on tasks that do not advance implementation.
 - Preserve the existing safety boundaries, JSON mode, open-PR scope overlap guard, 7,000-neuron daily cap, three-task daily cap, and no-live-provider-operation rule.
+
+
+# Planner task-shape validation — 2026-12-06
+
+- The live planner returned `shouldWork:true` but used the date-stamped handoff heading `Launch-critical development priority amendment — 2026-12-05` as the task reason/title and omitted a valid task title, task description, and acceptance criteria. The Worker safely created no task and entered its six-hour error backoff.
+- Add strict task-shape validation before any D1 task insert or GitHub dispatch: title must be meaningful and not heading-derived, task text must be substantive and within the task limit, and at least two testable acceptance criteria must be present. Invalid model output is recorded as a skipped decision rather than a failed task or six-hour infrastructure error.
+- Strengthen the planner prompt to forbid using section headings, document titles, or date-stamped headings as tasks. This keeps the planner focused on concrete implementation work.

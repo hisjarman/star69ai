@@ -1,3 +1,14 @@
+# Client Mission Control layout and navigation correction — 2026-12-06 — PR pending
+
+- Fixed malformed HTML in `client/index.html`: the Phone Numbers page had one extra closing `</div>` after the assigned-number list. That tag prematurely closed the shared client layout/content containers, leaving subsequent page panels outside their intended parent and causing the reported page/menu overlap and broken page rendering.
+- Corrected the active client-navigation accent in `client/mission-control-cinematic.css`: the legacy desktop and mobile active-icon rules used green and overrode the newer blue/purple command-deck treatment. Active navigation markers/icons now use Star69AI blue; green remains reserved for positive/live status indicators.
+- Bumped the cinematic stylesheet cache key in the client document so browsers request the corrected CSS.
+- Source-level HTML nesting validation was run against the full client document before and after the correction: before, malformed nesting was detected at the Phone Numbers page; after, no misnested, unexpected, or unclosed structural tags remained.
+- Scope is limited to client portal HTML structure and navigation presentation. No client JavaScript, navigation logic, authentication, authorization, APIs, tenant data, billing, D1, Workers, Retell, phone routing, secrets, or production settings changed.
+- Required before claiming full acceptance: run repository CI and CodeQL; inspect the authenticated client portal at 360px, 768px and 1280px; open every client navigation page and verify content stays in the main content column below the global header; confirm active menu states are blue/purple and green appears only on positive/live indicators; verify no horizontal overflow. Do not claim browser QA or production deployment until observed.
+
+---
+
 # Pricing service-scope and billing readability — 2026-12-06
 
 - Rebuilt the four dense service-scope and billing paragraphs on the pricing page as separate responsive command-deck panels: membership inclusions, provider-metered usage, custom projects, and payment/approval.

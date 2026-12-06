@@ -79,9 +79,9 @@ body:after{
   background:linear-gradient(100deg,rgba(67,180,254,.2),rgba(67,180,254,.065) 72%,rgba(244,97,254,.055));
   color:#f4fbff;box-shadow:inset 0 0 22px rgba(67,180,254,.07),0 0 20px rgba(67,180,254,.09);
 }
-.client-nav-item.active:before{background:var(--mc-green);box-shadow:0 0 12px var(--mc-green)}
+.client-nav-item.active:before{background:var(--mc-blue);box-shadow:0 0 12px var(--mc-blue)}
 .nav-icon{border-color:rgba(67,180,254,.28);background:rgba(67,180,254,.07);color:var(--mc-blue)}
-.client-nav-item.active .nav-icon{border-color:rgba(52,253,120,.5);background:rgba(52,253,120,.11);color:var(--mc-green)}
+.client-nav-item.active .nav-icon{border-color:rgba(67,180,254,.5);background:rgba(67,180,254,.11);color:var(--mc-blue)}
 .cockpit-managed-card,.sidebar-help{
   border-color:rgba(244,97,254,.22);
   background:linear-gradient(145deg,rgba(18,22,58,.9),rgba(7,17,40,.94));
@@ -573,9 +573,9 @@ body:after{opacity:.10!important}
     color:#79caff!important;
   }
   #workspace .client-sidebar .client-nav .client-nav-item.active .nav-icon{
-    border-color:rgba(52,253,120,.38)!important;
-    background:rgba(52,253,120,.10)!important;
-    color:#75ffad!important;
+    border-color:rgba(67,180,254,.42)!important;
+    background:rgba(67,180,254,.12)!important;
+    color:#79caff!important;
   }
   #workspace .client-sidebar .cockpit-managed-card{
     display:block!important;

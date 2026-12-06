@@ -38,10 +38,14 @@ print("Unified public checkout and guided onboarding assertions passed.")
 assert 'membership_99:{name:"Star69AI Membership",price:99,minutes:200' in worker
 assert 'customer?.plan_key==="membership_99"' in worker
 assert 'unified_membership_overage_disabled' in worker
-assert 'if(customer?.plan_key==="membership_99")return 0' in worker
+assert 'if(customer?.plan_key==="membership_99"||(!customer?.plan_key&&Number(customer?.included_minutes)===200))return 0' in worker
 assert 'automatic_overages_not_available_for_unified_membership' in worker
-assert "VALUES(?,?,?,?,?,'pending','membership_99'," in worker
-assert "plan_key='membership_99',included_minutes=200" in worker
+# Legacy avr_customers.plan_key CHECK only permits starter/growth/pro; the new membership must use NULL + 200 minutes.
+assert "plan_key=CASE WHEN ? IN ('flex','membership_99') THEN NULL" in worker
+assert "plan_key=CASE WHEN plan_key='membership_99' OR ?='membership_99' THEN NULL" in worker
+assert "OR (plan_key IS NULL AND included_minutes=200) OR ?='membership_99' THEN 200" in worker
+assert "VALUES(?,?,?,?,?,'pending',NULL," in worker
+assert "plan_key=NULL,included_minutes=200" in worker
 assert "overageRate:null,overageCapPercent:0" in worker
 
 # New-customer billing must use one $99 / 200-minute membership, with PayPal setup first.

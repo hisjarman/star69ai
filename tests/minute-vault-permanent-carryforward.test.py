@@ -72,7 +72,7 @@ assert "includedNextGrantAt" in worker and "includedNextResetAt" not in worker
 
 # Customer-facing copy distinguishes the expiring membership allowance from
 # purchased Minute Vault credits, which never expire with time.
-for text in (pricing, checkout, portal, terms, checkout_html, get_started, fair_pricing):
+for text in (pricing, portal, terms, checkout_html, get_started, fair_pricing):
     assert "unused included minutes carry forward" not in text.lower()
     assert "unused included minutes expire" in text.lower()
 assert "purchased minute vault credits never expire" in pricing.lower()

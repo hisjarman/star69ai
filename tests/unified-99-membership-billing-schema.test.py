@@ -167,9 +167,10 @@ print("PASS: 400-minute catalog, expiring included allowance, separate permanent
 # per-call duration no greater than the customer's reserved balance.
 assert "function subscriptionOverageCap(_customer)" in worker
 assert 'return 0;' in worker[worker.index("function subscriptionOverageCap"):worker.index("async function reserveSubscriptionCall")]
-assert 'minute_bundles_only_no_overage' in worker
 assert 'automatic_overages_not_offered_minute_bundles_only' in worker
 assert 'if(!agentId||agentId!==String(number.agent_id))return {call_inbound:{reject:true}};' in worker
+assert 'if(requested<60)return 0;' in worker
+assert 'if(reservedMs<60000)return {call_inbound:{reject:true}};' in worker
 assert 'Math.min(reservedMs,maxCallDurationMs)' in worker
 assert 'Math.min(reservedMs,shieldSettings.maxCallDurationMinutes*60000)' in worker
 assert 'Math.min(balance.includedAvailableSeconds,requested)' in worker

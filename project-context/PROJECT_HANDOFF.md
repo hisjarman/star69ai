@@ -3696,7 +3696,7 @@ PR #424 merged on `2026-12-06` with passing development validation, regression v
 - Add exactly one bounded alternative-selection attempt. The model receives the specific conflicting PR title/branch and must choose a different uncovered source/test task with validated target files. The alternative is checked against the same full task-scope overlap guard. If it also overlaps or fails validation, the planner safely defers rather than creating a task.
 
 
-## 2026-12-05 — Crew Operations Engine (PR in progress)
+## 2026-12-06 — Crew Operations Engine (PR #446 merged)
 
 - PR #445 merged as `3ca00fd353cb9d76687034dd23806256729c24bb`; Crew Directory now connects each named role to existing customer workspaces and live status.
 - New implementation branch: `feat/crew-operations-engine-2026-12-05`.
@@ -3708,3 +3708,13 @@ PR #424 merged on `2026-12-06` with passing development validation, regression v
 - Do not merge/deploy this Worker revision until CI passes and the production migration is confirmed applied.
 
 - Follow-up retention correction: migration `20261205_crew_operations_engine_retention.sql` drops the event no-delete trigger so customer/task deletion can cascade; event updates remain blocked. Applied to production D1 after the pre-migration export.
+
+
+## Crew Operations Engine — production activation record (2026-12-06)
+- PR #446 merged as `e5f8432405931f1d74d4d15048ef8400a0413cfe`; all PR checks including CodeQL passed.
+- D1 backup exported before schema change. Production database confirmed from live Worker binding: `avr-trust-lab`, UUID `6cf68b12-2aa8-4ed4-9f92-8a7824520d1a`.
+- Applied `20261205_crew_operations_engine.sql`, then `20261205_crew_operations_engine_retention.sql`. Verified task/event tables, indexes and update-protection trigger; delete trigger intentionally absent so customer/task deletion can cascade.
+- Worker `avr-platform-api` version `e8db0bde-abf8-4516-8943-8e0a6226ce21` is deployed at 100% traffic.
+- Cloudflare Pages production deployment `57ad36d2-fb3d-4f4d-8b85-ca27e133659b` for merged commit was queued at last check. Verify completion before claiming customer/admin UI is live.
+- Crew capabilities: Eli customer guidance; Dex 30-day aggregate performance review via Workers AI when bound; Guardian read-only Call Shield review; Relay read-only phone-order review. Customer changes enter approval queue; admin approval means human fulfillment only, never automatic production mutation.
+- Complete one authenticated customer smoke test for each read-only task and one managed-change approval/rejection test once the Pages UI deployment completes. No customer test tasks were created during this deployment.

@@ -2201,6 +2201,26 @@ async function route(req,env){
    const rows=await env.DB.prepare("SELECT catalog_key,item_type,display_name,description,billing_type,amount_cents,currency,minutes_granted,interval_unit,interval_count,sort_order FROM avr_billing_catalog WHERE status='active' AND is_public=1 ORDER BY sort_order").all();
    return json({available:(rows.results||[]).length>0,items:rows.results||[]},200,origin,env);
   }
+  if(path==="/api/client/usage-summary"&&req.method==="GET"){
+   const u=await clerkUser(req,env),c=await customerFor(u,env);
+   if(!c)return json({available:false},404,origin,env);
+   const now=new Date(),monthStart=Math.floor(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),1)/1000);
+   const usage=await env.DB.prepare("SELECT COALESCE(SUM(duration_ms),0) AS duration_ms,COUNT(*) AS calls FROM avr_calls WHERE customer_id=? AND (CASE WHEN start_timestamp>1000000000000 THEN CAST(start_timestamp/1000 AS INTEGER) ELSE CAST(start_timestamp AS INTEGER) END)>=?").bind(c.id,monthStart).first();
+   const usedSeconds=Math.max(0,Math.round(Number(usage?.duration_ms||0)/1000));
+   if(customerControlledBillingEnabled(env)){
+    const profile=await customerControlledBillingProfile(env,c.id);
+    if(profile?.billing_model==="customer_controlled_v1"){
+     await expireCustomerControlledReservations(env,c.id);
+     const balance=await customerControlledBalance(env,c.id);
+     const availableSeconds=balance.availableSeconds+balance.includedAvailableSeconds;
+     const reservedSeconds=balance.reservedSeconds+balance.includedReservedSeconds;
+     return json({available:true,billingModel:"customer_controlled_v1",usedMinutes:Math.round(usedSeconds/60*100)/100,availableMinutes:Math.round(availableSeconds/60*100)/100,vaultAvailableMinutes:Math.round(balance.availableSeconds/60*100)/100,includedAvailableMinutes:Math.round(balance.includedAvailableSeconds/60*100)/100,reservedMinutes:Math.round(reservedSeconds/60*100)/100,calls:Number(usage?.calls||0),canReceiveCalls:customerControlledMembershipActive(profile)&&profile.service_status==="active"&&Number(profile.calls_enabled)===1&&availableSeconds>0&&balance.disputedSeconds===0,updatedAt:new Date().toISOString()},200,origin,env);
+    }
+   }
+   if(isFlexCustomer(c))return json({available:false,billingModel:"flex"},200,origin,env);
+   const vault=await refreshMinuteVault(env,c),includedRemaining=Math.max(0,Number(vault.currentIncludedMinutes||0)-Number(vault.currentUsedMinutes||0)),availableMinutes=includedRemaining+Math.max(0,Number(vault.balanceMinutes||0));
+   return json({available:true,billingModel:"legacy_v1",usedMinutes:Math.round(usedSeconds/60*100)/100,availableMinutes:Math.round(availableMinutes*100)/100,vaultAvailableMinutes:Math.max(0,Number(vault.balanceMinutes||0)),includedAvailableMinutes:Math.round(includedRemaining*100)/100,reservedMinutes:0,calls:Number(usage?.calls||0),updatedAt:new Date().toISOString()},200,origin,env);
+  }
   if(path==="/api/client/billing/customer-controlled"&&req.method==="GET"){
    const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);
    if(!customerControlledBillingEnabled(env))return json({available:false,billingModel:"legacy_v1",launchStatus:"planned"},200,origin,env);

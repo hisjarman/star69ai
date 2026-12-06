@@ -1,3 +1,14 @@
+# Customer usage visibility — implementation PR #441 — 2026-12-06
+
+- Added an authenticated tenant-scoped `GET /api/client/usage-summary` endpoint in `cloudflare/platform-worker.js`. It reports current-month call duration, available included/purchased minutes, reserved minutes and the usage model; the customer identity/workspace is resolved server-side.
+- Added customer-facing monthly-used and total-remaining metrics for the customer-controlled membership model. The existing purchased Minute Vault and included-minute metrics remain separately visible.
+- Mission Control now refreshes this lightweight summary every 30 seconds while signed in and when the browser tab becomes visible; it does not reload call history or the full dashboard for usage refreshes.
+- Preserved Flex handling and legacy membership balance presentation. No payment flags, checkout availability, production data, Retell configuration, or production Worker deployment were changed.
+- PR: https://github.com/hisjarman/star69ai/pull/441 — open; CI and CodeQL pending at handoff update. Source syntax checks passed using the JavaScript runtime. Authenticated live customer/provider verification has not been performed.
+- The isolated autonomous-agent ledger still has its selected usage-display task queued because its daily Workers AI budget was exceeded at 7,058.41 neurons on 2026-12-06. Do not create a duplicate task; reconcile/cancel the queued item after PR #441 reaches a final state.
+
+---
+
 # Autonomous development agent — queued-task recovery — 2026-12-06 — PR #438 MERGED / DEV WORKER DEPLOYED
 
 - PR #438 merged to `main` as `db930aeb8dd94707f0d0802f5cc3baba35faafd3` after the autonomous-agent validation, CodeQL, JavaScript/TypeScript analysis, and Cloudflare Pages checks passed.

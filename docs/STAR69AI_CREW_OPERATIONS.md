@@ -75,7 +75,7 @@ Customers can submit a change request from Mission Control. It enters `approval_
 
 ### Persistence and controls
 - `avr_crew_tasks` stores tenant-scoped task state and idempotency keys.
-- `avr_crew_task_events` stores append-only task history.
+- `avr_crew_task_events` stores immutable task history; updates are blocked. Customer/task deletion can cascade event cleanup to honor account-retention and deletion workflows.
 - Customer identity is resolved from the authenticated Clerk session via `customerFor`; no customer ID is accepted from the browser.
 - Admin review uses `requireAdmin` and records an admin audit event.
 - Read-only task types are hard-coded allowlists; arbitrary tool names or model-generated commands are never executed.

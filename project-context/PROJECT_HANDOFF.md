@@ -1,3 +1,16 @@
+# Production deployment — live activation — 2026-12-06
+
+- PR #442 merged as `9df85f103dc82267d0f2938cb6ec9aadc37c1c59`; isolated staging foundation and staging-only fail-closed guard are on main. Staging itself remains optional and is not a production launch prerequisite.
+- PR #443 merged as `9d0d30aae988f9cd407d1d1b1471c86afaaea52c`; customer usage summary API and Mission Control usage/Minute Vault refresh are on main. All applicable repository validation workflows and CodeQL passed.
+- Cloudflare Pages production deployment `841fd315-f4a7-4326-93de-a75397060e89` succeeded for commit `9d0d30aae988f9cd407d1d1b1471c86afaaea52c`; aliases include `star69ai.com` and `www.star69ai.com`.
+- Cloudflare Worker `avr-platform-api` updated from the exact merged main Worker source (GitHub blob SHA `48d91e91baa75acf85b8e09d9dca92de54a1c91e`). Deployment version `ce136445-844b-46f1-84e3-7cbb3b8c58f5` is receiving 100% traffic.
+- Customer-controlled billing launch approval secret was explicitly set to `true` at the user's request. Existing billing-enabled flag is true. Live Stripe membership price `price_1UiOscHY3UnchZwdx5vDRrPU` was verified active at USD $99/month in livemode. PayPal credentials are configured; with no PAYPAL_MODE override the Worker code selects PayPal production endpoints.
+- Production D1 read-only smoke check confirmed expected customer, call, billing catalog, Minute Vault and profile tables; membership catalog entry is active/public at $99 with 200 included minutes; minute bundles are active/public. No production D1 rows were changed.
+- Remaining acceptance evidence: no live customer payment has been completed, no end-to-end customer provisioning was performed, and no inbound customer call has been verified after this deployment. Do not represent these as passed. Perform the first controlled customer onboarding and call test, then monitor billing/webhook and usage records.
+- No authentication, tenant isolation, payment verification, or call safety controls were removed. Public checkout gate was enabled only after the user explicitly requested live activation.
+
+---
+
 # Customer usage visibility — rebased implementation — 2026-12-06
 
 - Ported the customer-usage work from PR #441 onto current main after the staging recovery merge advanced main.

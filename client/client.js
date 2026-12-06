@@ -21,6 +21,7 @@
   const label=labels[page]||labels.overview;$("#client-page-title").textContent=label[0];$("#client-page-description").textContent=label[1];
   try{history.replaceState(null,"",page==="overview"?"#overview":"#"+page)}catch{}
   if(page==="knowledge")initKnowledgeSearch();
+  if(page==="crew")loadCrewOperations();
  }
  function initKnowledgeSearch(){
   const input=$("#knowledge-search"),status=$("#knowledge-search-status"),articles=[...document.querySelectorAll(".knowledge-article")],groups=[...document.querySelectorAll(".knowledge-group")];
@@ -493,6 +494,29 @@ function renderAgentRequests(items){
    }).join(""):'<div class="empty">No intelligence reports yet. The system analyzes each call when Retell marks it call_analyzed.</div>';
   }catch(e){status.textContent="Could not load intelligence: "+e.message;root.innerHTML='<div class="empty">Intelligence data is temporarily unavailable.</div>'}
  }
+ async function loadCrewOperations(){
+  const set=(id,message)=>{const node=$("#"+id);if(node)node.textContent=message};
+  set("crew-eli-status","Navigator interface is available in this workspace.");
+  const [dex,guardian,relay]=await Promise.allSettled([
+   api("/api/client/intelligence"),
+   api("/api/client/call-shield"),
+   api("/api/client/phone-number-orders")
+  ]);
+  if(dex.status==="fulfilled"){
+   const d=dex.value,t=d.totals||{};
+   set("crew-dex-status",d.configured
+    ? Number(t.calls||0)+" analyzed calls · "+Number(t.recommendations||0)+" improvement recommendations · Cloudflare Workers AI"
+    : "Analysis service is waiting for its AI configuration. Existing call records remain available.");
+  }else set("crew-dex-status","Live intelligence status unavailable. Open Intelligence to retry.");
+  if(guardian.status==="fulfilled"){
+   const d=guardian.value,t=d.totals||{},s=d.settings||{};
+   set("crew-guardian-status",Number(t.screened||0)+" calls screened · "+Number(t.rejected||0)+" repeat attempts rejected in the last 30 days · "+Number(s.maxCallDurationMinutes||20)+" min call limit");
+  }else set("crew-guardian-status","Call Shield status unavailable. Open Call Shield to retry.");
+  if(relay.status==="fulfilled"){
+   const orders=relay.value.orders||[],active=orders.filter(x=>x.status==="active").length,pending=orders.filter(x=>!["active","declined","cancelled","failed"].includes(x.status)).length;
+   set("crew-relay-status",active+" active number orders · "+pending+" requests in progress · "+orders.length+" total requests");
+  }else set("crew-relay-status","Phone-number request status unavailable. Open Phone Numbers to retry.");
+ }
  async function loadPhoneOrders(){
   const root=$("#phone-order-list");if(!root)return;
   try{const d=await api("/api/client/phone-number-orders");const orders=d.orders||[];
@@ -570,6 +594,7 @@ function renderAgentRequests(items){
   }catch(e){note(e.message,true)}
  }
  document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
+ $("#crew-ask-eli")?.addEventListener("click",()=>$("#eli-launcher")?.click());
  $("#refresh-intelligence")?.addEventListener("click",loadIntelligence);
  $("#call-shield-form")?.addEventListener("submit",async e=>{
   e.preventDefault();const b=e.currentTarget.querySelector('button[type="submit"]'),status=$("#call-shield-save-status");b.disabled=true;status.textContent="Saving…";

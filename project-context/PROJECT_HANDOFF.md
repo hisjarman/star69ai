@@ -3706,3 +3706,5 @@ PR #424 merged on `2026-12-06` with passing development validation, regression v
 - Added durable D1 task/event schema, append-only event triggers, customer Mission Control task controls/history, and admin Crew task review tab.
 - Production D1 binding verified from the live Worker settings: `avr-trust-lab`, UUID `6cf68b12-2aa8-4ed4-9f92-8a7824520d1a`. Before deploying the Worker, export a backup and apply `cloudflare/migrations/20261205_crew_operations_engine.sql` to this database only. Do not use the dev-agent ledger or staging DB.
 - Do not merge/deploy this Worker revision until CI passes and the production migration is confirmed applied.
+
+- Follow-up retention correction: migration `20261205_crew_event_retention.sql` drops the event no-delete trigger so customer/task deletion can cascade; event updates remain blocked. Applied to production D1 after the pre-migration export.

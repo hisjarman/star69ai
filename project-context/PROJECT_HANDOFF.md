@@ -3795,3 +3795,10 @@ PR #424 merged on `2026-12-06` with passing development validation, regression v
 - Kept the image proportional with `object-fit: contain`, allowing a taller desktop presentation; mobile continues to use the full natural image height without cropping.
 - No pricing, legal copy, navigation, portal behavior, authentication, APIs, billing, D1, Workers, Retell, telephony, or deployment configuration changed.
 - Responsive browser inspection at 360px, 768px and 1280px remains a release validation item; do not claim it passed unless actually performed.
+
+
+## Pricing page contrast and centering correction — 2026-12-06
+- Follow-up to PR #451 after founder visual review: the single membership card was placed in a three-column grid, so it occupied the first grid track instead of centering in the page. The new pricing-specific override makes the membership offer a single centered column with a constrained readable width.
+- Explicitly enforce a white card with dark navy headings, body copy, price, and accessible blue CTA, overriding inherited theme/readability rules that produced low-contrast light text on a light surface. Keep the recommendation label high contrast and move it into normal flow on narrow screens.
+- Only the pricing page stylesheet and its cache-busting reference are changed. No pricing amounts, billing behavior, checkout, homepage hero, customer data, or production services are changed.
+- Validation required: inspect the Cloudflare Pages preview at 360px, 768px and 1280px; confirm the primary membership card is centered and every card text/CTA has strong contrast. Do not claim visual QA or production deployment until verified.

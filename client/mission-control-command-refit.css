@@ -86,3 +86,13 @@ h1,h2,h3,.cockpit-brand-word{font-family:"Michroma","Manrope",sans-serif!importa
   #workspace .cockpit-drawer-backdrop{z-index:130!important}
 }
 @media(prefers-reduced-motion:reduce){.client-page.active{animation:none!important}}
+
+/* Star Crew reassurance line in the persistent client header. */
+.star-crew-slogan{
+  flex:1 1 auto;min-width:0;margin:0 18px;text-align:center;
+  color:#C6DDF4;font:500 clamp(10px,1.05vw,13px)/1.5 "Manrope",sans-serif;
+  letter-spacing:.045em;text-wrap:balance;
+}
+.star-crew-slogan::before,.star-crew-slogan::after{content:"";display:inline-block;width:clamp(10px,2vw,28px);height:1px;margin:0 10px 4px;background:linear-gradient(90deg,transparent,rgba(67,180,254,.65))}
+.star-crew-slogan::after{background:linear-gradient(90deg,rgba(67,180,254,.65),transparent)}
+@media(max-width:760px){.star-crew-slogan{display:none}}

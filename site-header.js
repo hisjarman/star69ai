@@ -1,7 +1,7 @@
 (() => {
   const groups = [
     { title: "EXPLORE", subtitle: "Discover the Star69AI universe", tone: "blue", links: [
-      ["Home","/","home",true],["How it works","/how-it-works.html","workflow"], 
+      ["Home","/","home",true],["How it works","/how-it-works.html","workflow"],["What is Star69AI?","/what-is-star69ai.html","orbit",true], 
       ["What it can do","/capabilities.html","sparkles",true],["Industry Hub","/hub/","layers",true],
       ["Industry overview","/industries.html","briefcase"],["Provider directory","/directory/","globe"]
     ]},

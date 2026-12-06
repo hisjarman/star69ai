@@ -1522,10 +1522,11 @@ async function retellInboundWebhook(req,env){
  if(!assignedAgent||assignedAgent.customer_id!==number.customer_id)return {call_inbound:{reject:true}};
  const customer=await env.DB.prepare("SELECT * FROM avr_customers WHERE id=? LIMIT 1").bind(number.customer_id).first();
  if(!customer||customer.status!=="active")return {call_inbound:{reject:true}};
- // A dialed number may only invoke its exact assigned agent; never accept a
- // stale or cross-tenant Retell agent mapping for this customer's number.
- const agentId=String(incoming.agent_id||"").trim();
- if(!agentId||agentId!==String(number.agent_id))return {call_inbound:{reject:true}};
+ // A dialed number may only invoke its exact assigned agent. Retell includes
+ // agent_id when the number has a default inbound agent; if omitted, use the
+ // verified database assignment above. A supplied but different ID is rejected.
+ const agentId=String(number.agent_id).trim();
+ if(!agentId||(incoming.agent_id&&String(incoming.agent_id).trim()!==agentId))return {call_inbound:{reject:true}};
  const shieldSettings=await getCallShieldSettings(env,customer.id);
  const screening=await screenInboundCaller(env,customer.id,phone,callerNumber,callId);
  if(screening.blocked)return {call_inbound:{reject:true}};

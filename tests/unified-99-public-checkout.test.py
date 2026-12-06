@@ -12,7 +12,9 @@ assert 'name="billingPreference"' in checkout_html
 assert 'name="privacyAccepted"' in checkout_html
 assert "/api/demo-requests" in checkout_js
 assert "/api/public/checkout/start" not in checkout_js
-assert "200 included voice minutes" in checkout_html
+assert "400 included voice minutes" in checkout_html
+assert "unused included minutes expire at the end of each paid billing period" in checkout_html.lower()
+assert "purchased minute vault credits never expire" in checkout_html.lower()
 assert "$99/month" in checkout_html
 assert "$69 one-time setup" in checkout_html
 assert "$495" in checkout_html and "$990" in checkout_html
@@ -28,28 +30,29 @@ assert "Pro — $399/month" not in get_started
 assert "$99/month" in get_started
 assert "$69 one-time setup" in get_started
 assert "$495 upfront" in get_started and "$990 upfront" in get_started
-assert "200 voice minutes" in get_started
-assert "unused included minutes carry forward without a cap or expiration" in get_started.lower()
+assert "400 voice minutes" in get_started
+assert "unused included minutes expire at the end of each paid monthly period" in get_started.lower()
+assert "unused included minutes expire at the end of each paid monthly period" in get_started.lower()
 assert "50 minutes $24.50" in get_started and "2,500 minutes $475" in get_started
-assert "included minutes reset monthly and do not roll over" not in get_started.lower()
+assert "unused included minutes expire at the end of each paid monthly period" in get_started.lower()
 
 print("Unified public checkout and guided onboarding assertions passed.")
 # New unified-membership accounts are isolated from legacy automatic overages.
-assert 'membership_99:{name:"Star69AI Membership",price:99,minutes:200' in worker
+assert 'membership_99:{name:"Star69AI Membership",price:99,minutes:400' in worker
 assert 'customer?.plan_key==="membership_99"' in worker
 assert 'unified_membership_overage_disabled' in worker
-assert 'if(customer?.plan_key==="membership_99"||(!customer?.plan_key&&Number(customer?.included_minutes)===200))return 0' in worker
+assert 'if(customer?.plan_key==="membership_99"||(!customer?.plan_key&&Number(customer?.included_minutes)===400))return 0' in worker
 assert 'automatic_overages_not_available_for_unified_membership' in worker
-# Legacy avr_customers.plan_key CHECK only permits starter/growth/pro; the new membership must use NULL + 200 minutes.
+# Legacy avr_customers.plan_key CHECK only permits starter/growth/pro; the new membership must use NULL + 400 minutes.
 assert "plan_key=CASE WHEN ? IN ('flex','membership_99') THEN NULL" in worker
 assert "plan_key=CASE WHEN plan_key='membership_99' OR ?='membership_99' THEN NULL" in worker
-assert "OR (plan_key IS NULL AND included_minutes=200) OR ?='membership_99' THEN 200" in worker
+assert "OR (plan_key IS NULL AND included_minutes=400) OR ?='membership_99' THEN 400" in worker
 assert "VALUES(?,?,?,?,?,'pending',NULL," in worker
-assert "plan_key=NULL,included_minutes=200" in worker
+assert "plan_key=NULL,included_minutes=400" in worker
 assert "overageRate:null,overageCapPercent:0" in worker
 
-# New-customer billing must use one $99 / 200-minute membership, with PayPal setup first.
-assert 'price:99,minutes:200,priceEnv:"STRIPE_PRICE_MEMBERSHIP_MONTHLY"' in worker
+# New-customer billing must use one $99 / 400-minute membership, with PayPal setup first.
+assert 'price:99,minutes:400,priceEnv:"STRIPE_PRICE_MEMBERSHIP_MONTHLY"' in worker
 assert 'six_month:49500,annual:99000' in worker
 assert 'const setupCents=cadence==="monthly"?6900:0' in worker
 assert 'amountCents=6900' in worker
@@ -68,7 +71,7 @@ assert 'line_items["+nextLineIndex+"][price_data][unit_amount]' not in worker
 assert 'const paymentSteps=monthly?[["PayPal setup payment confirmed",setupPaid],["Monthly membership payment confirmed",paid]]' in (ROOT / "client" / "client.js").read_text(encoding="utf-8")
 dashboard = (ROOT / "client" / "index.html").read_text(encoding="utf-8")
 assert 'id="customer-controlled-billing-panel"' in dashboard
-assert 'Your $99 membership adds 200 voice minutes each paid month.' in dashboard
+assert 'Your $99 membership adds 400 voice minutes each paid month.' in dashboard
 assert 'data-plan="starter"' in dashboard and 'data-plan="growth"' in dashboard and 'data-plan="pro"' in dashboard
 client_js = (ROOT / "client" / "client.js").read_text(encoding="utf-8")
 assert 'if(legacyUsage)legacyUsage.hidden=true' in client_js and 'if(legacyBilling)legacyBilling.hidden=true' in client_js
@@ -88,7 +91,7 @@ faq = (ROOT / "faq.html").read_text(encoding="utf-8")
 terms = (ROOT / "terms.html").read_text(encoding="utf-8")
 assert "$99/month" in home and "$69 setup fee" in home and "$495" in home and "$990" in home
 assert "$149/month" not in fair and "$249/month" not in fair and "$399/month" not in fair
-assert "No automatic overages" in fair and "200 AI voice minutes" in fair
+assert "No automatic overages" in fair and "400 AI voice minutes" in fair
 assert "75%" not in fair and "50% of unused included minutes" not in fair
 get_started = (ROOT / "get-started.html").read_text(encoding="utf-8")
 assert "$69 setup fee" in get_started and "$495" in get_started and "$990" in get_started

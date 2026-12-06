@@ -2644,7 +2644,7 @@ if(path==="/api/admin/customers"&&req.method==="POST"){
      const verified=await retellApi(env,"/get-phone-number/"+encodeURIComponent(row.phone_number),"GET");
      const inboundAgents=Array.isArray(verified?.inbound_agents)?verified.inbound_agents:[];
      const staticInboundAgent=String(verified?.inbound_agent_id||"").trim();
-     const verifiedWebhook=String(verified?.inbound_webhook_url||"").replace(/\\/+$/,"");
+     const verifiedWebhook=String(verified?.inbound_webhook_url||"").replace(/\/+$/,"");
      if(inboundAgents.length||staticInboundAgent||verifiedWebhook!==webhookUrl)throw Error("retell_inbound_fail_closed_verification_failed");
      results.push({phoneNumber:row.phone_number,enabled:true,failClosedVerified:true})
     }catch(e){results.push({phoneNumber:row.phone_number,enabled:false,failClosedVerified:false,error:String(e.message||"retell_update_failed")})}}
@@ -2792,7 +2792,7 @@ if(path==="/api/admin/customers"&&req.method==="POST"){
      const verified=await retellApi(env,"/get-phone-number/"+encodeURIComponent(phone),"GET");
      const inboundAgents=Array.isArray(verified?.inbound_agents)?verified.inbound_agents:[];
      const staticInboundAgent=String(verified?.inbound_agent_id||"").trim();
-     const verifiedWebhook=String(verified?.inbound_webhook_url||"").replace(/\\/+$/,"");
+     const verifiedWebhook=String(verified?.inbound_webhook_url||"").replace(/\/+$/,"");
      if(inboundAgents.length||staticInboundAgent||verifiedWebhook!==webhookUrl)throw Error("retell_inbound_fail_closed_verification_failed");}
     if(agentId)await env.DB.prepare("UPDATE avr_agents SET customer_id=? WHERE agent_id=?").bind(customerId,agentId).run();if(phone)await env.DB.prepare("UPDATE avr_numbers SET customer_id=?,agent_id=? WHERE phone_number=?").bind(customerId,agentId||null,phone).run();await audit(env,u,"resources_assigned",customerId,{agentId,phone});return json({saved:true},200,origin,env)}
    if(path==="/api/admin/calls"&&req.method==="GET"){const r=await env.DB.prepare("SELECT x.*,c.business_name FROM avr_calls x LEFT JOIN avr_customers c ON c.id=x.customer_id ORDER BY x.start_timestamp DESC LIMIT 200").all();return json({calls:r.results||[]},200,origin,env)}

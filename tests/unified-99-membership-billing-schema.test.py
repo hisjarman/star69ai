@@ -8,6 +8,8 @@ MIGRATION = ROOT / "cloudflare" / "migrations" / "20261202_unified_99_membership
 ALLOWANCE_MIGRATION = ROOT / "cloudflare" / "migrations" / "20261203_included_monthly_allowances.sql"
 RESERVATION_MIGRATION = ROOT / "cloudflare" / "migrations" / "20261204_call_reservation_source_split.sql"
 PREPAID_MIGRATION = ROOT / "cloudflare" / "migrations" / "20261205_prepaid_membership_catalog.sql"
+ALLOWANCE_POLICY_MIGRATION = ROOT / "cloudflare" / "migrations" / "20261206_400_minute_expiring_allowance.sql"
+WORKER = ROOT / "cloudflare" / "platform-worker.js"
 
 db = sqlite3.connect(":memory:")
 db.execute("PRAGMA foreign_keys = ON")
@@ -30,6 +32,7 @@ db.executescript(MIGRATION.read_text(encoding="utf-8"))
 db.executescript(ALLOWANCE_MIGRATION.read_text(encoding="utf-8"))
 db.executescript(RESERVATION_MIGRATION.read_text(encoding="utf-8"))
 db.executescript(PREPAID_MIGRATION.read_text(encoding="utf-8"))
+db.executescript(ALLOWANCE_POLICY_MIGRATION.read_text(encoding="utf-8"))
 
 catalog = db.execute("""
 SELECT catalog_key,item_type,amount_cents,minutes_granted,status,is_public,
@@ -40,9 +43,9 @@ assert len(catalog) == 8, catalog
 membership = [row for row in catalog if row[1] == "membership"]
 bundles = [row for row in catalog if row[1] == "minute_bundle"]
 assert [(r[0], r[2], r[3], r[4], r[5]) for r in membership] == [
-    ("membership_standard", 9900, 200, "draft", 0),
-    ("membership_prepaid_6", 49500, 200, "draft", 0),
-    ("membership_prepaid_12", 99000, 200, "draft", 0),
+    ("membership_standard", 9900, 400, "draft", 0),
+    ("membership_prepaid_6", 49500, 400, "draft", 0),
+    ("membership_prepaid_12", 99000, 400, "draft", 0),
 ], membership
 intervals = db.execute("""
 SELECT catalog_key,interval_unit,interval_count
@@ -95,4 +98,66 @@ ledger_columns = {r[1] for r in db.execute("PRAGMA table_info(avr_included_minut
 assert {"event_type", "delta_seconds", "idempotency_key"} <= ledger_columns
 assert db.execute("SELECT COUNT(*) FROM avr_included_minute_periods").fetchone()[0] == 0
 
-print("PASS: $99 draft catalog, separate expiring included-minute ledger schema, no customer grants or legacy changes.")
+# Verify the Worker implements expiry, source priority and safe handling of reservations
+# that cross a billing boundary. This guards against reverting to the former carry-forward hook.
+worker = WORKER.read_text(encoding="utf-8")
+assert "carryForwardCustomerControlledIncludedMinutes" not in worker
+assert "if(minutes!==400)return null;" in worker
+assert "Number(catalog.minutes_granted)!==400" in worker
+assert "Math.min(balance.includedAvailableSeconds,requested)" in worker
+assert "bundleReserved=requested-includedReserved" in worker
+assert "status='active' AND ends_at<=?" in worker
+assert "status='active' AND ends_at>? THEN available_seconds+? ELSE available_seconds END" in worker
+assert "included-expiry:" in worker
+assert "included-expired-release:" in worker
+assert "included-settlement-expiry:" in worker
+
+# Exercise the expiry and late-release rules with the same state transitions:
+# the available allowance expires, an in-flight reservation remains reserved,
+# and releasing it after the boundary cannot restore it.
+db.executescript("""
+CREATE TABLE expiry_sim (
+  period_id TEXT PRIMARY KEY, starts_at TEXT NOT NULL, ends_at TEXT NOT NULL,
+  granted_seconds INTEGER NOT NULL, available_seconds INTEGER NOT NULL,
+  reserved_seconds INTEGER NOT NULL, consumed_seconds INTEGER NOT NULL,
+  status TEXT NOT NULL
+);
+INSERT INTO expiry_sim VALUES
+ ('expired-release','2026-12-01T00:00:00Z','2026-12-06T00:00:00Z',24000,12000,3000,9000,'active'),
+ ('expired-settle','2026-12-01T00:00:00Z','2026-12-06T00:00:00Z',24000,4000,1000,19000,'active'),
+ ('current-period','2026-12-06T00:00:00Z','2027-01-06T00:00:00Z',24000,10000,2000,12000,'active');
+""")
+now = "2026-12-06T00:00:00Z"
+for period_id in ("expired-release", "expired-settle"):
+    row = db.execute("SELECT available_seconds FROM expiry_sim WHERE period_id=?", (period_id,)).fetchone()
+    db.execute("""
+      UPDATE expiry_sim SET available_seconds=0,status='expired'
+      WHERE period_id=? AND status='active' AND ends_at<=? AND available_seconds=?
+    """, (period_id, now, row[0]))
+# Late release: reserved seconds are removed but never restored to an expired period.
+db.execute("""
+  UPDATE expiry_sim
+  SET available_seconds=CASE WHEN status='active' AND ends_at>? THEN available_seconds+? ELSE available_seconds END,
+      reserved_seconds=MAX(0,reserved_seconds-?)
+  WHERE period_id='expired-release'
+""", (now, 3000, 3000))
+assert db.execute("SELECT available_seconds,reserved_seconds,status FROM expiry_sim WHERE period_id='expired-release'").fetchone() == (0, 0, "expired")
+# Late settlement: actual usage is charged to the reservation; unused reserved seconds expire.
+db.execute("""
+  UPDATE expiry_sim
+  SET available_seconds=CASE WHEN status='active' AND ends_at>? THEN available_seconds+? ELSE available_seconds END,
+      reserved_seconds=MAX(0,reserved_seconds-1000),
+      consumed_seconds=consumed_seconds+400
+  WHERE period_id='expired-settle'
+""", (now, 600))
+assert db.execute("SELECT available_seconds,reserved_seconds,consumed_seconds,status FROM expiry_sim WHERE period_id='expired-settle'").fetchone() == (0, 0, 19400, "expired")
+# A current paid period remains spendable and can restore a released reservation.
+db.execute("""
+  UPDATE expiry_sim
+  SET available_seconds=CASE WHEN status='active' AND ends_at>? THEN available_seconds+? ELSE available_seconds END,
+      reserved_seconds=MAX(0,reserved_seconds-?)
+  WHERE period_id='current-period'
+""", (now, 2000, 2000))
+assert db.execute("SELECT available_seconds,reserved_seconds,status FROM expiry_sim WHERE period_id='current-period'").fetchone() == (12000, 0, "active")
+
+print("PASS: 400-minute catalog, expiring included allowance, separate permanent Minute Vault, included-first allocation and boundary-safe reservations.")

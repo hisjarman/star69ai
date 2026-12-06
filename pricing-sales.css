@@ -178,3 +178,67 @@ body main #minute-bundles .pricing-grid .price-card .price-cta:hover {
   body main #minute-bundles .pricing-grid .price-card,
   body main .addon-price-grid .addon-price-card {padding:24px 20px!important}
 }
+
+
+/* Minute Vault intro: make the section transition and explanatory copy
+   as readable as the pricing cards, without changing the offer or layout. */
+body main #minute-bundles > .section-kicker {
+  display:inline-flex!important;
+  align-items:center!important;
+  min-height:34px!important;
+  margin:0 0 14px!important;
+  padding:7px 12px!important;
+  border:1px solid rgba(67,180,254,.52)!important;
+  border-radius:6px!important;
+  background:#102b46!important;
+  color:#9edfff!important;
+  font:600 13px/1.4 "IBM Plex Mono",monospace!important;
+  letter-spacing:.075em!important;
+}
+body main #minute-bundles > .section-heading {
+  display:grid!important;
+  grid-template-columns:minmax(0,.9fr) minmax(300px,1.1fr)!important;
+  align-items:center!important;
+  gap:clamp(22px,4vw,48px)!important;
+  margin:0 0 28px!important;
+  padding:clamp(24px,4vw,42px)!important;
+  border:1px solid #315778!important;
+  border-left:4px solid #43b4fe!important;
+  border-radius:16px!important;
+  background:linear-gradient(125deg,#081a30 0%,#102b46 58%,#1a2140 100%)!important;
+  box-shadow:0 16px 42px rgba(4,18,34,.22)!important;
+}
+body main #minute-bundles > .section-heading h2 {
+  max-width:620px!important;
+  margin:0!important;
+  color:#ffffff!important;
+  font-size:clamp(30px,3.7vw,42px)!important;
+  line-height:1.22!important;
+  letter-spacing:-.025em!important;
+  text-wrap:balance;
+}
+body main #minute-bundles > .section-heading h2 em {
+  color:#8edaff!important;
+  font-style:normal!important;
+}
+body main #minute-bundles > .section-heading p {
+  max-width:66ch!important;
+  margin:0!important;
+  color:#e0ebf7!important;
+  font:500 17px/1.8 Manrope,sans-serif!important;
+  opacity:1!important;
+}
+@media(max-width:760px) {
+  body main #minute-bundles > .section-heading {
+    grid-template-columns:minmax(0,1fr)!important;
+    gap:14px!important;
+    padding:24px 20px!important;
+  }
+  body main #minute-bundles > .section-heading h2 {
+    font-size:clamp(28px,7vw,34px)!important;
+  }
+  body main #minute-bundles > .section-heading p {
+    font-size:16px!important;
+    line-height:1.75!important;
+  }
+}

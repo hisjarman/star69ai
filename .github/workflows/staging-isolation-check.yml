@@ -1,0 +1,40 @@
+name: Staging isolation checks
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [feat/isolated-staging-environments-rebased-2026-12-06]
+permissions:
+  contents: read
+jobs:
+  static-safety:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check staging scripts and Worker syntax
+        run: |
+          node --check scripts/build-staging-site.mjs
+          node --input-type=module --check < cloudflare/platform-worker.js
+          grep -q 'staging_configuration_unsafe' cloudflare/platform-worker.js
+          grep -q 'RETELL_STAGING_TEST_ACCOUNT' cloudflare/platform-worker.js
+      - name: Validate isolated staging D1 schema
+        run: python3 scripts/validate-staging-schema.py
+      - name: Build with isolated test configuration and scan output
+        env:
+          STAGING_API_BASE: https://avr-platform-api-staging.hisjarman.workers.dev
+          STAGING_CLERK_FRONTEND_API: https://ci-test.clerk.accounts.dev
+          STAGING_CLERK_PUBLISHABLE_KEY: pk_test_ci_isolated_placeholder
+        run: |
+          node scripts/build-staging-site.mjs
+          ! grep -R -n -E 'https://(api|trust|clerk|concierge)\.star69ai\.com|pk_live_' dist
+      - name: Verify staging Worker targets and safety flags
+        run: |
+          grep -q 'database_id = "8d360443-2052-459c-b12c-62e5998ba51f"' wrangler.staging.toml
+          grep -q 'PAYPAL_MODE = "sandbox"' wrangler.staging.toml
+          grep -q 'CUSTOMER_CONTROLLED_BILLING_LAUNCH_APPROVED = "false"' wrangler.staging.toml
+          ! grep -Eq 'STRIPE_SECRET_KEY|CLERK_SECRET_KEY|RETELL_API_KEY|PAYPAL_CLIENT_SECRET' wrangler.staging.toml

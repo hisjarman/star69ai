@@ -3694,3 +3694,17 @@ PR #424 merged on `2026-12-06` with passing development validation, regression v
 
 - The planner can still select a high-priority task that is already covered by an open PR. Deterministic overlap validation prevents duplicate work, but without a same-cycle alternative it waits for another scheduled cycle.
 - Add exactly one bounded alternative-selection attempt. The model receives the specific conflicting PR title/branch and must choose a different uncovered source/test task with validated target files. The alternative is checked against the same full task-scope overlap guard. If it also overlaps or fails validation, the planner safely defers rather than creating a task.
+
+
+## 2026-12-05 — Crew Operations Engine (PR in progress)
+
+- PR #445 merged as `3ca00fd353cb9d76687034dd23806256729c24bb`; Crew Directory now connects each named role to existing customer workspaces and live status.
+- New implementation branch: `feat/crew-operations-engine-2026-12-05`.
+- Added tenant-scoped task endpoints for authenticated customer task submission/history and admin-only review queue.
+- Read-only task types: Eli customer guidance, Dex 30-day aggregate performance review using Workers AI when configured, Guardian Call Shield status review, Relay phone-order status review.
+- Managed changes enter `approval_required`; admin approval only authorizes human fulfillment and never executes the production change.
+- Added durable D1 task/event schema, append-only event triggers, customer Mission Control task controls/history, and admin Crew task review tab.
+- Production D1 binding verified from the live Worker settings: `avr-trust-lab`, UUID `6cf68b12-2aa8-4ed4-9f92-8a7824520d1a`. Before deploying the Worker, export a backup and apply `cloudflare/migrations/20261205_crew_operations_engine.sql` to this database only. Do not use the dev-agent ledger or staging DB.
+- Do not merge/deploy this Worker revision until CI passes and the production migration is confirmed applied.
+
+- Follow-up retention correction: migration `20261205_crew_operations_engine_retention.sql` drops the event no-delete trigger so customer/task deletion can cascade; event updates remain blocked. Applied to production D1 after the pre-migration export.

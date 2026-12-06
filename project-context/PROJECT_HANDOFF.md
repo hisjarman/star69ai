@@ -3631,3 +3631,9 @@ PR #424 merged on `2026-12-06` with passing development validation, regression v
 - The full-task overlap guard correctly caught duplicate billing/Minute Vault work, but it also falsely deferred inbound call answering because PR #398's body mentioned adjacent inbound-call context while its actual title/branch is about Call Shield screening. PR #407's admin-command-center PR similarly contained adjacent billing/Minute Vault references in its body.
 - Keep full task description and acceptance-criteria matching, but compare against actual PR titles and branch names for deterministic overlap. Do not infer implementation scope from PR body mentions alone; PR bodies can include exclusions, rationale, or adjacent context. Use specific feature terms (answering/routing vs screening/shield; billing/membership/Minute Vault vs admin command center).
 - The previous false-positive decision is cleared after deployment so the planner can reconsider the uncovered answering/routing task while still respecting actual open PR scopes.
+
+
+## 2026-12-06 — Re-selection after scope overlap
+
+- PR #433 narrowed open-PR overlap matching to actual PR title/branch intent, eliminating false positives from explanatory body text. The planner still selected membership billing/Minute Vault and correctly deferred it because PR #407 covers that scope.
+- PR #434 adds up to two bounded re-selection attempts after an overlap, explicitly rejecting the prior candidate and asking for a different uncovered launch-critical code/test task. If no candidate survives, it records a 30-minute defer rather than repeatedly choosing the same scope.

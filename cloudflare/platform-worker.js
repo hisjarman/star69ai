@@ -324,7 +324,9 @@ async function reserveCustomerControlledCall(env,customerId,callId,maxDurationMs
  if(balance.disputedSeconds>0)return 0;
  const maxSeconds=Math.max(1,Math.floor(Number(maxDurationMs||0)/1000));
  const requested=Math.min(balance.includedAvailableSeconds+balance.availableSeconds,maxSeconds);
- if(requested<1)return 0;
+ // Retell enforces a 60-second minimum max-call-duration override. Do not reserve
+ // a sub-minute balance that the provider cannot enforce safely.
+ if(requested<60)return 0;
  const includedReserved=Math.min(balance.includedAvailableSeconds,requested),bundleReserved=requested-includedReserved;
  const activePeriod=includedReserved>0?await env.DB.prepare("SELECT period_id FROM avr_included_minute_periods WHERE customer_id=? AND status='active' AND available_seconds>=? ORDER BY starts_at DESC LIMIT 1").bind(customerId,includedReserved).first():null;
  if(includedReserved>0&&!activePeriod)return 0;
@@ -417,42 +419,6 @@ function securityEventType(error){const m=String(error?.message||error||"").toLo
 async function recordSecurityEvent(env,req,error){try{const classification=securityEventType(error);if(!classification||!env.DB)return;const cf=req?.cf||{},path=req?.url?new URL(req.url).pathname:"";await env.DB.prepare("INSERT INTO avr_security_events(event_id,event_type,severity,path,method,country,region,city,asn,as_organization,colo,ray_id,detail,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),classification.type,classification.severity,String(path).slice(0,180),String(req?.method||"").slice(0,12),String(cf.country||"").slice(0,2),String(cf.regionCode||cf.region||"").slice(0,80),String(cf.city||"").slice(0,80),cf.asn!==undefined&&cf.asn!==null&&Number.isFinite(Number(cf.asn))?Number(cf.asn):null,String(cf.asOrganization||"").slice(0,120),String(cf.colo||"").slice(0,12),String(req?.headers?.get("cf-ray")||"").slice(0,80),String(classification.type).slice(0,80),new Date().toISOString()).run();await env.DB.prepare("DELETE FROM avr_security_events WHERE created_at < strftime('%Y-%m-%dT%H:%M:%fZ','now','-30 days')").run()}catch(logError){console.error("security_event_record_failed",String(logError?.message||logError))}}
 
 async function stripeRequest(env,path,params={},method="POST",idempotencyKey=null){if(!env.STRIPE_SECRET_KEY)throw Error("stripe_not_configured");const form=new URLSearchParams();for(const [k,v] of Object.entries(params))if(v!==undefined&&v!==null)form.set(k,String(v));const headers={Authorization:"Bearer "+env.STRIPE_SECRET_KEY,"Content-Type":"application/x-www-form-urlencoded"};if(idempotencyKey)headers["Idempotency-Key"]=String(idempotencyKey).slice(0,255);const r=await fetch("https://api.stripe.com/v1/"+path,{method,headers,body:method==="GET"?undefined:form.toString()});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error?.message||"stripe_request_failed");return d}
-
-const OVERAGE_RATE_CENTS={starter:55,growth:45,pro:36};
-async function billSubscriptionOverage(env,customer,usage){
- // No Star69AI customer is billed automatically beyond purchased minutes.
- return {queued:false,reason:"minute_bundles_only_no_overage"};
- // The unified $99 membership never authorizes automatic overage invoices.
- if(customer?.plan_key==="membership_99"||(!customer?.plan_key&&Number(customer?.included_minutes)===400))return {queued:false,reason:"unified_membership_overage_disabled"};
- const totalMinutes=Math.max(0,Math.floor(Number(usage.billableOverageMinutes||0))),rate=OVERAGE_RATE_CENTS[customer.plan_key];
- if(!totalMinutes||!rate)return {queued:false,reason:"no_billable_overage"};
- const monthly=customer.billing_cadence==="monthly"&&!!customer.stripe_subscription_id&&["active","trialing"].includes(customer.subscription_status);
- if(!customer.stripe_payment_method_id||customer.overage_payment_status!=="active"){await env.DB.prepare("UPDATE avr_customers SET overage_payment_status='payment_method_required',updated_at=? WHERE id=? AND overage_payment_status<>'past_due'").bind(new Date().toISOString(),customer.id).run();return {queued:false,reason:"overage_authorization_required"};}
- if(customer.overage_payment_status==="past_due")return {queued:false,reason:"overage_payment_past_due"};
- const periodKey=new Date().toISOString().slice(0,7);
- const existing=await env.DB.prepare("SELECT id,status,billed_minutes FROM avr_overage_billing_ledger WHERE customer_id=? AND period_key=? AND usage_minutes_total=? LIMIT 1").bind(customer.id,periodKey,totalMinutes).first();
- const billed=await env.DB.prepare("SELECT COALESCE(SUM(billed_minutes),0) AS total FROM avr_overage_billing_ledger WHERE customer_id=? AND period_key=? AND status IN ('processing','queued','invoiced','paid','failed')").bind(customer.id,periodKey).first();
- const already=Math.max(0,Number(billed?.total||0)),delta=existing?.status==="failed"?Math.max(0,Number(existing.billed_minutes||0)):Math.max(0,totalMinutes-already);if(!delta)return {queued:false,reason:"already_accounted"};
- const amount=delta*rate,now=new Date().toISOString(),rowId=existing?.id||crypto.randomUUID();
- if(existing){if(existing.status!=="failed")return {queued:false,reason:"snapshot_already_recorded"};await env.DB.prepare("UPDATE avr_overage_billing_ledger SET status='processing',failure_reason=NULL,updated_at=? WHERE id=? AND status='failed'").bind(now,rowId).run();}
- else {const ins=await env.DB.prepare("INSERT OR IGNORE INTO avr_overage_billing_ledger(id,customer_id,period_key,usage_minutes_total,billed_minutes,rate_cents,amount_cents,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,'processing',?,?)").bind(rowId,customer.id,periodKey,totalMinutes,delta,rate,amount,now,now).run();if(Number(ins.meta?.changes||0)!==1)return {queued:false,reason:"snapshot_already_recorded"};}
- try{
-  if(monthly){
-   const item=await stripeRequest(env,"invoiceitems",{customer:customer.stripe_customer_id,subscription:customer.stripe_subscription_id,amount,currency:"usd",description:"Star69AI voice overage — "+delta+" minute(s) at $"+(rate/100).toFixed(2)+"/min","metadata[avr_customer_id]":customer.id,"metadata[avr_overage_ledger_id]":rowId},"POST","avr-overage-item-"+rowId);
-   await env.DB.prepare("UPDATE avr_overage_billing_ledger SET stripe_invoice_item_id=?,status='queued',updated_at=? WHERE id=?").bind(item.id,new Date().toISOString(),rowId).run();
-   return {queued:true,minutes:delta,amountCents:amount};
-  }
-  const invoice=await stripeRequest(env,"invoices",{customer:customer.stripe_customer_id,collection_method:"charge_automatically",auto_advance:false,default_payment_method:customer.stripe_payment_method_id,pending_invoice_items_behavior:"exclude","metadata[avr_customer_id]":customer.id,"metadata[avr_overage_ledger_id]":rowId},"POST","avr-overage-invoice-"+rowId);
-  const item=await stripeRequest(env,"invoiceitems",{customer:customer.stripe_customer_id,invoice:invoice.id,amount,currency:"usd",description:"Star69AI voice overage — "+delta+" minute(s) at $"+(rate/100).toFixed(2)+"/min","metadata[avr_customer_id]":customer.id,"metadata[avr_overage_ledger_id]":rowId},"POST","avr-overage-item-"+rowId);
-  await env.DB.prepare("UPDATE avr_overage_billing_ledger SET stripe_invoice_item_id=?,stripe_invoice_id=?,status='invoiced',updated_at=? WHERE id=?").bind(item.id,invoice.id,new Date().toISOString(),rowId).run();
-  await stripeRequest(env,"invoices/"+encodeURIComponent(invoice.id),{auto_advance:true},"POST","avr-overage-auto-advance-"+rowId);
-  await stripeRequest(env,"invoices/"+encodeURIComponent(invoice.id)+"/finalize",{},"POST","avr-overage-finalize-"+rowId);
-  return {queued:true,minutes:delta,amountCents:amount,invoiceId:invoice.id};
- }catch(e){
-  await env.DB.prepare("UPDATE avr_overage_billing_ledger SET status='failed',failure_reason=?,updated_at=? WHERE id=?").bind(String(e.message||"stripe_billing_failed").slice(0,300),new Date().toISOString(),rowId).run();
-  throw e;
- }
-}
 
 async function assertCustomerNotDeleting(env,customer){
  const pending=await env.DB.prepare("SELECT request_id FROM avr_account_lifecycle_requests WHERE customer_id=? AND request_type='account_deletion' AND status IN ('pending','processing','needs_review') LIMIT 1").bind(customer.id).first();
@@ -1492,26 +1458,6 @@ async function syncRetell(env){
  for(const n of numbers){const phone=n.phone_number;const inbound=n.inbound_agents?.[0]?.agent_id||n.inbound_agent_id||null;await env.DB.prepare("INSERT INTO avr_numbers(phone_number,nickname,agent_id,phone_number_type,raw_json,synced_at) VALUES(?,?,?,?,?,?) ON CONFLICT(phone_number) DO UPDATE SET nickname=excluded.nickname,agent_id=COALESCE(avr_numbers.agent_id,excluded.agent_id),phone_number_type=excluded.phone_number_type,raw_json=excluded.raw_json,synced_at=excluded.synced_at").bind(phone,n.nickname||null,inbound,n.phone_number_type||null,JSON.stringify(n),new Date().toISOString()).run()}
  return {agents:agents.length,numbers:numbers.length,agentDetailsFetched:agents.filter(a=>!a._avr_sync_error).length}
 }
-async function sendOverageProtectionNotice(env,customer,periodKey,eventType,overageMinutes,limitMinutes,thresholdMinutes){
- const id=crypto.randomUUID(),now=new Date().toISOString();
- await env.DB.prepare("INSERT OR IGNORE INTO avr_overage_protection_events(id,customer_id,period_key,event_type,overage_minutes,limit_minutes,threshold_minutes,created_at) VALUES(?,?,?,?,?,?,?,?)").bind(id,customer.id,periodKey,eventType,overageMinutes,limitMinutes,thresholdMinutes,now).run();
- const event=await env.DB.prepare("SELECT id,notification_sent FROM avr_overage_protection_events WHERE customer_id=? AND period_key=? AND event_type=?").bind(customer.id,periodKey,eventType).first();
- if(!event||Number(event.notification_sent||0)===1||!env.RESEND_API_KEY||!env.RESEND_FROM_EMAIL||!customer.email)return false;
- const blocked=eventType!=="warning_50";
- const subject=blocked?"Star69AI call protection has paused new calls":"Star69AI overage usage alert";
- const text=blocked
-  ? "Hello "+(customer.contact_name||customer.business_name||"there")+",\n\nYour account has reached the fixed 75% plan overage ceiling. Star69AI has paused new AI-receptionist calls for this billing period.\n\nCurrent overage: "+overageMinutes+" minutes. Fixed plan overage ceiling: "+limitMinutes+" minutes.\n\nStar69AI Support — support@star69ai.com"
-  : "Hello "+(customer.contact_name||customer.business_name||"there")+",\n\nYour account has used 50% of its fixed plan overage ceiling. New calls stop at the full 75% ceiling.\n\nCurrent overage: "+overageMinutes+" minutes. Fixed plan overage ceiling: "+limitMinutes+" minutes. Warning threshold: "+thresholdMinutes+" minutes.\n\nStar69AI Support — support@star69ai.com";
- const esc=v=>String(v??"").replace(/[&<>"]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
- const html="<div style=\"font-family:Arial,sans-serif;max-width:620px;margin:auto;color:#20343b\"><h2>"+esc(subject)+"</h2><p>Hello "+esc(customer.contact_name||customer.business_name||"there")+",</p><p>"+(blocked?"Your account has reached the fixed plan overage ceiling. Star69AI has paused new AI-receptionist calls for this billing period. Active calls were assigned maximum durations from reserved usage capacity.":"Your account has used 50% of its fixed plan overage ceiling. New calls are automatically constrained so usage cannot exceed the 75% plan cap.")+"</p><p><b>Current overage:</b> "+overageMinutes+" minutes<br><b>Fixed plan overage ceiling:</b> "+limitMinutes+" minutes<br><b>Notification threshold:</b> "+thresholdMinutes+" minutes</p><p>Contact <a href=\"mailto:support@star69ai.com\">support@star69ai.com</a> if you need help reviewing your plan.</p><p>Star69AI — Communications, Evolved.</p></div>";
- const recipients=[...new Set([customer.email,...String(env.ADMIN_EMAILS||"").split(",").map(x=>x.trim().toLowerCase())].filter(x=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(x)))];
- try{
-  const sent=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Authorization":"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":"star69ai-overage-protection/"+event.id},body:JSON.stringify({from:resendFrom(env),to:recipients,subject,html:brandEmail(html),text})});
-  if(!sent.ok){const result=await sent.json().catch(()=>({}));console.error("overage_protection_email_failed",sent.status,result);return false}
-  await env.DB.prepare("UPDATE avr_overage_protection_events SET notification_sent=1,notified_at=? WHERE id=?").bind(now,event.id).run();
-  return true;
- }catch(e){console.error("overage_protection_email_error",e.message);return false}
-}
 async function callShieldCallerHash(secret,value){
  const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(String(secret)),"HMAC",false,["sign"]);
  const signature=await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(String(value)));
@@ -1588,7 +1534,7 @@ async function retellInboundWebhook(req,env){
   if(!customerControlledBillingEnabled(env)||controlledProfile.service_status!=="active"||!customerControlledMembershipActive(controlledProfile)||Number(controlledProfile.calls_enabled)!==1)return {call_inbound:{reject:true}};
   const maxCallDurationMs=Math.max(60000,Math.min(3600000,Number(shieldSettings.maxCallDurationMinutes||15)*60000));
   const reservedMs=await reserveCustomerControlledCall(env,customer.id,callId,maxCallDurationMs);
-  if(reservedMs<1000)return {call_inbound:{reject:true}};
+  if(reservedMs<60000)return {call_inbound:{reject:true}};
   return {call_inbound:{override_agent_id:agentId,agent_override:{agent:{max_call_duration_ms:Math.min(reservedMs,maxCallDurationMs)}}}};
  }
  if(isFlexCustomer(customer)){
@@ -1601,10 +1547,9 @@ async function retellInboundWebhook(req,env){
  }
  const prepaid=["six_month","annual"].includes(customer.billing_cadence);
  if(!["active","trialing"].includes(customer.subscription_status)&&!prepaid)return {call_inbound:{reject:true}};
- const usage=await refreshMinuteVault(env,customer),cap=subscriptionOverageCap(customer),periodKey=new Date().toISOString().slice(0,7);
+ const usage=await refreshMinuteVault(env,customer);
  const reservedMs=await reserveSubscriptionCall(env,customer,usage,callId);
- if(reservedMs<60000)return {call_inbound:{reject:true}}
- const over=Number(usage.billableOverageMinutes||0);
+ if(reservedMs<60000)return {call_inbound:{reject:true}};
  
  return {call_inbound:{override_agent_id:agentId,agent_override:{agent:{max_call_duration_ms:Math.min(reservedMs,shieldSettings.maxCallDurationMinutes*60000)}}}};
 }
@@ -1672,16 +1617,7 @@ async function retellWebhook(req,env){
   }
   await env.DB.prepare("DELETE FROM avr_overage_call_reservations WHERE call_id=?").bind(id).run();
  }
- if(cid&&(event==="call_ended"||event==="call_analyzed")){
-  const customer=await env.DB.prepare("SELECT * FROM avr_customers WHERE id=? LIMIT 1").bind(cid).first();
-  const controlled=customer?await customerControlledBillingProfile(env,customer.id):null;
-  if(customer&&customer.status==="active"&&!isFlexCustomer(customer)&&controlled?.billing_model!=="customer_controlled_v1"){
-   const usage=await refreshMinuteVault(env,customer),limit=subscriptionOverageCap(customer),periodKey=new Date().toISOString().slice(0,7),over=Number(usage.billableOverageMinutes||0);
-   // No automatic overage billing: the customer must purchase another minute bundle.
-   if(limit>0&&over>=Math.max(1,Math.ceil(limit*0.5)))await sendOverageProtectionNotice(env,customer,periodKey,"warning_50",over,limit,limit);
-   if(over>=limit)await sendOverageProtectionNotice(env,customer,periodKey,"blocked_75",over,limit,limit);
-  }
- }
+
  await env.DB.prepare("INSERT OR IGNORE INTO avr_webhook_events(provider,event_id) VALUES('retell',?)").bind(eventKey).run();
  return {received:true,event,call_id:id,customer_matched:!!cid,content_retained:false};
 }

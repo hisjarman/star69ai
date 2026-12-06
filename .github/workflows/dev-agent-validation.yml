@@ -67,6 +67,11 @@ jobs:
           assert.match(worker, /response_format:\{type:"json_object"\}/);
           assert.match(worker, /function parseAiObject/);
           assert.match(worker, /open_pr_scope_overlap_deferred/);
+          assert.match(worker, /function findScopeOverlap/);
+          assert.match(worker, /OVERLAP REJECTION/);
+          assert.match(worker, /overlapAttempts<2/);
+          assert.match(worker, /protectedScopeTerms/);
+          assert.match(worker, /taskScopeText/);
           assert.match(worker, /per_page=100/);
           assert.match(worker, /slice\(0,100\)/);
           assert.ok(worker.includes("complete open PR list"));

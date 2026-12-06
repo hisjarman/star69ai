@@ -3849,3 +3849,12 @@ PR #424 merged on `2026-12-06` with passing development validation, regression v
 - Kept feature claims conditional on customer configuration, integrations and provider availability. Clarified that the Star Crew labels describe service roles, not four autonomous agents operating each account.
 - Scope is a new static public content page plus sitemap and handoff documentation. No pricing, checkout, authentication, customer data, Worker, D1, Retell resources, phone routing, secrets or production settings changed.
 - Before release: run applicable static/SEO checks; verify all image paths and navigation; inspect 360px, 768px and 1280px layouts; confirm the new page and sitemap entry on the deployed custom domain. Do not claim production publication until the merge and Cloudflare Pages deployment are verified.
+
+
+# Public overview page — original Star Crew avatars and global navigation — 2026-12-06
+
+- Corrected `what-is-star69ai.html` to use the four original approved Star Crew portrait assets already present in `assets/`: `eli-avatar.png`, `dex-avatar.png`, `guardian-avatar.png`, and `relay-avatar.png`. Removed the generic vector stand-ins from this page.
+- Set explicit 112×112 image dimensions, square aspect ratio, `object-fit: contain`, centered positioning, and async decoding/lazy loading so each original portrait scales cleanly inside its responsive crew card without stretching or cropping. Cards continue to reflow across desktop, tablet and mobile.
+- Added a direct `What is Star69AI?` link to the global navigation under **EXPLORE**, so the public overview page is reachable from the site-wide MENU. The page is not hidden under the old page-local header, which the global header script removes.
+- Presentation/navigation only. No pricing, checkout, auth, client console, Worker, D1, Retell, customer data, phone routing, secrets or production settings changed.
+- Verify original portraits render at 360px, 768px and 1280px, check card height/spacing and menu navigation, and confirm the live Cloudflare Pages deployment after merge. Do not claim visual browser QA unless performed.

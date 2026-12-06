@@ -38,8 +38,12 @@ print("Unified public checkout and guided onboarding assertions passed.")
 # All membership customers are minute-bundle only; no automatic overage capacity or invoice path.
 assert 'membership_99:{name:"Star69AI Membership",price:99,minutes:400' in worker
 assert "function subscriptionOverageCap(_customer)" in worker
-assert 'minute_bundles_only_no_overage' in worker
 assert 'automatic_overages_not_offered_minute_bundles_only' in worker
+assert 'async function billSubscriptionOverage' not in worker
+assert 'async function sendOverageProtectionNotice' not in worker
+assert 'function subscriptionOverageCap(_customer)' in worker
+assert 'if(requested<60)return 0;' in worker
+assert 'if(reservedMs<60000)return {call_inbound:{reject:true}};' in worker
 assert 'overageEnabled:false,overageCapCents:0,autoBundleRenewalEnabled:false' in worker
 # Legacy avr_customers.plan_key CHECK only permits starter/growth/pro; the new membership must use NULL + 400 minutes.
 assert "plan_key=CASE WHEN ? IN ('flex','membership_99') THEN NULL" in worker

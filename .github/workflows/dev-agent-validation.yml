@@ -52,6 +52,10 @@ jobs:
           assert.match(worker, /planner_last_decision/);
           assert.match(worker, /planner_last_error/);
           assert.match(worker, /function validTaskSelection/);
+          assert.match(worker, /titleTaskCoherent/);
+          assert.match(worker, /protectedScopeTerms/);
+          assert.match(worker, /taskScopeText/);
+          assert.ok(worker.includes("Compare the full task description and all acceptance criteria against the complete open PR inventory"));
           assert.match(worker, /SCHEMA REPAIR REQUIRED/);
           assert.match(worker, /invalid_task_selection_deferred/);
           assert.ok(worker.includes('const MODEL="@cf/meta/llama-3.3-70b-instruct-fp8-fast";'));

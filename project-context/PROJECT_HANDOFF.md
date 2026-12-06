@@ -1,3 +1,14 @@
+# Pricing service-scope and billing readability — 2026-12-06
+
+- Rebuilt the four dense service-scope and billing paragraphs on the pricing page as separate responsive command-deck panels: membership inclusions, provider-metered usage, custom projects, and payment/approval.
+- Preserved the supplied service scope, 15% provider-cost markup, price-before-purchase disclosure, PayPal/Stripe split, and add-on checkout availability statement. Content is reorganized into readable headings, bullets and short paragraphs; no commercial terms were changed.
+- Added high-contrast dark surfaces, white body text, readable 15.5–16px list/body copy, comfortable line-height and a single-column mobile layout.
+- Files: pricing.html, pricing-sales.css, project-context/PROJECT_HANDOFF.md. Cache key bumped for pricing-sales.css.
+- Presentation/content hierarchy only. No membership prices, minute bundles, payment logic, checkout, Worker, D1, customer data, or provider settings changed.
+- Validate the four panels at 360px, 768px and 1280px, confirm all details remain visible, and check no horizontal overflow. Do not claim visual QA or production deployment until observed.
+
+---
+
 # Pricing page + homepage offer clarity — 2026-12-06 — PR pending
 
 - Reworked the pricing-page introduction around the managed-service value proposition and made the $99/month membership, 200 included monthly minutes and $69 one-time setup immediately scannable.

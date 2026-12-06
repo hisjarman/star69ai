@@ -613,6 +613,23 @@ function renderAgentRequests(items){
  }
  document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
  $("#crew-ask-eli")?.addEventListener("click",()=>$("#eli-launcher")?.click());
+ 
+ const crewIntros={
+  eli:"Hi Eli. Please guide me through Mission Control and help me understand the next step for my business.",
+  dex:"Hi Dex. Please review my receptionist performance and explain the most useful insights and recommendations.",
+  guardian:"Hi Guardian. Please explain my Call Shield protection settings and any security items that need my attention.",
+  relay:"Hi Relay. I need help with phone numbers, call routing or a business connection."
+ };
+ document.querySelectorAll("[data-crew-open]").forEach(button=>button.addEventListener("click",()=>{
+  const role=button.dataset.crewOpen;
+  if(role==="eli"){$("#eli-launcher")?.click();return;}
+  showPage("crew");
+  const select=$("#crew-change-role"),summary=$("#crew-change-summary");
+  if(select)select.value=role;
+  if(summary){summary.value=crewIntros[role]||"";summary.focus();}
+  $("#crew-change-summary")?.scrollIntoView({behavior:"smooth",block:"center"});
+ }));
+
  $("#refresh-intelligence")?.addEventListener("click",loadIntelligence);
  $("#call-shield-form")?.addEventListener("submit",async e=>{
   e.preventDefault();const b=e.currentTarget.querySelector('button[type="submit"]'),status=$("#call-shield-save-status");b.disabled=true;status.textContent="Saving…";

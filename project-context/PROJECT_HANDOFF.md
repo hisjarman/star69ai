@@ -3775,3 +3775,11 @@ PR #424 merged on `2026-12-06` with passing development validation, regression v
 - The portal uses the approved empty spaceship-deck background and responsive four/two/one-column crew layout. Existing Calls, Usage, Billing, assigned receptionist, integrations, auth, tenant-scoped APIs and Crew task workflows remain in place.
 - Pricing/legal copy and checkout logic were not modified. The existing homepage pricing copy remains authoritative.
 - Validation still required: inspect the latest Cloudflare Pages branch preview at 360px, 768px and 1280px; confirm the image files load, buttons open the correct destination, the mobile drawer works, no horizontal overflow exists, and homepage content does not overlap the protected arrival/banner experience. Do not merge or claim deployment success until CI/CodeQL and browser review are complete.
+
+
+# Homepage Star Crew artwork update — 2026-12-06
+
+- Updated only the homepage Star Crew showcase image to the founder-supplied vertical artwork at `assets/heropagecrew.jpg`; the previous desktop/mobile dashboard reference images remain in the repository and the authenticated client portal artwork is unchanged.
+- Kept the image proportional with `object-fit: contain`, allowing a taller desktop presentation; mobile continues to use the full natural image height without cropping.
+- No pricing, legal copy, navigation, portal behavior, authentication, APIs, billing, D1, Workers, Retell, telephony, or deployment configuration changed.
+- Responsive browser inspection at 360px, 768px and 1280px remains a release validation item; do not claim it passed unless actually performed.

@@ -1,3 +1,16 @@
+# Star69AI 400-minute membership allowance and expiry correction — 2026-12-06 — review branch only
+
+- Founder confirmed the single $99/month managed membership includes **400 voice minutes per paid billing period**. Unused included minutes expire at that period's end and never roll over. Separately purchased Minute Vault credits remain non-expiring and are preserved after membership cancellation; active membership is required to use them.
+- Corrected `cloudflare/platform-worker.js`: customer-controlled allowance grants now require 400 minutes from the catalog; the Worker expires available included seconds at the paid-period boundary and writes an append-only expiry ledger event; the old carry-forward helper and balance consolidation were removed.
+- Preserved source priority: reserve current unexpired included minutes first, then purchased Minute Vault seconds. Reservations retain their original included-period reference. If a call crosses the boundary, already-reserved included seconds may settle against that original period, but unused reserved seconds released/settled after expiry are not restored to the expired allowance. Purchased-minute releases remain independent and are still restored correctly.
+- Corrected the legacy $99 fallback path so 400-minute included allowances are not banked across periods. Admin membership edits, Stripe subscription updates, PayPal prepaid capture, automatic-overage exclusion and plan metadata now use 400 for the unified membership.
+- Added additive migration `cloudflare/migrations/20261206_400_minute_expiring_allowance.sql` to update monthly and prepaid catalog entitlements to 400 minutes per paid month. It has **not** been applied to production D1.
+- Updated customer-facing pricing, homepage, guided onboarding, checkout, client billing/knowledge content, fair-pricing guide, terms, README and the governing implementation specification to distinguish expiring included minutes from permanent purchased credits.
+- Expanded `tests/unified-99-membership-billing-schema.test.py` with catalog, source-priority, expiry and cross-boundary reservation assertions; updated public checkout/onboarding assertions and the billing validation workflow to include the new migration.
+- Work is isolated on `cleanup/remove-legacy-billing-2026-12-06`. No merge to `main`, production Worker deployment, production D1 migration, payment-provider catalog mutation, customer balance change, live checkout change or phone-routing change was performed. CI and full staging/production acceptance remain outstanding; do not describe the behavior as live until the reviewed change is merged, migrated and deployed through a separately approved release.
+
+---
+
 # Autonomous development agent — daily AI budget reserve and duplicate-task cleanup — 2026-12-06
 
 - Confirmed the development Worker had consumed 7,058.41 recorded neurons on 2026-12-06 against its 7,000-neuron internal ceiling. The final inference crossed the pre-call check by 58.41 neurons; this was an internal budget-boundary issue, not evidence that paid usage was authorized.

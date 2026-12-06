@@ -494,3 +494,8 @@ Complete and verify launch-critical core work before Phase 6 future expansion. P
 ## Autonomous planner source-context requirement — 2026-12-06
 
 Prefer focused one-to-three-file implementation or test tasks. Each autonomous task must name exact existing source/test files, identify the function/component to change, and include testable acceptance criteria. Do not assign broad end-to-end feature work when the planner lacks source context.
+
+
+## Bounded planner re-selection — 2026-12-06
+
+If a proposed task overlaps an open PR, reject it and make one bounded alternative selection using the conflicting PR title/branch as feedback. Validate the alternative against the same scope guard; if it still overlaps, defer safely.

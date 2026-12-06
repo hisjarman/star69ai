@@ -1,3 +1,13 @@
+
+
+# Star Crew Mission Control visual redesign — 2026-12-06 — PR pending
+
+- Added an at-a-glance four-card Star Crew roster to the top of the authenticated client Mission Control overview, using original vector portrait assets for Eli (Crew Guide), Dex (Intelligence), Guardian (Security), and Relay (Communications).
+- Added the same portrait identities to the existing Crew Directory cards. Existing Crew descriptions, task actions, assistant entry points, navigation, data bindings and service behavior remain in place.
+- Applied a cinematic deep-space command-deck surface, illuminated role-specific card borders, accessible labels/status text, and responsive 4/2-column reflow. Green is reserved for status; blue/purple remain interface accents.
+- Clarified that the named Crew are specialist roles in Star69AI's managed service, not a claim that four independent autonomous agents operate each customer account.
+- Changed files: `client/index.html`, `client/mission-control-command-refit.css`, `assets/crew/{eli,dex,guardian,relay}.svg`.
+- This is a frontend-only change. No API, authentication, authorization, customer records, billing, D1, Worker, Retell, phone-number or production settings changed. Validate CI, 360/768/1280px visual behavior, and authenticated dashboard rendering before merge/deploy.
 # Production deployment — live activation — 2026-12-06
 
 - PR #442 merged as `9df85f103dc82267d0f2938cb6ec9aadc37c1c59`; isolated staging foundation and staging-only fail-closed guard are on main. Staging itself remains optional and is not a production launch prerequisite.

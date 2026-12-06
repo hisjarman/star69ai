@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 500" role="img" aria-label="Eli, crew guide">
+ <defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#071A36"/><stop offset=".55" stop-color="#101A3B"/><stop offset="1" stop-color="#090D20"/></linearGradient><linearGradient id="suit" x2="1" y2="1"><stop stop-color="#263E60"/><stop offset=".55" stop-color="#101C32"/><stop offset="1" stop-color="#050B19"/></linearGradient><radialGradient id="glow"><stop stop-color="#43B4FE" stop-opacity=".32"/><stop offset="1" stop-color="#43B4FE" stop-opacity="0"/></radialGradient><linearGradient id="face" x2=".9" y2="1"><stop stop-color="#F1C8A8"/><stop offset="1" stop-color="#D7A27D"/></linearGradient></defs>
+ <rect width="420" height="500" fill="url(#bg)"/><circle cx="210" cy="205" r="190" fill="url(#glow)"/>
+ <path d="M18 35H402M18 465H402" stroke="#43B4FE" stroke-opacity=".55"/><path d="M30 30V470M390 30V470" stroke="#43B4FE" stroke-opacity=".2"/>
+ <g fill="none" stroke="#43B4FE" stroke-opacity=".4"><path d="M40 120h70l18 18M380 120h-70l-18 18M40 390h70l18-18M380 390h-70l-18-18"/><circle cx="210" cy="210" r="155" stroke-dasharray="3 12"/></g>
+ <path d="M70 500Q82 365 160 342L210 330 260 342Q338 365 350 500Z" fill="url(#suit)" stroke="#43B4FE" stroke-width="3"/>
+ <path d="M150 353l60 62 60-62 27 147H123Z" fill="#0A1428" stroke="#43B4FE" stroke-opacity=".65"/>
+ <path d="M184 355l26 33 26-33-8 90h-36Z" fill="#43B4FE" fill-opacity=".22"/>
+ <path d="M188 372l22 22 22-22" fill="none" stroke="#8BD7FF" stroke-width="4"/>
+ <path d="M156 188Q145 90 210 88Q280 88 266 190L254 275Q245 310 210 315Q175 310 166 275Z" fill="url(#face)" stroke="#F8D8C0" stroke-opacity=".5"/>
+ <path d="M155 196Q132 120 170 84Q210 45 256 81Q291 111 269 197L256 150Q226 130 202 138Q180 142 164 174Z" fill="#172A46"/>
+ <path d="M171 198q16-12 31 0M218 198q16-12 31 0" stroke="#17243A" stroke-width="7" stroke-linecap="round" fill="none"/>
+ <path d="M178 232q32 18 64 0" stroke="#8D4D4D" stroke-width="5" stroke-linecap="round" fill="none"/>
+ <path d="M164 185l-14 17 12 22M266 185l14 17-12 22" fill="none" stroke="#43B4FE" stroke-width="5"/>
+ <path d="M145 210l-20 25 20 20M275 210l20 25-20 20" fill="none" stroke="#43B4FE" stroke-width="3" opacity=".7"/>
+ <path d="M210 420l-17 24 17 24 17-24Z" fill="#43B4FE" stroke="#8BD7FF" stroke-width="2"/>
+ <path d="M75 410h60M285 410h60" stroke="#43B4FE" stroke-width="3" opacity=".65"/>
+ <g fill="#8BD7FF"><circle cx="42" cy="58" r="3"/><circle cx="378" cy="58" r="3"/><circle cx="42" cy="442" r="3"/><circle cx="378" cy="442" r="3"/></g>
+ </svg>

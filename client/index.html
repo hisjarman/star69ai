@@ -70,7 +70,17 @@
         <div class="client-page-content">
           <div class="intro client-workspace-header"><button id="cockpit-menu-toggle" class="cockpit-menu-toggle" type="button" aria-label="Open dashboard navigation" aria-expanded="false">☰</button><div><div class="eyebrow" id="client-greeting" aria-live="polite">YOUR COCKPIT</div><h1 id="business-title">Your dashboard</h1><p>Your receptionist, calls, usage and account details—all in one place.</p></div><div class="row"><span id="receptionist-live-status" class="status cockpit-receptionist-state" data-state="checking" aria-live="polite">Checking receptionist</span><span id="account-status" class="status">Loading</span><button id="refresh-dashboard" class="btn secondary" type="button">↻ Refresh</button></div></div>
           <div class="client-page-heading"><div><div class="eyebrow">YOUR WORKSPACE</div><h2 id="client-page-title">Mission Control</h2><p id="client-page-description">A clear view of your receptionist and business activity.</p></div><span class="client-page-label">CLIENT PORTAL</span></div>
-          <section class="client-page active" data-page-panel="overview">      <div class="grid">
+          <section class="client-page active" data-page-panel="overview"><section class="star-crew-command" aria-labelledby="star-crew-title">
+ <div class="star-crew-command-head"><div><div class="eyebrow">STAR69AI · MISSION CONTROL PERSONNEL</div><h2 id="star-crew-title">Meet your Star Crew</h2><p>Your managed receptionist service, backed by a Crew that keeps communications moving.</p></div><span class="crew-online-indicator"><i aria-hidden="true"></i> SYSTEM ONLINE</span></div>
+ <div class="star-crew-roster">
+  <article class="star-crew-card crew-eli"><div class="crew-portrait"><img src="../assets/crew/eli.svg" alt="Eli, Crew Guide" loading="lazy"></div><div class="crew-card-copy"><h3>Eli</h3><span class="crew-role">CREW GUIDE</span><p>Customer guidance and workspace assistance.</p><span class="crew-card-status"><i></i> Available</span></div></article>
+  <article class="star-crew-card crew-dex"><div class="crew-portrait"><img src="../assets/crew/dex.svg" alt="Dex, Intelligence" loading="lazy"></div><div class="crew-card-copy"><h3>Dex</h3><span class="crew-role">INTELLIGENCE</span><p>Performance analysis and actionable insights.</p><span class="crew-card-status"><i></i> Review ready</span></div></article>
+  <article class="star-crew-card crew-guardian"><div class="crew-portrait"><img src="../assets/crew/guardian.svg" alt="Guardian, Security" loading="lazy"></div><div class="crew-card-copy"><h3>Guardian</h3><span class="crew-role">SECURITY</span><p>Call Shield and security oversight.</p><span class="crew-card-status"><i></i> Monitoring</span></div></article>
+  <article class="star-crew-card crew-relay"><div class="crew-portrait"><img src="../assets/crew/relay.svg" alt="Relay, Communications" loading="lazy"></div><div class="crew-card-copy"><h3>Relay</h3><span class="crew-role">COMMUNICATIONS</span><p>Phone-number requests and coordination.</p><span class="crew-card-status"><i></i> Standing by</span></div></article>
+ </div>
+ <p class="star-crew-footnote">Named specialist roles within Star69AI’s managed service—not a claim that four independent autonomous agents are operating your account.</p>
+</section>
+      <div class="grid">
         <article class="card metric"><small>MONTHLY PLAN</small><strong id="plan-name">—</strong><em id="plan-price">Choose a plan</em></article>
         <article class="card metric"><small>MINUTES USED THIS MONTH</small><strong id="minutes-used">0</strong><em id="minutes-included">0 included minutes</em></article>
         <article class="card metric"><small>CALLS THIS MONTH</small><strong id="calls-count">0</strong><em>Calls recorded this billing month</em></article>
@@ -364,28 +374,28 @@
  </section>
  <section class="grid">
   <article class="card">
-   <div class="eyebrow">NAVIGATION · CUSTOMER GUIDE</div><h2>Eli</h2><p><strong>Chief Navigator · Your guide through Mission Control</strong></p>
+   <img class="crew-directory-portrait" src="../assets/crew/eli.svg" alt="Eli portrait" loading="lazy"><div class="eyebrow">NAVIGATION · CUSTOMER GUIDE</div><h2>Eli</h2><p><strong>Chief Navigator · Your guide through Mission Control</strong></p>
    <p><b>Name meaning:</b> Eli is a short, approachable name with Hebrew roots, commonly associated with “elevated” or “high.”</p>
    <p><b>Function:</b> Helps you find your way around Star69AI, understand your service, and identify the right next step.</p>
    <p><b>Ask Eli about:</b> Using the portal, understanding features, preparing a request, and finding the right support channel.</p>
    <p class="small">Availability: The Eli Navigator assistant is available in this workspace.</p><p class="small crew-live-status" id="crew-eli-status" role="status">Checking navigator availability…</p><button class="btn secondary" id="crew-ask-eli" type="button">Open Eli assistant →</button>
   </article>
   <article class="card">
-   <div class="eyebrow">ANALYSIS · SERVICE INTELLIGENCE</div><h2>Dex</h2><p><strong>Chief Systems Analyst · The analytical mind</strong></p>
+   <img class="crew-directory-portrait" src="../assets/crew/dex.svg" alt="Dex portrait" loading="lazy"><div class="eyebrow">ANALYSIS · SERVICE INTELLIGENCE</div><h2>Dex</h2><p><strong>Chief Systems Analyst · The analytical mind</strong></p>
    <p><b>Name meaning:</b> Dex is an original short name chosen to evoke dexterity, precision and clear thinking. It is a brand-created name, not a historical title.</p>
    <p><b>Function:</b> Represents the analysis role: reviewing call patterns, identifying missed opportunities, explaining usage signals and surfacing practical improvement ideas.</p>
    <p><b>Ask Dex about:</b> Call trends, receptionist performance, call insights and what the available data can—and cannot—tell you.</p>
    <p class="small">Where to look: AI Intelligence and Performance. Insights are evidence-based and may require human review; business outcomes are not inferred.</p><p class="small crew-live-status" id="crew-dex-status" role="status">Checking intelligence service…</p><button class="btn secondary" type="button" data-page="intelligence">Open Intelligence →</button>
   </article>
   <article class="card">
-   <div class="eyebrow">PROTECTION · CALL SAFETY</div><h2>Guardian</h2><p><strong>Security Officer · Protecting the communications channel</strong></p>
+   <img class="crew-directory-portrait" src="../assets/crew/guardian.svg" alt="Guardian portrait" loading="lazy"><div class="eyebrow">PROTECTION · CALL SAFETY</div><h2>Guardian</h2><p><strong>Security Officer · Protecting the communications channel</strong></p>
    <p><b>Name meaning:</b> Guardian is an English word for a protector or someone entrusted with watching over something.</p>
    <p><b>Function:</b> Represents Star69AI's call-protection capabilities, including repeat-caller controls, call-duration limits and security-focused review.</p>
    <p><b>Ask Guardian about:</b> Call Shield settings, suspicious repeat-call patterns, protection behavior and how to request a review.</p>
    <p class="small">Where to look: Call Shield. Automatic controls follow your configured settings; permanent caller blocks require review through Crew Support.</p><p class="small crew-live-status" id="crew-guardian-status" role="status">Checking Call Shield…</p><button class="btn secondary" type="button" data-page="call-shield">Open Call Shield →</button>
   </article>
   <article class="card">
-   <div class="eyebrow">COMMUNICATIONS · CONNECTIVITY</div><h2>Relay</h2><p><strong>Communications Officer · Keeping systems connected</strong></p>
+   <img class="crew-directory-portrait" src="../assets/crew/relay.svg" alt="Relay portrait" loading="lazy"><div class="eyebrow">COMMUNICATIONS · CONNECTIVITY</div><h2>Relay</h2><p><strong>Communications Officer · Keeping systems connected</strong></p>
    <p><b>Name meaning:</b> A relay passes a signal or message from one point to another—an apt name for communications and connections.</p>
    <p><b>Function:</b> Represents the communications operations role: phone-number deployment, routing coordination, integration requests and service-status diagnostics.</p>
    <p><b>Ask Relay about:</b> Phone numbers, integrations, call routing and communication handoffs.</p>

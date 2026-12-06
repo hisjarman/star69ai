@@ -26,14 +26,14 @@ Provide a bounded autonomous engineering operator that works through the publish
 
 The founder remains product owner and retains control over live financial/provider operations and other stop-boundary actions. Under the explicit 2026-12-05 delegation, the agent may implement, review, and merge application, website, admin, client, and Worker-source PRs when the required independent AI review, complete CI/CodeQL checks, clean review state, and mergeability gates pass. A resulting Cloudflare Pages deployment from the existing Git integration is authorized. Production Worker deployment and customer/provider side effects remain separately gated.
 
-## 2. Daily AI budget allocation
+### Daily AI budget allocation
 
 - Keep the development orchestrator on a hard internal ceiling of **5,000 Workers AI neurons per UTC day**. This is a development-agent allocation, not an increase to Cloudflare account quota.
 - Preserve the remaining **5,000-neuron planning reserve** within the published 10,000-neuron Free allowance for customer-facing Crew tasks and other Star69AI Workers AI use. Actual account-wide usage is shared across Workers, so the reserve is a budget target, not a guarantee of remaining account capacity.
 - Check the budget before every inference and before planner context collection. Once the development ceiling is reached, do not run further inference; defer queued work and set the next retry to 00:05 UTC after the next daily reset.
 - Never reset or rewrite the usage ledger to bypass the limit, raise the ceiling automatically, or incur paid usage without the founder's explicit approval.
 
-## 3. Approved no-upgrade architecture
+## 2. Approved no-upgrade architecture
 
 ```text
 Founder / ChatGPT GPT-6 (interactive architect, reviewer, acceptance)

@@ -50,6 +50,8 @@ jobs:
           assert.match(worker, /dev_task_events/);
           assert.match(worker, /maybePlanNextTask/);
           assert.match(worker, /async function processQueuedTask/);
+          assert.ok(worker.includes('queued_budget_deferred'));
+          assert.ok(worker.includes('bind("neurons:"+day)'));
           assert.match(worker, /status='planning'/);
           assert.match(worker, /status='queued' OR \(status='planning' AND updated_at<\?/);
           assert.ok(worker.includes("if(queued)await processQueuedTask(queued,env)"));

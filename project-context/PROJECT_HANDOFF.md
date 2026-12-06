@@ -1,3 +1,17 @@
+# Autonomous development agent — queued-task recovery — 2026-12-06 — PR #438 MERGED / DEV WORKER DEPLOYED
+
+- PR #438 merged to `main` as `db930aeb8dd94707f0d0802f5cc3baba35faafd3` after the autonomous-agent validation, CodeQL, JavaScript/TypeScript analysis, and Cloudflare Pages checks passed.
+- Fixed a queue-recovery gap in `cloudflare/dev-agent-worker.js`: tasks are atomically claimed from `queued` to `planning`; the one-minute scheduled handler now resumes queued work and reclaims stale planning leases after 15 minutes; successful GitHub dispatch transitions the task to `running`.
+- Authenticated task intake now uses the same atomic queue-claim path. Failed planning/dispatch is recorded as `blocked` with a task event instead of leaving an orphaned queue item.
+- The queue processor checks the daily Workers AI budget before claiming work. If the 7,000-neuron daily limit has been reached, the task remains queued for the next UTC day; the cap was not raised or bypassed.
+- Uploaded the merged Worker source to the isolated Cloudflare Worker `star69ai-dev-agent`: deployment `558b38e3-6df0-4d26-a1f0-048059ae7fe9`, active version `870b905a-d26c-43ce-b7a4-e39e683d7d85`, 100% traffic. Verified bindings `AI`, `TASKS_DB`, `AGENT_API_TOKEN`, and `GITHUB_TOKEN` remained present and the `*/1 * * * *` Cron Trigger remained configured.
+- The live planner selected a real customer-facing task: display current minutes used and remaining balance in `client/client.js` and `client/index.html`. Its first dispatch attempt was blocked because Workers AI usage reached 7,058.41 neurons after the final call crossed the 7,000-neuron check. No product patch, branch, or PR was created for that task.
+- Requeued that same task in the isolated development ledger after deploying queue recovery. It remains `queued` and will be retried after the next UTC daily budget reset; no AI budget override was made.
+- This repair and requeue touched only the development agent Worker and its isolated D1 ledger. No production API Worker, production customer D1, customer data, billing/payment state, Retell agent, phone number, DNS, production secrets, or live call/SMS operation was changed.
+- The autonomous agent still has not completed a customer-facing feature PR. The next acceptance milestone remains a successful code-generation, independent review, GitHub runner, PR checks, autonomous merge, and Pages deployment cycle for the dashboard usage feature.
+
+---
+
 # Autonomous development agent activation — 2026-12-05 — DEPLOYED / FIRST CYCLE PENDING
 
 - PR #414 was merged to `main` after all applicable validation, CodeQL, and Cloudflare Pages checks passed. Merge commit: `b8c3fe602f70c0c2c998c034fb70d9c13f173d0a`.

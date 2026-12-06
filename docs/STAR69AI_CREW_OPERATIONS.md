@@ -1,6 +1,6 @@
 # Star69AI Crew Operations
 
-**Status:** Phase 1 implemented in the client portal; independent agent execution is not yet implemented.
+**Status:** Crew task engine implemented in code; production activation requires the additive D1 migration and successful deployment verification.
 **Product model:** Managed AI receptionist with human oversight.
 
 ## Operating model
@@ -59,3 +59,27 @@ Use distinct labels for **available**, **waiting for configuration**, and **stat
 - Each card's action opens the corresponding existing page or assistant.
 - An error from one status endpoint does not break the other cards.
 - No Crew Directory interaction triggers a payment, phone purchase, provider mutation or production configuration change.
+
+## Phase 2 — Crew Operations Engine
+
+The Worker now provides tenant-scoped Crew task execution and an append-only event history.
+
+### Executable read-only tasks
+- Eli: customer guidance and workspace routing.
+- Dex: 30-day call-performance aggregation and a concise Cloudflare Workers AI interpretation when the AI binding is available. Dex receives aggregate counts only, not transcripts or caller identities.
+- Guardian: Call Shield configuration and 30-day screening/rejection summary. It does not block callers or change policy.
+- Relay: phone-number request status summary. It does not buy, assign, or reroute numbers.
+
+### Managed change requests
+Customers can submit a change request from Mission Control. It enters `approval_required`. An administrator can approve it for **human fulfillment only** or reject it. Approval does not execute a live configuration change, purchase, billing operation, or security override.
+
+### Persistence and controls
+- `avr_crew_tasks` stores tenant-scoped task state and idempotency keys.
+- `avr_crew_task_events` stores append-only task history.
+- Customer identity is resolved from the authenticated Clerk session via `customerFor`; no customer ID is accepted from the browser.
+- Admin review uses `requireAdmin` and records an admin audit event.
+- Read-only task types are hard-coded allowlists; arbitrary tool names or model-generated commands are never executed.
+- The migration `cloudflare/migrations/20261205_crew_operations_engine.sql` must be applied to production D1 before the new Worker is activated.
+
+### Production activation gate
+Before merge/deploy: export a D1 backup, apply the additive migration to the verified production binding `avr-trust-lab` (UUID `6cf68b12-2aa8-4ed4-9f92-8a7824520d1a`), verify both tables and indexes, then merge/deploy. Do not apply to staging or the dev-agent ledger.

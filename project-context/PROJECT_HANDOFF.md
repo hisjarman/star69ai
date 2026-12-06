@@ -11,14 +11,15 @@
 
 ---
 
-# Autonomous development agent — daily AI budget reserve and duplicate-task cleanup — 2026-12-06
+# Autonomous development agent — daily AI budget reserve and duplicate-task cleanup — 2026-12-06 — PR #460 MERGED / DEV WORKER DEPLOYED
 
-- Confirmed the development Worker had consumed 7,058.41 recorded neurons on 2026-12-06 against its 7,000-neuron internal ceiling. The final inference crossed the pre-call check by 58.41 neurons; this was an internal budget-boundary issue, not evidence that paid usage was authorized.
-- Set the development-agent daily ceiling to 5,000 neurons, reserving a 5,000-neuron planning allocation within Cloudflare's 10,000-neuron Free allowance for customer-facing Crew tasks and other Workers AI use. Account-wide usage is shared; the reserve is a target and must not be described as guaranteed available balance.
-- Added a planner-level budget check before repository-context collection/inference. When the development ceiling is reached, the planner records a deferral until 00:05 UTC after the next daily reset; queued work remains safely queued. The one-minute Cron Trigger remains in place so queued work can resume without manual intervention.
-- Confirmed the queued task “Update client dashboard usage display” was already implemented by merged PR #443 and is present in `client/client.js` and `client/index.html`; its duplicate task entry was cancelled in the isolated development ledger with an audit event. No customer-facing code or production data was changed by this cleanup.
-- Scope: isolated `star69ai-dev-agent` source, validation workflow, autonomous-agent operating architecture and this handoff only. No production API Worker, customer D1, billing, Retell, phone numbers, DNS, secrets, or paid services changed.
-- Required validation: Worker syntax, runner syntax, static safety-contract assertions, full repository CI and CodeQL. Deploy only the isolated development Worker from the reviewed merged source while preserving all existing bindings and Cron Trigger.
+- Confirmed the development Worker had consumed 7,058.41 recorded neurons on 2026-12-06 against its former 7,000-neuron internal ceiling. The final inference crossed the pre-call check by 58.41 neurons; this was an internal budget-boundary issue, not evidence that paid usage was authorized.
+- PR #460 merged to `main` as `a3f0dddbd14cc398cb425fa3fcd00ea918d33552`. The development-agent daily ceiling is now 5,000 neurons, targeting a 5,000-neuron planning reserve within Cloudflare's 10,000-neuron Free allowance for customer-facing Crew tasks and other Workers AI use. Account-wide usage is shared; this reserve is a target, not a guaranteed available balance.
+- Added a planner-level budget check before repository-context collection/inference. When the development ceiling is reached, the planner records a deferral until 00:05 UTC after the next daily reset; queued tasks remain safely queued. The one-minute Cron Trigger remains configured so work can resume automatically.
+- The queued task “Update client dashboard usage display” was already implemented by merged PR #443 and present in `client/client.js` and `client/index.html`; its duplicate task entry was cancelled in the isolated development ledger with an audit event. The ledger now has no queued task from that duplicate item.
+- Uploaded the merged `cloudflare/dev-agent-worker.js` source to isolated Worker `star69ai-dev-agent`: deployment `b0103a77-932f-41b2-9d8d-60a2757b21ba`, active version `47026064-9924-454e-8a0f-f7ec41af7a17`, 100% traffic. Read-back verified bindings `AI`, `TASKS_DB` (isolated development D1), `AGENT_API_TOKEN`, and `GITHUB_TOKEN`; secret values were not read or changed. Cron remains `*/1 * * * *`.
+- Set `planner_idle_until=2026-12-07T00:05:00.000Z` in the isolated development ledger so the agent does not spend further inference today and resumes after the UTC reset. The next planner run and next code-generation/PR cycle have not yet been observed.
+- Validation: Worker syntax, runner syntax, autonomous-agent static safety contract, Minute Vault/Call Shield checks, staging isolation checks, and CodeQL all passed on the validated source commit. Cloudflare Pages branch preview succeeded. No production API Worker, customer D1, customer records, billing, Retell, phone numbers, DNS, secrets, or paid services were changed by this repair.
 
 ---
 

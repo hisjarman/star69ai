@@ -1,0 +1,20 @@
+name = "avr-platform-api-staging"
+main = "cloudflare/platform-worker.js"
+compatibility_date = "2026-12-04"
+workers_dev = true
+
+[vars]
+STAR69AI_ENV = "staging"
+ALLOWED_ORIGINS = "https://star69ai-staging.pages.dev"
+PAYPAL_MODE = "sandbox"
+CUSTOMER_CONTROLLED_BILLING_ENABLED = "false"
+CUSTOMER_CONTROLLED_BILLING_LAUNCH_APPROVED = "false"
+STRIPE_CUSTOMER_BILLING_ENABLED = "false"
+STRIPE_LIVE_CHECKOUT_ENABLED = "false"
+RETELL_LIVE_CALLS_ENABLED = "false"
+RETELL_STAGING_TEST_ACCOUNT = "false"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "star69ai-staging"
+database_id = "8d360443-2052-459c-b12c-62e5998ba51f"

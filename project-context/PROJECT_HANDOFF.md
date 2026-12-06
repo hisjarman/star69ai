@@ -3631,3 +3631,11 @@ PR #424 merged on `2026-12-06` with passing development validation, regression v
 - The full-task overlap guard correctly caught duplicate billing/Minute Vault work, but it also falsely deferred inbound call answering because PR #398's body mentioned adjacent inbound-call context while its actual title/branch is about Call Shield screening. PR #407's admin-command-center PR similarly contained adjacent billing/Minute Vault references in its body.
 - Keep full task description and acceptance-criteria matching, but compare against actual PR titles and branch names for deterministic overlap. Do not infer implementation scope from PR body mentions alone; PR bodies can include exclusions, rationale, or adjacent context. Use specific feature terms (answering/routing vs screening/shield; billing/membership/Minute Vault vs admin command center).
 - The previous false-positive decision is cleared after deployment so the planner can reconsider the uncovered answering/routing task while still respecting actual open PR scopes.
+
+
+## 2026-12-06 — Planner source-context and exact-target requirement
+
+- The live planner repeatedly selected broad feature tasks such as inbound call answering/routing, but the code generator returned `Insufficient context`. Root cause: planner-mode `getRepoContext` intentionally selected only governing documents and supplied no application source excerpts or source-file inventory to the planner prompt.
+- Add a curated planner source context (platform Worker, concierge Worker, schema, admin/client entry points, homepage, runner, and focused tests), include the actual source-file inventory in the planner prompt, and require 1–3 exact existing source/test paths in every accepted task.
+- Validate every target path against the repository tree and allowlisted source/test extensions. Persist target paths into the task text and selection event so the code-generation stage receives the same explicit scope.
+- The planner must choose a small, implementable change rather than a broad end-to-end feature. If it cannot identify exact files and a concrete change, it must return `shouldWork:false` rather than guessing.

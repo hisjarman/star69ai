@@ -121,7 +121,8 @@ async function loadDemoRequests(){
   if(area)scenarios.push("Caller checks whether service is available in "+area);
   return [...new Set(scenarios)].slice(0,5);
  };
- const planLines=["Monthly membership — $99/month — 200 included voice minutes","One-time monthly setup — $69 via PayPal; required before monthly membership checkout","Six-month prepaid membership — $495 upfront; one month free; setup waived","Twelve-month prepaid membership — $990 upfront; two months free; setup waived","Optional one-time minute bundles — 50/$25, 100/$45, 300/$110, 600/$160, 1,200/$250"];
+ const planLines=["Monthly membership — $99/month — 400 included voice minutes","One-time monthly setup — $69 via PayPal; required before monthly membership checkout","Six-month prepaid membership — $495 upfront; one month free; setup waived","Twelve-month prepaid membership — $990 upfront; two months free; setup waived","Optional one-time minute bundles — 50/$24.50, 100/$45, 300/$110, 600/$160, 1,200/$250"];
+ planLines.push("Unused included minutes expire at the end of each paid billing period; purchased Minute Vault minutes never expire.");
  const presentationText=r=>{
   const x=parseDiscovery(r),features=Array.isArray(x.additionalNeeds)?x.additionalNeeds:[];
   const value=v=>String(v||"Not provided").trim()||"Not provided";

@@ -91,3 +91,13 @@ table{color:#EDF6FF!important}th{background:#0B1C36!important;color:#A9C8E8!impo
   .admin-modal{padding:8px!important}.admin-modal-panel{max-height:calc(100svh - 16px)!important}
 }
 @media(prefers-reduced-motion:reduce){.tabs,.tab,button,.btn{transition:none!important}}
+
+/* Star Crew reassurance line in the persistent Command Center header. */
+.star-crew-slogan{
+  flex:1 1 auto;min-width:0;margin:0 18px;text-align:center;
+  color:#C6DDF4;font:500 clamp(10px,1.05vw,13px)/1.5 "Manrope",sans-serif;
+  letter-spacing:.045em;text-wrap:balance;
+}
+.star-crew-slogan::before,.star-crew-slogan::after{content:"";display:inline-block;width:clamp(10px,2vw,28px);height:1px;margin:0 10px 4px;background:linear-gradient(90deg,transparent,rgba(67,180,254,.65))}
+.star-crew-slogan::after{background:linear-gradient(90deg,rgba(67,180,254,.65),transparent)}
+@media(max-width:760px){.star-crew-slogan{display:none}}

@@ -88,8 +88,8 @@ assert "automatic retry is disabled" in admin.lower()
 assert 'value="membership_99"' in html
 assert 'value="membership_99"' in admin
 assert 'value=""' in html[html.index('id="ws-plan"'):html.index('id="ws-plan"') + 500]
-assert "WHEN ?='membership_99' THEN 200" in worker
-assert worker.count("WHEN ?='membership_99' THEN 200") == 2
+assert "WHEN ?='membership_99' THEN 400" in worker
+assert worker.count("WHEN ?='membership_99' THEN 400") == 2
 assert 'plan!==""&&plan!=="flex"' in worker
 
 # Clerk initialization must fail visibly instead of leaving the session pill stuck forever.

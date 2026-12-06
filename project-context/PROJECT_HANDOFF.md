@@ -3612,3 +3612,9 @@ PR #424 merged on `2026-12-06` with passing development validation, regression v
 - PR #426 expanded the planner to inspect up to 100 open PRs; the active Worker deployment is `e97f5ba3-b9fc-4930-a78d-2d2193f6cfc2` (version `4bd65840-9f47-47a2-8d67-1c7b86f9c8db`, 100% traffic).
 - The `2026-12-06T00:02:36Z` planner response was valid JSON but returned `shouldWork:true` with an empty title; the Worker safely rejected it as `autonomous_task_selection_invalid`. PR #427 adds one semantic schema-repair attempt and a 30-minute bounded defer if required fields remain missing.
 - Failed/unsuitable task records from the earlier malformed-JSON and documentation-only attempts are cancelled. Preserve neuron counters (`neurons:2026-12-05` = `2787.82`; `neurons:2026-12-06` = `268.60` at the time of this note) when resetting planner cooldown.
+
+
+## 2026-12-06 — Task scope coherence
+
+- The first task selected after PR #427 deployment had title `Implement self-service onboarding and account activation` but its generated implementation plan drifted into membership/Minute Vault scope and lacked enough repository-specific detail. The task was cancelled before runner dispatch or PR creation; no code was changed.
+- PR #429 requires task title, task description, and acceptance criteria to describe the same bounded source/test slice; rejects heading-derived titles; requires a plausible existing code area; and checks open-PR overlap using the full task scope, not title alone. A single schema-repair attempt remains bounded.

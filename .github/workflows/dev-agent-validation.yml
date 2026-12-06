@@ -52,6 +52,14 @@ jobs:
           assert.match(worker, /planner_last_decision/);
           assert.match(worker, /planner_last_error/);
           assert.match(worker, /function validTaskSelection/);
+          assert.match(worker, /validTargets/);
+          assert.match(worker, /validTaskSelection\(choice,context\.paths\)/);
+          assert.ok(worker.includes("task_text:taskText"));
+          assert.ok(worker.includes("targetFiles:choice.targetFiles"));
+          assert.match(worker, /plannerCore/);
+          assert.ok(worker.includes("SOURCE FILE INVENTORY"));
+          assert.ok(worker.includes("Target files: "));
+          assert.ok(worker.includes("targetFiles must contain 1-3 exact existing source/test paths"));
           assert.match(worker, /titleTaskCoherent/);
           assert.match(worker, /protectedScopeTerms/);
           assert.ok(worker.includes('const scope=((p.title||"")+" "+(p.head?.ref||"")).toLowerCase()'));

@@ -31,7 +31,11 @@ class CallDataPrivacyTests(unittest.TestCase):
         self.assertIn('if(event==="call_ended")', webhook)
         self.assertIn("settleCustomerControlledCall(env,controlledReservation.customer_id,id,duration,eventKey)", webhook)
         self.assertIn("avr_payg_wallet_ledger", webhook)
-        self.assertIn("refreshMinuteVault(env,customer)", webhook)
+        self.assertIn("avr_minute_reservations", webhook)
+        self.assertIn('"call_usage"', webhook)
+        self.assertNotIn("refreshMinuteVault(env,customer)", webhook)
+        self.assertNotIn("billSubscriptionOverage", webhook)
+        self.assertNotIn("sendOverageProtectionNotice", webhook)
 
 if __name__ == "__main__":
     unittest.main()

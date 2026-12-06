@@ -3605,3 +3605,10 @@ Implementation addendum — validation checkpoint:
 
 
 PR #424 merged on `2026-12-06` with passing development validation, regression validation, CodeQL, and Cloudflare Pages checks. It adds deterministic rejection of generated documentation-only patches and strengthens launch-critical task selection. PR #425 expands the planner's open-PR inventory from 25 to 100 entries because older billing/Minute Vault PRs #354 and #357 were missing from the prior context.
+
+
+## 2026-12-06 — Task-selection schema recovery
+
+- PR #426 expanded the planner to inspect up to 100 open PRs; the active Worker deployment is `e97f5ba3-b9fc-4930-a78d-2d2193f6cfc2` (version `4bd65840-9f47-47a2-8d67-1c7b86f9c8db`, 100% traffic).
+- The `2026-12-06T00:02:36Z` planner response was valid JSON but returned `shouldWork:true` with an empty title; the Worker safely rejected it as `autonomous_task_selection_invalid`. PR #427 adds one semantic schema-repair attempt and a 30-minute bounded defer if required fields remain missing.
+- Failed/unsuitable task records from the earlier malformed-JSON and documentation-only attempts are cancelled. Preserve neuron counters (`neurons:2026-12-05` = `2787.82`; `neurons:2026-12-06` = `268.60` at the time of this note) when resetting planner cooldown.

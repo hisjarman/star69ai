@@ -9,7 +9,7 @@
 ### Membership
 - One membership: **$99 USD per month**.
 - Each paid membership month includes **400 AI voice minutes**.
-- Founder-approved current policy supersedes the original reset rule: unused included minutes carry forward without a cap or time-based expiration. Every paid membership month adds another 400-minute allowance.
+- Unused included minutes expire at the end of their paid monthly allowance period and never roll over. Separately purchased Minute Vault minutes never expire with time and remain preserved after cancellation; service access still requires an active membership.
 - One-time setup fee: **$69 USD** for monthly membership customers.
 - Six-month prepayment: **$495 USD upfront** (pay for five months; one month free). Setup fee waived.
 - Twelve-month prepayment: **$990 USD upfront** (pay for ten months; two months free). Setup fee waived.

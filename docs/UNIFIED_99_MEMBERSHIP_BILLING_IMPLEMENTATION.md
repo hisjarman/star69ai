@@ -8,12 +8,12 @@
 
 ### Membership
 - One membership: **$99 USD per month**.
-- Each paid membership month includes **200 AI voice minutes**.
-- Founder-approved current policy supersedes the original reset rule: unused included minutes carry forward without a cap or time-based expiration. Every paid membership month adds another 200-minute allowance.
+- Each paid membership month includes **400 AI voice minutes**.
+- Unused included minutes expire at the end of their paid monthly allowance period and never roll over. Separately purchased Minute Vault minutes never expire with time and remain preserved after cancellation; service access still requires an active membership.
 - One-time setup fee: **$69 USD** for monthly membership customers.
 - Six-month prepayment: **$495 USD upfront** (pay for five months; one month free). Setup fee waived.
 - Twelve-month prepayment: **$990 USD upfront** (pay for ten months; two months free). Setup fee waived.
-- Every paid month in a prepaid term receives its own 200-minute monthly allowance. Do not grant the entire term's included minutes as one unrestricted bucket.
+- Every paid month in a prepaid term receives its own 400-minute monthly allowance. Each monthly allowance expires at its own period end; do not grant the entire term's included minutes as one unrestricted bucket.
 - Prepayment discounts apply only to membership. They do not discount minute bundles. Do not stack with partner, game, referral or promotional discounts unless a later written offer expressly authorizes it.
 - AI Challenge remains a game only. It does not create coupons, credits or billing discounts. Partner program remains hidden from public checkout pending a separate decision.
 
@@ -30,18 +30,18 @@
 - Bundles are separate from membership and are one-time purchases by default.
 - Purchased minutes are recorded as append-only ledger credits, consumed FIFO, and displayed separately from the current month's included allowance.
 - Purchased-minute time expiry while membership is active and paid: none.
-- Founder-approved current policy: unused included and purchased minute balances are preserved without expiration after cancellation/termination. Service access still requires an active membership. Balances remain non-cash and non-transferable; apply this policy consistently to the customer-controlled ledger and legacy Minute Vault.
+- Founder-approved current policy: unused included minutes expire at each paid-month boundary. Purchased Minute Vault minutes never expire with time and remain preserved after cancellation/termination. Service access still requires an active membership. Balances remain non-cash and non-transferable; apply this policy consistently to the customer-controlled ledger and legacy Minute Vault.
 - No automatic top-ups, recurring bundle renewals, automatic overages or surprise usage charges by default.
 - Calls use included monthly minutes first, then eligible purchased-minute balance. When both are exhausted, the Worker must safely reject new calls and use the configured fallback. Service resumes after a successful purchase and entitlement refresh.
 - Usage accounting should use seconds in the ledger and present customer-friendly minute equivalents. Define rounding and reservation/refund behavior in tests; do not round every call up to a whole minute unless the accepted terms explicitly say so.
 
 ## 2. Current implementation checkpoint — monthly allowance and public intake foundation
 
-- Added a separate `avr_included_minute_periods` table and append-only `avr_included_minute_ledger`, distinct from purchased Minute Vault balances. Added draft six- and twelve-month prepaid membership catalog rows at $495/$990 with 200 minutes per paid month.
-- Worker can idempotently create the current 200-minute allowance period for an **active** membership using its Stripe period anchor. For multi-month subscription intervals, the grant calculation selects the current monthly slice inside the paid term; periods are created lazily when the billing balance is read, so the current month is not dependent on a cron firing at midnight.
+- Added a separate `avr_included_minute_periods` table and append-only `avr_included_minute_ledger`, distinct from purchased Minute Vault balances. Added draft six- and twelve-month prepaid membership catalog rows at $495/$990 with 400 minutes per paid month.
+- Worker can idempotently create the current 400-minute allowance period for an **active** membership using its Stripe period anchor. For multi-month subscription intervals, the grant calculation selects the current monthly slice inside the paid term; periods are created lazily when the billing balance is read, so the current month is not dependent on a cron firing at midnight.
 - The call reservation engine records the source split, reserves the current included allowance first, then reserves any remainder from the purchased Minute Vault. Settlement charges the included allocation first, returns unused reserved seconds to their original source, and keeps any unreserved overrun in the existing disputed-seconds path. Release returns each source allocation independently.
-- The Worker no longer expires included seconds at the paid-month boundary. Carried balances are consolidated into the current included period before reservation, while in-progress reservations remain tied to their original period and can be safely released/settled.
-- The customer billing API and client portal display the available carried-forward included balance and next paid-period grant separately from purchased Minute Vault minutes; call-resume eligibility counts both eligible balances.
+- The Worker expires unused included seconds at the paid-month boundary and records the expiry in the append-only included-minute ledger. In-progress reservations remain tied to their original period: usage already reserved before the boundary can settle, but unused reserved seconds released or settled after expiry are not restored. Purchased Minute Vault seconds remain separate and non-expiring.
+- The customer billing API and client portal display the current-period included balance and reset boundary separately from purchased Minute Vault minutes; call-resume eligibility counts only current unexpired included minutes plus purchased credits.
 - Monthly membership setup is a separate $69 PayPal payment and must be verified before Stripe subscription Checkout is unlocked. The setup fee must never appear as a Stripe line item. Six-/twelve-month prepaid memberships are paid in full through PayPal at $495/$990 and waive setup. The pre-checkout summary displays due-today totals, included setup, prepaid savings and renewal cadence. The catalog entries remain draft until real Stripe test prices are configured. Before creating Checkout, the Worker retrieves each configured Stripe Price and rejects inactive prices, mismatched amount/currency/product, or mismatched recurring interval.
 - Public `checkout.html/checkout.js` now submits a demo request only, displays the unified membership and requested billing term, and does not collect payment. `get-started.html` has been aligned. The legacy public `/api/public/checkout/start` route rejects new legacy plan purchases (HTTP 410); legacy capture/resume remain for already-started sessions.
 - This is still not launch-ready: refund/dispute reversal rules, prepaid renewal boundary and cancellation handling, admin reconciliation, authenticated Stripe/PayPal test-mode checkout, final terms, and true concurrency/replay tests remain outstanding. Feature flag stays OFF.
@@ -50,7 +50,7 @@
 
 1. Public pricing page, homepage pricing snippets, fair-pricing explainer, FAQs, metadata and sitemap.
 2. Public onboarding is demo-first: collect business discovery and preferred membership term without taking payment. After demo review and authenticated account access, secure customer-controlled checkout must show the exact amount due today, renewal amount/date, $69 monthly setup or prepaid setup waiver, and optional one-time minute bundle. No bundle renewal without a separate affirmative choice.
-3. Cloudflare platform Worker: authoritative catalog validation, Stripe/PayPal payment verification, membership entitlements, idempotent webhook processing, monthly 200-minute grants, bundle credits, reservations, settlements, reversals, and safe zero-balance call rejection.
+3. Cloudflare platform Worker: authoritative catalog validation, Stripe/PayPal payment verification, membership entitlements, idempotent webhook processing, monthly 400-minute grants, bundle credits, reservations, settlements, reversals, and safe zero-balance call rejection.
 4. D1: additive migration, append-only minute ledger, monthly allowance periods, purchase lots, billing evidence, payment/provider references, idempotency constraints and indexes.
 5. Client portal: membership status, included minutes remaining, purchased Minute Vault balance, next renewal, purchase flow, transaction history and safe pause/cancel/zero-balance status.
 6. Admin portal: read-only reconciliation and controlled support adjustments with an audit trail; no direct balance overwrite.
@@ -91,7 +91,7 @@ The work is not complete until the public price, checkout summary, accepted term
 
 ### Prepaid membership records
 
-The six- and twelve-month PayPal memberships are represented in `avr_prepaid_membership_terms`, linked to a customer membership record without fabricating Stripe subscription identifiers. Each verified PayPal capture creates a term with the order/capture references, amount, month count, start/end dates and idempotency key. The membership profile exposes the prepaid term's anchors to the existing included-minute period grant logic. The intended entitlement is 200 minutes per paid membership month, not 1,200 or 2,400 minutes at purchase time.
+The six- and twelve-month PayPal memberships are represented in `avr_prepaid_membership_terms`, linked to a customer membership record without fabricating Stripe subscription identifiers. Each verified PayPal capture creates a term with the order/capture references, amount, month count, start/end dates and idempotency key. The membership profile exposes the prepaid term's anchors to the existing included-minute period grant logic. The intended entitlement is 400 minutes per paid membership month, not 1,200 or 2,400 minutes at purchase time.
 
 The membership row is initially pending and the billing profile remains `service_status='pending'`, `calls_enabled=0`. Successful payment alone does not put a receptionist on a production phone number. Live service activation follows completed agent/number setup and explicit operational approval.
 

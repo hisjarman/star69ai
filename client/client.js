@@ -121,6 +121,7 @@ document.addEventListener("click",e=>{const link=e.target.closest(".knowledge-ca
   if($("#vault-balance"))$("#vault-balance").textContent=vault.toLocaleString();
   if($("#vault-used"))$("#vault-used").textContent=vaultUsed.toLocaleString()+" min";
   if($("#vault-overage"))$("#vault-overage").textContent="Not offered";
+  if($("#overage-rate"))$("#overage-rate").textContent=String(plan||"").toLowerCase()==="flex"?money(0.49)+" / minute":"Not offered";
   const protection=$("#overage-protection-note");
   if(protection)protection.textContent="No automatic overages or surprise usage charges. New calls pause when included and purchased minutes are exhausted. Purchase a one-time minute bundle to resume service.";
   $("#minutes-used").textContent=used.toLocaleString();

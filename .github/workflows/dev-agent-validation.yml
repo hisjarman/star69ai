@@ -64,6 +64,7 @@ jobs:
           assert.match(worker, /protectedScopeTerms/);
           assert.match(worker, /findTaskScopeOverlap/);
           assert.match(worker, /const reselectPrompt=/);
+          assert.ok(worker.includes("Alternative selection failed; original overlap remains blocked"));
           assert.match(worker, /alternativeAfterOverlap/);
           assert.match(worker, /validTaskSelection\(retryChoice,context\.paths\)/);
           assert.ok(worker.includes('const scope=((p.title||"")+" "+(p.head?.ref||"")).toLowerCase()'));

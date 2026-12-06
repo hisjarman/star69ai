@@ -1,3 +1,15 @@
+# 2026-12-06 staging recovery update
+
+The original isolated-staging PR #399 had diverged from current main (31 commits behind) and was not mergeable. Its staging foundation has been ported onto a fresh branch from current main, including the isolated D1 schema metadata, staging-only Pages build, manual deploy workflows, dedicated Wrangler config, and a fail-closed staging Worker guard applied to the current Worker source.
+
+**Current verified infrastructure:** the dedicated Cloudflare Pages project `star69ai-staging` and D1 database `star69ai-staging` exist. No dedicated staging Worker or isolated staging Pages deployment has been verified. Production remains separate and unchanged by this recovery.
+
+**Blocking external setup:** configure staging-scoped Cloudflare GitHub Actions credentials and account ID; isolated Clerk development instance and test publishable key; staging Worker Clerk credentials; Stripe test-mode secret/webhook; PayPal sandbox app/webhook; and a Retell test workspace with no production routing. Never reuse production credentials in staging.
+
+**Release gate:** no public paid onboarding until isolated signup/login, tenant isolation, customer provisioning, receptionist assignment, controlled inbound test calls, Call Shield, minute accounting, Stripe/PayPal sandbox payment/webhooks, and recovery procedures have passed. Checkout remains disabled.
+
+---
+
 # Star69AI Production-Readiness Audit
 
 **Audit type:** Independent, strictly read-only repository review  

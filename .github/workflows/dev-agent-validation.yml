@@ -53,8 +53,8 @@ jobs:
           assert.match(worker, /planner_last_error/);
           assert.match(worker, /function validTaskSelection/);
           assert.match(worker, /titleTaskCoherent/);
-          assert.match(worker, /protectedScopeTerms/);
-          assert.match(worker, /taskScopeText/);
+          assert.match(worker, /protectedTerms/);
+          assert.match(worker, /scopeText/);
           assert.match(worker, /previousPlannerDecision/);
           assert.match(worker, /function findScopeOverlap/);
           assert.match(worker, /OVERLAP REJECTION/);

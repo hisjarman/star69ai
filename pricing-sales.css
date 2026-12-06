@@ -121,3 +121,60 @@ body main .pricing-section > .pricing-grid > .price-card .price-card-lede{
     border-radius:6px!important;
   }
 }
+
+
+/* Contrast correction v3: use a dark command-deck surface for every pricing card.
+   This avoids inherited light-theme rules making pale text disappear on white. */
+body main .pricing-section .pricing-grid .price-card,
+body main #minute-bundles .pricing-grid .price-card,
+body main .addon-price-grid .addon-price-card {
+  background:linear-gradient(145deg,#0b1b31 0%,#132b46 58%,#1b2345 100%)!important;
+  color:#f4f8ff!important;
+  border:1px solid #3d6688!important;
+  border-top:4px solid #43b4fe!important;
+  box-shadow:0 18px 48px rgba(0,0,0,.28)!important;
+}
+body main .pricing-section .pricing-grid .price-card :where(*) ,
+body main #minute-bundles .pricing-grid .price-card :where(*) ,
+body main .addon-price-grid .addon-price-card :where(*) {
+  color:#f1f6ff!important;
+  opacity:1!important;
+  text-shadow:none!important;
+}
+body main .pricing-section .pricing-grid .price-card .price,
+body main #minute-bundles .pricing-grid .price-card .price {
+  color:#ffffff!important;
+  font-weight:800!important;
+}
+body main .pricing-section .pricing-grid .price-card .price span,
+body main #minute-bundles .pricing-grid .price-card .price span,
+body main .pricing-section .pricing-grid .price-card li small,
+body main #minute-bundles .pricing-grid .price-card li small {
+  color:#c6d8ec!important;
+}
+body main .pricing-section .pricing-grid .price-card .plan-eyebrow,
+body main #minute-bundles .pricing-grid .price-card .plan-eyebrow,
+body main .addon-price-grid .addon-price-card .addon-price-name {
+  color:#8edaff!important;
+  font-weight:800!important;
+}
+body main .pricing-section .pricing-grid .price-card .recommended-label {
+  background:#075b8d!important;
+  color:#ffffff!important;
+}
+body main .pricing-section .pricing-grid .price-card .price-cta,
+body main #minute-bundles .pricing-grid .price-card .price-cta {
+  background:#1689d0!important;
+  color:#ffffff!important;
+  border:1px solid #69c8ff!important;
+  font-weight:800!important;
+}
+body main .pricing-section .pricing-grid .price-card .price-cta:hover,
+body main #minute-bundles .pricing-grid .price-card .price-cta:hover {
+  background:#08649f!important;
+}
+@media(max-width:640px){
+  body main .pricing-section .pricing-grid .price-card,
+  body main #minute-bundles .pricing-grid .price-card,
+  body main .addon-price-grid .addon-price-card {padding:24px 20px!important}
+}

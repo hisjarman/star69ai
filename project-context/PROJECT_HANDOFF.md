@@ -1,3 +1,10 @@
+# Client Mission Control green-menu follow-up — 2026-12-06 — PR pending
+
+- Follow-up inspection found the exact remaining green active-menu declarations in the legacy shared `cockpit.css`: an inset green active-state stripe, a green active icon, and a later active-menu rule with a green-to-blue gradient. These declarations survived the earlier navigation-only correction.
+- Replaced the active-menu stripe and icon with Star69AI blue and the active background with a restrained blue/purple glass gradient. Positive/live status indicators remain semantic green; the navigation itself is no longer green.
+- Bumped the `../cockpit.css` cache key in `client/index.html` to `v=20261206-3`.
+- Browser visual verification and Cloudflare production deployment are not yet confirmed. Do not mark the issue resolved until the client menu is inspected in the deployed portal at desktop and mobile widths.
+
 # Client Mission Control layout and navigation correction — 2026-12-06 — PR pending
 
 - Fixed malformed HTML in `client/index.html`: the Phone Numbers page had one extra closing `</div>` after the assigned-number list. That tag prematurely closed the shared client layout/content containers, leaving subsequent page panels outside their intended parent and causing the reported page/menu overlap and broken page rendering.

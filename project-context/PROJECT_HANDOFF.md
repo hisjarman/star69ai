@@ -1,3 +1,15 @@
+# Pricing page + homepage offer clarity — 2026-12-06 — PR pending
+
+- Reworked the pricing-page introduction around the managed-service value proposition and made the $99/month membership, 200 included monthly minutes and $69 one-time setup immediately scannable.
+- Added a responsive, high-contrast pricing presentation layer with larger readable membership pricing, clearer included-service hierarchy and a visible billing-transparency note.
+- Removed an obsolete page notice claiming checkout and minute-bundle purchases were not open; that notice contradicted the verified production launch state. The replacement explains that prices/terms are shown before authorization and optional add-ons require approval.
+- Added a prominent $99/month homepage hero price card, including 200 minutes and $69 one-time setup, linked directly to the full pricing page.
+- Preserved existing membership and prepaid prices, minute-bundle prices, Minute Vault terms, payment-provider split, checkout flows, legal text, and protected homepage arrival/banner.
+- Files: index.html, pricing.html, pricing-sales.css. No billing, Worker, D1, auth, payment, or customer data changes.
+- Validate HTML/CSS and responsive presentation at 360px, 768px and 1280px; confirm price card remains visible and readable without crowding the hero, and ensure pricing CTA and all existing page anchors work. Do not claim production deployment until merged and Cloudflare Pages confirms it.
+
+---
+
 # Mission Control original artwork integrated — 2026-12-06
 
 - Added all seven founder-supplied visual assets from the main repository assets directory to this implementation branch: four original crew portraits, empty spaceship deck background, desktop dashboard reference, and mobile dashboard reference.

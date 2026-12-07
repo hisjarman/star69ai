@@ -89,7 +89,7 @@ The work is not complete until the public price, checkout summary, accepted term
 
 ### Prepaid membership records
 
-The six- and twelve-month PayPal memberships are represented in `avr_prepaid_membership_terms`, linked to a customer membership record without fabricating Stripe subscription identifiers. Each verified PayPal capture creates a term with the order/capture references, amount, month count, start/end dates and idempotency key. The membership profile exposes the prepaid term's anchors to the existing included-minute period grant logic. The intended entitlement is 200 minutes per paid membership month, not 1,200 or 2,400 minutes at purchase time.
+The six- and twelve-month PayPal memberships are represented in `avr_prepaid_membership_terms`, linked to a customer membership record without fabricating Stripe subscription identifiers. Each verified PayPal capture creates a term with the order/capture references, amount, month count, start/end dates and idempotency key. The membership profile exposes the prepaid term's anchors to the existing included-minute period grant logic. The intended entitlement is 400 minutes per paid membership month, not 1,200 or 2,400 minutes at purchase time.
 
 The membership row is initially pending and the billing profile remains `service_status='pending'`, `calls_enabled=0`. Successful payment alone does not put a receptionist on a production phone number. Live service activation follows completed agent/number setup and explicit operational approval.
 

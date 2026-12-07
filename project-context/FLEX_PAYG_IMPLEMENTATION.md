@@ -1,3 +1,9 @@
+# RETIRED — 2026-12-07
+
+Star69AI no longer offers the legacy Flex PAYG wallet, per-minute billing or PayPal wallet top-ups. The public client portal and Worker API routes for `/api/client/payg-wallet` and all child paths now return HTTP 410. New customers use the single $99/month membership and one-time Minute Vault bundles only. The historical PAYG tables and call-ledger fields are retained for audit/reconciliation; do not create new wallet records or reactivate these routes. This document below is retained only as historical implementation context and is not an active product specification.
+
+---
+
 # Star69AI Flex — pay-as-you-go implementation
 
 ## Approved commercial rules

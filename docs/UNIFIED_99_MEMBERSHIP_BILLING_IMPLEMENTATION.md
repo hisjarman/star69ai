@@ -22,17 +22,15 @@
 
 | Bundle | Price | Effective rate |
 |---|---:|---:|
-| 50 minutes | $25 | $0.50/min |
-| 100 minutes | $45 | $0.45/min |
-| 300 minutes | $110 | about $0.37/min |
-| 600 minutes | $160 | about $0.27/min |
-| 1,200 minutes | $250 | about $0.21/min |
+| 100 minutes | $49 | $0.49/min |
+| 300 minutes | $129 | $0.43/min |
+| 600 minutes | $234 | $0.39/min |
 
 - Bundles are separate from membership and are one-time purchases by default.
 - Purchased minutes are recorded as append-only ledger credits, consumed FIFO, and displayed separately from the current month's included allowance.
 - Purchased-minute time expiry while membership is active and paid: none.
 - Founder-approved current policy: unused included minutes expire at each paid-month boundary. Purchased Minute Vault minutes never expire with time and remain preserved after cancellation/termination. Service access still requires an active membership. Balances remain non-cash and non-transferable; apply this policy consistently to the customer-controlled ledger and legacy Minute Vault.
-- No automatic top-ups, recurring bundle renewals, automatic overages or surprise usage charges by default.
+- Optional automatic top-up is off by default. Once implemented and activated, it requires explicit authorization, a saved off-session-capable payment method, customer-selected package and low-balance threshold, monthly spending cap, and an easy disable control. Successful automatic purchases earn 10% bonus minutes; manual purchases receive no bonus. No automatic overages or recurring bundle renewals.
 - Internal courtesy safeguard: up to 300 company-funded seconds per customer per monthly allowance period, shared across that customer's assigned numbers/agents. It is allocated only to a call that has reserved at least one paid second; it cannot admit a new call at zero paid balance. It is not customer wallet credit and is never invoiced. Paid included/purchased minutes settle first; only actual seconds beyond the paid reservation consume the courtesy pool. Provider duration beyond paid plus allocated courtesy remains disputed.
 - A stale call reservation is never automatically released merely because a Retell `call_ended` event is missing. It remains held pending provider reconciliation; an admin reconciliation workflow is a production prerequisite so valid balances can be restored or settled after review.
 - Calls use included monthly minutes first, then eligible purchased-minute balance. When both are exhausted, the Worker must safely reject new calls and use the configured fallback. Service resumes after a successful purchase and entitlement refresh.
@@ -115,3 +113,10 @@ These migrations and Worker changes are branch-only and have not been applied to
 - New Stripe test-mode product/price records were created for the approved $99 monthly membership and five one-time minute bundles. Their IDs are recorded in `project-context/PROJECT_HANDOFF.md`; they are test-only and are not production price references.
 - Production Stripe webhook endpoint `we_1UXkHiHY3UnchZwdkwxWfqQe` now includes `charge.refunded`, `charge.dispute.created`, and `charge.dispute.closed` in addition to its prior event subscriptions. This only prepares delivery; it does not prove handler correctness or safe refund/dispute behavior. Verify test-mode delivery/replay before launch.
 - Production checkout remains disabled. The test provider records are not wired into a test Worker because no test Stripe secret key is available through the current connected Stripe API, and the production Worker settings do not expose the secret value. Do not copy test price IDs into production bindings or D1.
+
+
+## Pricing extension — new bundles and optional auto-top-up
+
+- Manual one-time bundles: 100 minutes/$49, 300 minutes/$129, 600 minutes/$234. Purchased minutes do not expire. Manual purchases receive no bonus minutes.
+- Optional automatic top-up: disabled by default; when implemented, customer selects package, low-balance threshold and monthly spend cap, explicitly authorizes off-session charges, and can disable at any time. Successful automatic purchases add 10% bonus minutes. No overage charges.
+- The new D1 catalog migration deliberately drafts the bundle rows and clears obsolete Stripe Price IDs until matching Stripe prices are created and verified. Auto-top-up schema is a persistence foundation only; no automatic payment or dashboard control is live yet.

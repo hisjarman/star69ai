@@ -48,7 +48,8 @@ CREATE INDEX IF NOT EXISTS idx_avr_customers_account_lifecycle
 -- original catalog key and Stripe subscription references for historical reconciliation.
 UPDATE avr_billing_catalog
 SET status='retired',is_public=0,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now'),
-    metadata_json='{"retired_on":"2026-12-07","superseded_by":"membership_starter","reason":"three_tier_pricing"}'
+    metadata_json='{"retired_on":"2026-12-07","legacy_stripe_price_id":"price_1UiOscHY3UnchZwdx5vDRrPU","legacy_stripe_product_id":"prod_VjCfx5gl4xrU1p","superseded_by":"membership_starter","reason":"three_tier_pricing"}',
+    stripe_price_id=NULL
 WHERE catalog_key='membership_standard';
 
 INSERT INTO avr_billing_catalog

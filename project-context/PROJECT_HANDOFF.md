@@ -1,3 +1,15 @@
+# PayPal-only payment processor migration — 2026-12-07 — DESIGN / NOT DEPLOYED
+
+- Founder direction is to evaluate PayPal as the sole processor for all new customer payments: monthly memberships, the one-time $69 setup fee, Minute Vault purchases, and optional automatic top-ups. This supersedes the assumption that PayPal is unavailable to a US merchant; that limitation applies to enabling PayPal inside Stripe, not to PayPal's own APIs.
+- Current PayPal developer documentation describes US merchant availability for Subscriptions, setup fees, Orders v2, payment-method vaulting, recurring merchant-initiated charges, and unscheduled auto-reload. Vaulting must be enabled for the production REST app. RDA collection (FraudNet/Magnes) is required for applicable customer-initiated token transactions. Advanced credit/debit card fields and card vaulting require separate PayPal account eligibility/approval.
+- Proposed design: PayPal Orders v2 + Payment Method Tokens/Vault for first-month + $69 setup capture and future saved-token charges; Star69AI Cloudflare Worker/D1 remains the billing ledger and renewal scheduler. This preserves the rule that the first month is collected at signup but the next renewal is 30 days after admin LIVE activation. PayPal RBA metadata should disclose the recurring plan and one-time setup fee to the buyer.
+- Detailed architecture, provider references, required sandbox matrix, security requirements, migration compatibility and release gates are in docs/PAYPAL_ONLY_BILLING_MIGRATION.md.
+- Implementation branch: billing/paypal-only-architecture-2026-12-07. Initial architecture document only; no billing code, production D1 data, Stripe configuration, PayPal account settings, Worker deployment, Pages deployment, or customer records changed.
+- Keep Stripe live for existing and new checkout until the PayPal implementation passes the complete sandbox matrix, production Vault/RDA/card eligibility is verified, webhook registration is complete, and founder explicitly approves cutover. Do not remove Stripe secrets/catalog/webhooks or create a live charge during development.
+- Next engineering work: implement PayPal checkout, vault token storage, verified webhooks, renewal scheduler/attempt ledger, one-time top-ups and optional auto-top-up behind a provider feature flag; add provider-neutral billing references and regression tests. Do not claim PayPal-only support is live until all gates pass.
+
+---
+
 # Production release status — 2026-12-07
 
 ## 2026-12-07 18:52 — Public pricing and membership-change release

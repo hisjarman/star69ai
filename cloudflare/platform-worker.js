@@ -1782,8 +1782,14 @@ async function retellAgentConfiguration(env,agentId,channel="voice",listed={}){
 async function syncRetell(env){
  const [listedAgents,numbers]=await Promise.all([retellList(env,"/v2/list-agents","POST",{}),retellList(env,"/v2/list-phone-numbers","POST",{})]);
  const agents=await Promise.all(listedAgents.map(async a=>{
-  try{const cfg=await retellAgentConfiguration(env,a.agent_id,a.channel,a);return {...cfg.agent,channel:a.channel,latest_published_version:a.latest_published_version,_avr_engine_type:cfg.engineType,_avr_engine_id:cfg.engineId,_avr_engine_detail:cfg.engineDetail}}
-  catch(e){return {...a,_avr_sync_error:String(e.message||"agent_detail_unavailable")}}
+  try{
+   const cfg=await retellAgentConfiguration(env,a.agent_id,a.channel,a);
+   let costEstimate=null,costEstimateError=null;
+   if(String(a.channel||"voice").toLowerCase()!=="chat"){
+    try{costEstimate=retellCostEstimateFromConfiguration(cfg)}catch(e){costEstimateError=String(e.message||"retell_cost_estimate_unavailable")}
+   }
+   return {...cfg.agent,channel:a.channel,latest_published_version:a.latest_published_version,_avr_engine_type:cfg.engineType,_avr_engine_id:cfg.engineId,_avr_engine_detail:cfg.engineDetail,_avr_cost_estimate:costEstimate,_avr_cost_estimate_error:costEstimateError};
+  }catch(e){return {...a,_avr_sync_error:String(e.message||"agent_detail_unavailable")}}
  }));
  for(const a of agents){await env.DB.prepare("INSERT INTO avr_agents(agent_id,agent_name,voice_id,language,raw_json,synced_at) VALUES(?,?,?,?,?,?) ON CONFLICT(agent_id) DO UPDATE SET agent_name=excluded.agent_name,voice_id=excluded.voice_id,language=excluded.language,raw_json=excluded.raw_json,synced_at=excluded.synced_at").bind(a.agent_id,a.agent_name||a.agent_id,a.voice_id||null,a.language||null,JSON.stringify(a),new Date().toISOString()).run()}
  for(const n of numbers){const phone=n.phone_number;const inbound=n.inbound_agents?.[0]?.agent_id||n.inbound_agent_id||null;await env.DB.prepare("INSERT INTO avr_numbers(phone_number,nickname,agent_id,phone_number_type,raw_json,synced_at) VALUES(?,?,?,?,?,?) ON CONFLICT(phone_number) DO UPDATE SET nickname=excluded.nickname,agent_id=COALESCE(avr_numbers.agent_id,excluded.agent_id),phone_number_type=excluded.phone_number_type,raw_json=excluded.raw_json,synced_at=excluded.synced_at").bind(phone,n.nickname||null,inbound,n.phone_number_type||null,JSON.stringify(n),new Date().toISOString()).run()}
@@ -1920,7 +1926,7 @@ async function retellWebhook(req,env){
  const agent=call.agent_id||null,direction=call.direction||null,to=call.to_number||null;
  const line=direction==="outbound"?(call.from_number||null):(call.to_number||null);
  const phone=line?await env.DB.prepare("SELECT customer_id FROM avr_numbers WHERE phone_number=?").bind(line).first():null;
- const agentRow=agent?await env.DB.prepare("SELECT customer_id FROM avr_agents WHERE agent_id=?").bind(agent).first():null;
+ const agentRow=agent?await env.DB.prepare("SELECT customer_id,raw_json FROM avr_agents WHERE agent_id=?").bind(agent).first():null;
  const cid=phone?.customer_id||agentRow?.customer_id||null;
  const start=call.start_timestamp||null,end=call.end_timestamp||null;
  const duration=call.duration_ms||((start&&end)?end-start:null);
@@ -1929,8 +1935,12 @@ async function retellWebhook(req,env){
  // when Retell is configured for basic_attributes_only. Persist only operational metadata.
  // Content capture remains unavailable until explicit per-customer authorization,
  // a defined retention period, and tested deletion controls are implemented.
- const metadataPayload={event,call:{call_id:id,agent_id:agent,from_number:call.from_number||null,to_number:to,direction,call_status:callStatus,duration_ms:duration,start_timestamp:start,end_timestamp:end,disconnection_reason:call.disconnection_reason||null}};
+ let agentCostEstimate=null;try{agentCostEstimate=JSON.parse(agentRow?.raw_json||"{}")._avr_cost_estimate||null}catch{}
+ const estimatedProviderCostUsd=agentCostEstimate&&Number.isFinite(Number(duration))?Math.round(Number(agentCostEstimate.totalUsdPerMinute)*Math.max(0,Number(duration))/60000*1000000)/1000000:null;
+ const metadataPayload={event,call:{call_id:id,agent_id:agent,from_number:call.from_number||null,to_number:to,direction,call_status:callStatus,duration_ms:duration,start_timestamp:start,end_timestamp:end,disconnection_reason:call.disconnection_reason||null},cost:{policy:"retell_cost_ceiling_v1",estimate_status:agentCostEstimate?"estimated":"unavailable",estimated_usd:estimatedProviderCostUsd,usd_per_minute:agentCostEstimate?.totalUsdPerMinute??null,within_ceiling:agentCostEstimate?.withinCeiling??null}};
  const metadataJson=JSON.stringify(metadataPayload);
+ if(event==="call_ended"&&agentCostEstimate&&agentCostEstimate.withinCeiling!==true)console.error("retell_cost_ceiling_alert",JSON.stringify({agentId:agent,customerId:cid,callId:id,estimatedUsdPerMinute:agentCostEstimate.totalUsdPerMinute,estimateStatus:"over_ceiling"}));
+ if(event==="call_ended"&&!agentCostEstimate)console.error("retell_cost_estimate_unavailable",JSON.stringify({agentId:agent,customerId:cid,callId:id}));
  await env.DB.prepare("INSERT OR IGNORE INTO avr_retell_events(event_id,event_type,call_id,agent_id,customer_id,payload_json) VALUES(?,?,?,?,?,?)")
   .bind(eventKey,event,id,agent,cid,metadataJson).run();
  await env.DB.prepare("INSERT INTO avr_calls(call_id,customer_id,agent_id,phone_number,from_number,to_number,direction,call_status,duration_ms,start_timestamp,end_timestamp,transcript,recording_url,call_summary,user_sentiment,disconnection_reason,raw_json) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(call_id) DO UPDATE SET customer_id=COALESCE(excluded.customer_id,avr_calls.customer_id),agent_id=COALESCE(excluded.agent_id,avr_calls.agent_id),phone_number=COALESCE(excluded.phone_number,avr_calls.phone_number),from_number=COALESCE(excluded.from_number,avr_calls.from_number),to_number=COALESCE(excluded.to_number,avr_calls.to_number),direction=COALESCE(excluded.direction,avr_calls.direction),call_status=excluded.call_status,duration_ms=COALESCE(excluded.duration_ms,avr_calls.duration_ms),start_timestamp=COALESCE(excluded.start_timestamp,avr_calls.start_timestamp),end_timestamp=COALESCE(excluded.end_timestamp,avr_calls.end_timestamp),transcript=NULL,recording_url=NULL,call_summary=NULL,user_sentiment=NULL,disconnection_reason=COALESCE(excluded.disconnection_reason,avr_calls.disconnection_reason),raw_json=excluded.raw_json")

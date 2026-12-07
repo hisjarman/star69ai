@@ -8,6 +8,23 @@ ALTER TABLE avr_customers
   CHECK(account_lifecycle_status IN ('demo','onboarding','live','canceled'));
 
 ALTER TABLE avr_customers ADD COLUMN went_live_at TEXT;
+ALTER TABLE avr_customers ADD COLUMN setup_fee_paid INTEGER NOT NULL DEFAULT 0
+  CHECK(setup_fee_paid IN (0,1));
+
+UPDATE avr_customers
+SET setup_fee_paid=1
+WHERE EXISTS (
+  SELECT 1 FROM avr_paid_onboardings o
+  WHERE o.customer_id=avr_customers.id AND o.paypal_order_purpose='setup_fee'
+    AND o.setup_status='paid' AND o.paypal_capture_id IS NOT NULL
+) OR EXISTS (
+  SELECT 1 FROM avr_customer_setup_fee_payments p
+  WHERE p.customer_id=avr_customers.id AND p.status='paid'
+) OR EXISTS (
+  SELECT 1 FROM avr_setup_invoices i
+  WHERE i.customer_id=avr_customers.id AND i.status='paid'
+    AND i.amount_due_cents=6900 AND lower(i.admin_note) LIKE '%paypal%'
+);
 
 ALTER TABLE avr_customer_memberships ADD COLUMN billing_clock_started_at TEXT;
 ALTER TABLE avr_customer_memberships ADD COLUMN went_live_at TEXT;

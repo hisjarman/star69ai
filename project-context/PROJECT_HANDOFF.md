@@ -3926,3 +3926,10 @@ PR #424 merged on `2026-12-06` with passing development validation, regression v
 - New bundle catalog entries remain draft/non-public and Stripe Price IDs are cleared by the migration until the new Stripe prices are created and verified. No Stripe products/prices were created, no production D1 migration was applied, no Worker was deployed, and no customer balance or agreement was changed.
 - Provider cost, payment fees, 10% bonus effect and actual contribution margin have not been validated. Do not repeat the example 54% margin claim until Retell and Stripe cost data are measured. Existing 300-second courtesy pool remains Star69AI-funded and is not customer wallet credit.
 - The new pricing/migration work remains branch-only on fix/400-minute-expiry-2026-12-06 under PR #463. No merge to main or production release is authorized by this work.
+
+
+## Validation result for revised bundle pricing extension — latest PR #463 head
+
+- Passed: unified membership billing/schema (including the new bundle/auto-top-up migration), public checkout, Minute Vault/Call Shield, Cloudflare Pages static-site, Admin console, Flex prepaid, staging isolation, call-data privacy, Retell phone-order workflow, optional Retell add-on catalog, legal readability and CodeQL Security Analysis.
+- Only completed failing check: protected homepage-shell fingerprint. Confirmed the branch and current main have the same site-header.js blob `2d7744e09cd28641b620048ae72f33f4d951e15f`; the workflow still pins `f746c2ce63c8fdc98ad88f8a60f654d1b95421e1`. The branch does not modify site-header.js or protected header assets. Do not weaken or re-baseline the guard in this pricing PR.
+- PR #464 was closed as a duplicate; continue all review on PR #463.

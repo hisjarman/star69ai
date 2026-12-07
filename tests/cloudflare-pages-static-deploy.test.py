@@ -36,7 +36,7 @@ class CloudflarePagesStaticSiteTests(unittest.TestCase):
         self.assertIn('data-page="overview"', client_html)
         self.assertIn('class="client-nav-item client-nav-home"', client_html)
         self.assertIn('document.querySelectorAll("[data-page]")', client_js)
-        self.assertIn('src="../assets/main_logo.webp"', client_html)
+        self.assertIn('src="/assets/main_logo.webp"', client_html)
         self.assertIn('src="/assets/main_logo.webp"', (ROOT / "site-header.js").read_text(encoding="utf-8"))
         self.assertIn('assets/main_logo.webp', home_html)
         self.assertNotIn("No automatic overages or surprise usage charges", client_html)

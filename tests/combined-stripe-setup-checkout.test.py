@@ -53,7 +53,7 @@ assert "due=amount+bundleAmount+setupFeeCents" in client
 assert "Includes the one-time $69 managed setup fee in this same Stripe checkout." in client
 assert "Single Stripe payment: $69 setup + first month" in client
 assert "first monthly plan payment" in portal and "Stripe Checkout" in portal
-assert "collected together with their first monthly membership payment in a single Stripe Checkout session" in terms
+assert "one-time $69 setup fee together with their first monthly membership payment in a single Stripe Checkout session" in terms
 assert "collected together in one Stripe Checkout session" in faq
 assert "PayPal" not in terms and "PayPal" not in faq and "PayPal" not in portal
 

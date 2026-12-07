@@ -13,7 +13,7 @@ on:
       - "cloudflare/migrations/20261206_minute_bundle_prices_auto_topup.sql"
       - "cloudflare/migrations/20261207_minute_vault_12_month_expiry.sql"
       - "cloudflare/migrations/20261207_customer_auto_topup_enablement.sql"
-      - "cloudflare/migrations/20261208_minute_bundle_flat_039_bonus.sql"
+      - "cloudflare/migrations/20261207_minute_bundle_flat_039_bonus.sql"
       - "cloudflare/schema.sql"
       - "tests/customer-auto-topup-contract.test.py"
       - "docs/UNIFIED_99_MEMBERSHIP_BILLING_IMPLEMENTATION.md"

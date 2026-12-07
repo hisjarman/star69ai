@@ -1,3 +1,13 @@
+# Admin console: 400-minute plan label and Retell fail-closed retry diagnostics — 2026-12-07 — review pending
+
+- Corrected the administrator's current membership assignment label from 200 to **400 included minutes** at $99/month. Existing Starter, Growth and Pro choices remain explicitly labelled legacy so historical customer agreements are not silently overwritten.
+- Added an explicit **Verify / retry inbound protection** action to the admin connection panel. The automatic sign-in sync remains in place; the new control lets the administrator retry after a provider/API error without signing out.
+- Added per-number failure reporting from the existing Retell billing-protection sync endpoint. Admin now shows which eligible managed number failed and the returned provider/read-back error instead of only the generic `Some Retell numbers still need fail-closed inbound protection` message. Successful sync requires Retell read-back to confirm the Star69AI inbound webhook is set and both static inbound-agent fields are empty.
+- This is an admin visibility/retry improvement only. It does not alter the inbound Worker gate, customer assignments, legacy customer agreements, D1 data, Retell numbers, Stripe/PayPal settings, or production configuration by itself. The Worker already rejects unknown Call Shield screening outcomes and rejects inbound webhook errors; each existing managed number still needs successful provider-side sync/read-back.
+- Branch: `fix/admin-400-minutes-retell-protection-retry-2026-12-07`. Not merged or deployed.
+
+---
+
 # Minute-only billing and customer-scoped Retell call limits — 2026-12-06 — PR #463 updated / validation pending
 
 - Confirmed commercial rules: the $99 monthly membership grants 400 included voice minutes per paid monthly period; unused included minutes expire at that period's end; purchased Minute Vault bundles never expire; included minutes are consumed before purchased minutes; no automatic overage, automatic top-up or recurring minute-bundle renewal is offered.

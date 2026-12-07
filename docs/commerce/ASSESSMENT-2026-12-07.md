@@ -124,3 +124,38 @@ Also run the workflow `.github/workflows/unified-99-membership-billing-validatio
 ## Explicit non-claims
 
 This assessment does not establish that checkout is live, migrations are applied, Stripe prices exist, PayPal setup capture works, auto-top-up works, Retell number ordering is fully operational, or customer usage balances are production-verified. It does not authorize merge, deployment, production writes or customer charges.
+
+
+## Current production evidence refresh — 2026-12-07
+
+The separate Builder/assessment branch `plan/star69ai-commerce-autonomy-2026-12-07` was inspected, including its dated `docs/STAR69AI_COMMERCE_IMPLEMENTATION_PLAN_2026-12-07.md` (blob SHA `22e86e304d56e648394b7efa52216f31edd7d019`) and branch handoff (blob SHA `76525fd62e6f1eda2edcc7c707944d54922b9d29`). That report is useful evidence but was based on main `754ad878...` and incorrectly says PR #463 is still open/branch-only. GitHub now reports PR #463 merged to main at `47743d0636c40d1c4829834b2d556c3b33b50771`. Its production observations were rechecked read-only in this run rather than accepted on trust.
+
+### Cloudflare observations
+
+- Account connection returned the account containing Worker `avr-platform-api` and D1 `avr-trust-lab` (database ID `6cf68b12-2aa8-4ed4-9f92-8a7824520d1a`).
+- Latest listed Worker deployment: `903f1c0d-3bb3-4615-acc2-c6c62ee5b46c`, created `2026-12-07T12:42:40.583312Z`, with version `4490fd11-5319-43c2-9f62-5ad2584f6745` receiving 100% traffic. Deployment annotation references the current main commit's checkout/legal-version correction.
+- Read-only D1 `sqlite_master` inspection confirms `avr_billing_catalog`, `avr_customer_auto_topup_settings`, `avr_customer_auto_topup_attempts`, `avr_phone_number_orders`, and billing/checkout tables exist.
+- Read-only production catalog query confirms active/public rows and Stripe product/price references for `membership_standard` ($99 recurring, 400 minutes), `minutes_100` ($49/100), `minutes_300` ($129/300), and `minutes_600` ($234/600).
+- `membership_prepaid_6` ($495) and `membership_prepaid_12` ($990) remain draft/private with no Stripe IDs. They are not public catalog offers. Their PayPal capture/term lifecycle remains unverified.
+- Retired `minutes_50`, `minutes_1200`, and `minutes_2500` remain retired/private.
+- Aggregate read-only counts: auto-top-up settings 0; auto-top-up attempts 0; phone-number orders 0; prepaid membership terms 0. No customer-level rows or personal data were queried. Cloudflare D1 reported zero rows written for the inspected SELECT queries.
+- Worker script-settings metadata returned only observability/logpush-related settings; it did not expose the named customer-controlled billing launch flags. This is not evidence that those flags are absent from all runtime bindings/secrets. No secret values were read.
+- The Cloudflare read-only inspection did not execute a customer checkout, create provider objects, change flags, or alter any production resource.
+
+### Updated assessment consequences
+
+| Area | Updated status | What is actually proven |
+|---|---|---|
+| Membership and three manual bundles | **Production catalog verified** | Active/public D1 rows plus non-null Stripe product and price references. Successful customer payment, webhook crediting, renewal and refund paths remain unverified. |
+| Auto-top-up | **Missing / not operational** | Tables exist but zero settings/attempts. No customer-facing configuration or complete off-session payment lifecycle was evidenced. |
+| Prepaid | **Partial / unavailable for purchase** | D1 entries remain draft/private and have no Stripe IDs; PayPal lifecycle and term ledger are not proven by the catalog. |
+| Add-ons | **Missing from production catalog** | Current production query returned no recurring add-on catalog rows. A branch report describes a draft add-on branch; do not merge wholesale. |
+| Phone ordering | **Partial / manual** | Production order table exists but has zero rows. The Builder report identifies request/quote/approval and manual fulfillment; the Worker admin transition verifies a supplied E.164 number through Retell GET rather than purchasing via Retell POST. |
+| Worker deployment | **Live deployment verified** | The latest deployment is serving 100% traffic. This proves deployment routing, not end-to-end commerce correctness. |
+
+### Builder coordination and conflicts
+
+The Builder plan branch is a documentation-only assessment branch, not an application implementation branch. Its dated plan was read and reconciled against live D1 and current GitHub state. Its key production findings (catalog active, no auto-top-up settings/attempts, no add-on rows, manual phone fulfillment) were confirmed or qualified above. Its statement that PR #463 remained open is stale. No dedicated commerce Builder implementation PR or independent dated verification report was located beyond this planning branch. PR #469 is a dashboard layout PR and is outside this commerce assessment.
+
+**Important policy reconciliation:** the Builder branch describes six- and twelve-month prepaid offers ($495/$990). These remain draft/private in production D1. They are not treated as available or newly approved by this assessment; founder confirmation is required before any checkout/publication work.
+

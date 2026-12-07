@@ -1246,7 +1246,7 @@ async function processCustomerAutoTopup(env,customerId,trigger="balance_low"){
   const message=String(error?.message||"automatic_topup_failed").slice(0,240),nowFail=new Date().toISOString();
   await env.DB.batch([
    env.DB.prepare("UPDATE avr_customer_auto_topup_attempts SET status='failed',failure_code=?,failure_message=?,updated_at=? WHERE attempt_id=?").bind(message.includes("saved_default")?"payment_method_missing":"payment_failed",message,nowFail,attemptId),
-   env.DB.prepare("UPDATE avr_customer_auto_topup_settings SET enabled=0,current_month_spent_cents=MAX(0,current_month_spent_cents-?),updated_at=? WHERE customer_id=?").bind(amountCents,nowFail,customerId)
+   env.DB.prepare("UPDATE avr_customer_auto_topup_settings SET enabled=0,updated_at=? WHERE customer_id=?").bind(nowFail,customerId)
   ]);
   console.error("customer_auto_topup_failed",customerId,attemptId,message);
   return {attempted:true,status:"failed",attemptId};

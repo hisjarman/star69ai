@@ -19,6 +19,7 @@ on:
       - "tests/three-tier-managed-billing-contract.test.py"
       - "tests/call-shield-fail-closed.test.py"
       - "tests/public-three-tier-pricing.test.py"
+      - "tests/combined-stripe-setup-checkout.test.py"
       - ".github/workflows/minute-vault-call-shield-validation.yml"
 
 permissions:
@@ -46,3 +47,5 @@ jobs:
         run: python tests/call-shield-fail-closed.test.py
       - name: Verify three-tier public pricing and onboarding contract
         run: python tests/public-three-tier-pricing.test.py
+      - name: Verify combined Stripe setup and first subscription payment
+        run: python tests/combined-stripe-setup-checkout.test.py

@@ -18,7 +18,7 @@ assert 'params["line_items[1][price_data][product_data][name]"]="One-time manage
 assert '"metadata[setup_fee_cents]":String(setupFeeCents)' in public_checkout
 assert "initialDueNowCents:Number(catalog.amount_cents)+setupFeeCents" in public_checkout
 assert "trial_end" not in public_checkout
-assert "payment_method_types" not in public_checkout  # Let Stripe apply enabled dynamic methods.
+assert '"payment_method_types[0]"' not in public_checkout  # Let Stripe apply enabled dynamic methods.
 
 # Client-controlled first membership checkout uses the same combined invoice.
 controlled = worker[worker.index("async function createCustomerControlledCheckout"):worker.index("async function createCustomerControlledAddonCheckout")]

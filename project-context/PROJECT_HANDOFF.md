@@ -1,9 +1,9 @@
-# Company-funded Retell Verified Phone Number membership benefit — 2026-12-07 — review pending
+# Optional Retell Verified Phone Number add-on — 2026-12-07 — review pending
 
-- Added one company-funded Retell Verified Phone Number benefit to the $99 Star69AI membership: Star69AI covers Retell's currently listed $10/month fee for one eligible U.S. outbound business number.
-- Public copy accurately limits the benefit to outbound caller reputation. Retell's feature helps reduce carrier spam labels; it does not filter inbound spam calls and does not guarantee that an outbound call will never be labeled spam. Carrier/provider review is required and typically takes 1–2 weeks. Branded Caller ID is a separate paid feature and is not included.
-- This is a pricing-page copy change only. No Retell number was enrolled, no provider account or phone-number configuration was changed, and no recurring provider billing was activated. Confirm customer eligibility and Retell approval before representing protection as active on a specific number.
-- Branch: `feat/membership-includes-verified-outbound-number-2026-12-07`. Not merged or deployed. No customer records, billing prices, D1 data, Workers, or Stripe/PayPal settings changed.
+- Verified outbound caller-reputation protection is an optional add-on, not part of the $99 membership. Customer-facing price is $11.50/month per eligible U.S. number, based on Retell's currently listed $10/month fee plus Star69AI's standard 15% markup on provider-metered costs. Revisit displayed price if Retell changes its rate.
+- Feature helps reduce carrier spam labels on outbound calls; it does not filter inbound spam calls and cannot guarantee a call will never be labeled spam. Carrier/provider approval is required. Branded Caller ID is separate and excluded.
+- Pricing page now places the service in Optional Extensions; membership benefits remain unchanged. No Retell number was enrolled and no provider billing, customer record, D1 data, Worker, Stripe or PayPal settings changed.
+- Branch: `feat/membership-includes-verified-outbound-number-2026-12-07`. Not merged or deployed.
 
 ---
 

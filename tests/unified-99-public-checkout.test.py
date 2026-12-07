@@ -18,7 +18,7 @@ assert "purchased minute vault credits expire 12 months after purchase" in check
 assert "$99/month" in checkout_html
 assert "$69 one-time setup" in checkout_html
 assert "$495" not in checkout_html and "$990" not in checkout_html
-assert "100/$49" in checkout_html and "300/$129" in checkout_html and "600/$234" in checkout_html
+assert "100/$39" in checkout_html and "300/$117" in checkout_html and "600/$234" in checkout_html
 assert "discoveryComplete=true" in checkout_js
 assert 'p.privacyConsent=data.get("privacyAccepted")==="on"' in checkout_js
 assert "legacy_public_checkout_disabled_use_demo_request" in worker
@@ -35,7 +35,7 @@ assert "$495 upfront" not in get_started and "$990 upfront" not in get_started
 assert "400 voice minutes" in get_started
 assert "unused included minutes expire at the end of each paid monthly period" in get_started.lower()
 assert "purchased minute vault credits expire 12 months after purchase" in get_started.lower()
-assert "100 minutes $49" in get_started and "300 minutes $129" in get_started and "600 minutes $234" in get_started
+assert "100 minutes $39" in get_started and "300 minutes $117" in get_started and "600 minutes $234" in get_started
 
 print("Unified public checkout and guided onboarding assertions passed.")
 # All membership customers are minute-bundle only; no automatic overage capacity or invoice path.
@@ -124,16 +124,16 @@ home = (ROOT / "index.html").read_text(encoding="utf-8")
 fair = (ROOT / "fair-pricing.html").read_text(encoding="utf-8")
 faq = (ROOT / "faq.html").read_text(encoding="utf-8")
 terms = (ROOT / "terms.html").read_text(encoding="utf-8")
-assert "$99/month" in home and "$69 setup fee" in home and "$495" in home and "$990" in home
+assert "$99/month" in home and "$69 setup fee" in home and "$495" not in home and "$990" not in home
 assert "$149/month" not in fair and "$249/month" not in fair and "$399/month" not in fair
 assert "No automatic overages" in fair and "400 AI voice minutes" in fair
 assert "75%" not in fair and "50% of unused included minutes" not in fair
 get_started = (ROOT / "get-started.html").read_text(encoding="utf-8")
-assert "$69 setup fee" in get_started and "$495" in get_started and "$990" in get_started
+assert "$69 setup fee" in get_started and "$495" not in get_started and "$990" not in get_started
 assert "$99 one-time setup fee" not in get_started
 assert "$69" in faq and "$99" in faq and "3FORFREE" not in faq
 assert "$149/month" not in terms and "$249/month" not in terms and "$399/month" not in terms
-assert "automatic top-up is not currently available" in terms.lower() and "minute bundles are manual one-time purchases" in terms.lower()
+assert "automatic top-up is off by default" in terms.lower() and "no automatic overage fees" in terms.lower()
 
 
 # PayPal prepaid terms must be represented in the customer-controlled membership

@@ -576,13 +576,14 @@ async function captureCustomerSetupFeeOrder(env,customer,payment,orderId){
   if(current?.status!=="paid")throw Error("setup_fee_payment_state_conflict");
  }
  await env.DB.prepare("INSERT OR IGNORE INTO avr_setup_invoices(id,customer_id,base_amount_cents,discount_amount_cents,amount_due_cents,discount_reason,status,created_by,created_at,updated_at,sent_at,paid_at,admin_note) VALUES(?,?,?,?,?,?,'paid','customer_billing',?,?,?,?,?)").bind(payment.payment_id,customer.id,6900,0,6900,"none",now,now,now,now,"PayPal order "+orderId+"; capture "+String(capture.id||"")).run();
+ await env.DB.prepare("UPDATE avr_customers SET setup_fee_paid=1,updated_at=? WHERE id=?").bind(now,customer.id).run();
  return {captured:true,setupFeePaid:true};
 }
 async function createPublicPaypalOrder(env,onboarding,customer,statusToken){
  const purpose=onboarding.paypal_order_purpose||"setup_fee";
- let amountCents;
+ if(purpose!=="setup_fee")throw Error("prepaid_membership_checkout_retired");
+ let amountCents=6900;
  if(purpose==="setup_fee"){
-  amountCents=6900;
   if(Number(onboarding.setup_amount_cents)!==amountCents){
    const changed=await env.DB.prepare("UPDATE avr_paid_onboardings SET setup_amount_cents=?,updated_at=? WHERE id=? AND setup_status='pending'").bind(amountCents,new Date().toISOString(),onboarding.id).run();
    if(Number(changed.meta?.changes||0)!==1)throw Error("setup_fee_changed_after_payment_or_not_pending");
@@ -913,6 +914,7 @@ async function capturePublicSetup(req,env,origin){
   const now=new Date().toISOString();
   if(purpose==="setup_fee"){
    await env.DB.prepare("UPDATE avr_paid_onboardings SET setup_status='paid',paypal_capture_id=?,status='awaiting_subscription',updated_at=? WHERE id=? AND setup_status='pending'").bind(capture.id||null,now,ob.id).run();
+   await env.DB.prepare("UPDATE avr_customers SET setup_fee_paid=1,updated_at=? WHERE id=?").bind(now,ob.customer_id).run();
    const base=6900,discount=0,reason="none";
    await env.DB.prepare("INSERT OR IGNORE INTO avr_setup_invoices(id,customer_id,base_amount_cents,discount_amount_cents,amount_due_cents,discount_reason,status,created_by,created_at,updated_at,sent_at,paid_at,admin_note) VALUES(?,?,?,?,?,?,'paid','public_checkout',?,?,?,?,?)").bind(crypto.randomUUID(),ob.customer_id,base,discount,Number(ob.setup_amount_cents),reason,now,now,now,now,"PayPal order "+orderId+"; capture "+String(capture.id||"")).run();
    const latest=await env.DB.prepare("SELECT * FROM avr_paid_onboardings WHERE id=?").bind(ob.id).first();

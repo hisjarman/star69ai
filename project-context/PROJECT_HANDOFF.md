@@ -1,3 +1,15 @@
+# Founder-confirmed three-plan pricing and public-page alignment — 2026-12-07 — WEBSITE BRANCH / NOT DEPLOYED
+
+- Founder confirmed the new authoritative pricing model: Starter $99/month with 400 included minutes; Growth $249/month with 1,000 included minutes; Scale $499/month with 2,000 included minutes. Each paid month's included minutes expire at renewal without rollover. New monthly memberships retain the $69 one-time setup fee.
+- Custom one-time Minute Vault purchases cost $0.33 per base minute. A single purchase of 600 or more base minutes earns 10% bonus minutes (600 purchased minutes costs $198 and credits 660). Purchased and bonus minutes expire 12 months after purchase; monthly minutes are consumed first, followed by purchased batches in earliest-expiration order.
+- On cancellation, purchased batches are preserved but frozen until membership reactivation; their original expiration dates continue. Plan upgrades are immediate with a prorated difference and incremental current-cycle minutes; downgrades take effect at the end of the paid period. Optional auto-recharge remains off by default and requires explicit saved-payment authorization, a customer-selected threshold/amount and a monthly spending cap.
+- Updated public pricing, homepage, demo/discovery forms, FAQ, fair-pricing guide and Terms copy on branch `feat/public-pricing-three-tier-033-2026-12-07-main`. Added `tests/public-three-tier-pricing.test.py` for the new public copy.
+- Critical release boundary: PR #473 has merged to `main` with the previous $99/400-minute single membership and $0.39/base-minute top-up catalog. The current Worker/D1/Stripe/customer-dashboard billing implementation therefore does not yet match this founder-confirmed three-plan/$0.33 model. This branch is website-source only; it has not changed billing code, D1, Stripe, PayPal, production customer data or Cloudflare configuration.
+- Do not merge or deploy these public pricing pages until the Worker catalog, D1 plan records/migrations, Stripe recurring prices and custom top-up checkout, customer dashboard, auto-recharge amount/price logic, webhook crediting and relevant billing tests have been aligned and verified against the same approved model. Publishing the pages before that alignment would advertise prices and purchase rules that the live billing system cannot yet fulfill.
+- No production website, Worker, payment provider, database or customer records were changed by this branch.
+
+---
+
 # Flat $0.39 Minute Vault pricing and customer-controlled automatic top-up — 2026-12-07 — BRANCH / VALIDATION PENDING
 
 - Working branch: `feat/simple-minute-wallet-auto-topup-2026-12-07`, based on current production `main`. This work is not merged or deployed.

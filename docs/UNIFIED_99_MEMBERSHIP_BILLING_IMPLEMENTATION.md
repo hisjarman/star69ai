@@ -12,25 +12,22 @@
 - Unused included minutes expire at the end of their paid monthly allowance period and never roll over. Separately purchased Minute Vault credits expire 12 months after successful purchase, including after cancellation; service access still requires an active membership.
 - One-time setup fee: **$69 USD** for monthly membership customers.
 - Setup includes one receptionist for one business profile, customer-supplied business information and FAQs, standard call handling/routing, testing and launch preparation. The first three supported standard integrations have no additional Star69AI integration fee. Phone-number/carrier/SMS charges, third-party subscriptions and metered provider usage, custom API development, data migration/cleanup, custom workflows, voice cloning, extra agents and complex multi-location work are excluded and must be disclosed for approval.
-- Six-month prepayment: **$495 USD upfront** (pay for five months; one month free). Setup fee waived.
-- Twelve-month prepayment: **$990 USD upfront** (pay for ten months; two months free). Setup fee waived.
-- Every paid month in a prepaid term receives its own 400-minute monthly allowance. Each monthly allowance expires at its own period end; do not grant the entire term's included minutes as one unrestricted bucket.
-- Prepayment discounts apply only to membership. They do not discount minute bundles. Do not stack with partner, game, referral or promotional discounts unless a later written offer expressly authorizes it.
+- Prepaid membership offers are retired and are not available in new-customer checkout. The only public membership is $99/month plus the $69 one-time PayPal setup fee.
 - AI Challenge remains a game only. It does not create coupons, credits or billing discounts. Partner program remains hidden from public checkout pending a separate decision.
 
 ### One-time purchased minute bundles
 
 | Bundle | Price | Effective rate |
 |---|---:|---:|
-| 100 minutes | $49 | $0.49/min |
-| 300 minutes | $129 | $0.43/min |
-| 600 minutes | $234 | $0.39/min |
+| 100 minutes | $39 | $0.39/min |
+| 300 minutes | $117 | $0.39/min |
+| 600 minutes + 60 bonus | $234 | $0.39 per base minute |
 
 - Bundles are separate from membership and are one-time purchases by default.
 - Purchased minutes are recorded as append-only ledger credits, consumed FIFO, and displayed separately from the current month's included allowance.
-- Purchased-minute time expiry while membership is active and paid: none.
+- Purchased and bonus Minute Vault credits expire 12 months after successful purchase, including after membership cancellation or termination.
 - Founder-approved current policy: unused included minutes expire at each paid-month boundary. Purchased Minute Vault credits expire 12 months after successful purchase, including after cancellation or termination. Service access still requires an active membership. Balances remain non-cash and non-transferable; apply this policy consistently to the customer-controlled ledger and legacy Minute Vault.
-- Optional automatic top-up is off by default. Once implemented and activated, it requires explicit authorization, a saved off-session-capable payment method, customer-selected package and low-balance threshold, monthly spending cap, and an easy disable control. Successful automatic purchases earn 10% bonus minutes; manual purchases receive no bonus. No automatic overages or recurring bundle renewals.
+- Optional automatic top-up is customer-controlled and off by default. Customers choose a low-balance threshold (25/50/100/200 minutes), a 100/300/600-minute package, and a monthly spend cap ($250/$500/$1,000/$2,000). Charges use the saved default Stripe payment method off-session only after explicit authorization. The 10% bonus applies to every purchase of 600 or more base minutes, whether manual or automatic. A failed or authentication-required payment disables auto top-up; customers can disable it at any time. No automatic overages or recurring bundle renewals.
 - Internal courtesy safeguard: up to 300 company-funded seconds per customer per monthly allowance period, shared across that customer's assigned numbers/agents. It is allocated only to a call that has reserved at least one paid second; it cannot admit a new call at zero paid balance. It is not customer wallet credit and is never invoiced. Paid included/purchased minutes settle first; only actual seconds beyond the paid reservation consume the courtesy pool. Provider duration beyond paid plus allocated courtesy remains disputed.
 - A stale call reservation is never automatically released merely because a Retell `call_ended` event is missing. It remains held pending provider reconciliation; an admin reconciliation workflow is a production prerequisite so valid balances can be restored or settled after review.
 - Calls use included monthly minutes first, then eligible purchased-minute balance. When both are exhausted, the Worker must safely reject new calls and use the configured fallback. Service resumes after a successful purchase and entitlement refresh.

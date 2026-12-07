@@ -1030,11 +1030,6 @@ async function createCustomerControlledCheckout(user,customer,p,env){
  if(membership)await verifyCustomerControlledStripePrice(env,membership);
   if(membership){
    if(!["membership_starter","membership_growth","membership_scale"].includes(membership.catalog_key)||membership.interval_unit!=="month"||Number(membership.interval_count)!==1)throw Error("initial_membership_must_use_monthly_catalog");
-   const [setupPayment,setupInvoice,customerSetupPayment]=await Promise.all([
-    env.DB.prepare("SELECT id FROM avr_paid_onboardings WHERE customer_id=? AND paypal_order_purpose='setup_fee' AND setup_status='paid' AND paypal_capture_id IS NOT NULL ORDER BY updated_at DESC LIMIT 1").bind(customer.id).first(),
-    env.DB.prepare("SELECT id FROM avr_setup_invoices WHERE customer_id=? AND status='paid' AND amount_due_cents=6900 AND lower(admin_note) LIKE '%paypal%' ORDER BY paid_at DESC LIMIT 1").bind(customer.id).first(),
-    env.DB.prepare("SELECT payment_id FROM avr_customer_setup_fee_payments WHERE customer_id=? AND status='paid' LIMIT 1").bind(customer.id).first()
-   ]);
    const onboardingId=String(p.onboardingId||"").trim();
    if(onboardingId){
     const onboarding=await env.DB.prepare("SELECT id,demo_approved,setup_status,plan_payment_status,plan_payment_provider,billing_cadence FROM avr_paid_onboardings WHERE id=? AND customer_id=? LIMIT 1").bind(onboardingId,customer.id).first();
@@ -2107,8 +2102,8 @@ async function route(req,env){
    const statusToken=crypto.randomUUID()+crypto.randomUUID();
    await env.DB.prepare("UPDATE avr_paid_onboardings SET public_token_hash=?,updated_at=? WHERE id=?").bind(await sha256Hex(statusToken),new Date().toISOString(),ob.id).run();
    const fresh=await env.DB.prepare("SELECT * FROM avr_paid_onboardings WHERE id=?").bind(ob.id).first();
-   const order=await createPublicPaypalOrder(env,fresh,c,statusToken);
-   return json({approvalUrl:order.approvalUrl,setupAmountCents:Number(ob.setup_amount_cents),paymentStep:"setup_fee"},200,origin,env);
+   const checkout=await createPublicStripeSession(env,fresh,c,statusToken);
+   return json({stripeUrl:checkout.stripeUrl,completeUrl:checkout.completeUrl||null,setupAmountCents:Number(ob.setup_amount_cents),paymentStep:"initial_subscription"},200,origin,env);
   }
   if(path==="/api/client/payg-wallet"||path.startsWith("/api/client/payg-wallet/"))throw Error("legacy_flex_wallet_retired");
   if(path==="/api/client/call-shield"&&(req.method==="GET"||req.method==="PUT")){

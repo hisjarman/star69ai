@@ -110,6 +110,7 @@ assert 'legacy_plan_checkout_retired' in worker
 assert 'legacy_public_subscription_checkout_retired' in worker
 assert 'legacy_flex_topups_retired' in worker
 assert 'stripeMode:' in worker
+assert 'paypalMode:' in worker
 assert "expectedSetupCents=9900" not in worker
 assert 'const setupCents=cadence==="monthly"?9900:0' not in worker
 assert "six_month:67050" not in worker and "annual:116220" not in worker

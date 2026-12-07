@@ -18,17 +18,17 @@ assert "flexStartedMinuteRate:FLEX_RATE_CENTS_PER_MINUTE" in worker
 assert "$0.49/minute" in worker
 assert "$0.65/minute" not in worker
 
-# Portal displays the approved rate and clearly describes started-minute billing.
+# The retired Flex purchase surface is no longer offered in the client portal.
+# Preserve the legacy rate/ledger logic for historical wallet settlement only.
 assert "money(0.49)+\" / minute\"" in client_js
-assert "$0.49 per AI voice minute" in client_html
-assert "$0.49 per started minute" in client_html
+assert "$0.49 per AI voice minute" not in client_html
+assert "$0.49 per started minute" not in client_html
+assert 'id="flex-wallet-panel"' not in client_html
+assert 'if(path==="/api/client/payg-wallet/topup"&&req.method==="POST")throw Error("legacy_flex_topups_retired")' in worker
+assert "legacy_flex_topups_retired" in worker
 assert "$0.65" not in client_js
 assert "$0.65" not in client_html
 
-# Server enforces a $5 minimum, $5 increments, and a $500 maximum.
-assert "amountCents<500" in worker
-assert "amountCents%500!==0" in worker
-assert "amountCents>50000" in worker or "amountCents<=50000" in worker
 # PayPal capture is verified server-side before wallet credit is inserted.
 capture = worker[worker.index('if(path==="/api/client/payg-wallet/topup/capture"'):][:5000]
 for check in [

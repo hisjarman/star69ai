@@ -10,6 +10,7 @@ on:
       - "cloudflare/migrations/20261206_400_minute_expiring_allowance.sql"
       - "cloudflare/migrations/20261206_minute_bundle_only_billing.sql"
       - "cloudflare/migrations/20261206_customer_courtesy_buffer.sql"
+      - "docs/UNIFIED_99_MEMBERSHIP_BILLING_IMPLEMENTATION.md"
       - "tests/unified-99-membership-billing-schema.test.py"
       - "tests/unified-99-public-checkout.test.py"
       - "tests/call-data-privacy.test.py"

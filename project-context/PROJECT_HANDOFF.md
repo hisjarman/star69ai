@@ -1,4 +1,4 @@
-# Minute Vault 12-month expiry, single membership and price-change notice — 2026-12-07 — BRANCH / validation pending
+# Minute Vault 12-month expiry, single membership and legacy billing retirement — 2026-12-07 — MERGED / PRODUCTION
 
 - Supersedes earlier wording that purchased Minute Vault credits never expire. New one-time purchased bundle credits expire 12 calendar months after successful purchase, including after membership cancellation. FIFO consumption uses the oldest-expiring purchased credits first; an in-flight reservation may settle, but unused reserved credits released after expiry are not restored.
 - Monthly included minutes remain 400 per paid membership period and expire at that period boundary. Included minutes are consumed before purchased Minute Vault credits. One-time bundles remain 100/$49, 300/$129 and 600/$234. Automatic overage, automatic top-up and recurring bundle renewals remain disabled.
@@ -8,7 +8,12 @@
 - Retired the remaining legacy Flex PAYG wallet API routes: `/api/client/payg-wallet` and every child path return HTTP 410. The legacy Flex specification is marked retired. Historical PAYG tables and ledgers remain untouched for audit/reconciliation; no new PAYG wallet or capture records can be created.
 - Production D1 migration applied 2026-12-07 before Worker deployment. It added per-purchase expiry/allocation columns and the FIFO reservation table, retired the two draft prepaid membership catalog entries, and updated the three active bundle descriptions. Production had zero bundle purchase rows, zero customer membership rows and zero customer-controlled billing profiles at migration time. The sole customer table row is an active account with no plan, Stripe subscription, membership, purchased bundles or billing profile; it was preserved. No customer or payment records were deleted.
 - Legacy public checkout capture/status and Flex PAYG wallet API routes now return HTTP 410. The new customer-controlled setup-payment route remains separate and available.
-- Branch: `feat/minute-vault-12-month-expiry-price-notice-2026-12-07`. Worker and Pages production deployment are pending merge; no live Stripe product mutation has been made.
+- PR #471 merged to `main` as `2ed23a95cf7bfa88d5777d9e6186c8a310e3245f`. Cloudflare Worker `avr-platform-api` deployed with version `9e95b5cf-1e6e-4fe3-a0a6-dbc44b93d564` at 100% traffic. Cloudflare Pages production deployment from `main` succeeded at `https://466d0e0d.star69ai-web.pages.dev`; custom domains remain `star69ai.com` and `www.star69ai.com`.
+- Live Stripe catalog now has exactly four active prices: $99/month membership and 100/$49, 300/$129, 600/$234 one-time bundles. Current bundle products are named Minute Vault Bundles, their descriptions/metadata disclose 12-month expiry, and their default prices match the active catalog price IDs. Six obsolete bundle prices are inactive; the 50-, 1,200- and 2,500-minute products are inactive. No active Stripe subscriptions exist.
+- Removed nine obsolete Worker secret bindings for Starter/Growth/Pro monthly and 6-/12-month price IDs. `STRIPE_PRICE_MEMBERSHIP_MONTHLY` is the only remaining `STRIPE_PRICE_*` binding. Legacy coupon secrets remain for the game/other retained flows; do not revive old tier pricing.
+- Cloudflare Pages project `star69ai-web` is production-branch `main`; preview deployments are disabled. The separate staging project was not deployed.
+- Automatic top-up remains disabled and is not offered as operational; no automatic overage or recurring minute-bundle renewal is enabled. If later implemented, it must be customer-opt-in with saved-card authorization, a customer-selected threshold/package, a monthly spend cap, payment-failure protection and the approved 10% bonus policy.
+- No customer, membership, subscription, purchase, wallet or payment records were deleted. The single unbilled active account row remains preserved.
 
 ---
 

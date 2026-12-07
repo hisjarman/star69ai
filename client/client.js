@@ -65,7 +65,7 @@ document.addEventListener("click",e=>{const link=e.target.closest(".knowledge-ca
   if(q.get("setup_payment_cancelled")==="1"){note("The PayPal setup payment was cancelled. You can retry it from your launch checklist.");history.replaceState(null,"",location.pathname+"#overview");return}
   if(q.get("setup_payment")!=="1"||!q.get("token"))return;
   note("PayPal approved the setup payment. Verifying it securely…");
-  try{await api("/api/public/checkout/capture",{method:"POST",body:JSON.stringify({onboardingId:q.get("onboarding_id"),statusToken:q.get("status_token"),orderId:q.get("token")})});const next=await api("/api/public/checkout/resume",{method:"POST",body:JSON.stringify({onboardingId:q.get("onboarding_id"),statusToken:q.get("status_token")})});if(next.stripeUrl){location.assign(next.stripeUrl);return}history.replaceState(null,"",location.pathname+"#overview");note("Setup payment verified. Complete your $99/month membership checkout to activate service.")}
+  try{await api("/api/public/checkout/capture",{method:"POST",body:JSON.stringify({onboardingId:q.get("onboarding_id"),statusToken:q.get("status_token"),orderId:q.get("token")})});history.replaceState(null,"",location.pathname+"#billing");showPage("billing");note("Setup payment verified. Review and authorize your $99/month membership in Plan & billing.")}
   catch(e){note(e.message==="setup_offer_updated_please_resume_checkout"?"The setup offer has been updated to the current discount limit. Please return to your launch checklist and restart the PayPal setup payment.":"Payment verification did not complete: "+e.message,true)}
  } async function captureWalletTopupReturn(){
   const q=new URLSearchParams(location.search);
@@ -248,7 +248,7 @@ function renderCalls(calls,defaultEmail=""){
   const legacyUsage=$("#legacy-usage-panel"),legacyOnboarding=$("#legacy-onboarding-panel"),legacyBilling=$("#legacy-plan-billing-panel"),flexPanel=$("#flex-wallet-panel"),overview=$("#cc-overview-summary"),addonPanel=$("#customer-addon-marketplace");
   const restoreLegacy=(state={})=>{
    panel.hidden=false;if(overview)overview.hidden=false;if(addonPanel)addonPanel.hidden=false;
-   if(legacyUsage)legacyUsage.hidden=true;if(legacyOnboarding)legacyOnboarding.hidden=true;if(legacyBilling)legacyBilling.hidden=true;if(flexPanel)flexPanel.hidden=true;
+   if(legacyUsage)legacyUsage.hidden=true;if(legacyBilling)legacyBilling.hidden=true;if(flexPanel)flexPanel.hidden=true;
    const status=$("#cc-billing-status"),checkout=$("#cc-checkout"),message=$("#cc-checkout-status"),market=$("#customer-addon-marketplace-items");
    const existingAgreement=!!state.legacyCustomer;
    if(status){status.textContent=existingAgreement?"EXISTING AGREEMENT":"BILLING UNAVAILABLE";status.className="pill";}
@@ -261,11 +261,12 @@ function renderCalls(calls,defaultEmail=""){
    if(!data.available){customerControlledBillingState=null;customerControlledCatalog=[];restoreLegacy(data);return}
    customerControlledBillingState=data;
    panel.hidden=false;if(overview)overview.hidden=false;if(addonPanel)addonPanel.hidden=false;
-   if(legacyUsage)legacyUsage.hidden=true;if(legacyOnboarding)legacyOnboarding.hidden=true;if(legacyBilling)legacyBilling.hidden=true;if(flexPanel)flexPanel.hidden=true;
+   if(legacyUsage)legacyUsage.hidden=true;if(legacyBilling)legacyBilling.hidden=true;if(flexPanel)flexPanel.hidden=true;
    const vault=data.minuteVault||{},availableSeconds=Math.max(0,Number(vault.availableSeconds||0)),reservedSeconds=Math.max(0,Number(vault.reservedSeconds||0)),includedAvailableSeconds=Math.max(0,Number(vault.includedAvailableSeconds||0)),includedReservedSeconds=Math.max(0,Number(vault.includedReservedSeconds||0)),disputedSeconds=Math.max(0,Number(vault.disputedSeconds||0));
    const minutes=(availableSeconds/60).toFixed(2),reserved=(reservedSeconds/60).toFixed(2);
    $("#cc-available-minutes").textContent=minutes;$("#cc-reserved-minutes").textContent=reserved;$("#cc-overview-minutes").textContent=minutes;$("#cc-included-minutes").textContent=(includedAvailableSeconds/60).toFixed(2);$("#cc-included-reset").textContent=vault.includedNextGrantAt?"Included minutes expire "+fmtDate(vault.includedNextGrantAt):"Included minutes expire at the end of the paid period";
    const membership=data.membership||null,membershipStatus=membership?.status||"not started",activeMembership=!!membership&&["active","trialing"].includes(membership.status)&&data.serviceStatus==="active",pendingMembership=!!membership&&membership.status!=="canceled"&&!activeMembership,setupFeePaid=data.setupFeePaid===true;
+   if(legacyOnboarding)legacyOnboarding.hidden=setupFeePaid;
    const statusLabel=data.canReceiveCalls?"READY":membershipStatus==="past_due"?"PAYMENT ACTION REQUIRED":membership&&["active","trialing"].includes(membershipStatus)&&data.serviceStatus!=="active"?"BILLING REVIEW REQUIRED":"CALLS PAUSED";
    $("#cc-billing-status").textContent=statusLabel;
    $("#cc-billing-status").className="pill "+(data.canReceiveCalls?"active":"");

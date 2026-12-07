@@ -64,7 +64,8 @@ assert 'const base=6900,discount=0,reason="none"' in worker
 assert 'const initialStatus=paymentProvider==="stripe"?"awaiting_setup":"awaiting_plan_payment"' in worker
 assert 'if(ob.setup_status==="pending"&&ob.plan_payment_status!=="paid"&&ob.plan_payment_provider==="stripe")' in worker
 assert 'if(ob.plan_payment_provider==="stripe"&&ob.setup_status==="paid"&&ob.plan_payment_status!=="paid")' in worker
-assert 'if(fresh.plan_payment_provider==="stripe"&&fresh.billing_cadence==="monthly"&&fresh.setup_status!=="paid")' in worker
+assert 'if(ob.plan_payment_provider==="stripe"&&ob.billing_cadence==="monthly")' in worker
+assert 'if(ob.setup_status!=="paid")throw Error("paypal_setup_payment_required_before_subscription")' in worker
 assert 'paypal_setup_payment_required_before_subscription' in worker
 # Stripe checkout follows the PayPal setup capture and must not bill the $69 twice.
 assert 'const setupFeeCents=0; // $69 setup is collected and verified by PayPal before Stripe membership checkout.' in worker
@@ -77,14 +78,40 @@ assert 'id="customer-controlled-billing-panel"' in dashboard
 assert 'Your $99 membership includes 400 voice minutes each paid month.' in dashboard
 assert "unused included minutes expire at the end of that paid billing period" in dashboard.lower()
 assert "purchased minute vault credits never expire" in dashboard.lower()
-assert 'data-plan="starter"' in dashboard and 'data-plan="growth"' in dashboard and 'data-plan="pro"' in dashboard
+assert 'data-plan="starter"' not in dashboard and 'data-plan="growth"' not in dashboard and 'data-plan="pro"' not in dashboard
+assert 'id="legacy-plan-billing-panel"' not in dashboard
+assert 'id="flex-wallet-panel"' not in dashboard
+assert 'id="customer-addon-marketplace-items"' in dashboard
 client_js = (ROOT / "client" / "client.js").read_text(encoding="utf-8")
 assert 'if(legacyUsage)legacyUsage.hidden=true' in client_js and 'if(legacyBilling)legacyBilling.hidden=true' in client_js
-assert 'const restoreLegacy=()=>{panel.hidden=true' in client_js
+assert 'const restoreLegacy=(state={})=>' in client_js
+assert 'if(legacyBilling)legacyBilling.hidden=false' not in client_js
+assert 'if(flexPanel)flexPanel.hidden=false' not in client_js
+assert 'data-addon-buy' in client_js
+assert 'quoteItems' not in worker and 'quoteItems' not in client_js
+assert 'customer-controlled/quote-request' not in worker
+assert "status='active' AND is_public=1" in worker
+assert '/api/public/checkout/resume' not in client_js
 assert 'subscription_payment_required_first' not in worker
-assert "Complete your $99/month membership checkout to activate service." in (ROOT / "client" / "client.js").read_text(encoding="utf-8")
-assert "setup_fee" in worker and "/api/public/checkout/resume" in (ROOT / "client" / "client.js").read_text(encoding="utf-8")
+assert "Continue to the $99/month membership checkout through Stripe." in (ROOT / "client" / "client.js").read_text(encoding="utf-8")
+assert "setup_fee" in worker and "/api/public/checkout/resume" not in (ROOT / "client" / "client.js").read_text(encoding="utf-8")
 assert "amountCents=9900" not in worker
+assert 'customerControlledBillingEnabled(env)' in worker
+assert 'item_type=\'recurring_addon\' AND billing_type=\'recurring\'' in worker
+assert 'active_customer_account_required' in worker
+assert 'async function customerEligibleForCustomerControlledBilling' in worker
+assert "demo_approved=1 AND setup_status IN ('pending','paid','not_required')" in worker
+assert 'await maybeProvisionPaidOnboarding(env,onboardingId)' in worker
+assert 'setupFeePaid=!!setupPayment||!!setupInvoice' in worker
+assert 'setupFeePaid' in worker
+assert "lower(admin_note) LIKE '%paypal%'" in worker
+assert 'metadata[avr_paid_onboarding_id]' in worker
+assert 'billingModel:"customer_controlled_v1"' in worker
+assert 'legacy_plan_checkout_retired' in worker
+assert 'legacy_public_subscription_checkout_retired' in worker
+assert 'legacy_flex_topups_retired' in worker
+assert 'stripeMode:' in worker
+assert 'paypalMode:' in worker
 assert "expectedSetupCents=9900" not in worker
 assert 'const setupCents=cadence==="monthly"?9900:0' not in worker
 assert "six_month:67050" not in worker and "annual:116220" not in worker

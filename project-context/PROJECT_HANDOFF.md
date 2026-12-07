@@ -1,3 +1,15 @@
+# Production release update — 2026-12-07 22:30 UTC — $69.69 setup fee deployed
+
+- Founder approved immediate release of the updated one-time setup fee. PR #483 merged to main as b8a24c1f1874c1cb6220284f6ae397d7a04a3ff0 after all 13 required checks, including CodeQL, passed.
+- Cloudflare Pages production deployment ff676f71-0efa-40ce-b191-9c994f193211 succeeded from that commit. The deployment is aliased to https://star69ai.com and https://www.star69ai.com.
+- Cloudflare Worker avr-platform-api version 143 was successfully deployed from the same commit.
+- Production D1 database avr-trust-lab (6cf68b12-2aa8-4ed4-9f92-8a7824520d1a): captured time-travel bookmark 00000270-00000000-0000513a-bbb30fcf329d191b500c8096e019bac3; applied cloudflare/migrations/20261207_setup_fee_6969.sql. Read-back confirms the setup-payment table permits historical 6,900-cent and new 6,969-cent records; the current ledger has zero rows; all three membership catalog entries specify setup_fee_cents=6969. No customer payments, balances, memberships, or customer rows were created or modified.
+- New customers are now quoted a $69.69 one-time setup fee. First-payment totals are Starter $168.69, Growth $318.69 and Scale $568.69.
+- Important remaining gap: this release does NOT implement PayPal-only monthly memberships, PayPal vault-token recurring renewals, verified PayPal webhooks, or PayPal Minute Vault/auto-top-up. The production Worker still contains Stripe monthly membership checkout and Stripe billing flows. PayPal Live client credentials are present as Worker secrets, but their existence does not mean the required vault/RDA/webhook/renewal flow is implemented. Do not describe PayPal-only checkout as live. Continue the PayPal implementation as a separate focused change; keep Stripe intact until the PayPal path is implemented and the founder explicitly approves cutover.
+- No live charges or test payments were created.
+
+---
+
 # Setup fee price correction — 2026-12-07 — implementation PR pending
 
 - Founder changed the one-time managed setup fee from $69.00 to **$69.69 USD** for new customers. First payments are Starter $168.69, Growth $318.69 and Scale $568.69.

@@ -29,7 +29,7 @@ assert "baseMinutes*33" in worker
 assert "baseMinutes>=600?Math.floor(baseMinutes*0.10):0" in worker
 assert "requestedBundleMinutes>0?baseBundleMinutes*Number(bundle.amount_cents||0)" in worker
 assert "custom_minutes" in migration and '"price_per_minute_cents":33' in migration
-assert "bonus_threshold_minutes": 600 in migration or '"bonus_threshold_minutes":600' in migration
+assert '"bonus_threshold_minutes":600' in migration
 assert "bundleMinutes" in worker and "custom_topup_minutes_must_be_1_to_10000" in worker
 
 # New monthly allowance resets are period-ledger based and not carried forward.

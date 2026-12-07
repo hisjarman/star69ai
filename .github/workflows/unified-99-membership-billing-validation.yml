@@ -17,7 +17,7 @@ on:
       - "cloudflare/schema.sql"
       - "tests/customer-auto-topup-contract.test.py"
       - "docs/UNIFIED_99_MEMBERSHIP_BILLING_IMPLEMENTATION.md"
-      - "tests/unified-99-membership-billing-schema.test.py"
+      - "tests/three-tier-managed-billing-contract.test.py"
       - "tests/unified-99-public-checkout.test.py"
       - "tests/call-data-privacy.test.py"
       - "cloudflare/platform-worker.js"
@@ -60,7 +60,7 @@ jobs:
           node --check admin/billing-catalog.js
           node --check checkout.js
       - name: Validate additive billing migration and draft catalog
-        run: python tests/unified-99-membership-billing-schema.test.py
+        run: python tests/three-tier-managed-billing-contract.test.py
       - name: Validate public checkout and onboarding alignment
         run: python tests/unified-99-public-checkout.test.py
       - name: Validate privacy-first call content handling

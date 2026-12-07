@@ -281,7 +281,7 @@ function renderCalls(calls,defaultEmail=""){
    $("#cc-disputed-note").hidden=disputedSeconds<=0;
    $("#cc-calls-toggle").textContent=data.callsEnabled?"Pause incoming calls":"Resume incoming calls";
    $("#cc-calls-toggle").disabled=!data.callsEnabled&&(!activeMembership||(availableSeconds+includedAvailableSeconds)<1||disputedSeconds>0);
-   const membershipNames={membership_standard:"Star69AI Membership",membership_prepaid_6:"Six-month prepaid membership",membership_prepaid_12:"Twelve-month prepaid membership",membership_essential:"Legacy Essential",membership_growth:"Legacy Growth",membership_professional:"Legacy Professional"};
+   const membershipNames={membership_starter:"Starter",membership_growth:"Growth",membership_scale:"Scale",membership_standard:"Retired legacy membership",membership_prepaid_6:"Retired prepaid plan",membership_prepaid_12:"Retired prepaid plan"};
    $("#cc-membership-name").textContent=membership?membershipNames[membership.key]||membership.key:"Choose a membership";
    if(customer){$("#plan-name").textContent=membership?membershipNames[membership.key]||"Managed membership":"Managed membership";$("#plan-price").textContent="Membership and purchased minutes are billed separately";$("#subscription-status").textContent=membershipStatus}
    const catalogData=await api("/api/client/billing/customer-controlled/catalog");
@@ -315,7 +315,8 @@ function renderCalls(calls,defaultEmail=""){
    }
    let bundleItems=customerControlledCatalog.filter(x=>x.item_type==="minute_bundle");
    if(!activeMembership)bundleItems=bundleItems.filter(x=>x.billing_type==="one_time");
-   const membershipSelect=$("#cc-membership-select"),bundleSelect=$("#cc-bundle-select");
+   const membershipSelect=$("#cc-membership-select"),bundleSelect=$("#cc-bundle-select"),customTopupInput=$("#cc-custom-topup-minutes");
+   const customMinutes=()=>{const value=Number(customTopupInput?.value||0);return Number.isInteger(value)&&value>0&&value<=10000?value:0;};
    membershipSelect.innerHTML='<option value="">Select a membership</option>'+membershipItems.map(x=>{const count=Number(x.interval_count||1),unit=x.interval_unit||"month",period=count===1?"/ "+unit:"/ "+count+" "+unit+"s";return '<option value="'+safe(x.catalog_key)+'">'+safe(x.display_name)+' — '+money(Number(x.amount_cents||0)/100)+' '+period+'</option>'}).join("");
    bundleSelect.innerHTML='<option value="">Select a bundle</option>'+bundleItems.map(x=>{const base=Number(x.minutes_granted||0),bonus=base>=600?Math.floor(base*0.10):0;return '<option value="'+safe(x.catalog_key)+'" data-billing-type="'+safe(x.billing_type)+'">'+safe(x.display_name)+' — '+money(Number(x.amount_cents||0)/100)+(bonus?" · "+(base+bonus)+" minutes incl. "+bonus+" bonus":"")+(x.billing_type==="recurring"?" / month":" one time")+'</option>'}).join("");
    const updateCheckoutSummary=()=>{
@@ -325,23 +326,27 @@ function renderCalls(calls,defaultEmail=""){
      return;
     }
     if(!selectedMembership){$("#cc-checkout-summary").textContent="Choose a membership to see the exact amount due today, setup fee and renewal cadence.";return}
-    const months=Number(selectedMembership.interval_count||1),amount=Number(selectedMembership.amount_cents||0),monthly=selectedMembership.interval_unit==="month"&&months===1,bundleAmount=Number(selectedBundle?.amount_cents||0),due=amount+bundleAmount;
+    const custom=customMinutes();
+    if(custom>0&&selectedBundle){$("#cc-checkout-summary").textContent="Choose either a quick top-up package or a custom minute amount, not both.";return}
+    const months=Number(selectedMembership.interval_count||1),amount=Number(selectedMembership.amount_cents||0),monthly=selectedMembership.interval_unit==="month"&&months===1,bundleAmount=custom>0?custom*33:Number(selectedBundle?.amount_cents||0),due=amount+bundleAmount,bonus=custom>=600?Math.floor(custom*0.10):custom===0&&Number(selectedBundle?.minutes_granted||0)>=600?Math.floor(Number(selectedBundle.minutes_granted)*0.10):0;
     let cadence=months===1?"Then "+money(amount/100)+" every month unless canceled.":"Prepaid for "+months+" months; renews at "+money(amount/100)+" every "+months+" months unless canceled.";
     let benefit=months===6?" One month free.":months===12?" Two months free.":"";
     let detail=monthly?(setupFeePaid?" The $69 setup payment is already confirmed separately through PayPal.":" A separate $69 PayPal setup payment must be confirmed before the monthly membership can be purchased."):" Setup fee waived.";
-    if(selectedBundle)detail+=" Includes a one-time "+money(bundleAmount/100)+" minute bundle.";
+    if(custom>0)detail+=" Includes a one-time custom "+custom+"-minute top-up"+(bonus?" with "+bonus+" bonus minutes":"")+".";
+    else if(selectedBundle)detail+=" Includes a one-time "+money(bundleAmount/100)+" minute bundle.";
     $("#cc-checkout-summary").textContent="Due today through Stripe: "+money(due/100)+". "+money(amount/100)+" membership."+detail+benefit+" "+cadence;
    };
    membershipSelect.addEventListener("change",updateCheckoutSummary);
-   bundleSelect.addEventListener("change",updateCheckoutSummary);
+   bundleSelect.addEventListener("change",()=>{if(bundleSelect.value&&customTopupInput)customTopupInput.value="";updateCheckoutSummary()});
+   customTopupInput?.addEventListener("input",()=>{if(customMinutes()>0)bundleSelect.value="";updateCheckoutSummary()});
    updateCheckoutSummary();
    $("#cc-membership-choice").hidden=activeMembership||pendingMembership;
    const checkoutButton=$("#cc-checkout");
-   checkoutButton.disabled=(!activeMembership&&!membershipItems.length)||(activeMembership&&!bundleItems.length)||pendingMembership||disputedSeconds>0||(!activeMembership&&!setupFeePaid&&membershipItems.some(x=>x.catalog_key==="membership_standard"));
+   checkoutButton.disabled=(!activeMembership&&!membershipItems.length)||(activeMembership&&!bundleItems.length)||pendingMembership||disputedSeconds>0||(!activeMembership&&!setupFeePaid&&membershipItems.length>0);
    if(pendingMembership)$("#cc-checkout-status").textContent="Your membership is "+membershipStatus+". Resolve the existing billing status before starting another membership.";
    else if(!activeMembership&&!membershipItems.length)$("#cc-checkout-status").textContent="The approved membership catalog is not active yet. Your current billing terms remain unchanged.";
-   else if(!activeMembership&&!setupFeePaid&&setupPaymentAvailable)$("#cc-checkout-status").textContent="Pay the one-time $69 setup fee through PayPal to unlock the $99 monthly membership checkout.";
-   else if(!activeMembership&&!setupFeePaid&&membershipItems.some(x=>x.catalog_key==="membership_standard"))$("#cc-checkout-status").textContent="Complete the $69 PayPal setup step in your approved Mission Briefing before starting the $99 monthly membership.";
+   else if(!activeMembership&&!setupFeePaid&&setupPaymentAvailable)$("#cc-checkout-status").textContent="Pay the one-time $69 managed setup fee through PayPal to unlock your selected monthly membership checkout.";
+   else if(!activeMembership&&!setupFeePaid&&membershipItems.length>0)$("#cc-checkout-status").textContent="Complete the $69 PayPal setup payment before starting your selected monthly membership.";
    else $("#cc-checkout-status").textContent=activeMembership?"Choose an optional one-time minute bundle, then review its exact price in secure Stripe Checkout.":"Choose your membership. Additional minute bundles are optional; review the exact Stripe total in secure checkout.";
    const renderRecurringConsent=()=>{const selected=bundleSelect.selectedOptions[0],recurring=selected?.dataset.billingType==="recurring";$("#cc-recurring-choice").hidden=!recurring;if(!recurring)$("#cc-recurring-opt-in").checked=false};
    if(!bundleSelect.dataset.bound){bundleSelect.dataset.bound="1";bundleSelect.addEventListener("change",renderRecurringConsent)}
@@ -352,12 +357,13 @@ function renderCalls(calls,defaultEmail=""){
    const eventNames={bundle_credit:"Bundle purchased",usage_debit:"Call usage",refund_reversal:"Refund reversal",chargeback_reversal:"Payment dispute",admin_credit:"Crew adjustment",admin_debit:"Crew adjustment",legacy_migration_credit:"Legacy balance transfer",promotional_credit:"Promotional minutes",promotional_expiry:"Minute Vault credits expired",cancellation_forfeit:"Legacy cancellation adjustment",preserved_on_service_end:"Minute balance preserved"};
    $("#cc-ledger-history").innerHTML=ledger.length?ledger.slice(0,12).map(x=>{const seconds=Number(x.delta_seconds||0),value=(Math.abs(seconds)/60).toFixed(2)+" min",positive=seconds>0;return '<div class="cc-history-row"><div><b>'+safe(eventNames[x.event_type]||x.event_type)+'</b><small>'+safe(fmtDate(x.created_at))+'</small></div><strong class="'+(positive?"cc-history-credit":"cc-history-debit")+'">'+(positive?"+":"−")+safe(value)+'</strong></div>'}).join(""):'<p class="small">Your minute activity will appear here after your first bundle purchase or call.</p>';
    if(!checkoutButton.dataset.bound){checkoutButton.dataset.bound="1";checkoutButton.addEventListener("click",async()=>{
-    const selectedBundle=bundleSelect.selectedOptions[0],bundleKey=bundleSelect.value,mode="one_time",membershipKey=activeMembership?null:membershipSelect.value;
-    if((activeMembership&&!bundleKey)||(!activeMembership&&!membershipKey)){note(activeMembership?"Select a minute bundle before continuing.":"Select a membership; an additional minute bundle is optional.",true);return}
-    if(!activeMembership&&membershipKey==="membership_standard"&&!setupFeePaid){note("Your $69 PayPal setup payment must be confirmed before starting the monthly membership.",true);return}
+    const selectedBundle=bundleSelect.selectedOptions[0],chosenCustomMinutes=customMinutes(),bundleKey=chosenCustomMinutes?null:bundleSelect.value,mode="one_time",membershipKey=activeMembership?null:membershipSelect.value;
+    if(chosenCustomMinutes>0&&bundleKey){note("Choose either a quick package or a custom minute amount, not both.",true);return}
+    if((activeMembership&&!bundleKey&&!chosenCustomMinutes)||(!activeMembership&&!membershipKey)){note(activeMembership?"Select a quick package or enter a custom minute amount before continuing.":"Select a membership; an additional minute purchase is optional.",true);return}
+    if(!activeMembership&&membershipKey&&!setupFeePaid){note("Your $69 PayPal setup payment must be confirmed before starting the monthly membership.",true);return}
     if(!$("#cc-terms-accepted").checked||!$("#cc-billing-authorized").checked){note("Please confirm the service terms and billing authorization.",true);return}
         const original=checkoutButton.textContent;checkoutButton.disabled=true;checkoutButton.textContent="Preparing secure checkout…";
-    try{const result=await api("/api/client/billing/customer-controlled/checkout",{method:"POST",body:JSON.stringify({membershipKey,bundleKey:bundleKey||null,bundlePurchaseMode:mode,termsAccepted:true,billingAuthorizationAccepted:true,recurringBundleAccepted:mode==="recurring"&&!!bundleKey,idempotencyKey:crypto.randomUUID()})});if(!result.url)throw Error("Secure checkout could not be created.");window.location.assign(result.url)}
+    try{const result=await api("/api/client/billing/customer-controlled/checkout",{method:"POST",body:JSON.stringify({membershipKey,bundleKey:bundleKey||null,bundleMinutes:chosenCustomMinutes||0,bundlePurchaseMode:mode,termsAccepted:true,billingAuthorizationAccepted:true,recurringBundleAccepted:false,idempotencyKey:crypto.randomUUID()})});if(!result.url)throw Error("Secure checkout could not be created.");window.location.assign(result.url)}
     catch(error){$("#cc-checkout-status").textContent=error.message||"Checkout could not be started.";note(error.message||"Checkout could not be started.",true);checkoutButton.disabled=false;checkoutButton.textContent=original}
    })}
    const toggle=$("#cc-calls-toggle");

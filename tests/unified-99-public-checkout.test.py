@@ -112,7 +112,7 @@ assert 'metadata[avr_paid_onboarding_id]' in worker
 assert 'billingModel:"customer_controlled_v1"' in worker
 assert 'legacy_plan_checkout_retired' in worker
 assert 'legacy_public_subscription_checkout_retired' in worker
-assert 'legacy_flex_topups_retired' in worker
+assert 'legacy_flex_wallet_retired' in worker
 assert 'stripeMode:' in worker
 assert 'paypalMode:' in worker
 assert "expectedSetupCents=9900" not in worker

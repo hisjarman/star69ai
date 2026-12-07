@@ -345,9 +345,14 @@ assert "carry forward without a cap or expiration" not in checkout_script.lower(
 # Checkout must accept the exact current published legal document versions.
 terms_html = (ROOT / "terms.html").read_text(encoding="utf-8")
 privacy_html = (ROOT / "privacy.html").read_text(encoding="utf-8")
-assert 'const CHECKOUT_TERMS_VERSION="2026-12-06.2"' in worker
+assert 'const CHECKOUT_TERMS_VERSION="2026-12-07.1"' in worker
 assert 'const CHECKOUT_PRIVACY_VERSION="2026-12-04.1"' in worker
-assert "2026-12-06.2" in terms_html
+assert "2026-12-07.1" in terms_html
 assert "2026-12-04.1" in privacy_html
 assert "content.includes(CHECKOUT_TERMS_VERSION)" in worker
+pricing_html = (ROOT / "pricing.html").read_text(encoding="utf-8")
+assert "Purchased Minute Vault credits expire 12 months after purchase" in pricing_html
+assert "six months: $495" not in pricing_html.lower()
+assert "12 months: $990" not in pricing_html.lower()
+assert "six_month" not in checkout_html and "annual" not in checkout_html
 assert "content.includes(CHECKOUT_PRIVACY_VERSION)" in worker

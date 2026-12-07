@@ -43,15 +43,15 @@ document.addEventListener("click",e=>{const link=e.target.closest(".knowledge-ca
   approve.hidden=true;subscribe.hidden=true;setup.hidden=true;
   if(!onboarding){root.hidden=true;return}root.hidden=false;
   const ready=!!onboarding.agent_id&&onboarding.status==="provisioned",approved=!!onboarding.demoApproved,paid=onboarding.plan_payment_status==="paid",setupPaid=onboarding.setup_status==="paid"||onboarding.setup_status==="not_required",monthly=onboarding.billing_cadence==="monthly";
-  const paymentSteps=monthly?[["Single Stripe payment: $69.69 setup + first month",paid&&setupPaid]]:[["Membership payment confirmed",paid],["Setup fee confirmed",setupPaid]];
+  const paymentSteps=monthly?[["Single secure payment: $69.69 setup + first month",paid&&setupPaid]]:[["Membership payment confirmed",paid],["Setup fee confirmed",setupPaid]];
   const steps=[["Demo receptionist prepared",ready],["Demo approved",approved],...paymentSteps,["Managed live setup and call testing",false]];
   const currentStep=steps.findIndex(step=>!step[1]);
   const stepRoot=$("#onboarding-steps");
   if(stepRoot)stepRoot.innerHTML=steps.map((step,index)=>"<li class=\"launch-step "+(step[1]?"complete":index===currentStep?"current":"upcoming")+"\" data-state=\""+(step[1]?"complete":index===currentStep?"current":"upcoming")+"\"><span class=\"launch-step-marker\">"+(step[1]?"✓":String(index+1))+"</span><span>"+safe(step[0])+"</span><small>"+(step[1]?"Complete":index===currentStep?"Next step":"Up next")+"</small></li>").join("");
   if(!ready){stage.textContent="Demo in preparation";message.textContent="We are building your personalized demo receptionist and preparing your client account. Refresh this page shortly.";return}
   if(!approved){stage.textContent="Demo ready for review";message.textContent="Your personalized demo receptionist is ready. Review it in the Receptionist section. When you are satisfied, approve the demo to continue. No payment has been taken.";approve.hidden=false;return}
-  if(!paid){stage.textContent="Payment due";message.textContent=monthly?"Your demo is approved. Complete one secure Stripe checkout for your selected monthly plan plus the one-time $69.69 managed setup fee. No separate setup checkout is required.":"Your demo is approved. Complete your selected service checkout to continue.";subscribe.hidden=false;return}
-  if(!setupPaid){stage.textContent="Payment verification required";message.textContent="Stripe is confirming the initial membership and one-time setup payment. Refresh this page shortly or contact support if the status does not update.";return}
+  if(!paid){stage.textContent="Payment due";message.textContent=monthly?"Your demo is approved. Complete one secure checkout for your selected monthly plan plus the one-time $69.69 managed setup fee. No separate setup checkout is required.":"Your demo is approved. Complete your selected service checkout to continue.";subscribe.hidden=false;return}
+  if(!setupPaid){stage.textContent="Payment verification required";message.textContent="We are confirming your initial membership and one-time setup payment. Refresh this page shortly or contact support if the status does not update.";return}
   stage.textContent="Payments verified";message.textContent="Your demo is approved and required payments are verified. Our Crew can now complete live agent configuration, phone-number assignment and final call testing. Your receptionist will not answer production calls until that work is complete.";
  }
  async function handleOnboardingAction(button,path,successMessage){
@@ -64,7 +64,7 @@ document.addEventListener("click",e=>{const link=e.target.closest(".knowledge-ca
   if(q.has("cc_setup_payment")||q.has("cc_setup_payment_cancelled")||q.has("setup_payment")||q.has("setup_payment_cancelled")){
    history.replaceState(null,"",location.pathname+"#overview");
    showPage("overview");
-   note("Separate setup-fee payments are retired. Your $69.69 setup fee is now collected together with the first monthly payment in one Stripe Checkout.");
+   note("Separate setup-fee payments are retired. Your $69.69 setup fee is now collected together with the first monthly payment in one secure checkout.");
   }
  }
  async function captureWalletTopupReturn(){
@@ -236,12 +236,12 @@ function renderCalls(calls,defaultEmail=""){
    try{
     const result=returnIntentId?await api("/api/client/billing/customer-controlled/cancel-checkout",{method:"POST",body:JSON.stringify({intentId:returnIntentId})}):{canceled:false,status:"unknown"};
     if(result.canceled)note("Checkout canceled. No payment was taken; you can return whenever you're ready.");
-    else if(result.status==="complete")note("Stripe reports this checkout completed. We're confirming the payment and updating your account.");
+    else if(result.status==="complete")note("Your checkout is complete. We're confirming the payment and updating your account.");
     else note("Checkout status: "+(result.status||"unknown")+". Please check your billing history or contact support if needed.");
    }catch(error){note(error.message||"We could not confirm the checkout status. Please contact support before trying again.",true)}
    window.history.replaceState({},document.title,window.location.pathname);
   }else if(billingReturn==="customer-controlled-success"||billingReturn==="addon-success"){
-   note("Checkout returned successfully. Stripe's secure webhook is confirming payment and updating your account; refresh in a moment if the new details are not visible yet.");
+   note("Checkout returned successfully. Your payment is being securely confirmed and your account is updating; refresh in a moment if the new details are not visible yet.");
    window.history.replaceState({},document.title,window.location.pathname);
   }
   const panel=$("#customer-controlled-billing-panel");if(!panel)return;
@@ -328,10 +328,10 @@ function renderCalls(calls,defaultEmail=""){
     const months=Number(selectedMembership.interval_count||1),amount=Number(selectedMembership.amount_cents||0),monthly=selectedMembership.interval_unit==="month"&&months===1,setupFeeCents=monthly&&!setupFeePaid?6969:0,bundleAmount=custom>0?custom*33:Number(selectedBundle?.amount_cents||0),due=amount+bundleAmount+setupFeeCents,bonus=custom>=600?Math.floor(custom*0.10):custom===0&&Number(selectedBundle?.minutes_granted||0)>=600?Math.floor(Number(selectedBundle.minutes_granted)*0.10):0;
     let cadence=months===1?"Then "+money(amount/100)+" monthly; first renewal is 30 days after your receptionist is marked LIVE.":"Prepaid for "+months+" months; renews at "+money(amount/100)+" every "+months+" months unless canceled.";
     let benefit=months===6?" One month free.":months===12?" Two months free.":"";
-    let detail=monthly?(setupFeePaid?" The one-time $69.69 managed setup fee is already paid.":" Includes the one-time $69.69 managed setup fee in this same Stripe checkout."):" Setup fee waived.";
+    let detail=monthly?(setupFeePaid?" The one-time $69.69 managed setup fee is already paid.":" Includes the one-time $69.69 managed setup fee in this same secure checkout."):" Setup fee waived.";
     if(custom>0)detail+=" Includes a one-time custom "+custom+"-minute top-up"+(bonus?" with "+bonus+" bonus minutes":"")+".";
     else if(selectedBundle)detail+=" Includes a one-time "+money(bundleAmount/100)+" minute bundle.";
-    $("#cc-checkout-summary").textContent="Due today through Stripe: "+money(due/100)+". "+money(amount/100)+" membership."+detail+benefit+" "+cadence;
+    $("#cc-checkout-summary").textContent="Due today through secure checkout: "+money(due/100)+". "+money(amount/100)+" membership."+detail+benefit+" "+cadence;
    };
    membershipSelect.addEventListener("change",updateCheckoutSummary);
    bundleSelect.addEventListener("change",()=>{if(bundleSelect.value&&customTopupInput)customTopupInput.value="";updateCheckoutSummary()});
@@ -342,8 +342,8 @@ function renderCalls(calls,defaultEmail=""){
    checkoutButton.disabled=(!activeMembership&&!membershipItems.length)||(activeMembership&&!bundleItems.length)||pendingMembership||disputedSeconds>0;
    if(pendingMembership)$("#cc-checkout-status").textContent="Your membership is "+membershipStatus+". Resolve the existing billing status before starting another membership.";
    else if(!activeMembership&&!membershipItems.length)$("#cc-checkout-status").textContent="The approved membership catalog is not active yet. Your current billing terms remain unchanged.";
-   else if(!activeMembership&&!setupFeePaid&&membershipItems.length>0)$("#cc-checkout-status").textContent="Your first Stripe checkout includes the selected monthly plan and the one-time $69.69 managed setup fee.";
-   else $("#cc-checkout-status").textContent=activeMembership?"Choose an optional one-time minute bundle, then review its exact price in secure Stripe Checkout.":"Choose your membership. Additional minute bundles are optional; review the exact Stripe total in secure checkout.";
+   else if(!activeMembership&&!setupFeePaid&&membershipItems.length>0)$("#cc-checkout-status").textContent="Your first secure checkout includes the selected monthly plan and the one-time $69.69 managed setup fee.";
+   else $("#cc-checkout-status").textContent=activeMembership?"Choose an optional one-time minute bundle, then review its exact price in secure checkout.":"Choose your membership. Additional minute bundles are optional; review the exact total in secure checkout.";
    const renderRecurringConsent=()=>{const selected=bundleSelect.selectedOptions[0],recurring=selected?.dataset.billingType==="recurring";$("#cc-recurring-choice").hidden=!recurring;if(!recurring)$("#cc-recurring-opt-in").checked=false};
    if(!bundleSelect.dataset.bound){bundleSelect.dataset.bound="1";bundleSelect.addEventListener("change",renderRecurringConsent)}
    renderRecurringConsent();
@@ -754,7 +754,7 @@ function renderAgentRequests(items){
  }catch(error){status.textContent="Account controls are temporarily unavailable: "+(error.message||"Please contact support.")}
 }
 $("#cancel-membership")?.addEventListener("click",async()=>{
- const b=$("#cancel-membership");if(!confirm("Schedule cancellation of your recurring membership? Stripe will stop future renewals. Your current paid period remains active until its end date. This does not delete your account."))return;
+ const b=$("#cancel-membership");if(!confirm("Schedule cancellation of your recurring membership? Your membership will stop renewing after your current paid period. This does not delete your account."))return;
  b.disabled=true;
  try{const d=await api("/api/client/billing/cancel-membership",{method:"POST",body:"{}"});note(d.message||"Membership cancellation confirmed.");if(d.effectiveAt)note((d.message||"Membership cancellation confirmed.")+" Paid-through date: "+fmtDate(d.effectiveAt));await loadAccountLifecycle();await load()}
  catch(error){note(error.message||"Could not cancel membership. Please contact support.",true);b.disabled=false}
@@ -768,7 +768,7 @@ $("#export-account-data")?.addEventListener("click",async()=>{
 $("#account-delete-form")?.addEventListener("submit",async event=>{
  event.preventDefault();const b=$("#account-delete-submit"),status=$("#account-lifecycle-status");
  if($("#account-delete-confirmation").value.trim()!=="DELETE MY ACCOUNT"){status.textContent="Type DELETE MY ACCOUNT exactly to continue.";return}
- if(!confirm("Final confirmation: submit a permanent account deletion request? Incoming calls will be paused and future Stripe renewals stopped where applicable. Star69AI will complete provider cleanup and retention review before erasing eligible data."))return;
+ if(!confirm("Final confirmation: submit a permanent account deletion request? Incoming calls will be paused and future membership renewals stopped where applicable. Star69AI will complete provider cleanup and retention review before erasing eligible data."))return;
  b.disabled=true;status.textContent="Submitting your deletion request…";
  try{
   const result=await api("/api/client/account/deletion-request",{method:"POST",body:JSON.stringify({confirmEmail:$("#account-delete-email").value,confirmation:$("#account-delete-confirmation").value})});
@@ -780,6 +780,6 @@ $("#account-delete-form")?.addEventListener("submit",async event=>{
 $("#billing-portal").onclick=async()=>{try{const d=await api("/api/billing/portal",{method:"POST",body:"{}"});location.href=d.url}catch(e){note(e.message,true)}};
 
  const params=new URLSearchParams(location.search);
- if(params.has("billing"))note(params.get("billing")==="success"?"Checkout completed. Your subscription will appear after Stripe confirms the webhook.":"Checkout was cancelled.");
+ if(params.has("billing"))note(params.get("billing")==="success"?"Checkout completed. Your subscription will appear after secure payment confirmation.":"Checkout was cancelled.");
   init();
 })();

@@ -54,11 +54,11 @@ assert "billing_clock_started_at" in worker
 # Customer sees the combined amount before authorizing the charge.
 assert "setupFeeCents=monthly&&!setupFeePaid?6969:0" in client
 assert "due=amount+bundleAmount+setupFeeCents" in client
-assert "Includes the one-time $69.69 managed setup fee in this same Stripe checkout." in client
-assert "Single Stripe payment: $69.69 setup + first month" in client
-assert "first monthly plan payment" in portal and "Stripe Checkout" in portal
-assert "one-time $69.69 setup fee together with their first monthly membership payment in a single Stripe Checkout session" in terms
-assert "collected together in one Stripe Checkout session" in faq
+assert "Includes the one-time $69.69 managed setup fee in this same secure checkout." in client
+assert "Single secure payment: $69.69 setup + first month" in client
+assert "first monthly plan payment" in portal and "secure checkout" in portal
+assert "one-time $69.69 setup fee together with their first monthly membership payment in a single secure checkout" in terms
+assert "collected together in one secure checkout" in faq
 assert "PayPal" not in terms and "PayPal" not in faq and "PayPal" not in portal
 
 print("PASS: setup fee is $69.69 and first recurring plan invoice remains deferred until LIVE.")

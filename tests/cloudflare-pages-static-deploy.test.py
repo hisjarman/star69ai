@@ -25,6 +25,25 @@ class CloudflarePagesStaticSiteTests(unittest.TestCase):
         self.assertFalse((ROOT / "functions").exists(),
                          "Unexpected Pages Functions directory: review before deployment")
 
+
+    def test_mission_control_navigation_billing_copy_and_layout_contract(self):
+        client_html = (ROOT / "client/index.html").read_text(encoding="utf-8")
+        client_js = (ROOT / "client/client.js").read_text(encoding="utf-8")
+        client_css = (ROOT / "client/mission-control-command-refit.css").read_text(encoding="utf-8")
+        home_html = (ROOT / "index.html").read_text(encoding="utf-8")
+
+        self.assertIn('class="client-home-tab"', client_html)
+        self.assertIn('data-page="overview"', client_html)
+        self.assertIn('class="client-nav-item client-nav-home"', client_html)
+        self.assertIn('document.querySelectorAll("[data-page]")', client_js)
+        self.assertIn('src="../assets/main_logo.webp"', client_html)
+        self.assertIn('src="/assets/main_logo.webp"', (ROOT / "site-header.js").read_text(encoding="utf-8"))
+        self.assertIn('assets/main_logo.webp', home_html)
+        self.assertNotIn("No automatic overages or surprise usage charges", client_html)
+        self.assertIn("aspect-ratio:4/5", client_css)
+        self.assertIn("#auth{", client_css)
+        self.assertIn("overflow-wrap:anywhere", client_css)
+
     def test_legacy_cname_is_preserved_for_rollback_until_cutover(self):
         cname = ROOT / "CNAME"
         self.assertTrue(cname.is_file(), "Keep the existing custom-domain marker until cutover is approved")

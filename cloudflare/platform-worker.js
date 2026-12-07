@@ -273,25 +273,7 @@ async function expireCustomerControlledIncludedPeriods(env,customerId){
  }
  return {expired:true,expiredSeconds:expired};
 }
-async function carryForwardCustomerControlledIncludedMinutes(env,customerId,currentPeriodKey){
- const current=await env.DB.prepare("SELECT period_id FROM avr_included_minute_periods WHERE customer_id=? AND period_key=? AND status='active' LIMIT 1").bind(customerId,currentPeriodKey).first();
- if(!current)return 0;
- const prior=await env.DB.prepare("SELECT period_id,period_key,available_seconds FROM avr_included_minute_periods WHERE customer_id=? AND period_key<? AND status='active' AND available_seconds>0 ORDER BY starts_at").bind(customerId,currentPeriodKey).all();
- let moved=0;
- for(const row of prior.results||[]){
-  const seconds=Math.max(0,Number(row.available_seconds||0));
-  if(!seconds)continue;
-  const now=new Date().toISOString();
-  const result=await env.DB.batch([
-   env.DB.prepare("UPDATE avr_included_minute_periods SET available_seconds=0,updated_at=? WHERE period_id=? AND status='active' AND available_seconds=?").bind(now,row.period_id,seconds),
-   env.DB.prepare("UPDATE avr_included_minute_periods SET available_seconds=available_seconds+?,updated_at=? WHERE period_id=? AND status='active' AND changes()=1").bind(seconds,now,current.period_id),
-   env.DB.prepare("INSERT OR IGNORE INTO avr_included_minute_ledger(event_id,customer_id,membership_id,period_key,event_type,delta_seconds,idempotency_key,available_after_seconds,reserved_after_seconds,detail_json,created_at) SELECT ?,customer_id,membership_id,period_key,'carry_forward_out',?,?,available_seconds,reserved_seconds,?,? FROM avr_included_minute_periods WHERE period_id=? AND changes()=1").bind(crypto.randomUUID(),-seconds,"included-carry-out:"+row.period_id+":"+current.period_id,JSON.stringify({toPeriod:currentPeriodKey}),now,row.period_id),
-   env.DB.prepare("INSERT OR IGNORE INTO avr_included_minute_ledger(event_id,customer_id,membership_id,period_key,event_type,delta_seconds,idempotency_key,available_after_seconds,reserved_after_seconds,detail_json,created_at) SELECT ?,customer_id,membership_id,period_key,'carry_forward_in',?,?,available_seconds,reserved_seconds,?,? FROM avr_included_minute_periods WHERE period_id=? AND changes()=1").bind(crypto.randomUUID(),seconds,"included-carry-in:"+row.period_id+":"+current.period_id,JSON.stringify({fromPeriod:row.period_key}),now,current.period_id)
-  ]);
-  if(Number(result?.[0]?.meta?.changes||0)===1&&Number(result?.[1]?.meta?.changes||0)===1)moved+=seconds;
- }
- return moved;
-}
+
 async function customerControlledBalance(env,customerId){
  const profile=await customerControlledBillingProfile(env,customerId);let nextGrantAt=null;
  if(profile?.billing_model==="customer_controlled_v1"){

@@ -6,7 +6,7 @@
 
 ## Objective
 
-Move all new Star69AI customer payments to PayPal as the sole payment processor, including monthly memberships, the one-time $69 managed setup fee, one-time Minute Vault purchases, and optional customer-authorized automatic top-ups. Keep existing Stripe records and integrations available for historical customers and reconciliation until a separately reviewed retirement plan is approved. Do not disable or remove Stripe from production during this migration.
+Move all new Star69AI customer payments to PayPal as the sole payment processor, including monthly memberships, the one-time $69.69 managed setup fee, one-time Minute Vault purchases, and optional customer-authorized automatic top-ups. Keep existing Stripe records and integrations available for historical customers and reconciliation until a separately reviewed retirement plan is approved. Do not disable or remove Stripe from production during this migration.
 
 ## Important provider distinction
 
@@ -27,7 +27,7 @@ Use PayPal Orders v2 + PayPal Payment Method Tokens (Vault) as the payment rail,
 ### Initial monthly membership checkout
 
 1. Customer chooses Starter ($99 / 400 minutes), Growth ($249 / 1,000 minutes), or Scale ($499 / 2,000 minutes).
-2. Show one exact amount due now: selected first month + $69 one-time managed setup fee (Starter $168, Growth $318, Scale $568), before any optional one-time Minute Vault purchase.
+2. Show one exact amount due now: selected first month + $69.69 one-time managed setup fee (Starter $168.69, Growth $318.69, Scale $568.69), before any optional one-time Minute Vault purchase.
 3. Use PayPal Checkout / Orders v2 with a customer-visible recurring billing agreement (RBA) plan description and the one-time setup fee. Save a PayPal payment token only when the customer explicitly consents and the payment succeeds.
 4. Store the PayPal order ID, capture ID, payer/customer references, vault token ID (encrypted at rest / protected as a secret), currency, exact amount, billing authorization, terms version, and idempotency key. Never trust the browser return URL as proof of payment.
 5. Verify the order/capture server-side and process a signed/verified PayPal webhook before marking payment and setup paid or provisioning any paid entitlement.

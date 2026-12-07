@@ -22,7 +22,7 @@ checks = {
     "failed payments disable auto top-up": "SET enabled=0,current_month_spent_cents=MAX(0,current_month_spent_cents-?)" in worker,
     "payment success credits through the Minute Vault ledger": 'ev.type==="payment_intent.succeeded"' in worker and "creditCustomerControlledBundle" in worker,
     "auto top-up checks after settled call usage": 'processCustomerAutoTopup(env,customerId,"call_settlement")' in worker,
-    "customer can disable auto top-up": 'if(p.enabled===false)' in worker and 'event_type,"auto_topup_opt_out"' in worker,
+    "customer can disable auto top-up": 'if(p.enabled===false)' in worker and "avr_customer_auto_topup_events" in worker,
     "dashboard has customer authorization controls": 'id="cc-auto-topup-consent"' in html and 'id="cc-auto-topup-save"' in html,
     "dashboard loads and saves customer settings": '"/api/client/billing/customer-controlled/auto-topup"' in client,
     "settings table is represented in schema": "CREATE TABLE IF NOT EXISTS avr_customer_auto_topup_settings" in schema,

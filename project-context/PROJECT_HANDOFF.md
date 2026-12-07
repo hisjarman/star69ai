@@ -1,3 +1,15 @@
+# Minute Vault 12-month expiry, single membership and price-change notice — 2026-12-07 — BRANCH / validation pending
+
+- Supersedes earlier wording that purchased Minute Vault credits never expire. New one-time purchased bundle credits expire 12 calendar months after successful purchase, including after membership cancellation. FIFO consumption uses the oldest-expiring purchased credits first; an in-flight reservation may settle, but unused reserved credits released after expiry are not restored.
+- Monthly included minutes remain 400 per paid membership period and expire at that period boundary. Included minutes are consumed before purchased Minute Vault credits. One-time bundles remain 100/$49, 300/$129 and 600/$234. Automatic overage, automatic top-up and recurring bundle renewals remain disabled.
+- The public offer is one $99/month membership with a $69 one-time PayPal setup fee. Unlaunched prepaid membership offers are removed from public pricing and checkout. Do not delete historical payment, customer or audit records.
+- Terms provide at least 30 days' advance notice of material membership, setup or bundle price changes. Membership changes apply only to future renewal periods, with no retroactive price changes; bundle price changes apply only to future purchases and do not alter already purchased credits.
+- Added `cloudflare/migrations/20261207_minute_vault_12_month_expiry.sql` and Worker FIFO lot allocation, expiry ledger, reservation, settlement and release handling. Customer billing API and portal show purchase expiry and remaining lot balance.
+- Production currently has zero purchased bundle rows, zero customer membership rows and zero customer-controlled billing profiles. The sole customer table row is an active account with no plan, Stripe subscription, membership, purchased bundles or billing profile; it was preserved. Production migration and Worker deployment must follow passing CI and the reviewed merge.
+- Branch: `feat/minute-vault-12-month-expiry-price-notice-2026-12-07`. No production D1 migration, payment provider mutation, customer deletion or production deployment has been performed for this change.
+
+---
+
 # Unified client billing and legacy sales retirement — 2026-12-07 — BRANCH / PR REVIEW PENDING
 
 - Working branch: `feat/unified-client-billing-no-legacy-2026-12-07`, based on main after PR #469 merge. No merge or production deployment is implied by this note.

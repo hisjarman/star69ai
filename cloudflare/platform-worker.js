@@ -1229,7 +1229,7 @@ async function processCustomerAutoTopup(env,customerId,trigger="balance_low"){
    "metadata[base_minutes]":baseMinutes,"metadata[bonus_minutes]":bonusMinutes,"metadata[total_minutes]":totalMinutes
   },"POST",idempotencyKey);
   if(intent.status==="succeeded"){
-   await env.DB.prepare("UPDATE avr_customer_auto_topup_attempts SET stripe_payment_intent_id=?,status='processing',updated_at=? WHERE attempt_id=?").bind(intent.id, new Date().toISOString(),attemptId).run();
+   await env.DB.prepare("UPDATE avr_customer_auto_topup_attempts SET stripe_payment_intent_id=?,status='processing',updated_at=? WHERE attempt_id=? AND status='pending'").bind(intent.id, new Date().toISOString(),attemptId).run();
    return {attempted:true,status:"processing",attemptId};
   }
   if(intent.status==="processing"){

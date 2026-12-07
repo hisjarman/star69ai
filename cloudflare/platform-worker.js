@@ -1236,7 +1236,7 @@ async function processCustomerAutoTopup(env,customerId,trigger="balance_low"){
  if(!catalog)return {attempted:false,reason:"topup_package_unavailable"};
  const baseMinutes=Math.floor(Number(catalog.minutes_granted||0));
  if(![100,300,600].includes(baseMinutes))return {attempted:false,reason:"topup_package_invalid"};
- const bonusMinutes=baseMinutes>=600?Math.floor(baseMinutes*0.10):0,totalMinutes=baseMinutes+bonusMinutes,amountCents=baseMinutes*39;
+ const bonusMinutes=baseMinutes>=600?Math.floor(baseMinutes*0.10):0,totalMinutes=baseMinutes+bonusMinutes,amountCents=baseMinutes*33;
  const monthKey=new Date().toISOString().slice(0,7),monthlyLimit=Math.max(0,Number(settings.monthly_limit_cents||0));
  const currentSpent=settings.current_month_key===monthKey?Number(settings.current_month_spent_cents||0):0;
  if(currentSpent+amountCents>monthlyLimit)return {attempted:false,reason:"monthly_limit_reached"};
@@ -2091,7 +2091,8 @@ async function route(req,env){
    if(ob.plan_payment_status==="paid")throw Error("subscription_already_paid");
    if(ob.plan_payment_provider==="stripe"&&ob.billing_cadence==="monthly"){
     if(ob.setup_status!=="paid")throw Error("paypal_setup_payment_required_before_subscription");
-    const checkout=await createCustomerControlledCheckout(u,c,{membershipKey:"membership_standard",termsAccepted:true,billingAuthorizationAccepted:true,onboardingId:ob.id,idempotencyKey:"onboarding-membership:"+ob.id},env);
+    const selectedPlan=String(ob.plan_key||c.plan_key||"starter"),membershipKey=selectedPlan==="pro"||selectedPlan==="scale"?"membership_scale":"membership_"+selectedPlan;
+    const checkout=await createCustomerControlledCheckout(u,c,{membershipKey,termsAccepted:true,billingAuthorizationAccepted:true,onboardingId:ob.id,idempotencyKey:"onboarding-membership:"+ob.id},env);
     return json({stripeUrl:checkout.url,paymentStep:"subscription",billingModel:"customer_controlled_v1"},200,origin,env);
    }
    if(ob.plan_payment_provider==="paypal"&&ob.billing_cadence!=="monthly"){

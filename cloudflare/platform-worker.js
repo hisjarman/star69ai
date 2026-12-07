@@ -606,20 +606,19 @@ async function createPublicPaypalOrder(env,onboarding,customer,statusToken){
 async function createPublicStripeSession(env,onboarding,customer,statusToken){
  const expectedSetupFeeCents=Number(customer.setup_fee_paid)===1||onboarding.setup_status==="paid"?0:6900;
  if(onboarding.stripe_session_id){
-  try{
-   const prior=await stripeRequest(env,"checkout/sessions/"+encodeURIComponent(onboarding.stripe_session_id),{},"GET");
+  let prior=null;
+  try{prior=await stripeRequest(env,"checkout/sessions/"+encodeURIComponent(onboarding.stripe_session_id),{},"GET")}catch{}
+  if(prior){
    const priorSetupFee=Number(prior.metadata?.setup_fee_cents||0);
    if(prior.status==="open"&&prior.url&&priorSetupFee===expectedSetupFeeCents)return {stripeUrl:prior.url,sessionId:prior.id};
    if(prior.status==="complete"){
     if(priorSetupFee!==expectedSetupFeeCents)throw Error("previous_checkout_completed_without_matching_setup_fee_reconciliation_required");
     return {completeUrl:"https://star69ai.com/checkout-complete.html?onboarding_id="+encodeURIComponent(onboarding.id)+"&status_token="+encodeURIComponent(statusToken),sessionId:prior.id};
    }
-   if(prior.status==="open"&&priorSetupFee!==expectedSetupFeeCents){
-    await stripeRequest(env,"checkout/sessions/"+encodeURIComponent(prior.id)+"/expire",{},"POST","S69-expire-obsolete-setup-checkout-"+prior.id);
-    await env.DB.prepare("UPDATE avr_paid_onboardings SET stripe_session_id=NULL,stripe_attempts=stripe_attempts+1,updated_at=? WHERE id=? AND stripe_session_id=?").bind(new Date().toISOString(),onboarding.id,prior.id).run();
-    onboarding.stripe_session_id=null;onboarding.stripe_attempts=Number(onboarding.stripe_attempts||0)+1;
-   }
-  }catch(error){if(String(error?.message||"").includes("without_matching_setup_fee"))throw error;}
+   if(prior.status==="open")await stripeRequest(env,"checkout/sessions/"+encodeURIComponent(prior.id)+"/expire",{},"POST","S69-expire-obsolete-setup-checkout-"+prior.id);
+   await env.DB.prepare("UPDATE avr_paid_onboardings SET stripe_session_id=NULL,stripe_attempts=stripe_attempts+1,updated_at=? WHERE id=? AND stripe_session_id=?").bind(new Date().toISOString(),onboarding.id,prior.id).run();
+   onboarding.stripe_session_id=null;onboarding.stripe_attempts=Number(onboarding.stripe_attempts||0)+1;
+  }
  }
  const planKey=String(onboarding.plan_key||"starter"),membershipKey=planKey==="pro"||planKey==="scale"?"membership_scale":"membership_"+planKey;
  const catalog=await env.DB.prepare("SELECT * FROM avr_billing_catalog WHERE catalog_key=? AND item_type='membership' AND billing_type='recurring' AND status='active' AND is_public=1 LIMIT 1").bind(membershipKey).first();

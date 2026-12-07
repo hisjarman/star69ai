@@ -10,7 +10,7 @@
 
 ## Current pricing implementation status
 
-The approved unified $99 membership and customer-controlled minute-bundle model is present in the production catalog. Checkout and customer onboarding remain closed pending complete payment, entitlement, refund/dispute and customer/admin acceptance. See [Unified $99 Membership, Checkout & Customer Billing](docs/UNIFIED_99_MEMBERSHIP_BILLING_IMPLEMENTATION.md). Existing legacy customer agreements remain in force and must not be silently migrated.
+The production offer has three managed monthly memberships: Starter $99/400 minutes, Growth $249/1,000 minutes and Scale $499/2,000 minutes, plus a one-time $69 setup fee collected with the first monthly payment in one Stripe Checkout session. Custom Minute Vault purchases cost $0.33 per base minute; a single purchase of 600+ minutes receives a 10% bonus. Monthly included minutes reset at renewal; purchased and bonus batches expire 12 months after purchase. Existing legacy customer agreements remain in force and must not be silently migrated. See project-context/PROJECT_HANDOFF.md for production release and verification status.
 
 ## What Star69AI provides
 
@@ -28,23 +28,23 @@ Star69AI handles agent configuration, call-flow customization, phone setup, test
 
 ## Current pricing model and release status
 
-The approved new-customer model is one **$99/month managed membership** with **400 included AI voice minutes per paid month**, plus optional one-time minute bundles:
+The approved three-plan offer is:
 
-| Purchase | Price | Notes |
-|---|---:|---|
-| Monthly membership | $99/month | 400 included minutes each paid month |
-| Monthly setup | $69 one time | PayPal; required before monthly Stripe membership checkout |
-| 6-month prepaid membership | $495 announced | Draft catalog item; not available for checkout |
-| 12-month prepaid membership | $990 announced | Draft catalog item; not available for checkout |
-| 100-minute bundle | $49 | One-time purchase |
-| 300-minute bundle | $129 | One-time purchase |
-| 600-minute bundle | $234 | One-time purchase |
+| Membership | Monthly price | Included voice minutes | Approximate rate |
+|---|---:|---:|---:|
+| Starter | $99 | 400 | $0.2475/minute |
+| Growth | $249 | 1,000 | $0.2490/minute |
+| Scale | $499 | 2,000 | $0.2495/minute |
 
-Each paid membership month grants a separate 400-minute allowance. Unused monthly included minutes expire at the end of each paid billing period and do not roll over. Purchased Minute Vault credits are separate, do not expire with time, and remain on the account after membership cancellation. An active membership is required to use the receptionist. Optional automatic top-up is off by default and, once implemented and activated, will require separate authorization and add 10% bonus minutes to each successful automatic purchase. Manual bundles receive no bonus. No recurring minute-bundle renewals or automatic overage charges. New calls pause when eligible minutes are exhausted.
+All three memberships intentionally provide approximately the same $0.25-per-minute economics. The higher plans give businesses with higher normal call volumes more predictable monthly capacity; they are not a high-volume surcharge. Monthly included minutes expire at renewal and do not roll over.
 
-**Release status:** The production D1 catalog contains the active/public $99 membership and six one-time minute bundles. The six- and twelve-month prepaid options remain draft. Customer checkout, entitlement, refund/dispute and admin/onboarding acceptance gates have not passed; the website must continue to state that checkout is not yet open. Do not describe purchases as available until the complete customer journey is verified. Existing legacy customer agreements remain governed by their own accepted terms and must not be silently migrated.
+New monthly members pay a one-time $69 managed setup fee with the first monthly membership payment in a single Stripe Checkout session after demo approval. Custom one-time Minute Vault purchases cost $0.33 per base minute. A single purchase of 600 or more base minutes receives a 10% bonus (600 costs $198 and credits 660 minutes). Purchased and bonus batches expire 12 months after purchase; monthly included minutes are consumed first. No automatic per-minute overage is charged. Automatic top-up is optional, off by default and requires explicit customer authorization and a monthly spending cap.
 
-The $99 monthly membership uses Stripe after the separate $69 PayPal setup payment is confirmed. Six- and twelve-month prepaid memberships use PayPal and waive setup. The AI Challenge is a learning game only and does not provide billing discounts or credits.
+Customers can change plans as call volume changes. Upgrades take effect immediately after the customer confirms the prorated price difference, with the incremental included-minute allowance added for the current paid period. Downgrades take effect at the next renewal, leaving the current plan in place through the paid period. The Stripe customer portal is the self-service entry point for membership changes, payment methods, invoices and cancellation.
+
+**Release status:** The three-plan Stripe/D1 catalog, combined first-payment checkout and Cloudflare production deployment are recorded in project-context/PROJECT_HANDOFF.md. No test charge should be created to simulate a first customer payment; end-to-end payment/webhook activation is verified with the first real customer transaction. Existing legacy customer agreements remain governed by their accepted terms and must not be silently migrated.
+
+The AI Challenge is a learning game only and does not provide billing discounts or credits.
 
 ## Website and repository structure
 

@@ -3,6 +3,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 worker = (ROOT / "cloudflare/platform-worker.js").read_text(encoding="utf-8")
 migration = (ROOT / "cloudflare/migrations/20261207_three_plan_deferred_go_live_billing.sql").read_text(encoding="utf-8")
+plan_change_migration = (ROOT / "cloudflare/migrations/20261207_membership_plan_change_catalog.sql").read_text(encoding="utf-8")
 pricing = (ROOT / "pricing.html").read_text(encoding="utf-8")
 portal = (ROOT / "client/index.html").read_text(encoding="utf-8")
 portal_js = (ROOT / "client/client.js").read_text(encoding="utf-8")
@@ -59,6 +60,17 @@ assert "async scheduled(_controller,env,ctx)" in worker
 assert "expireCustomerControlledBundles(env,customerId)" in worker
 deploy_workflow = (ROOT / ".github/workflows/deploy-cloudflare-worker.yml").read_text(encoding="utf-8")
 assert '"cron":"17 6 * * *"' in deploy_workflow
+
+# Stripe portal plan changes use one product per monthly price and the webhook syncs
+# the selected price into the membership record and included-minute allowance.
+assert "prod_Vle8NqZr6aV1Lc" in plan_change_migration
+assert "prod_Vle8QIqwcFEx4Y" in plan_change_migration
+assert "price_1Uk6qWHY3UnchZwdxQYqvMEU" in plan_change_migration
+assert "price_1Uk6qZHY3UnchZwd8rla5QqS" in plan_change_migration
+assert "currentPriceCatalog" in worker
+assert "plan_upgrade_grant" in worker
+assert "stripe-plan-upgrade:" in worker
+assert "grantCustomerControlledIncludedAllowance(env,await customerControlledBillingProfile(env,cid))" in worker
 
 # Cancellation preserves/freeze credits without changing the original expiry.
 freeze_start = worker.index("async function forfeitCustomerControlledBalance(")

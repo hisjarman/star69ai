@@ -18,7 +18,7 @@ on:
       - "project-context/PROJECT_HANDOFF.md"
       - "tests/three-tier-managed-billing-contract.test.py"
       - "tests/call-shield-fail-closed.test.py"
-      - "tests/unified-99-public-checkout.test.py"
+      - "tests/public-three-tier-pricing.test.py"
       - ".github/workflows/minute-vault-call-shield-validation.yml"
 
 permissions:
@@ -44,5 +44,5 @@ jobs:
         run: python tests/three-tier-managed-billing-contract.test.py
       - name: Verify Call Shield fails closed
         run: python tests/call-shield-fail-closed.test.py
-      - name: Verify unified membership and public onboarding regression suite
-        run: python tests/unified-99-public-checkout.test.py
+      - name: Verify three-tier public pricing and onboarding contract
+        run: python tests/public-three-tier-pricing.test.py

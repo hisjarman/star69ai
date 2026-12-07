@@ -62,10 +62,19 @@ function retellVoiceProvider(agent){
  if(id.startsWith("11labs-")||id.startsWith("elevenlabs-"))return String(agent?.voice_model||agent?.voiceModel||"").toLowerCase().includes("flash")?"elevenlabs_flash":"unknown";
  return "unknown";
 }
+function retellConfigFlag(source,pattern){
+ for(const [key,value] of Object.entries(source||{})){
+  if(!pattern.test(key))continue;
+  if(value===true||(Array.isArray(value)&&value.length>0))return true;
+  if(typeof value==="string"&&!["","off","disabled","none","false"].includes(value.trim().toLowerCase()))return true;
+  if(value&&typeof value==="object"&&(value.enabled===true||(!Object.prototype.hasOwnProperty.call(value,"enabled")&&Object.keys(value).length>0)))return true;
+ }
+ return false;
+}
 function retellCostEstimateFromConfiguration(cfg,options={}){
- const agent=cfg?.agent||{},detail=cfg?.engineDetail||{},modelConfig=detail.model_config||detail.modelConfig||{},primary=modelConfig.primary||{},model=primary.model||modelConfig.model||detail.model||"",tier=primary.tier||modelConfig.tier||"standard";
+ const agent=cfg?.agent||{},detail=cfg?.engineDetail||{},features={...detail,...agent},modelConfig=detail.model_config||detail.modelConfig||{},primary=modelConfig.primary||{},model=primary.model||modelConfig.model||detail.model||"",tier=primary.tier||modelConfig.tier||"standard";
  if(!model)throw Error("retell_llm_model_unavailable_for_cost_check");
- const addons={knowledgeBase:Array.isArray(agent.knowledge_base_ids)&&agent.knowledge_base_ids.length>0,advancedDenoising:Boolean(agent.advanced_denoising_enabled||agent.enable_advanced_denoising||["noise_cancellation","advanced"].includes(String(agent.denoising_mode||"").toLowerCase())),safetyGuardrails:Boolean(agent.safety_guardrails_enabled||agent.enable_safety_guardrails),piiRemoval:Boolean(agent.pii_removal_enabled||agent.enable_pii_removal),aiQualityAssurance:Boolean(agent.ai_quality_assurance_enabled||agent.enable_ai_quality_assurance),concurrencyBurst:Boolean(agent.concurrency_burst_enabled||agent.enable_concurrency_burst)};
+ const addons={knowledgeBase:retellConfigFlag(features,/knowledge.?base|knowledge_base_ids/i),advancedDenoising:retellConfigFlag(features,/denois/i),safetyGuardrails:retellConfigFlag(features,/guardrail|safety/i),piiRemoval:retellConfigFlag(features,/pii|redact/i),aiQualityAssurance:retellConfigFlag(features,/quality.?assurance|enable.?qa/i),concurrencyBurst:retellConfigFlag(features,/concurren.*burst|overflow/i)};
  return assertRetellCostCeiling({llmModel:model,llmTier:tier,voiceProvider:retellVoiceProvider(agent),telephonyUsdPerMinute:options.telephonyUsdPerMinute??RETELL_COST_POLICY.telephonyUsdPerMinute,addons,fixedMonthlyUsd:Number(options.fixedMonthlyUsd||0),forecastMonthlyMinutes:Number(options.forecastMonthlyMinutes||0)});
 }
 

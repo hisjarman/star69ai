@@ -919,8 +919,11 @@ async function createCustomerControlledCheckout(user,customer,p,env){
  if(membership)await verifyCustomerControlledStripePrice(env,membership);
   if(membership){
    if(membership.catalog_key!=="membership_standard"||membership.interval_unit!=="month"||Number(membership.interval_count)!==1)throw Error("initial_membership_must_use_monthly_standard_catalog");
-   const setupPayment=await env.DB.prepare("SELECT id FROM avr_paid_onboardings WHERE customer_id=? AND paypal_order_purpose='setup_fee' AND setup_status='paid' AND paypal_capture_id IS NOT NULL ORDER BY updated_at DESC LIMIT 1").bind(customer.id).first();
-   if(!setupPayment)throw Error("paypal_setup_payment_required_before_subscription");
+   const [setupPayment,setupInvoice]=await Promise.all([
+    env.DB.prepare("SELECT id FROM avr_paid_onboardings WHERE customer_id=? AND paypal_order_purpose='setup_fee' AND setup_status='paid' AND paypal_capture_id IS NOT NULL ORDER BY updated_at DESC LIMIT 1").bind(customer.id).first(),
+    env.DB.prepare("SELECT id FROM avr_setup_invoices WHERE customer_id=? AND status='paid' AND amount_due_cents=6900 ORDER BY paid_at DESC LIMIT 1").bind(customer.id).first()
+   ]);
+   if(!setupPayment&&!setupInvoice)throw Error("paypal_setup_payment_required_before_subscription");
    const onboardingId=String(p.onboardingId||"").trim();
    if(onboardingId){
     const onboarding=await env.DB.prepare("SELECT id,demo_approved,setup_status,plan_payment_status,plan_payment_provider,billing_cadence FROM avr_paid_onboardings WHERE id=? AND customer_id=? LIMIT 1").bind(onboardingId,customer.id).first();
@@ -1124,7 +1127,10 @@ async function stripeWebhook(req,env){const raw=await req.text(),sig=req.headers
     const ms=snapshot.membership||{},membershipLink=await upsertCustomerControlledMembership(env,{customerId,membershipKey:intent.membership_key,status:"incomplete",stripeCustomerId:stripeCustomer,subscriptionId,priceId:ms.priceId||null,amountCents:Number(ms.amountCents||0),currency:String(ms.currency||"usd"),intervalUnit:String(ms.intervalUnit||"month"),intervalCount:Number(ms.intervalCount||1),metadata:{checkoutSessionId:o.id,billingIntentId:intentId},now,preserveActive:true});
     if(membershipLink.ok)await env.DB.prepare("UPDATE avr_customer_billing_profiles SET billing_model='customer_controlled_v1',service_status='pending',calls_enabled=0,updated_at=? WHERE customer_id=? AND NOT EXISTS(SELECT 1 FROM avr_customer_memberships WHERE customer_id=? AND status IN ('active','trialing')) AND NOT EXISTS(SELECT 1 FROM avr_customer_billing_conflicts WHERE customer_id=? AND status='open')").bind(now,customerId,customerId,customerId).run();
     const onboardingId=String(o.metadata?.avr_paid_onboarding_id||"").trim();
-    if(onboardingId)await env.DB.prepare("UPDATE avr_paid_onboardings SET plan_payment_status='paid',status=CASE WHEN status IN ('awaiting_setup','awaiting_plan_payment','awaiting_subscription','checkout_failed') THEN 'awaiting_provisioning' ELSE status END,stripe_session_id=?,updated_at=? WHERE id=? AND customer_id=? AND setup_status='paid'").bind(o.id,now,onboardingId,customerId).run();
+    if(onboardingId){
+     await env.DB.prepare("UPDATE avr_paid_onboardings SET plan_payment_status='paid',status=CASE WHEN status IN ('awaiting_setup','awaiting_plan_payment','awaiting_subscription','checkout_failed') THEN 'awaiting_provisioning' ELSE status END,stripe_session_id=?,updated_at=? WHERE id=? AND customer_id=? AND setup_status='paid'").bind(o.id,now,onboardingId,customerId).run();
+     await maybeProvisionPaidOnboarding(env,onboardingId);
+    }
    }else if(intent.bundle_purchase_mode==="recurring"&&intent.bundle_key&&subscriptionId){
     const bs=snapshot.bundle||{};
     await env.DB.prepare("INSERT INTO avr_minute_bundle_subscriptions(bundle_subscription_id,customer_id,catalog_key,stripe_customer_id,stripe_subscription_id,stripe_price_id,status,created_at,updated_at) VALUES(?,?,?,?,?,?, 'incomplete',?,?) ON CONFLICT(stripe_subscription_id) DO UPDATE SET stripe_price_id=excluded.stripe_price_id,updated_at=excluded.updated_at").bind(crypto.randomUUID(),customerId,intent.bundle_key,stripeCustomer,subscriptionId,bs.priceId||"",now,now).run();
@@ -2265,11 +2271,12 @@ async function route(req,env){
   if(path==="/api/client/billing/customer-controlled"&&req.method==="GET"){
    const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);
    if(!await customerEligibleForCustomerControlledBilling(env,c)||!customerControlledBillingEnabled(env))return json({available:false,billingModel:"customer_controlled_v1",launchStatus:"account_or_billing_not_eligible"},200,origin,env);
-   const [profile,setupPayment]=await Promise.all([
+   const [profile,setupPayment,setupInvoice]=await Promise.all([
     customerControlledBillingProfile(env,c.id),
-    env.DB.prepare("SELECT id FROM avr_paid_onboardings WHERE customer_id=? AND paypal_order_purpose='setup_fee' AND setup_status='paid' AND paypal_capture_id IS NOT NULL ORDER BY updated_at DESC LIMIT 1").bind(c.id).first()
+    env.DB.prepare("SELECT id FROM avr_paid_onboardings WHERE customer_id=? AND paypal_order_purpose='setup_fee' AND setup_status='paid' AND paypal_capture_id IS NOT NULL ORDER BY updated_at DESC LIMIT 1").bind(c.id).first(),
+    env.DB.prepare("SELECT id FROM avr_setup_invoices WHERE customer_id=? AND status='paid' AND amount_due_cents=6900 ORDER BY paid_at DESC LIMIT 1").bind(c.id).first()
    ]);
-   const setupFeePaid=!!setupPayment;
+   const setupFeePaid=!!setupPayment||!!setupInvoice;
    if(!profile||profile.billing_model!=="customer_controlled_v1"){
     const legacyCustomer=!!(c.plan_key||c.stripe_subscription_id||isFlexCustomer(c));
     if(legacyCustomer)return json({available:false,legacyCustomer:true,billingModel:"legacy_v1"},200,origin,env);

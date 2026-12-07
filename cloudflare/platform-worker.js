@@ -1265,17 +1265,21 @@ async function stripeWebhook(req,env){const raw=await req.text(),sig=req.headers
    if(!catalog)throw Error("auto_topup_catalog_item_missing");
    const totalMinutes=Math.max(1,Number(attempt.total_minutes||o.metadata.total_minutes||0));
    await creditCustomerControlledBundle(env,attempt.customer_id,{...catalog,minutes_granted:totalMinutes},{paymentIntentId:o.id,baseMinutes:Number(attempt.base_minutes||0),bonusMinutes:Number(attempt.bonus_minutes||0),amountCents:Number(o.amount_received||o.amount||attempt.amount_cents),currency:o.currency||"usd",eventId:ev.id,idempotencyKey:"stripe:auto-topup:"+attempt.attempt_id});
-   await env.DB.prepare("UPDATE avr_customer_auto_topup_attempts SET stripe_payment_intent_id=?,status='succeeded',failure_code=NULL,failure_message=NULL,updated_at=? WHERE attempt_id=?").bind(o.id,new Date().toISOString(),attempt.attempt_id).run();
+   await env.DB.batch([
+    env.DB.prepare("UPDATE avr_customer_auto_topup_attempts SET stripe_payment_intent_id=?,status='succeeded',failure_code=NULL,failure_message=NULL,updated_at=? WHERE attempt_id=?").bind(o.id,new Date().toISOString(),attempt.attempt_id),
+    env.DB.prepare("INSERT INTO avr_customer_auto_topup_events(event_id,customer_id,event_type,actor_type,request_reference,payload_json) VALUES(?,?,'charge_succeeded','system',?,?)").bind(crypto.randomUUID(),attempt.customer_id,attempt.attempt_id,JSON.stringify({paymentIntentId:o.id,baseMinutes:attempt.base_minutes,bonusMinutes:attempt.bonus_minutes,totalMinutes:attempt.total_minutes,amountCents:attempt.amount_cents}))
+   ]);
   }
  }
  if((ev.type==="payment_intent.payment_failed"||ev.type==="payment_intent.canceled")&&o.metadata?.auto_topup_attempt_id){
   const attempt=await env.DB.prepare("SELECT * FROM avr_customer_auto_topup_attempts WHERE attempt_id=? LIMIT 1").bind(String(o.metadata.auto_topup_attempt_id)).first();
-  if(attempt&&attempt.status!=="succeeded"){
+  if(attempt&&["pending","processing"].includes(attempt.status)){
    const failedAt=new Date().toISOString(),failedStatus=ev.type==="payment_intent.canceled"?"canceled":"failed";
    await env.DB.batch([
-    env.DB.prepare("UPDATE avr_customer_auto_topup_attempts SET stripe_payment_intent_id=?,status=?,failure_code=?,failure_message=?,updated_at=? WHERE attempt_id=?").bind(o.id,failedStatus,o.last_payment_error?.code||failedStatus,String(o.last_payment_error?.message||"Automatic top-up payment did not complete.").slice(0,240),failedAt,attempt.attempt_id),
+    env.DB.prepare("UPDATE avr_customer_auto_topup_attempts SET stripe_payment_intent_id=?,status=?,failure_code=?,failure_message=?,updated_at=? WHERE attempt_id=? AND status IN ('pending','processing')").bind(o.id,failedStatus,o.last_payment_error?.code||failedStatus,String(o.last_payment_error?.message||"Automatic top-up payment did not complete.").slice(0,240),failedAt,attempt.attempt_id),
     env.DB.prepare("UPDATE avr_customer_auto_topup_settings SET enabled=0,current_month_spent_cents=MAX(0,current_month_spent_cents-?),updated_at=? WHERE customer_id=?").bind(Number(attempt.amount_cents||0),failedAt,attempt.customer_id)
    ]);
+   await env.DB.prepare("INSERT INTO avr_customer_auto_topup_events(event_id,customer_id,event_type,actor_type,request_reference,payload_json) VALUES(?,?,'charge_failed','system',?,?)").bind(crypto.randomUUID(),attempt.customer_id,attempt.attempt_id,JSON.stringify({paymentIntentId:o.id,status:failedStatus,reason:o.last_payment_error?.code||null})).run();
   }
  }
  if(ev.type==="charge.refunded")await applyCustomerControlledBundleRefund(env,ev,o);

@@ -42,7 +42,8 @@ assert 'automatic_overages_not_offered_minute_bundles_only' in worker
 assert 'async function billSubscriptionOverage' not in worker
 assert 'async function sendOverageProtectionNotice' not in worker
 assert 'function subscriptionOverageCap(_customer)' in worker
-assert 'if(requested<60)return 0;' in worker
+assert 'if(requested<1)return 0;' in worker
+assert 'if(requested+courtesyReserved<60)return 0;' in worker
 assert 'if(reservedMs<60000)return {call_inbound:{reject:true}};' in worker
 assert 'overageEnabled:false,overageCapCents:0,autoBundleRenewalEnabled:false' in worker
 # Legacy avr_customers.plan_key CHECK only permits starter/growth/pro; the new membership must use NULL + 400 minutes.

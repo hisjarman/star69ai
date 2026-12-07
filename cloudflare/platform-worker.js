@@ -327,17 +327,22 @@ async function reserveCustomerControlledCall(env,customerId,callId,maxDurationMs
  if(balance.disputedSeconds>0)return 0;
  const maxSeconds=Math.max(1,Math.floor(Number(maxDurationMs||0)/1000));
  const requested=Math.min(balance.includedAvailableSeconds+balance.availableSeconds,maxSeconds);
- // Retell enforces a 60-second minimum max-call-duration override. Do not reserve
- // a sub-minute balance that the provider cannot enforce safely.
- if(requested<60)return 0;
+ // A new call must contribute at least one paid second. If the paid remainder is
+ // under Retell's 60-second minimum, the company buffer may complete that minimum.
+ if(requested<1)return 0;
  const includedReserved=Math.min(balance.includedAvailableSeconds,requested),bundleReserved=requested-includedReserved;
+ // Key the courtesy pool to the actual monthly allowance period (including each
+ // month inside prepaid terms), not the whole six- or twelve-month prepaid term.
+ const nowIso=new Date().toISOString();
+ const currentAllowancePeriod=await env.DB.prepare("SELECT period_key FROM avr_included_minute_periods WHERE customer_id=? AND status='active' AND starts_at<=? AND ends_at>? ORDER BY starts_at DESC LIMIT 1").bind(customerId,nowIso,nowIso).first();
  // One company-funded five-minute courtesy pool per customer and paid membership period.
- // It is reserved only for calls that already passed the paid-minute gate, never to admit a new call at zero balance.
- const courtesyPeriodKey=String(profile.current_period_start||profile.current_period_end||new Date().toISOString().slice(0,10));
- await env.DB.prepare("INSERT OR IGNORE INTO avr_customer_courtesy_periods(customer_id,period_key,remaining_seconds,reserved_seconds,consumed_seconds,created_at,updated_at) VALUES(?,?,300,0,0,?,?)").bind(customerId,courtesyPeriodKey,new Date().toISOString(),new Date().toISOString()).run();
+ // It is reserved only for calls with a positive paid-minute balance, never at zero balance.
+ const courtesyPeriodKey=String(currentAllowancePeriod?.period_key||profile.current_period_start||profile.current_period_end||nowIso.slice(0,10));
+ await env.DB.prepare("INSERT OR IGNORE INTO avr_customer_courtesy_periods(customer_id,period_key,remaining_seconds,reserved_seconds,consumed_seconds,created_at,updated_at) VALUES(?,?,300,0,0,?,?)").bind(customerId,courtesyPeriodKey,nowIso,nowIso).run();
  const courtesyPool=await env.DB.prepare("SELECT remaining_seconds,reserved_seconds FROM avr_customer_courtesy_periods WHERE customer_id=? AND period_key=? LIMIT 1").bind(customerId,courtesyPeriodKey).first();
  const courtesyCandidate=Math.min(300,Math.max(0,maxSeconds-requested));
  const courtesyReserved=Math.min(courtesyCandidate,Math.max(0,Number(courtesyPool?.remaining_seconds||0)-Number(courtesyPool?.reserved_seconds||0)));
+ if(requested+courtesyReserved<60)return 0;
  const activePeriod=includedReserved>0?await env.DB.prepare("SELECT period_id FROM avr_included_minute_periods WHERE customer_id=? AND status='active' AND available_seconds>=? ORDER BY starts_at DESC LIMIT 1").bind(customerId,includedReserved).first():null;
  if(includedReserved>0&&!activePeriod)return 0;
  await env.DB.prepare("INSERT OR IGNORE INTO avr_minute_balances(customer_id) VALUES(?)").bind(customerId).run();

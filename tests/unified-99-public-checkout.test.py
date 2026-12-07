@@ -90,7 +90,7 @@ assert 'if(flexPanel)flexPanel.hidden=false' not in client_js
 assert 'data-addon-quote' in client_js
 assert '/api/public/checkout/resume' not in client_js
 assert 'subscription_payment_required_first' not in worker
-assert "Complete your $99/month membership checkout to activate service." in (ROOT / "client" / "client.js").read_text(encoding="utf-8")
+assert "Continue to the $99/month membership checkout through Stripe." in (ROOT / "client" / "client.js").read_text(encoding="utf-8")
 assert "setup_fee" in worker and "/api/public/checkout/resume" not in (ROOT / "client" / "client.js").read_text(encoding="utf-8")
 assert "amountCents=9900" not in worker
 assert 'customerControlledBillingEnabled(env)' in worker

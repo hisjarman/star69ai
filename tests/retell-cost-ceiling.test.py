@@ -45,7 +45,7 @@ assert round(base + 0.005 + 0.005 + 0.005, 3) == 0.108
 assert round(base + 0.005 + 0.005 + 0.005 + 0.010, 3) == 0.118
 assert round(base + 0.100, 3) == 0.193
 assert round((0.055 + 0.035 + 0.015 + 0.015) + 0.015, 3) == 0.135
-assert "strictly less than **$0.15**" in POLICY
+assert "Strictly less than **$0.15 per connected voice minute**" in POLICY
 assert "The earlier $0.070 estimate omitted the text-to-speech voice fee." in POLICY
 assert "does not yet perform a full account-wide allocation" in POLICY
 print("PASS: Retell defaults, pricing arithmetic, fail-closed model/tier checks, LIVE gate ordering and per-call cost telemetry.")

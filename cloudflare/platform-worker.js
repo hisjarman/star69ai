@@ -453,6 +453,7 @@ async function settleCustomerControlledCall(env,customerId,callId,durationMs,pro
  }
  const results=await env.DB.batch(statements);
  if(Number(results?.[0]?.meta?.changes||0)!==1)throw Error("customer_minute_settlement_reconciliation_required");
+ try{await processCustomerAutoTopup(env,customerId,"call_settlement")}catch(autoTopupError){console.error("customer_auto_topup_trigger_failed",customerId,String(autoTopupError?.message||autoTopupError))}
  return {settled:true,chargedSeconds:charged,chargedIncludedSeconds:chargedIncluded,chargedBundleSeconds:chargedBundle,actualSeconds:actual,disputedSeconds:excess};
 }
 async function creditCustomerControlledBundle(env,customerId,catalog,source){
@@ -1185,10 +1186,93 @@ async function handleStripeDisputeEvent(env,ev,dispute){
  }
  return {handled:false,reason:"unsupported_dispute_event"};
 }
+
+async function processCustomerAutoTopup(env,customerId,trigger="balance_low"){
+ const settings=await env.DB.prepare("SELECT * FROM avr_customer_auto_topup_settings WHERE customer_id=? AND enabled=1 LIMIT 1").bind(customerId).first();
+ if(!settings)return {attempted:false,reason:"disabled"};
+ const profile=await customerControlledBillingProfile(env,customerId);
+ if(!profile||profile.billing_model!=="customer_controlled_v1"||!customerControlledMembershipActive(profile)||profile.service_status!=="active")return {attempted:false,reason:"membership_inactive"};
+ const balance=await customerControlledBalance(env,customerId);
+ if(balance.disputedSeconds>0)return {attempted:false,reason:"balance_under_review"};
+ const thresholdSeconds=Math.max(1,Number(settings.threshold_minutes||50))*60;
+ if(balance.availableSeconds+balance.includedAvailableSeconds>thresholdSeconds)return {attempted:false,reason:"above_threshold"};
+ const catalog=await env.DB.prepare("SELECT * FROM avr_billing_catalog WHERE catalog_key=? AND item_type='minute_bundle' AND billing_type='one_time' AND status='active' AND is_public=1 LIMIT 1").bind(settings.catalog_key).first();
+ if(!catalog)return {attempted:false,reason:"topup_package_unavailable"};
+ const baseMinutes=Math.floor(Number(catalog.minutes_granted||0));
+ if(![100,300,600].includes(baseMinutes))return {attempted:false,reason:"topup_package_invalid"};
+ const bonusMinutes=baseMinutes>=600?Math.floor(baseMinutes*0.10):0,totalMinutes=baseMinutes+bonusMinutes,amountCents=baseMinutes*39;
+ const monthKey=new Date().toISOString().slice(0,7),monthlyLimit=Math.max(0,Number(settings.monthly_limit_cents||0));
+ const currentSpent=settings.current_month_key===monthKey?Number(settings.current_month_spent_cents||0):0;
+ if(currentSpent+amountCents>monthlyLimit)return {attempted:false,reason:"monthly_limit_reached"};
+ const now=new Date().toISOString(),cooldown=new Date(Date.now()-10*60*1000).toISOString();
+ const lock=await env.DB.prepare("UPDATE avr_customer_auto_topup_settings SET current_month_key=?,current_month_spent_cents=CASE WHEN current_month_key=? THEN current_month_spent_cents+? ELSE ? END,last_attempt_at=?,updated_at=? WHERE customer_id=? AND enabled=1 AND (last_attempt_at IS NULL OR last_attempt_at<?)").bind(monthKey,monthKey,amountCents,amountCents,now,now,customerId,cooldown).run();
+ if(Number(lock?.meta?.changes||0)!==1)return {attempted:false,reason:"another_attempt_or_cooldown"};
+ const customer=await env.DB.prepare("SELECT stripe_customer_id FROM avr_customers WHERE id=? LIMIT 1").bind(customerId).first();
+ const attemptId=crypto.randomUUID(),idempotencyKey="star69ai-auto-topup-"+attemptId;
+ await env.DB.prepare("INSERT INTO avr_customer_auto_topup_attempts(attempt_id,customer_id,catalog_key,idempotency_key,base_minutes,bonus_minutes,total_minutes,amount_cents,period_key,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,'pending',?,?)").bind(attemptId,customerId,catalog.catalog_key,idempotencyKey,baseMinutes,bonusMinutes,totalMinutes,amountCents,monthKey,now,now).run();
+ try{
+  if(!customer?.stripe_customer_id)throw Error("stripe_customer_not_found");
+  const stripeCustomer=await stripeRequest(env,"customers/"+encodeURIComponent(customer.stripe_customer_id),{},"GET");
+  const rawPaymentMethod=stripeCustomer.invoice_settings?.default_payment_method;
+  const paymentMethodId=typeof rawPaymentMethod==="string"?rawPaymentMethod:rawPaymentMethod?.id||null;
+  if(!paymentMethodId)throw Error("saved_default_payment_method_required");
+  const intent=await stripeRequest(env,"payment_intents",{
+   amount:amountCents,currency:"usd",customer:customer.stripe_customer_id,payment_method:paymentMethodId,
+   confirm:"true",off_session:"true",description:"Star69AI automatic minute top-up",
+   "metadata[pricing_model_version]":"customer_controlled_v1","metadata[avr_customer_id]":customerId,
+   "metadata[auto_topup_attempt_id]":attemptId,"metadata[catalog_key]":catalog.catalog_key,
+   "metadata[base_minutes]":baseMinutes,"metadata[bonus_minutes]":bonusMinutes,"metadata[total_minutes]":totalMinutes
+  },"POST",idempotencyKey);
+  if(intent.status==="succeeded"){
+   await env.DB.prepare("UPDATE avr_customer_auto_topup_attempts SET stripe_payment_intent_id=?,status='processing',updated_at=? WHERE attempt_id=?").bind(intent.id, new Date().toISOString(),attemptId).run();
+   return {attempted:true,status:"processing",attemptId};
+  }
+  if(intent.status==="processing"){
+   await env.DB.prepare("UPDATE avr_customer_auto_topup_attempts SET stripe_payment_intent_id=?,status='processing',updated_at=? WHERE attempt_id=?").bind(intent.id,new Date().toISOString(),attemptId).run();
+   return {attempted:true,status:"processing",attemptId};
+  }
+  const requiresAction=intent.status==="requires_action";
+  await env.DB.batch([
+   env.DB.prepare("UPDATE avr_customer_auto_topup_attempts SET stripe_payment_intent_id=?,status=?,failure_code=?,failure_message=?,updated_at=? WHERE attempt_id=?").bind(intent.id,requiresAction?"requires_action":"failed",intent.status||"payment_not_completed",requiresAction?"Your card requires additional authentication. Update your payment method and re-enable automatic top-up.":"The saved payment method did not complete the automatic purchase.",new Date().toISOString(),attemptId),
+   env.DB.prepare("UPDATE avr_customer_auto_topup_settings SET enabled=0,current_month_spent_cents=MAX(0,current_month_spent_cents-?),updated_at=? WHERE customer_id=?").bind(amountCents,new Date().toISOString(),customerId)
+  ]);
+  return {attempted:true,status:requiresAction?"requires_action":"failed",attemptId};
+ }catch(error){
+  const message=String(error?.message||"automatic_topup_failed").slice(0,240),nowFail=new Date().toISOString();
+  await env.DB.batch([
+   env.DB.prepare("UPDATE avr_customer_auto_topup_attempts SET status='failed',failure_code=?,failure_message=?,updated_at=? WHERE attempt_id=?").bind(message.includes("saved_default")?"payment_method_missing":"payment_failed",message,nowFail,attemptId),
+   env.DB.prepare("UPDATE avr_customer_auto_topup_settings SET enabled=0,current_month_spent_cents=MAX(0,current_month_spent_cents-?),updated_at=? WHERE customer_id=?").bind(amountCents,nowFail,customerId)
+  ]);
+  console.error("customer_auto_topup_failed",customerId,attemptId,message);
+  return {attempted:true,status:"failed",attemptId};
+ }
+}
+
 async function stripeWebhook(req,env){const raw=await req.text(),sig=req.headers.get("Stripe-Signature")||"",secret=env.STRIPE_WEBHOOK_SECRET;if(!secret)throw Error("stripe_webhook_secret_missing");const parts=Object.fromEntries(sig.split(",").map(x=>x.split("=").map(y=>y.trim()))),ts=parts.t;if(!ts||!parts.v1||Math.abs(Date.now()/1000-Number(ts))>300)throw Error("invalid_stripe_signature");const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);const mac=new Uint8Array(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(ts+"."+raw)));const hex=Array.from(mac,x=>x.toString(16).padStart(2,"0")).join("");if(hex!==parts.v1)throw Error("invalid_stripe_signature");
  const ev=JSON.parse(raw);const seen=await env.DB.prepare("SELECT event_id FROM avr_webhook_events WHERE provider='stripe' AND event_id=?").bind(ev.id).first();if(seen)return {received:true,duplicate:true};
  
  const o=ev.data?.object||{},customerId=o.metadata?.avr_customer_id||null,stripeCustomer=o.customer||o.customer_id||null;
+
+ if(ev.type==="payment_intent.succeeded"&&o.metadata?.auto_topup_attempt_id){
+  const attempt=await env.DB.prepare("SELECT * FROM avr_customer_auto_topup_attempts WHERE attempt_id=? LIMIT 1").bind(String(o.metadata.auto_topup_attempt_id)).first();
+  if(attempt&&attempt.status!=="succeeded"){
+   const catalog=await env.DB.prepare("SELECT * FROM avr_billing_catalog WHERE catalog_key=? AND item_type='minute_bundle' LIMIT 1").bind(attempt.catalog_key).first();
+   if(!catalog)throw Error("auto_topup_catalog_item_missing");
+   const totalMinutes=Math.max(1,Number(attempt.total_minutes||o.metadata.total_minutes||0));
+   await creditCustomerControlledBundle(env,attempt.customer_id,{...catalog,minutes_granted:totalMinutes},{paymentIntentId:o.id,amountCents:Number(o.amount_received||o.amount||attempt.amount_cents),currency:o.currency||"usd",eventId:ev.id,idempotencyKey:"stripe:auto-topup:"+attempt.attempt_id});
+   await env.DB.prepare("UPDATE avr_customer_auto_topup_attempts SET stripe_payment_intent_id=?,status='succeeded',failure_code=NULL,failure_message=NULL,updated_at=? WHERE attempt_id=?").bind(o.id,new Date().toISOString(),attempt.attempt_id).run();
+  }
+ }
+ if((ev.type==="payment_intent.payment_failed"||ev.type==="payment_intent.canceled")&&o.metadata?.auto_topup_attempt_id){
+  const attempt=await env.DB.prepare("SELECT * FROM avr_customer_auto_topup_attempts WHERE attempt_id=? LIMIT 1").bind(String(o.metadata.auto_topup_attempt_id)).first();
+  if(attempt&&attempt.status!=="succeeded"){
+   const failedAt=new Date().toISOString(),failedStatus=ev.type==="payment_intent.canceled"?"canceled":"failed";
+   await env.DB.batch([
+    env.DB.prepare("UPDATE avr_customer_auto_topup_attempts SET stripe_payment_intent_id=?,status=?,failure_code=?,failure_message=?,updated_at=? WHERE attempt_id=?").bind(o.id,failedStatus,o.last_payment_error?.code||failedStatus,String(o.last_payment_error?.message||"Automatic top-up payment did not complete.").slice(0,240),failedAt,attempt.attempt_id),
+    env.DB.prepare("UPDATE avr_customer_auto_topup_settings SET enabled=0,current_month_spent_cents=MAX(0,current_month_spent_cents-?),updated_at=? WHERE customer_id=?").bind(Number(attempt.amount_cents||0),failedAt,attempt.customer_id)
+   ]);
+  }
+ }
  if(ev.type==="charge.refunded")await applyCustomerControlledBundleRefund(env,ev,o);
  if(ev.type==="charge.dispute.created"||ev.type==="charge.dispute.closed")await handleStripeDisputeEvent(env,ev,o);
  if((ev.type==="checkout.session.expired"||ev.type==="checkout.session.async_payment_failed")&&o.metadata?.billing_intent_id){
@@ -1231,7 +1315,7 @@ async function stripeWebhook(req,env){const raw=await req.text(),sig=req.headers
    if(o.mode==="payment"&&intent.bundle_key){
     const catalog=await env.DB.prepare("SELECT * FROM avr_billing_catalog WHERE catalog_key=? AND item_type='minute_bundle' AND status='active' AND is_public=1 LIMIT 1").bind(intent.bundle_key).first();
     if(!catalog)throw Error("paid_minute_bundle_catalog_item_missing");
-    await creditCustomerControlledBundle(env,customerId,catalog,{checkoutSessionId:o.id,paymentIntentId:typeof o.payment_intent==="string"?o.payment_intent:o.payment_intent?.id||null,amountCents:Number(o.amount_total||0),currency:o.currency||"usd",eventId:ev.id,idempotencyKey:"stripe:checkout-session:"+o.id+":bundle-credit"});
+    const baseMinutes=Math.max(1,Number(snapshot.bundle?.minutesGranted||catalog.minutes_granted||0)),bonusMinutes=baseMinutes>=600?Math.floor(baseMinutes*0.10):0;await creditCustomerControlledBundle(env,customerId,{...catalog,minutes_granted:baseMinutes+bonusMinutes},{checkoutSessionId:o.id,paymentIntentId:typeof o.payment_intent==="string"?o.payment_intent:o.payment_intent?.id||null,amountCents:Number(o.amount_total||0),currency:o.currency||"usd",eventId:ev.id,idempotencyKey:"stripe:checkout-session:"+o.id+":bundle-credit"});
    }
   }else if(paymentConfirmed){
    const selectedPlan=o.metadata?.plan_key||null;
@@ -2386,6 +2470,52 @@ async function route(req,env){
     env.DB.prepare("INSERT INTO avr_billing_consent_events(event_id,customer_id,event_type,affirmative_action,actor_type,actor_id,request_reference,payload_json) VALUES(?,?,?,?,?,?,?,?)").bind(eventId,c.id,eventType,p.callsEnabled?"Customer explicitly re-enabled inbound AI calls":"Customer explicitly disabled inbound AI calls","customer",String(u.id||"").slice(0,120),crypto.randomUUID(),JSON.stringify({callsEnabled:p.callsEnabled}))
    ]);
    return json({saved:true,callsEnabled:p.callsEnabled},200,origin,env);
+  }
+
+  if(path==="/api/client/billing/customer-controlled/auto-topup"&&req.method==="GET"){
+   const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);
+   const [settings,attempts]=await Promise.all([
+    env.DB.prepare("SELECT enabled,catalog_key,threshold_minutes,monthly_limit_cents,current_month_key,current_month_spent_cents,last_attempt_at,consent_version,consented_at FROM avr_customer_auto_topup_settings WHERE customer_id=? LIMIT 1").bind(c.id).first(),
+    env.DB.prepare("SELECT attempt_id,base_minutes,bonus_minutes,total_minutes,amount_cents,status,failure_message,created_at,updated_at FROM avr_customer_auto_topup_attempts WHERE customer_id=? ORDER BY created_at DESC LIMIT 10").bind(c.id).all()
+   ]);
+   return json({settings:settings||{enabled:0,catalog_key:"minutes_600",threshold_minutes:50,monthly_limit_cents:50000,current_month_spent_cents:0},attempts:attempts.results||[]},200,origin,env);
+  }
+  if(path==="/api/client/billing/customer-controlled/auto-topup"&&req.method==="PATCH"){
+   const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);
+   if(!customerControlledBillingEnabled(env))throw Error("customer_controlled_billing_not_enabled");
+   const p=await body(req,3000),now=new Date().toISOString(),profile=await customerControlledBillingProfile(env,c.id);
+   if(p.enabled===false){
+    await env.DB.batch([
+     env.DB.prepare("UPDATE avr_customer_auto_topup_settings SET enabled=0,updated_at=? WHERE customer_id=?").bind(now,c.id),
+     env.DB.prepare("INSERT INTO avr_billing_consent_events(event_id,customer_id,event_type,affirmative_action,actor_type,actor_id,request_reference,payload_json) VALUES(?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),c.id,"auto_topup_opt_out","Customer disabled automatic minute top-up","customer",String(u.id||"").slice(0,120),crypto.randomUUID(),JSON.stringify({enabled:false}))
+    ]);
+    return json({saved:true,enabled:false},200,origin,env);
+   }
+   if(p.enabled!==true)throw Error("auto_topup_enabled_boolean_required");
+   if(!profile||profile.billing_model!=="customer_controlled_v1"||!customerControlledMembershipActive(profile)||profile.service_status!=="active")throw Error("active_membership_required_for_auto_topup");
+   const balance=await customerControlledBalance(env,c.id);if(balance.disputedSeconds>0)throw Error("minute_balance_under_review");
+   const catalogKey=String(p.catalogKey||""),threshold=Number(p.thresholdMinutes),cap=Number(p.monthlyLimitCents);
+   if(!["minutes_100","minutes_300","minutes_600"].includes(catalogKey))throw Error("invalid_auto_topup_package");
+   if(![25,50,100,200].includes(threshold))throw Error("invalid_auto_topup_threshold");
+   if(![25000,50000,100000,200000].includes(cap))throw Error("invalid_auto_topup_monthly_limit");
+   const catalog=await env.DB.prepare("SELECT * FROM avr_billing_catalog WHERE catalog_key=? AND item_type='minute_bundle' AND billing_type='one_time' AND status='active' AND is_public=1 LIMIT 1").bind(catalogKey).first();
+   if(!catalog)throw Error("auto_topup_package_not_available");
+   const baseMinutes=Number(catalog.minutes_granted||0),amountCents=baseMinutes*39;
+   if(cap<amountCents)throw Error("monthly_limit_must_cover_one_topup");
+   const customer=await env.DB.prepare("SELECT stripe_customer_id FROM avr_customers WHERE id=? LIMIT 1").bind(c.id).first();
+   if(!customer?.stripe_customer_id)throw Error("stripe_customer_not_found");
+   const stripeCustomer=await stripeRequest(env,"customers/"+encodeURIComponent(customer.stripe_customer_id),{},"GET");
+   const defaultPm=stripeCustomer.invoice_settings?.default_payment_method;
+   if(!(typeof defaultPm==="string"?defaultPm:defaultPm?.id))throw Error("saved_default_payment_method_required_use_billing_portal");
+   const monthKey=now.slice(0,7),existing=await env.DB.prepare("SELECT customer_id FROM avr_customer_auto_topup_settings WHERE customer_id=? LIMIT 1").bind(c.id).first();
+   const consentVersion="star69ai-auto-topup-2026-12-07-v1",payload={enabled:true,catalogKey,baseMinutes,priceCents:amountCents,bonusPercent:baseMinutes>=600?10:0,thresholdMinutes:threshold,monthlyLimitCents:cap,monthlyLimitDisplay:"USD cents",expiresAfterMonths:12};
+   if(existing){
+    await env.DB.prepare("UPDATE avr_customer_auto_topup_settings SET enabled=1,catalog_key=?,threshold_minutes=?,monthly_limit_cents=?,current_month_key=CASE WHEN current_month_key=? THEN current_month_key ELSE ? END,current_month_spent_cents=CASE WHEN current_month_key=? THEN current_month_spent_cents ELSE 0 END,bonus_percent=10,consent_version=?,consented_at=?,updated_at=? WHERE customer_id=?").bind(catalogKey,threshold,cap,monthKey,monthKey,monthKey,consentVersion,now,now,c.id).run();
+   }else{
+    await env.DB.prepare("INSERT INTO avr_customer_auto_topup_settings(customer_id,enabled,catalog_key,threshold_minutes,monthly_limit_cents,current_month_key,current_month_spent_cents,bonus_percent,consent_version,consented_at,updated_at) VALUES(?,1,?,?,?, ?,0,10,?,?,?)").bind(c.id,catalogKey,threshold,cap,monthKey,consentVersion,now,now).run();
+   }
+   await env.DB.prepare("INSERT INTO avr_billing_consent_events(event_id,customer_id,event_type,affirmative_action,terms_version,actor_type,actor_id,request_reference,payload_json) VALUES(?,?,?,?,?,'customer',?,?,?)").bind(crypto.randomUUID(),c.id,"auto_topup_opt_in","Customer authorized off-session automatic minute purchases at the selected threshold, package size and monthly spending cap",consentVersion,String(u.id||"").slice(0,120),crypto.randomUUID(),JSON.stringify(payload)).run();
+   return json({saved:true,enabled:true,settings:payload},200,origin,env);
   }
   if(path==="/api/billing/portal"&&req.method==="POST"){const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c?.stripe_customer_id)throw Error("stripe_customer_not_found");const s=await stripeRequest(env,"billing_portal/sessions",{customer:c.stripe_customer_id,return_url:"https://star69ai.com/client/" });return json({url:s.url},200,origin,env)}
   if(path==="/api/client/crew/tasks"&&req.method==="GET"){

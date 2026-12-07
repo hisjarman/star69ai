@@ -232,3 +232,18 @@ assert "Keep stale reservations held for reconciliation" in stale_reservations
 assert "releaseCustomerControlledReservation" not in stale_reservations
 assert "retell_call_end_reconciliation_required" in stale_reservations
 print("PASS: five-minute pooled, tenant-isolated, non-billable courtesy reserve and paid-first call admission.")
+
+# Customer-facing offer consistency: 400 minutes, one-time setup, first three
+# standard integrations included, and the published $250 bundle is 1,200 minutes.
+pricing_copy = (ROOT / "pricing.html").read_text(encoding="utf-8").lower()
+terms_copy = (ROOT / "terms.html").read_text(encoding="utf-8").lower()
+portal_copy = (ROOT / "client" / "index.html").read_text(encoding="utf-8").lower()
+assert "400 voice minutes included every paid month" in pricing_copy
+assert "$69 one-time setup" in pricing_copy
+assert "first three supported standard integrations" in pricing_copy
+assert "up to three supported standard integrations" in terms_copy
+assert "1,200 minutes for $250" in terms_copy
+assert "1,400 minutes for $250" not in terms_copy
+assert "400 included minutes and a $69 one-time setup fee" in portal_copy
+assert "200 included minutes" not in portal_copy
+assert "a $69 monthly setup fee" not in portal_copy

@@ -1037,7 +1037,7 @@ async function createCustomerControlledCheckout(user,customer,p,env){
     env.DB.prepare("SELECT id FROM avr_setup_invoices WHERE customer_id=? AND status='paid' AND amount_due_cents=6900 AND lower(admin_note) LIKE '%paypal%' ORDER BY paid_at DESC LIMIT 1").bind(customer.id).first(),
     env.DB.prepare("SELECT payment_id FROM avr_customer_setup_fee_payments WHERE customer_id=? AND status='paid' LIMIT 1").bind(customer.id).first()
    ]);
-   if(!setupPayment&&!setupInvoice&&!customerSetupPayment)throw Error("paypal_setup_payment_required_before_subscription");
+   if(Number(customer.setup_fee_paid)!==1&&!setupPayment&&!setupInvoice&&!customerSetupPayment)throw Error("paypal_setup_payment_required_before_subscription");
    const onboardingId=String(p.onboardingId||"").trim();
    if(onboardingId){
     const onboarding=await env.DB.prepare("SELECT id,demo_approved,setup_status,plan_payment_status,plan_payment_provider,billing_cadence FROM avr_paid_onboardings WHERE id=? AND customer_id=? LIMIT 1").bind(onboardingId,customer.id).first();
@@ -2490,7 +2490,7 @@ async function route(req,env){
     env.DB.prepare("SELECT payment_id FROM avr_customer_setup_fee_payments WHERE customer_id=? AND status='paid' LIMIT 1").bind(c.id).first(),
     env.DB.prepare("SELECT id FROM avr_paid_onboardings WHERE customer_id=? AND demo_approved=1 AND setup_status='pending' AND plan_payment_status='pending' ORDER BY updated_at DESC LIMIT 1").bind(c.id).first()
    ]);
-   const setupFeePaid=!!setupPayment||!!setupInvoice||!!customerSetupPayment;
+   const setupFeePaid=Number(c.setup_fee_paid)===1||!!setupPayment||!!setupInvoice||!!customerSetupPayment;
    const setupPaymentAvailable=c.status==="active"&&!setupFeePaid&&!pendingSetupOnboarding&&!c.plan_key&&!c.stripe_subscription_id&&!isFlexCustomer(c);
    if(!profile||profile.billing_model!=="customer_controlled_v1"){
     const legacyCustomer=!!(c.plan_key||c.stripe_subscription_id||isFlexCustomer(c));

@@ -63,6 +63,8 @@ assert '"cron":"17 6 * * *"' in deploy_workflow
 
 # Stripe portal plan changes use one product per monthly price and the webhook syncs
 # the selected price into the membership record and included-minute allowance.
+assert "prod_Vle8NqZr6aV1Lc" in plan_change_migration
+assert "prod_Vle8QIqwcFEx4Y" in plan_change_migration
 assert "price_1Uk6qWHY3UnchZwdxQYqvMEU" in plan_change_migration
 assert "price_1Uk6qZHY3UnchZwd8rla5QqS" in plan_change_migration
 assert "currentPriceCatalog" in worker

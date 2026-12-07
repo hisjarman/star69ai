@@ -79,7 +79,7 @@ assert "purchased minute vault credits expire 12 months after purchase" in prici
 assert "purchased minute vault credits expire 12 months after purchase" in checkout_html.lower()
 assert "purchased minute vault credits expire 12 months after purchase" in portal.lower()
 assert "purchased minutes" in terms.lower() and "expire 12 months after the successful purchase timestamp" in terms.lower()
-assert "100 minutes" in pricing and "$49" in pricing and "$0.49 per minute" in pricing
+assert "100 minutes" in pricing and "$39" in pricing and "$0.39 per minute" in pricing
 assert "including after membership cancellation" in pricing.lower()
 assert "async function expireCustomerControlledBundles" in worker
 assert "minute_bundle_reservations" in worker
@@ -90,9 +90,9 @@ assert "await expireCustomerControlledBundles(env,customerId);" in worker
 assert "includedNextGrantAt" in portal_js
 assert "unused included minutes expire" in portal.lower()
 assert "unused included minutes expire" in terms.lower()
-assert "100/$49" in checkout_html and "300/$129" in checkout_html and "600/$234" in checkout_html
-assert "100 minutes $49" in get_started and "300 minutes $129" in get_started and "600 minutes $234" in get_started
-assert "100 minutes" in fair_pricing and "$49" in fair_pricing and "600 minutes" in fair_pricing and "$234" in fair_pricing
+assert "100/$39" in checkout_html and "300/$117" in checkout_html and "600/$234" in checkout_html
+assert "100 minutes $39" in get_started and "300 minutes $117" in get_started and "600 minutes $234" in get_started
+assert "100 minutes" in fair_pricing and "$39" in fair_pricing and "300 minutes" in fair_pricing and "$117" in fair_pricing and "600 minutes" in fair_pricing and "$234" in fair_pricing
 assert "tax" not in pricing.lower() and "tax" not in fair_pricing.lower()
 
 print("Minute Vault 12-month purchased-credit expiry and Call Shield fail-closed contract checks passed.")

@@ -27,7 +27,7 @@ async function clerkUser(req,env){
 async function requireAdmin(req,env){const u=await clerkUser(req,env),allowed=(env.ADMIN_EMAILS||"").split(",").map(x=>x.trim().toLowerCase());if(!allowed.includes(u.email))throw Error("admin_access_required");return u}
 function fail(e,origin,env){const m=e?.message||"request_failed",status=["legacy_public_subscription_checkout_retired","legacy_plan_checkout_retired","legacy_flex_wallet_retired"].includes(m)?410:m==="admin_access_required"||m==="customer_account_already_linked"||m==="customer_controlled_catalog_admin_disabled"||m==="customer_controlled_stripe_testmode_only"||m==="active_customer_account_required"?403:m==="customer_email_already_exists"||m==="clerk_user_already_linked"||m==="clerk_user_identity_email_mismatch"||m==="customer_email_already_exists"||m==="clerk_user_already_linked"||m==="clerk_user_identity_email_mismatch"||m==="customer_account_match_ambiguous_contact_support"||m==="legacy_billing_migration_required"||m==="membership_status_requires_billing_action"||m==="membership_checkout_already_pending"||m==="recurring_bundle_already_active_or_pending"||m==="addon_already_active_or_pending"||m==="addon_checkout_already_pending"||m==="minute_balance_under_review"||m==="customer_controlled_tax_config_required"||m==="catalog_price_already_exists"||m==="create_stripe_product_first"||m==="catalog_product_and_price_required"||m==="quote_only_catalog_item_has_no_fixed_price"||m==="usage_addon_requires_metered_billing"||m==="catalog_item_not_fixed_price_activatable"||m==="minute_bundle_catalog_item_not_available"||m==="membership_catalog_item_not_available"||m==="existing_billing_agreement_requires_support"||m==="setup_payment_available_in_onboarding"||m==="setup_fee_payment_state_conflict"||m==="paypal_setup_payment_required_before_subscription"?409:m==="customer_controlled_billing_not_enabled"||m==="clerk_backend_not_configured"||m==="call_email_not_configured_contact_support"||m==="email_sender_not_configured_check_resend"||m==="email_provider_temporarily_unavailable_try_again"?503:m==="email_provider_rate_limited_try_again"?429:m==="email_provider_rejected_request_contact_support"?502:m==="sign_in_required"||m.includes("session")||m.includes("signature")?401:m==="email_verification_required"?403:400;return json({error:m},status,origin,env)}
 async function body(req,max=20000){const t=await req.text();if(t.length>max)throw Error("payload_too_large");try{return JSON.parse(t)}catch{throw Error("invalid_json")}}
-const planInfo={membership_99:{name:"Star69AI Membership",price:99,minutes:400,priceEnv:"STRIPE_PRICE_MEMBERSHIP_MONTHLY"},starter:{name:"Star69AI Membership",price:99,minutes:400,priceEnv:"STRIPE_PRICE_MEMBERSHIP_MONTHLY"},growth:{name:"Star69AI Membership",price:99,minutes:400,priceEnv:"STRIPE_PRICE_MEMBERSHIP_MONTHLY"},pro:{name:"Star69AI Membership",price:99,minutes:400,priceEnv:"STRIPE_PRICE_MEMBERSHIP_MONTHLY"}};
+const planInfo={membership_99:{name:"Retired legacy membership",price:99,minutes:400,priceEnv:"STRIPE_PRICE_MEMBERSHIP_MONTHLY"},starter:{name:"Starter",price:99,minutes:400,priceEnv:"STRIPE_PRICE_MEMBERSHIP_MONTHLY"},growth:{name:"Growth",price:249,minutes:1000,priceEnv:"STRIPE_PRICE_MEMBERSHIP_GROWTH"},pro:{name:"Scale",price:499,minutes:2000,priceEnv:"STRIPE_PRICE_MEMBERSHIP_SCALE"}};
 async function clientStripePlanPrice(env,customer){
  if(!customer||isFlexCustomer(customer)||!env.STRIPE_SECRET_KEY)return null;
  let price=null;
@@ -38,9 +38,10 @@ async function clientStripePlanPrice(env,customer){
   }catch(error){console.error("client_stripe_subscription_price_lookup_failed",customer.plan_key,String(error?.message||"stripe_subscription_lookup_failed"))}
  }
  if(!price||!Number.isFinite(Number(price.unit_amount))){
-  const plan=planInfo[customer.plan_key],priceId=plan?env[plan.priceEnv]:null;
-  if(priceId){
-   try{price=await stripeRequest(env,"prices/"+encodeURIComponent(priceId)+"?expand[]=product",{},"GET")}
+  const catalogKey=customer.plan_key==="pro"?"membership_scale":customer.plan_key==="growth"?"membership_growth":"membership_starter";
+  const catalog=await env.DB.prepare("SELECT stripe_price_id FROM avr_billing_catalog WHERE catalog_key=? AND item_type='membership' LIMIT 1").bind(catalogKey).first();
+  if(catalog?.stripe_price_id){
+   try{price=await stripeRequest(env,"prices/"+encodeURIComponent(catalog.stripe_price_id)+"?expand[]=product",{},"GET")}
    catch(error){console.error("client_stripe_catalog_price_lookup_failed",customer.plan_key,String(error?.message||"stripe_price_lookup_failed"))}
   }
  }
@@ -843,7 +844,7 @@ async function startPublicCheckout(req,env,origin){
  if(String(p.promoCode||"").trim())throw Error("promotions_not_available");
  if(contact.length<2||business.length<2||phone.length<5||! /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)||industry.length<2)throw Error("complete_contact_business_and_industry_details_required");
  if(plan==="flex"){if(String(p.promoCode||"").trim())throw Error("promotion_only_for_monthly_plans");return await startPublicFlexSignup(p,env,contact,email,phone,business,industry,req,human);}
- if(!planInfo[plan]||!["monthly","six_month","annual"].includes(cadence))throw Error("valid_subscription_plan_required");
+ if(!planInfo[plan]||!["monthly"].includes(cadence))throw Error("valid_monthly_subscription_plan_required");
  requireCheckoutAcknowledgements(p);
  if(!env.RETELL_API_KEY||!env.CLERK_SECRET_KEY)throw Error("automated_demo_and_account_provisioning_not_configured");
  const existing=await env.DB.prepare("SELECT id,status,subscription_status FROM avr_customers WHERE lower(email)=? LIMIT 1").bind(email).first();
@@ -855,21 +856,20 @@ async function startPublicCheckout(req,env,origin){
   if(referral){affiliateId=referral.id;offerMode=referral.offer_mode==="discount"?"discount":"standard"}
  }
  const promoCode="";
- const prepaidTotals={starter:{six_month:49500,annual:99000},growth:{six_month:49500,annual:99000},pro:{six_month:49500,annual:99000}};
- const prepaidCents=cadence==="monthly"?0:Number(prepaidTotals[plan][cadence]);
- const setupCents=cadence==="monthly"?6900:0;
- if(cadence==="monthly"){
-  if(!env.STRIPE_SECRET_KEY||!env.STRIPE_WEBHOOK_SECRET)throw Error("stripe_monthly_billing_not_fully_configured");
-  const monthlyPriceId=env[planInfo[plan].priceEnv];if(!monthlyPriceId)throw Error("stripe_price_id_missing_"+plan);
-  const configuredPrice=await stripeRequest(env,"prices/"+encodeURIComponent(monthlyPriceId),{},"GET");
-  if(!configuredPrice.active||configuredPrice.currency!=="usd"||Number(configuredPrice.unit_amount)!==Number(planInfo[plan].price)*100||configuredPrice.recurring?.interval!=="month"||Number(configuredPrice.recurring?.interval_count||1)!==1)throw Error("stripe_monthly_price_configuration_mismatch");
+ const prepaidCents=0,setupCents=6900;
+ if(!env.STRIPE_SECRET_KEY||!env.STRIPE_WEBHOOK_SECRET)throw Error("stripe_monthly_billing_not_fully_configured");
+ const catalogKey=plan==="pro"?"membership_scale":"membership_"+plan;
+ const monthlyCatalog=await env.DB.prepare("SELECT * FROM avr_billing_catalog WHERE catalog_key=? AND item_type='membership' AND billing_type='recurring' AND status='active' AND is_public=1 LIMIT 1").bind(catalogKey).first();
+ if(!monthlyCatalog)throw Error("stripe_monthly_catalog_item_missing_"+plan);
+ await verifyCustomerControlledStripePrice(env,monthlyCatalog);
+ if(affiliateId&&offerMode==="discount"){
   if(affiliateId&&offerMode==="discount"){
    if(!env.STRIPE_COUPON_PARTNER15)throw Error("partner_offer_not_configured");
    const coupon=await stripeRequest(env,"coupons/"+encodeURIComponent(env.STRIPE_COUPON_PARTNER15),{},"GET");
    if(coupon.valid===false)throw Error("partner_offer_not_active");
   }
  }
- const paymentProvider=cadence==="monthly"?"stripe":"paypal",orderPurpose=cadence==="monthly"?"setup_fee":"prepaid_plan";
+ const paymentProvider="stripe",orderPurpose="setup_fee";
  const now=new Date().toISOString(),customerId=crypto.randomUUID(),leadId=crypto.randomUUID(),onboardingId=crypto.randomUUID(),statusToken=crypto.randomUUID()+crypto.randomUUID();
  const discovery={website:String(p.website||"").slice(0,500),serviceArea:String(p.serviceArea||"").slice(0,1200),services:String(p.services||"").slice(0,4000),callVolume:String(p.callVolume||"").slice(0,120),hours:String(p.hours||"").slice(0,1000),callTasks:String(p.callTasks||"").slice(0,4000),faqs:String(p.faqs||"").slice(0,4000),recordingPreference:String(p.recordingPreference||"").slice(0,500),additionalNeeds:Array.isArray(p.additionalNeeds)?p.additionalNeeds.slice(0,20).map(x=>String(x).slice(0,180)):[],outboundAiCalls:String(p.outboundAiCalls||"").slice(0,500),automatedSms:String(p.automatedSms||"").slice(0,500),humanEscalation:String(p.humanEscalation||"").slice(0,1000),phoneSetup:String(p.phoneSetup||"").slice(0,300),planInterest:plan,billingPreference:cadence,notes:String(p.notes||"").slice(0,4000),privacyNoticeAcknowledged:p.privacyAccepted===true,submittedAt:now};
  await env.DB.prepare("INSERT INTO avr_customers(id,business_name,contact_name,email,phone,status,plan_key,affiliate_partner_id,affiliate_offer_mode,billing_cadence,promo_code,admin_notes,created_at,updated_at) VALUES(?,?,?,?,?,'pending',NULL,?,?,?,?,?,?,?)").bind(customerId,business,contact,email,phone,affiliateId,offerMode,cadence,promoCode||null,"Demo requested. No live phone number or production routing is active until the customer approves the demo, required payment is verified and managed setup is complete.",now,now).run();

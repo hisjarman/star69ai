@@ -463,7 +463,7 @@ async function creditCustomerControlledBundle(env,customerId,catalog,source){
  const checkoutSessionId=source.checkoutSessionId||null,invoiceId=source.invoiceId||null,lineId=source.invoiceLineId||null,subscriptionId=source.subscriptionId||null,subscriptionItemId=source.subscriptionItemId||null,paymentIntentId=source.paymentIntentId||null,eventId=source.eventId||null;
  const idempotencyKey=String(source.idempotencyKey||"");
  if(!idempotencyKey)throw Error("minute_bundle_idempotency_key_required");
- const purchaseType="one_time",sourceType=lineId?"stripe_invoice_line":"stripe_checkout_session",sourceReference=lineId||checkoutSessionId||invoiceId||idempotencyKey;
+ const purchaseType="one_time",sourceType=lineId?"stripe_invoice_line":checkoutSessionId?"stripe_checkout_session":"system",sourceReference=lineId||checkoutSessionId||invoiceId||idempotencyKey;
  const detail=JSON.stringify({catalogKey:catalog.catalog_key,minutesGranted:minutes,baseMinutes:Number(source.baseMinutes||minutes),bonusMinutes:Number(source.bonusMinutes||Math.max(0,minutes-Number(source.baseMinutes||minutes))),sourceType,invoiceId,lineId,checkoutSessionId,paymentIntentId,eventId});
  const results=await env.DB.batch([
   env.DB.prepare("INSERT OR IGNORE INTO avr_minute_balances(customer_id) VALUES(?)").bind(customerId),
@@ -1188,6 +1188,7 @@ async function handleStripeDisputeEvent(env,ev,dispute){
 }
 
 async function processCustomerAutoTopup(env,customerId,trigger="balance_low"){
+ if(!customerControlledBillingEnabled(env))return {attempted:false,reason:"billing_disabled"};
  const settings=await env.DB.prepare("SELECT * FROM avr_customer_auto_topup_settings WHERE customer_id=? AND enabled=1 LIMIT 1").bind(customerId).first();
  if(!settings)return {attempted:false,reason:"disabled"};
  const profile=await customerControlledBillingProfile(env,customerId);
@@ -1237,16 +1238,17 @@ async function processCustomerAutoTopup(env,customerId,trigger="balance_low"){
    return {attempted:true,status:"processing",attemptId};
   }
   const requiresAction=intent.status==="requires_action";
+  const failedAt=new Date().toISOString();
   await env.DB.batch([
-   env.DB.prepare("UPDATE avr_customer_auto_topup_attempts SET stripe_payment_intent_id=?,status=?,failure_code=?,failure_message=?,updated_at=? WHERE attempt_id=?").bind(intent.id,requiresAction?"requires_action":"failed",intent.status||"payment_not_completed",requiresAction?"Your card requires additional authentication. Update your payment method and re-enable automatic top-up.":"The saved payment method did not complete the automatic purchase.",new Date().toISOString(),attemptId),
-   env.DB.prepare("UPDATE avr_customer_auto_topup_settings SET enabled=0,current_month_spent_cents=MAX(0,current_month_spent_cents-?),updated_at=? WHERE customer_id=?").bind(amountCents,new Date().toISOString(),customerId)
+   env.DB.prepare("UPDATE avr_customer_auto_topup_attempts SET stripe_payment_intent_id=?,status=?,failure_code=?,failure_message=?,updated_at=? WHERE attempt_id=? AND status='pending'").bind(intent.id,requiresAction?"requires_action":"failed",intent.status||"payment_not_completed",requiresAction?"Your card requires additional authentication. Update your payment method and re-enable automatic top-up.":"The saved payment method did not complete the automatic purchase.",failedAt,attemptId),
+   env.DB.prepare("UPDATE avr_customer_auto_topup_settings SET enabled=0,current_month_spent_cents=MAX(0,current_month_spent_cents-?),updated_at=? WHERE customer_id=? AND changes()=1").bind(amountCents,failedAt,customerId)
   ]);
   return {attempted:true,status:requiresAction?"requires_action":"failed",attemptId};
  }catch(error){
   const message=String(error?.message||"automatic_topup_failed").slice(0,240),nowFail=new Date().toISOString();
   await env.DB.batch([
-   env.DB.prepare("UPDATE avr_customer_auto_topup_attempts SET status='failed',failure_code=?,failure_message=?,updated_at=? WHERE attempt_id=?").bind(message.includes("saved_default")?"payment_method_missing":"payment_failed",message,nowFail,attemptId),
-   env.DB.prepare("UPDATE avr_customer_auto_topup_settings SET enabled=0,updated_at=? WHERE customer_id=?").bind(nowFail,customerId)
+   env.DB.prepare("UPDATE avr_customer_auto_topup_attempts SET status='failed',failure_code=?,failure_message=?,updated_at=? WHERE attempt_id=? AND status IN ('pending','processing')").bind(message.includes("saved_default")?"payment_method_missing":"payment_failed",message,nowFail,attemptId),
+   env.DB.prepare("UPDATE avr_customer_auto_topup_settings SET enabled=0,updated_at=? WHERE customer_id=? AND changes()=1").bind(nowFail,customerId)
   ]);
   console.error("customer_auto_topup_failed",customerId,attemptId,message);
   return {attempted:true,status:"failed",attemptId};

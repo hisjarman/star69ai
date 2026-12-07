@@ -15,6 +15,7 @@ checks = {
     "off-session Stripe confirmation is explicit": 'off_session:"true"' in worker and 'confirm:"true"' in worker,
     "only saved default cards are used": "saved_default_payment_method_required" in worker and "invoice_settings?.default_payment_method" in worker and 'paymentMethod.type!=="card"' in worker,
     "monthly spend cap enforced": "monthly_limit_cents" in worker and "monthly_limit_reached" in worker,
+    "ambiguous Stripe outcomes retain a spend reservation": "paymentRequestStarted" in worker and "payment_result_unknown" in worker,
     "customer chooses threshold": "[25,50,100,200]" in worker,
     "customer chooses one of three packages": '["minutes_100","minutes_300","minutes_600"]' in worker,
     "top-up rate is 39 cents per base minute": "baseMinutes*39" in worker,

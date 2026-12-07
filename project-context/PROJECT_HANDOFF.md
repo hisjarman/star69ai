@@ -6,8 +6,9 @@
 - Terms provide at least 30 days' advance notice of material membership, setup or bundle price changes. Membership changes apply only to future renewal periods, with no retroactive price changes; bundle price changes apply only to future purchases and do not alter already purchased credits.
 - Added `cloudflare/migrations/20261207_minute_vault_12_month_expiry.sql` and Worker FIFO lot allocation, expiry ledger, reservation, settlement and release handling. Customer billing API and portal show purchase expiry and remaining lot balance.
 - Retired the remaining legacy Flex PAYG wallet API routes: `/api/client/payg-wallet` and every child path return HTTP 410. The legacy Flex specification is marked retired. Historical PAYG tables and ledgers remain untouched for audit/reconciliation; no new PAYG wallet or capture records can be created.
-- Production currently has zero purchased bundle rows, zero customer membership rows and zero customer-controlled billing profiles. The sole customer table row is an active account with no plan, Stripe subscription, membership, purchased bundles or billing profile; it was preserved. Production migration and Worker deployment must follow passing CI and the reviewed merge.
-- Branch: `feat/minute-vault-12-month-expiry-price-notice-2026-12-07`. No production D1 migration, payment provider mutation, customer deletion or production deployment has been performed for this change.
+- Production D1 migration applied 2026-12-07 before Worker deployment. It added per-purchase expiry/allocation columns and the FIFO reservation table, retired the two draft prepaid membership catalog entries, and updated the three active bundle descriptions. Production had zero bundle purchase rows, zero customer membership rows and zero customer-controlled billing profiles at migration time. The sole customer table row is an active account with no plan, Stripe subscription, membership, purchased bundles or billing profile; it was preserved. No customer or payment records were deleted.
+- Legacy public checkout capture/status and Flex PAYG wallet API routes now return HTTP 410. The new customer-controlled setup-payment route remains separate and available.
+- Branch: `feat/minute-vault-12-month-expiry-price-notice-2026-12-07`. Worker and Pages production deployment are pending merge; no live Stripe product mutation has been made.
 
 ---
 

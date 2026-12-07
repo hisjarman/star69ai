@@ -2979,6 +2979,7 @@ if(path==="/api/admin/customers"&&req.method==="POST"){
     ]);
     if(!agent?.agent_id||!number?.phone_number||number.agent_id!==agent.agent_id)throw Error("active_receptionist_and_assigned_phone_required_before_go_live");
 
+    const catalog=await env.DB.prepare("SELECT minutes_granted FROM avr_billing_catalog WHERE catalog_key=? AND item_type='membership' LIMIT 1").bind(membership.membership_key).first();
     const forecastMonthlyMinutes=Number(catalog?.minutes_granted||0);
     if(forecastMonthlyMinutes<=0)throw Error("retell_cost_forecast_minutes_unavailable");
     const numberType=String(number.phone_number_type||"local").toLowerCase();
@@ -2993,7 +2994,7 @@ if(path==="/api/admin/customers"&&req.method==="POST"){
     let updated;
     try{updated=await stripeRequest(env,"subscriptions/"+encodeURIComponent(membership.stripe_subscription_id),{trial_end:trialEndEpoch,proration_behavior:"none"},"POST","star69ai-go-live:"+membership.stripe_subscription_id+":"+trialEndEpoch)}
     catch(error){await env.DB.prepare("UPDATE avr_customers SET account_lifecycle_status='onboarding',went_live_at=NULL,updated_at=? WHERE id=? AND went_live_at=?").bind(new Date().toISOString(),id,now).run();throw error;}
-    const catalog=await env.DB.prepare("SELECT minutes_granted FROM avr_billing_catalog WHERE catalog_key=? AND item_type='membership' LIMIT 1").bind(membership.membership_key).first();
+
     const planKey=membership.membership_key==="membership_scale"?"pro":membership.membership_key==="membership_growth"?"growth":"starter",minutes=Math.max(0,Number(catalog?.minutes_granted||0));
     await env.DB.batch([
      env.DB.prepare("UPDATE avr_customer_memberships SET status=?,current_period_start=?,current_period_end=?,billing_clock_started_at=?,went_live_at=?,updated_at=? WHERE membership_id=?").bind(updated.status||"trialing",now,trialEnd,now,now,now,membership.membership_id),

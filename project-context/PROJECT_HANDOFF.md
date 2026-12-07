@@ -3899,3 +3899,12 @@ PR #424 merged on `2026-12-06` with passing development validation, regression v
 - Added a direct `What is Star69AI?` link to the global navigation under **EXPLORE**, so the public overview page is reachable from the site-wide MENU. The page is not hidden under the old page-local header, which the global header script removes.
 - Presentation/navigation only. No pricing, checkout, auth, client console, Worker, D1, Retell, customer data, phone routing, secrets or production settings changed.
 - Verify original portraits render at 360px, 768px and 1280px, check card height/spacing and menu navigation, and confirm the live Cloudflare Pages deployment after merge. Do not claim visual browser QA unless performed.
+
+
+# Star69AI courtesy buffer — 2026-12-06 — PR #463
+- Added an internal, company-funded courtesy reserve of up to 300 seconds per customer per paid membership period. The reserve is shared across that customer's assigned numbers and agents; it is not five minutes per call or per phone number.
+- A call must first pass the normal paid-minute reservation gate (at least 60 paid seconds). New calls are never admitted using courtesy time alone. The call's provider duration ceiling is the paid reservation plus the courtesy allocation, never above the configured Call Shield per-call maximum.
+- The courtesy pool is reserved against the shared per-customer period pool so concurrent calls cannot each claim the full five minutes. On call settlement, paid included and purchased minutes are consumed first; only actual seconds beyond the paid reservation consume the courtesy pool. Unused courtesy allocations are released. Provider duration beyond paid plus allocated courtesy remains disputed and blocks later calls for reconciliation.
+- Courtesy time is company-funded, is not added to the customer's wallet, is not displayed as purchased credit, and is never invoiced. Customer-facing terms must continue to explain the paid-minute allowance and the no-overage policy accurately; the internal reserve is a service-continuity safeguard, not a customer entitlement.
+- Added migration `cloudflare/migrations/20261206_customer_courtesy_buffer.sql` and extended the unified billing schema smoke test to check tenant isolation, shared-pool concurrency, settlement, and release behavior.
+- Branch-only; no production migration, Worker deployment, Retell changes, or billing-provider changes. Production release remains blocked on CI, D1 staging migration, and controlled concurrent Retell acceptance tests.

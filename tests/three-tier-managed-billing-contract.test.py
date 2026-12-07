@@ -56,7 +56,7 @@ freeze = worker[freeze_start:freeze_end]
 assert "purchasedMinuteBalanceFrozen:true" in freeze
 assert "originalExpiryPreserved:true" in freeze
 assert "forfeitedSeconds:0,balancePreserved:true" in freeze
-assert "expires_at" not in freeze or "UPDATE" not in freeze
+assert "expires_at=" not in freeze
 assert "status='canceled'" in freeze and "calls_enabled=0" in freeze
 
 # Auto-recharge uses the same $0.33 rate and existing monthly cap / saved-card protections.

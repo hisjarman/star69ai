@@ -1883,9 +1883,9 @@ async function route(req,env){
   }
 
   if(path==="/api/public/checkout/start"&&req.method==="POST")return json({error:"legacy_public_checkout_disabled_use_demo_request"},410,origin,env);
-  if(path==="/api/public/checkout/capture"&&req.method==="POST")return json(await capturePublicSetup(req,env,origin),200,origin,env);
+  if(path==="/api/public/checkout/capture"&&req.method==="POST")return json({error:"legacy_public_checkout_retired"},410,origin,env);
   if(path==="/api/public/checkout/resume"&&req.method==="POST")throw Error("legacy_public_subscription_checkout_retired");
-  if(path==="/api/public/checkout/status"&&req.method==="GET")return json(await publicCheckoutStatus(url,env),200,origin,env);
+  if(path==="/api/public/checkout/status"&&req.method==="GET")return json({error:"legacy_public_checkout_retired"},410,origin,env);
   if(path==="/api/demo-requests"&&req.method==="POST"){
    if(!origin||!origins(env).includes(origin))return json({error:"origin_not_allowed"},403,origin,env);
    const p=await body(req,30000);

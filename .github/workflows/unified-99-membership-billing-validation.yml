@@ -11,6 +11,7 @@ on:
       - "cloudflare/migrations/20261206_minute_bundle_only_billing.sql"
       - "cloudflare/migrations/20261206_customer_courtesy_buffer.sql"
       - "cloudflare/migrations/20261206_minute_bundle_prices_auto_topup.sql"
+      - "cloudflare/migrations/20261207_minute_vault_12_month_expiry.sql"
       - "docs/UNIFIED_99_MEMBERSHIP_BILLING_IMPLEMENTATION.md"
       - "tests/unified-99-membership-billing-schema.test.py"
       - "tests/unified-99-public-checkout.test.py"

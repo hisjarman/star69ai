@@ -11,6 +11,7 @@ PREPAID_MIGRATION = ROOT / "cloudflare" / "migrations" / "20261205_prepaid_membe
 ALLOWANCE_POLICY_MIGRATION = ROOT / "cloudflare" / "migrations" / "20261206_400_minute_expiring_allowance.sql"
 COURTESY_MIGRATION = ROOT / "cloudflare" / "migrations" / "20261206_customer_courtesy_buffer.sql"
 BUNDLE_PRICING_MIGRATION = ROOT / "cloudflare" / "migrations" / "20261206_minute_bundle_prices_auto_topup.sql"
+BUNDLE_EXPIRY_MIGRATION = ROOT / "cloudflare" / "migrations" / "20261207_minute_vault_12_month_expiry.sql"
 WORKER = ROOT / "cloudflare" / "platform-worker.js"
 
 db = sqlite3.connect(":memory:")
@@ -37,6 +38,7 @@ db.executescript(PREPAID_MIGRATION.read_text(encoding="utf-8"))
 db.executescript(ALLOWANCE_POLICY_MIGRATION.read_text(encoding="utf-8"))
 db.executescript(COURTESY_MIGRATION.read_text(encoding="utf-8"))
 db.executescript(BUNDLE_PRICING_MIGRATION.read_text(encoding="utf-8"))
+db.executescript(BUNDLE_EXPIRY_MIGRATION.read_text(encoding="utf-8"))
 
 catalog = db.execute("""
 SELECT catalog_key,item_type,amount_cents,minutes_granted,status,is_public,
@@ -48,8 +50,8 @@ membership = [row for row in catalog if row[1] == "membership"]
 bundles = [row for row in catalog if row[1] == "minute_bundle"]
 assert [(r[0], r[2], r[3], r[4], r[5]) for r in membership] == [
     ("membership_standard", 9900, 400, "draft", 0),
-    ("membership_prepaid_6", 49500, 400, "draft", 0),
-    ("membership_prepaid_12", 99000, 400, "draft", 0),
+    ("membership_prepaid_6", 49500, 400, "retired", 0),
+    ("membership_prepaid_12", 99000, 400, "retired", 0),
 ], membership
 intervals = db.execute("""
 SELECT catalog_key,interval_unit,interval_count
@@ -102,10 +104,57 @@ ledger_columns = {r[1] for r in db.execute("PRAGMA table_info(avr_included_minut
 assert {"event_type", "delta_seconds", "idempotency_key"} <= ledger_columns
 assert db.execute("SELECT COUNT(*) FROM avr_included_minute_periods").fetchone()[0] == 0
 
+# Purchased bundle credits expire 12 months after purchase and are allocated by FIFO lot.
+bundle_columns = {r[1] for r in db.execute("PRAGMA table_info(avr_minute_bundle_purchases)")}
+assert {"expires_at", "available_seconds", "reserved_seconds", "consumed_seconds", "expired_seconds"} <= bundle_columns
+allocation_columns = {r[1] for r in db.execute("PRAGMA table_info(avr_minute_bundle_reservations)")}
+assert {"call_id", "purchase_id", "customer_id", "reserved_seconds", "status"} <= allocation_columns
+assert db.execute("SELECT status,is_public FROM avr_billing_catalog WHERE catalog_key='membership_prepaid_6'").fetchone() == ("retired", 0)
+assert "no longer available for purchase" in db.execute("SELECT description FROM avr_billing_catalog WHERE catalog_key='membership_prepaid_6'").fetchone()[0]
+assert all("12 months after successful purchase" in row[0] for row in db.execute("SELECT description FROM avr_billing_catalog WHERE item_type='minute_bundle' AND minutes_granted IN (100,300,600)").fetchall())
+db.execute("INSERT INTO avr_minute_balances(customer_id,available_seconds) VALUES('legacy-customer',6000)")
+db.execute("""INSERT INTO avr_minute_bundle_purchases
+(purchase_id,customer_id,catalog_key,purchase_type,idempotency_key,minutes_granted,seconds_granted,amount_cents,status,purchased_at,metadata_json,expires_at,available_seconds)
+VALUES('bundle-expiry-test','legacy-customer','minutes_100','one_time','bundle-expiry-test',100,6000,4900,'paid','2026-01-01T00:00:00Z','{}','2026-12-01T00:00:00Z',6000)""")
+db.execute("""UPDATE avr_minute_bundle_purchases
+SET expired_seconds=expired_seconds+available_seconds,available_seconds=0
+WHERE purchase_id='bundle-expiry-test' AND expires_at<='2026-12-07T00:00:00Z'""")
+db.execute("UPDATE avr_minute_balances SET available_seconds=MAX(0,available_seconds-6000) WHERE customer_id='legacy-customer'")
+assert db.execute("SELECT available_seconds,expired_seconds FROM avr_minute_bundle_purchases WHERE purchase_id='bundle-expiry-test'").fetchone() == (0,6000)
+assert db.execute("SELECT available_seconds FROM avr_minute_balances WHERE customer_id='legacy-customer'").fetchone()[0] == 0
+# Reserved credits that cross expiry are not restored on release.
+db.execute("""UPDATE avr_minute_bundle_purchases SET reserved_seconds=3000,expires_at='2026-12-01T00:00:00Z' WHERE purchase_id='bundle-expiry-test'""")
+db.execute("""INSERT INTO avr_minute_bundle_reservations(call_id,purchase_id,customer_id,reserved_seconds,status)
+VALUES('call-expired','bundle-expiry-test','legacy-customer',3000,'reserved')""")
+db.execute("""UPDATE avr_minute_bundle_purchases SET reserved_seconds=MAX(0,reserved_seconds-3000),expired_seconds=expired_seconds+3000
+WHERE purchase_id='bundle-expiry-test' AND expires_at<='2026-12-07T00:00:00Z'""")
+db.execute("""UPDATE avr_minute_bundle_reservations SET status='expired' WHERE call_id='call-expired'""")
+assert db.execute("SELECT reserved_seconds,expired_seconds,available_seconds FROM avr_minute_bundle_purchases WHERE purchase_id='bundle-expiry-test'").fetchone() == (0,9000,0)
+assert db.execute("SELECT status FROM avr_minute_bundle_reservations WHERE call_id='call-expired'").fetchone()[0] == "expired"
+
 # Verify the Worker implements expiry, source priority and safe handling of reservations
 # that cross a billing boundary. This guards against reverting to the former carry-forward hook.
 worker = WORKER.read_text(encoding="utf-8")
+# Execute the exact purchase INSERT embedded in the Worker to catch placeholder/schema drift.
+purchase_start = worker.index('INSERT OR IGNORE INTO avr_minute_bundle_purchases(')
+purchase_end = worker.index('").bind(', purchase_start)
+purchase_sql = worker[purchase_start:purchase_end]
+assert purchase_sql.count("?") == 23, purchase_sql
+db.execute(purchase_sql, (
+    "bundle-credit-test", "legacy-customer", "minutes_100", "one_time",
+    None, None, None, None, None, None, "stripe-event-test", "bundle-credit-test-key",
+    100, 6000, 4900, "usd", "2026-12-07T00:00:00Z", "{}",
+    "2026-12-07T00:00:00Z", "2026-12-07T00:00:00Z",
+    "2027-12-07T00:00:00Z", 6000, 0
+))
+assert db.execute("SELECT expires_at,available_seconds,reserved_seconds,consumed_seconds,expired_seconds FROM avr_minute_bundle_purchases WHERE purchase_id='bundle-credit-test'").fetchone() == ("2027-12-07T00:00:00Z",6000,0,0,0)
 assert "carryForwardCustomerControlledIncludedMinutes" not in worker
+assert "async function expireCustomerControlledBundles" in worker
+assert "minute_bundle_reservations" in worker
+assert "minute_bundle_reservation_allocation_missing" in worker
+assert "addTwelveMonthsIso" in worker
+assert "expiresAt=addTwelveMonthsIso(now)" in worker
+assert "ORDER BY expires_at,purchased_at,created_at" in worker
 assert "if(minutes!==400)return null;" in worker
 assert "Number(catalog.minutes_granted)!==400" in worker
 assert "Math.min(balance.includedAvailableSeconds,requested)" in worker
@@ -164,7 +213,7 @@ db.execute("""
 """, (now, 2000, 2000))
 assert db.execute("SELECT available_seconds,reserved_seconds,status FROM expiry_sim WHERE period_id='current-period'").fetchone() == (12000, 0, "active")
 
-print("PASS: 400-minute catalog, expiring included allowance, separate permanent Minute Vault, included-first allocation and boundary-safe reservations.")
+print("PASS: 400-minute catalog, expiring included allowance, 12-month purchased Minute Vault, FIFO allocation and boundary-safe reservations.")
 
 # Minute-only usage protection: every customer has an isolated wallet, calls reserve
 # included minutes first and purchased bundles second, and Retell receives a hard

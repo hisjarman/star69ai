@@ -80,7 +80,7 @@ Retain Flex only as a separate optional usage choice after membership is active.
 
 ### Minute Vault
 
-- Purchased bundle minutes carry forward without a time limit, including after membership cancellation; an active membership is required to use the receptionist.
+- Purchased bundle minutes expire 12 months after successful purchase, including after membership cancellation; an active membership is required to use the receptionist.
 - Keep a transaction-level credit ledger, not just a mutable balance.
 - Consume the oldest eligible paid bundle credits first (FIFO); identify promotional credits separately and disclose any different rules before award.
 - Show current purchased balance, promotional balance, total available, purchases, usage, reversals and adjustments.

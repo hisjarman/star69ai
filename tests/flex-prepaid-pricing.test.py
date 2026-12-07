@@ -12,8 +12,6 @@ spec = (ROOT / "project-context" / "FLEX_PAYG_IMPLEMENTATION.md").read_text(enco
 assert "const FLEX_RATE_CENTS_PER_MINUTE=49;" in worker
 assert "Number(balanceCents||0))/FLEX_RATE_CENTS_PER_MINUTE" in worker
 assert "actualMinutes)*FLEX_RATE_CENTS_PER_MINUTE" in worker
-assert worker.count("rateCentsPerMinute:FLEX_RATE_CENTS_PER_MINUTE") == 2
-assert "Number(balance?.balance_cents||0)>=FLEX_RATE_CENTS_PER_MINUTE" in worker
 assert "flexStartedMinuteRate:FLEX_RATE_CENTS_PER_MINUTE" in worker
 assert "$0.49/minute" in worker
 assert "$0.65/minute" not in worker
@@ -24,27 +22,19 @@ assert "money(0.49)+\" / minute\"" in client_js
 assert "$0.49 per AI voice minute" not in client_html
 assert "$0.49 per started minute" not in client_html
 assert 'id="flex-wallet-panel"' not in client_html
-assert 'if(path==="/api/client/payg-wallet/topup"&&req.method==="POST")throw Error("legacy_flex_topups_retired")' in worker
-assert "legacy_flex_topups_retired" in worker
+assert 'if(path==="/api/client/payg-wallet"||path.startsWith("/api/client/payg-wallet/"))throw Error("legacy_flex_wallet_retired")' in worker
+assert "legacy_flex_wallet_retired" in worker
+assert "/api/client/payg-wallet/topup/capture" not in worker
+assert "legacy_flex_topups_retired" not in worker
 assert "$0.65" not in client_js
 assert "$0.65" not in client_html
 
-# PayPal capture is verified server-side before wallet credit is inserted.
-capture = worker[worker.index('if(path==="/api/client/payg-wallet/topup/capture"'):][:5000]
-for check in [
-    "orderId!==topup.paypal_order_id",
-    'order.status!=="COMPLETED"',
-    "purchase.reference_id!==topup.id",
-    "purchase.custom_id!==c.id",
-    'amount?.currency_code!=="USD"',
-    "Number(amount?.value)!==Number(topup.amount_cents)/100",
-    "INSERT OR IGNORE INTO avr_payg_wallet_ledger",
-]:
-    assert check in capture, check
+# Legacy Flex wallet endpoints are retired; no PayPal top-up/capture path remains public.
+assert 'if(path==="/api/client/payg-wallet"||path.startsWith("/api/client/payg-wallet/"))throw Error("legacy_flex_wallet_retired")' in worker
 
 # Flex remains prepaid-only and fail-closed unless the ingress gate is explicitly enabled.
 gate = worker[worker.index('if(isFlexCustomer(customer)){'):]
 assert 'env.PAYG_INGRESS_GATE_ENABLED!=="true"' in gate
 assert "call_usage" in worker
 assert "No postpaid billing" in spec
-print("PASS: Flex rate, reserve/debit math, portal disclosure, PayPal top-up constraints and fail-closed prepaid controls are consistent.")
+print("PASS: legacy Flex wallet endpoints are retired; historical call-ledger controls remain fail-closed.")

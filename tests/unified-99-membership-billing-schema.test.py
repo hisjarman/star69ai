@@ -134,11 +134,25 @@ assert db.execute("SELECT status FROM avr_minute_bundle_reservations WHERE call_
 # Verify the Worker implements expiry, source priority and safe handling of reservations
 # that cross a billing boundary. This guards against reverting to the former carry-forward hook.
 worker = WORKER.read_text(encoding="utf-8")
+# Execute the exact purchase INSERT embedded in the Worker to catch placeholder/schema drift.
+purchase_start = worker.index('INSERT OR IGNORE INTO avr_minute_bundle_purchases(')
+purchase_end = worker.index('").bind(', purchase_start)
+purchase_sql = worker[purchase_start:purchase_end]
+assert purchase_sql.count("?") == 23, purchase_sql
+db.execute(purchase_sql, (
+    "bundle-credit-test", "legacy-customer", "minutes_100", "one_time",
+    None, None, None, None, None, None, "stripe-event-test", "bundle-credit-test-key",
+    100, 6000, 4900, "usd", "2026-12-07T00:00:00Z", "{}",
+    "2026-12-07T00:00:00Z", "2026-12-07T00:00:00Z",
+    "2027-12-07T00:00:00Z", 6000, 0
+))
+assert db.execute("SELECT expires_at,available_seconds,reserved_seconds,consumed_seconds,expired_seconds FROM avr_minute_bundle_purchases WHERE purchase_id='bundle-credit-test'").fetchone() == ("2027-12-07T00:00:00Z",6000,0,0,0)
 assert "carryForwardCustomerControlledIncludedMinutes" not in worker
 assert "async function expireCustomerControlledBundles" in worker
 assert "minute_bundle_reservations" in worker
 assert "minute_bundle_reservation_allocation_missing" in worker
 assert "addTwelveMonthsIso" in worker
+assert "expiresAt=addTwelveMonthsIso(now)" in worker
 assert "ORDER BY expires_at,purchased_at,created_at" in worker
 assert "if(minutes!==400)return null;" in worker
 assert "Number(catalog.minutes_granted)!==400" in worker

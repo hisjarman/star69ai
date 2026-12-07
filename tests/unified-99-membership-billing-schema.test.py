@@ -299,8 +299,8 @@ assert "400 voice minutes included every paid month" in pricing_copy
 assert "$69 one-time setup" in pricing_copy
 assert "first three supported standard integrations" in pricing_copy
 assert "up to three supported standard integrations" in terms_copy
-assert "100 minutes for $49" in terms_copy
-assert "300 minutes for $129" in terms_copy
+assert "100 minutes for $39" in terms_copy
+assert "300 minutes for $117" in terms_copy
 assert "600 minutes for $234" in terms_copy
 assert "50 minutes for $24.50" not in terms_copy
 assert "your $99 membership includes 400 voice minutes each paid month" in portal_copy
@@ -314,9 +314,9 @@ assert "$69 one-time setup" in spec_copy
 assert "first three supported standard integrations" in spec_copy
 assert "300 company-funded seconds" in spec_copy
 assert "never automatically released" in spec_copy
-assert "100 minutes | $49" in spec_copy
-assert "300 minutes | $129" in spec_copy
-assert "600 minutes | $234" in spec_copy
+assert "100 minutes | $39" in spec_copy
+assert "300 minutes | $117" in spec_copy
+assert "600 minutes + 60 bonus | $234" in spec_copy
 assert "10% bonus minutes" in spec_copy
 
 

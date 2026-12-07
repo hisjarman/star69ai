@@ -218,6 +218,29 @@ CREATE UNIQUE INDEX IF NOT EXISTS avr_billing_one_pending_addon_idx
   ON avr_billing_checkout_intents(customer_id,addon_key)
   WHERE status='pending' AND intent_type='addon';
 
+
+CREATE TABLE IF NOT EXISTS avr_customer_auto_topup_events (
+ event_id TEXT PRIMARY KEY,
+ customer_id TEXT NOT NULL REFERENCES avr_customers(id) ON DELETE RESTRICT,
+ event_type TEXT NOT NULL CHECK(event_type IN ('enabled','disabled','settings_updated','charge_failed','charge_succeeded')),
+ terms_version TEXT,
+ actor_type TEXT NOT NULL CHECK(actor_type IN ('customer','admin','system')),
+ actor_id TEXT,
+ request_reference TEXT,
+ payload_json TEXT NOT NULL DEFAULT '{}',
+ created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+CREATE INDEX IF NOT EXISTS avr_customer_auto_topup_events_customer_idx
+ ON avr_customer_auto_topup_events(customer_id,created_at DESC);
+
+
+CREATE TRIGGER IF NOT EXISTS avr_customer_auto_topup_events_no_update
+ BEFORE UPDATE ON avr_customer_auto_topup_events
+ BEGIN SELECT RAISE(ABORT, 'automatic top-up consent events are append-only'); END;
+CREATE TRIGGER IF NOT EXISTS avr_customer_auto_topup_events_no_delete
+ BEFORE DELETE ON avr_customer_auto_topup_events
+ BEGIN SELECT RAISE(ABORT, 'automatic top-up consent events are append-only'); END;
+
 CREATE TABLE IF NOT EXISTS avr_minute_bundle_purchases (
   purchase_id TEXT PRIMARY KEY,
   customer_id TEXT NOT NULL REFERENCES avr_customers(id) ON DELETE RESTRICT,

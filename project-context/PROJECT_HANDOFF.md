@@ -1,5 +1,15 @@
 # Production release status — 2026-12-07
 
+## 2026-12-07 18:52 — Public pricing and membership-change release
+
+- PR #478 merged as 91f01de4a28a074f283e8563f8cc276ceef4ca84. Production Pages deployment d253c789 completed successfully on star69ai.com. Cloudflare Worker avr-platform-api version 142 deployed from the same commit.
+- PR #479 merged as fa1f44a0b8b5075213d96d4222a58d96daaa09ab. Production Pages deployment 6e67c253 completed successfully and is aliased to star69ai.com and www.star69ai.com.
+- Public pricing now explains that Starter ($99/400), Growth ($249/1,000) and Scale ($499/2,000) all provide approximately $0.25 per included minute. Higher plans are for predictable monthly capacity, not a high-volume surcharge. Monthly included minutes reset at renewal; optional top-ups cost $0.33 per base minute, with 10% bonus on a single 600+ minute purchase and 12-month expiry.
+- Growth and Scale have distinct Stripe Products and monthly Prices. Production D1 catalog mappings were updated for membership_growth and membership_scale; Starter remains on its existing product/price. The migration is cloudflare/migrations/20261207_membership_plan_change_catalog.sql.
+- Worker subscription webhook now derives the membership tier from the active Stripe Price ID, synchronizes the customer plan/allowance, and adds only the incremental included minutes on an in-cycle upgrade.
+- Important limitation: Stripe's customer-portal configuration API did not persist the required subscription_update.products array through the connected API. The default portal's plan-update feature is disabled; payment methods, invoices and cancellation remain available through Manage billing. Customers request plan upgrades/downgrades through support@star69ai.com. Upgrades are applied after the customer confirms the prorated amount; downgrades are scheduled for the next renewal. Do not describe plan switching as self-service until the Stripe portal product list is verified.
+- No customer payment or test charge was created. One unbilled onboarding row remains in D1; there are no active customer memberships.
+
 - Payment UX: one Stripe Checkout subscription session charges the selected first monthly plan and the $69 one-time managed setup fee together. First invoices: Starter $168, Growth $318, Scale $568, before optional top-ups. The setup line item is one-time; subsequent invoices contain only the recurring plan price.
 - Payment method limitation: Star69AI is a US merchant. Stripe's current PayPal eligibility excludes US-based merchants, so the implementation leaves dynamic payment methods enabled and does not force PayPal. Card and any methods actually enabled by the Stripe account are used.
 - Billing clock: first invoice is collected immediately. The Worker places the subscription in a long deferred trial guard during managed onboarding. Admin LIVE activation resets the next recurring charge to 30 days after the receptionist is marked LIVE. No second setup fee is charged at LIVE.

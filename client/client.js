@@ -362,7 +362,7 @@ function renderCalls(calls,defaultEmail=""){
     if(rawCustomTopup&&(!/^\\d+$/.test(rawCustomTopup)||Number(rawCustomTopup)<1||Number(rawCustomTopup)>10000)){note("Enter a whole-minute top-up between 1 and 10,000 minutes.",true);return}
     if(chosenCustomMinutes>0&&bundleKey){note("Choose either a quick package or a custom minute amount, not both.",true);return}
     if((activeMembership&&!bundleKey&&!chosenCustomMinutes)||(!activeMembership&&!membershipKey)){note(activeMembership?"Select a quick package or enter a custom minute amount before continuing.":"Select a membership; an additional minute purchase is optional.",true);return}
-    if(!activeMembership&&membershipKey&&setupFeeCents>0&&due<setupFeeCents){note("The $69 setup fee must be included in the first membership checkout.",true);return}
+
     if(!$("#cc-terms-accepted").checked||!$("#cc-billing-authorized").checked){note("Please confirm the service terms and billing authorization.",true);return}
         const original=checkoutButton.textContent;checkoutButton.disabled=true;checkoutButton.textContent="Preparing secure checkout…";
     try{const result=await api("/api/client/billing/customer-controlled/checkout",{method:"POST",body:JSON.stringify({membershipKey,bundleKey:bundleKey||null,bundleMinutes:chosenCustomMinutes||0,bundlePurchaseMode:mode,termsAccepted:true,billingAuthorizationAccepted:true,recurringBundleAccepted:false,idempotencyKey:crypto.randomUUID()})});if(!result.url)throw Error("Secure checkout could not be created.");window.location.assign(result.url)}

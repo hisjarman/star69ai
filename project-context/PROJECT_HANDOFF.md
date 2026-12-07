@@ -4099,3 +4099,18 @@ PR #424 merged on `2026-12-06` with passing development validation, regression v
 - No live test order, capture, subscription or charge may be created. Use unit tests, mocked provider responses, signature fixtures and read-only Live API checks.
 - Current platform-worker.js has PayPal OAuth/Orders code for existing setup-fee and prepaid/wallet flows, but new monthly membership checkout/recurring renewal still relies on Stripe. Client-facing onboarding text still explicitly describes Stripe. PayPal-only is not implemented or ready to cut over.
 - Cloudflare avr-platform-api currently has PayPal client ID and secret configured as Worker secrets. PAYPAL_MODE is unset, and the Worker code defaults to Live. Do not reveal or retrieve secret values.
+
+
+---
+
+# Retell per-minute cost ceiling — 2026-12-07 — IMPLEMENTATION IN REVIEW
+
+- Founder direction: keep Star69AI's all-in connected voice-call operating cost strictly below $0.15/minute. Treat this as an internal production gate, not a customer-facing promise or wholesale-cost disclosure.
+- Corrected baseline: the supplied $0.070 estimate omitted text-to-speech. Current Retell planning inputs are $0.055 voice infrastructure + $0.015 standard voice + $0.008 GPT-5 mini standard + $0.015 Retell telephony = $0.093/minute before add-ons. Knowledge Base + denoising + safety guardrails bring it to $0.108/minute. See docs/RETELL_COST_CONTROL_POLICY.md.
+- New paid-onboarding and public demo agents now use GPT-5 mini standard with a Retell Platform voice. New agent creation calls the cost guard before making Retell agents.
+- Worker cost helper supports the founder-approved standard-tier model rates and known per-minute add-ons. Fast tiers, unknown models/voices/add-ons and any calculated total >= $0.15 fail closed.
+- Admin Go-Live now retrieves the current Retell agent/LLM configuration, includes the monthly phone-number fee allocated across the plan's included minutes, and rejects an unrecognized or over-ceiling configuration before LIVE activation. It persists the verified estimate on the agent and returns it in the activation result.
+- Retell sync stores per-agent cost estimates or a visible estimation error. Retell call-ended webhook stores an estimated provider cost in operational call metadata and logs missing/over-ceiling estimates.
+- Fixed monthly extra concurrency and extra knowledge-base account charges, event-based outbound/SMS/Branded Caller ID costs, and actual external SIP-carrier charges are not yet fully allocated by the per-agent guard. Keep those features disabled or within included account allowances until separately approved and account-wide cost reporting is implemented. The documented activation estimate is not a provider invoice.
+- Retell public pricing source checked 2026-12-07: https://www.retellai.com/pricing and https://www.retellai.com/learn/how-to-calculate-the-monthly-cost-of-running-an-ai-voice-agent. Reconfirm provider prices before changing policy constants.
+- Added tests/retell-cost-ceiling.test.py and a dedicated CI workflow. No production Worker deployment, Retell account changes, live calls, or customer data changes have been made. This branch is not merged; no production behavior changes until founder-approved merge and deployment.

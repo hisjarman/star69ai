@@ -225,4 +225,10 @@ db.execute("UPDATE avr_customer_courtesy_periods SET remaining_seconds=remaining
 assert db.execute("SELECT remaining_seconds,reserved_seconds,consumed_seconds FROM avr_customer_courtesy_periods WHERE customer_id='cust-a' AND period_key='period-a'").fetchone() == (180, 0, 120)
 db.execute("INSERT INTO avr_customer_courtesy_periods(customer_id,period_key,remaining_seconds,reserved_seconds,consumed_seconds,created_at,updated_at) VALUES('cust-b','period-a',300,0,0,'now','now')")
 assert db.execute("SELECT remaining_seconds FROM avr_customer_courtesy_periods WHERE customer_id='cust-b' AND period_key='period-a'").fetchone()[0] == 300
+stale_start = worker.index("async function expireCustomerControlledReservations(")
+stale_end = worker.index("async function reserveCustomerControlledCall(", stale_start)
+stale_reservations = worker[stale_start:stale_end]
+assert "Keep stale reservations held for reconciliation" in stale_reservations
+assert "releaseCustomerControlledReservation" not in stale_reservations
+assert "retell_call_end_reconciliation_required" in stale_reservations
 print("PASS: five-minute pooled, tenant-isolated, non-billable courtesy reserve and paid-first call admission.")

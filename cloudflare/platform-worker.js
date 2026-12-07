@@ -29,8 +29,8 @@ function fail(e,origin,env){const m=e?.message||"request_failed",status=["legacy
 async function body(req,max=20000){const t=await req.text();if(t.length>max)throw Error("payload_too_large");try{return JSON.parse(t)}catch{throw Error("invalid_json")}}
 const planInfo={membership_99:{name:"Retired legacy membership",price:99,minutes:400,priceEnv:"STRIPE_PRICE_MEMBERSHIP_MONTHLY"},starter:{name:"Starter",price:99,minutes:400,priceEnv:"STRIPE_PRICE_MEMBERSHIP_MONTHLY"},growth:{name:"Growth",price:249,minutes:1000,priceEnv:"STRIPE_PRICE_MEMBERSHIP_GROWTH"},pro:{name:"Scale",price:499,minutes:2000,priceEnv:"STRIPE_PRICE_MEMBERSHIP_SCALE"}};
 const RETELL_COST_POLICY=Object.freeze({
- ceilingUsdPerMinute:0.15,voiceInfrastructureUsdPerMinute:0.055,defaultLlmModel:"gpt-5-mini",
- llmUsdPerMinute:Object.freeze({"gpt-5-mini":0.008,"tell-1":0.035,"gpt-6.1-terra":0.032,"gpt-6-sol":0.064,"claude-5.5-sonnet":0.064}),
+ ceilingUsdPerMinute:0.15,demoCeilingUsdPerMinute:0.10,voiceInfrastructureUsdPerMinute:0.055,defaultLlmModel:"gpt-5-mini",demoDefaultLlmModel:"gpt-5-nano",
+ llmUsdPerMinute:Object.freeze({"gpt-5-mini":0.008,"gpt-5-nano":0.0016,"tell-1":0.035,"gpt-6.1-terra":0.032,"gpt-6-sol":0.064,"claude-5.5-sonnet":0.064}),
  voiceUsdPerMinute:Object.freeze({retell:0.015,cartesia:0.015,openai:0.015,minimax:0.015,fish:0.015,inworld:0.015,elevenlabs_flash:0.04}),
  telephonyUsdPerMinute:0.015,
  addonUsdPerMinute:Object.freeze({knowledgeBase:0.005,advancedDenoising:0.005,safetyGuardrails:0.005,piiRemoval:0.01,aiQualityAssurance:0.10,concurrencyBurst:0.10})
@@ -48,7 +48,8 @@ function retellCostEstimate(config={}){
  if(fixedMonthlyUsd>0&&(!Number.isFinite(forecastMonthlyMinutes)||forecastMonthlyMinutes<=0))throw Error("retell_fixed_cost_allocation_unavailable");
  const fixedAllocation=fixedMonthlyUsd>0?fixedMonthlyUsd/forecastMonthlyMinutes:0;
  const variable=RETELL_COST_POLICY.voiceInfrastructureUsdPerMinute+llm+voice+telephony+addonTotal,total=variable+fixedAllocation;
- return {llmModel:model,llmTier:tier,voiceProvider,voiceInfrastructureUsdPerMinute:RETELL_COST_POLICY.voiceInfrastructureUsdPerMinute,llmUsdPerMinute:llm,voiceUsdPerMinute:voice,telephonyUsdPerMinute:telephony,addonUsdPerMinute:addonTotal,fixedMonthlyUsd,forecastMonthlyMinutes,fixedAllocationUsdPerMinute:fixedAllocation,totalUsdPerMinute:Math.round(total*1000000)/1000000,ceilingUsdPerMinute:RETELL_COST_POLICY.ceilingUsdPerMinute,withinCeiling:total<RETELL_COST_POLICY.ceilingUsdPerMinute};
+ const ceiling=Number(config.ceilingUsdPerMinute??RETELL_COST_POLICY.ceilingUsdPerMinute);if(!Number.isFinite(ceiling)||ceiling<=0)throw Error("retell_cost_ceiling_invalid");
+ return {llmModel:model,llmTier:tier,voiceProvider,voiceInfrastructureUsdPerMinute:RETELL_COST_POLICY.voiceInfrastructureUsdPerMinute,llmUsdPerMinute:llm,voiceUsdPerMinute:voice,telephonyUsdPerMinute:telephony,addonUsdPerMinute:addonTotal,fixedMonthlyUsd,forecastMonthlyMinutes,fixedAllocationUsdPerMinute:fixedAllocation,totalUsdPerMinute:Math.round(total*1000000)/1000000,ceilingUsdPerMinute:ceiling,withinCeiling:total<ceiling};
 }
 function assertRetellCostCeiling(config={}){const estimate=retellCostEstimate(config);if(!estimate.withinCeiling)throw Error("retell_agent_cost_exceeds_0_15_ceiling");return estimate}
 function retellVoiceProvider(agent){
@@ -75,7 +76,7 @@ function retellCostEstimateFromConfiguration(cfg,options={}){
  const agent=cfg?.agent||{},detail=cfg?.engineDetail||{},features={...detail,...agent},modelConfig=detail.model_config||detail.modelConfig||{},primary=modelConfig.primary||{},model=primary.model||modelConfig.model||detail.model||"",tier=primary.tier||modelConfig.tier||"standard";
  if(!model)throw Error("retell_llm_model_unavailable_for_cost_check");
  const addons={knowledgeBase:retellConfigFlag(features,/knowledge.?base|knowledge_base_ids/i),advancedDenoising:retellConfigFlag(features,/denois/i),safetyGuardrails:retellConfigFlag(features,/guardrail|safety/i),piiRemoval:retellConfigFlag(features,/pii|redact/i),aiQualityAssurance:retellConfigFlag(features,/quality.?assurance|enable.?qa/i),concurrencyBurst:retellConfigFlag(features,/concurren.*burst|overflow/i)};
- return assertRetellCostCeiling({llmModel:model,llmTier:tier,voiceProvider:retellVoiceProvider(agent),telephonyUsdPerMinute:options.telephonyUsdPerMinute??RETELL_COST_POLICY.telephonyUsdPerMinute,addons,fixedMonthlyUsd:Number(options.fixedMonthlyUsd||0),forecastMonthlyMinutes:Number(options.forecastMonthlyMinutes||0)});
+ return assertRetellCostCeiling({llmModel:model,llmTier:tier,voiceProvider:retellVoiceProvider(agent),telephonyUsdPerMinute:options.telephonyUsdPerMinute??RETELL_COST_POLICY.telephonyUsdPerMinute,addons,fixedMonthlyUsd:Number(options.fixedMonthlyUsd||0),forecastMonthlyMinutes:Number(options.forecastMonthlyMinutes||0),ceilingUsdPerMinute:options.ceilingUsdPerMinute});
 }
 
 async function clientStripePlanPrice(env,customer){
@@ -2043,6 +2044,8 @@ async function route(req,env){
    if(!env.RETELL_API_KEY)throw Error("retell_not_configured");
    const slug=publicDemoCall[1],row=await env.DB.prepare("SELECT slug,agent_id FROM avr_public_demo_agents WHERE slug=? AND active=1 LIMIT 1").bind(slug).first();
    if(!row)throw Error("demo_agent_not_available");
+   const demoConfig=await retellAgentConfiguration(env,row.agent_id,"voice",{});
+   const demoCost=retellCostEstimateFromConfiguration(demoConfig,{ceilingUsdPerMinute:RETELL_COST_POLICY.demoCeilingUsdPerMinute});
    const p=await body(req,3000);
    if(p.agent_id&&String(p.agent_id)!==row.agent_id)throw Error("demo_agent_mismatch");
    const ip=String(req.headers.get("CF-Connecting-IP")||"unknown").slice(0,100);
@@ -2837,9 +2840,9 @@ if(path==="/api/admin/customers"&&req.method==="POST"){
        results.push({slug:spec.slug,agentId,created:false,status:"repaired_and_published",published:true});continue;
       }
       const prompt=publicDemoPrompt(spec);
-      const retellCost=assertRetellCostCeiling({llmModel:RETELL_COST_POLICY.defaultLlmModel,voiceProvider:"retell",telephonyUsdPerMinute:RETELL_COST_POLICY.telephonyUsdPerMinute});
+      const retellCost=assertRetellCostCeiling({llmModel:RETELL_COST_POLICY.demoDefaultLlmModel,voiceProvider:"retell",telephonyUsdPerMinute:RETELL_COST_POLICY.telephonyUsdPerMinute,ceilingUsdPerMinute:RETELL_COST_POLICY.demoCeilingUsdPerMinute});
       const llm=await retellApi(env,"/create-retell-llm","POST",{
-       model_config:{type:"cascading",primary:{model:RETELL_COST_POLICY.defaultLlmModel,tier:"standard"}},
+       model_config:{type:"cascading",primary:{model:RETELL_COST_POLICY.demoDefaultLlmModel,tier:"standard"}},
        start_speaker:"agent",general_prompt:prompt,begin_message:spec.greeting
       });
       const llmId=llm.llm_id||llm.id;

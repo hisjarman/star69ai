@@ -28,7 +28,7 @@ assert "Starter — $149/month" not in get_started
 assert "Growth — $249/month" not in get_started
 assert "Pro — $399/month" not in get_started
 assert "$99/month" in get_started
-assert "$69 one-time setup" in get_started
+assert "$69 setup fee" in get_started
 assert "$495 upfront" not in get_started and "$990 upfront" not in get_started
 assert "400 voice minutes" in get_started
 assert "unused included minutes expire at the end of each paid monthly period" in get_started.lower()

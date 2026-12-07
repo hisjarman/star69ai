@@ -1,0 +1,35 @@
+#!/usr/bin/env python3
+"""Static contract checks for customer-authorized Star69AI minute auto top-up."""
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[1]
+worker = (root / "cloudflare/platform-worker.js").read_text()
+client = (root / "client/client.js").read_text()
+html = (root / "client/index.html").read_text()
+schema = (root / "cloudflare/schema.sql").read_text()
+migration = (root / "cloudflare/migrations/20261208_customer_auto_topup_enablement.sql").read_text()
+
+checks = {
+    "settings API is customer scoped": '"/api/client/billing/customer-controlled/auto-topup"' in worker,
+    "off-session Stripe confirmation is explicit": 'off_session:"true"' in worker and 'confirm:"true"' in worker,
+    "only saved default payment methods are used": "saved_default_payment_method_required" in worker and "invoice_settings?.default_payment_method" in worker,
+    "monthly spend cap enforced": "monthly_limit_cents" in worker and "monthly_limit_reached" in worker,
+    "customer chooses threshold": "[25,50,100,200]" in worker,
+    "customer chooses one of three packages": '["minutes_100","minutes_300","minutes_600"]' in worker,
+    "top-up rate is 39 cents per base minute": "baseMinutes*39" in worker,
+    "600+ minute 10 percent bonus": "baseMinutes>=600?Math.floor(baseMinutes*0.10):0" in worker,
+    "failed payments disable auto top-up": "SET enabled=0,current_month_spent_cents=MAX(0,current_month_spent_cents-?)" in worker,
+    "payment success credits through the Minute Vault ledger": 'ev.type==="payment_intent.succeeded"' in worker and "creditCustomerControlledBundle" in worker,
+    "auto top-up checks after settled call usage": 'processCustomerAutoTopup(env,customerId,"call_settlement")' in worker,
+    "customer can disable auto top-up": 'if(p.enabled===false)' in worker and 'event_type,"auto_topup_opt_out"' in worker,
+    "dashboard has customer authorization controls": 'id="cc-auto-topup-consent"' in html and 'id="cc-auto-topup-save"' in html,
+    "dashboard loads and saves customer settings": '"/api/client/billing/customer-controlled/auto-topup"' in client,
+    "settings table is represented in schema": "CREATE TABLE IF NOT EXISTS avr_customer_auto_topup_settings" in schema,
+    "attempt ledger is represented in migration": "CREATE TABLE IF NOT EXISTS avr_customer_auto_topup_attempts" in migration,
+}
+failed = [name for name, ok in checks.items() if not ok]
+for name, ok in checks.items():
+    print(("PASS" if ok else "FAIL") + " " + name)
+if failed:
+    raise SystemExit(f"{len(failed)} contract check(s) failed: {', '.join(failed)}")
+print(f"PASS all {len(checks)} automatic top-up contract checks")

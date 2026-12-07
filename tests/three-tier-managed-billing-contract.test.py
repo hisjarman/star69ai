@@ -48,6 +48,11 @@ assert 'path.match(/^\\/api\\/admin\\/customers\\/([a-f0-9-]{36})\\/go-live$/i)'
 assert "active_receptionist_and_assigned_phone_required_before_go_live" in worker
 assert "subscription_not_ready_for_go_live" in worker
 assert "billing_clock_started_at" in worker
+assert "async function runDailyBillingExpiry" in worker
+assert "async scheduled(_controller,env,ctx)" in worker
+assert "expireCustomerControlledBundles(env,customerId)" in worker
+deploy_workflow = (ROOT / ".github/workflows/deploy-cloudflare-worker.yml").read_text(encoding="utf-8")
+assert '"cron":"17 6 * * *"' in deploy_workflow
 
 # Cancellation preserves/freeze credits without changing the original expiry.
 freeze_start = worker.index("async function forfeitCustomerControlledBalance(")

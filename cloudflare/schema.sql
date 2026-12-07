@@ -233,6 +233,14 @@ CREATE TABLE IF NOT EXISTS avr_customer_auto_topup_events (
 CREATE INDEX IF NOT EXISTS avr_customer_auto_topup_events_customer_idx
  ON avr_customer_auto_topup_events(customer_id,created_at DESC);
 
+
+CREATE TRIGGER IF NOT EXISTS avr_customer_auto_topup_events_no_update
+ BEFORE UPDATE ON avr_customer_auto_topup_events
+ BEGIN SELECT RAISE(ABORT, 'automatic top-up consent events are append-only'); END;
+CREATE TRIGGER IF NOT EXISTS avr_customer_auto_topup_events_no_delete
+ BEFORE DELETE ON avr_customer_auto_topup_events
+ BEGIN SELECT RAISE(ABORT, 'automatic top-up consent events are append-only'); END;
+
 CREATE TABLE IF NOT EXISTS avr_minute_bundle_purchases (
   purchase_id TEXT PRIMARY KEY,
   customer_id TEXT NOT NULL REFERENCES avr_customers(id) ON DELETE RESTRICT,

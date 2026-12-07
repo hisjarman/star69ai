@@ -448,7 +448,8 @@ body:has(#workspace) {
 #workspace .crew-directory-page>.grid>.card{min-width:0;overflow:hidden}
 @media(max-width:760px){
   .client-home-tab{min-height:32px;padding:0 9px;font-size:9px;letter-spacing:.04em}
-  .top.cockpit-banner-header{gap:7px!important}
+  .top.cockpit-banner-header{gap:7px!important;grid-template-columns:auto auto minmax(0,1fr)!important}
+  .top.cockpit-banner-header .star-crew-slogan{display:none!important}
   #auth{width:100%!important;margin:28px auto!important;min-height:0;padding:24px 18px!important}
   #auth>.row{gap:9px!important}
 }

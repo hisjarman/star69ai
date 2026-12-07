@@ -1037,12 +1037,10 @@ async function createCustomerControlledCheckout(user,customer,p,env){
     env.DB.prepare("SELECT id FROM avr_setup_invoices WHERE customer_id=? AND status='paid' AND amount_due_cents=6900 AND lower(admin_note) LIKE '%paypal%' ORDER BY paid_at DESC LIMIT 1").bind(customer.id).first(),
     env.DB.prepare("SELECT payment_id FROM avr_customer_setup_fee_payments WHERE customer_id=? AND status='paid' LIMIT 1").bind(customer.id).first()
    ]);
-   if(Number(customer.setup_fee_paid)!==1&&!setupPayment&&!setupInvoice&&!customerSetupPayment)throw Error("paypal_setup_payment_required_before_subscription");
    const onboardingId=String(p.onboardingId||"").trim();
    if(onboardingId){
     const onboarding=await env.DB.prepare("SELECT id,demo_approved,setup_status,plan_payment_status,plan_payment_provider,billing_cadence FROM avr_paid_onboardings WHERE id=? AND customer_id=? LIMIT 1").bind(onboardingId,customer.id).first();
     if(!onboarding||Number(onboarding.demo_approved)!==1||onboarding.plan_payment_provider!=="stripe"||onboarding.billing_cadence!=="monthly")throw Error("approved_monthly_onboarding_required");
-    if(onboarding.setup_status!=="paid")throw Error("paypal_setup_payment_required_before_subscription");
     if(onboarding.plan_payment_status==="paid")throw Error("subscription_already_paid");
    }
   }
@@ -1057,7 +1055,7 @@ async function createCustomerControlledCheckout(user,customer,p,env){
   await env.DB.prepare("UPDATE avr_customers SET stripe_customer_id=?,updated_at=? WHERE id=?").bind(stripeCustomer,new Date().toISOString(),customer.id).run();
  }
  const intentId=crypto.randomUUID(),now=new Date().toISOString(),checkoutExpiresAt=new Date(Date.now()+23*60*60*1000).toISOString(),checkoutExpiresEpoch=Math.floor(Date.now()/1000)+23*60*60,termsVersion=String(env.CUSTOMER_CONTROLLED_TERMS_VERSION||"customer-controlled-draft-v1");
- const setupFeeCents=0; // $69 setup is collected and verified by PayPal before Stripe membership checkout.
+ const setupFeeCents=membership&&Number(customer.setup_fee_paid)!==1?6900:0;
  const baseBundleMinutes=bundle?(requestedBundleMinutes||Number(bundle.minutes_granted||0)):0,bonusBundleMinutes=baseBundleMinutes>=600?Math.floor(baseBundleMinutes*0.10):0,totalBundleMinutes=baseBundleMinutes+bonusBundleMinutes,bundleAmountCents=bundle?(requestedBundleMinutes>0?baseBundleMinutes*Number(bundle.amount_cents||0):Number(bundle.amount_cents||0)):0;
  const initialDueNowCents=(membership?Number(membership.amount_cents||0):0)+setupFeeCents+bundleAmountCents;
  const membershipSnapshot=membership?{catalogKey:membership.catalog_key,productId:membership.stripe_product_id,priceId:membership.stripe_price_id,amountCents:Number(membership.amount_cents),currency:membership.currency,intervalUnit:membership.interval_unit,intervalCount:Number(membership.interval_count),setupFeeCents,deferredBillingStart}:null;
@@ -1078,6 +1076,7 @@ async function createCustomerControlledCheckout(user,customer,p,env){
  const params={mode,customer:stripeCustomer,client_reference_id:customer.id,expires_at:checkoutExpiresEpoch,success_url:"https://star69ai.com/client/?billing=customer-controlled-success&session_id={CHECKOUT_SESSION_ID}",cancel_url:"https://star69ai.com/client/?billing=customer-controlled-cancelled&intent_id="+encodeURIComponent(intentId),"billing_address_collection":"auto","allow_promotion_codes":"false","metadata[pricing_model_version]":"customer_controlled_v1","metadata[avr_customer_id]":customer.id,"metadata[billing_intent_id]":intentId,"metadata[affiliate_partner_id]":customer.affiliate_partner_id||"","metadata[bundle_key]":bundle?.catalog_key||"","metadata[bundle_purchase_mode]":bundle?bundleMode:"","metadata[setup_fee_cents]":String(setupFeeCents),"metadata[avr_paid_onboarding_id]":String(p.onboardingId||"")};
  let nextLineIndex=0;
  if(membership){params["line_items["+nextLineIndex+"][price]"]=membership.stripe_price_id;params["line_items["+nextLineIndex+"][quantity]"]="1";nextLineIndex++;}
+ if(setupFeeCents>0){params["line_items["+nextLineIndex+"][price_data][currency]"]="usd";params["line_items["+nextLineIndex+"][price_data][unit_amount]"]=String(setupFeeCents);params["line_items["+nextLineIndex+"][price_data][product_data][name]"]="One-time managed receptionist setup";params["line_items["+nextLineIndex+"][price_data][product_data][description]"]="Star69AI managed onboarding, configuration and launch preparation";params["line_items["+nextLineIndex+"][quantity]"]="1";nextLineIndex++;}
  if(bundle){params["line_items["+nextLineIndex+"][price]"]=bundle.stripe_price_id;params["line_items["+nextLineIndex+"][quantity]"]=String(requestedBundleMinutes>0?requestedBundleMinutes:1);nextLineIndex++;}
  if(membership){params["metadata[membership_key]"]=membership.catalog_key;params["metadata[deferred_billing_start]"]=deferredBillingStart?"true":"false";params["subscription_data[metadata][pricing_model_version]"]="customer_controlled_v1";params["subscription_data[metadata][avr_customer_id]"]=customer.id;params["subscription_data[metadata][billing_intent_id]"]=intentId;params["subscription_data[metadata][membership_key]"]=membership.catalog_key;params["subscription_data[metadata][deferred_billing_start]"]=deferredBillingStart?"true":"false";params["subscription_data[metadata][bundle_key]"]=bundle?.catalog_key||"";params["subscription_data[metadata][bundle_purchase_mode]"]=bundle?bundleMode:"";params["subscription_data[metadata][affiliate_partner_id]"]=customer.affiliate_partner_id||"";params["subscription_data[metadata][avr_paid_onboarding_id]"]=String(p.onboardingId||"");}
  else if(bundleMode==="recurring"){params["subscription_data[metadata][pricing_model_version]"]="customer_controlled_v1";params["subscription_data[metadata][avr_customer_id]"]=customer.id;params["subscription_data[metadata][billing_intent_id]"]=intentId;params["subscription_data[metadata][bundle_key]"]=bundle.catalog_key;params["subscription_data[metadata][bundle_purchase_mode]"]="recurring";params["subscription_data[metadata][affiliate_partner_id]"]=customer.affiliate_partner_id||"";}
@@ -1344,7 +1343,8 @@ async function stripeWebhook(req,env){const raw=await req.text(),sig=req.headers
     if(membershipLink.ok)await env.DB.prepare("UPDATE avr_customer_billing_profiles SET billing_model='customer_controlled_v1',service_status='pending',calls_enabled=0,updated_at=? WHERE customer_id=? AND NOT EXISTS(SELECT 1 FROM avr_customer_memberships WHERE customer_id=? AND status IN ('active','trialing')) AND NOT EXISTS(SELECT 1 FROM avr_customer_billing_conflicts WHERE customer_id=? AND status='open')").bind(now,customerId,customerId,customerId).run();
     const onboardingId=String(o.metadata?.avr_paid_onboarding_id||"").trim();
     if(onboardingId){
-     await env.DB.prepare("UPDATE avr_paid_onboardings SET plan_payment_status='paid',status=CASE WHEN status IN ('awaiting_setup','awaiting_plan_payment','awaiting_subscription','checkout_failed') THEN 'awaiting_provisioning' ELSE status END,stripe_session_id=?,updated_at=? WHERE id=? AND customer_id=? AND setup_status='paid'").bind(o.id,now,onboardingId,customerId).run();
+     await env.DB.prepare("UPDATE avr_paid_onboardings SET plan_payment_status='paid',setup_status='paid',status=CASE WHEN status IN ('awaiting_setup','awaiting_plan_payment','awaiting_subscription','checkout_failed') THEN 'awaiting_provisioning' ELSE status END,stripe_session_id=?,updated_at=? WHERE id=? AND customer_id=?").bind(o.id,now,onboardingId,customerId).run();
+     await env.DB.prepare("UPDATE avr_customers SET setup_fee_paid=1,updated_at=? WHERE id=?").bind(now,customerId).run();
      await recordCheckoutPaymentEvent(env,onboardingId,"stripe",String(o.id||o.payment_intent||""));
      await maybeProvisionPaidOnboarding(env,onboardingId);
     }
@@ -1374,7 +1374,8 @@ async function stripeWebhook(req,env){const raw=await req.text(),sig=req.headers
  if(ev.type==="checkout.session.completed"||ev.type==="checkout.session.async_payment_succeeded"){
   const onboardingId=o.metadata?.avr_paid_onboarding_id;
   if(onboardingId&&(o.payment_status==="paid"||o.payment_status==="no_payment_required"||ev.type==="checkout.session.async_payment_succeeded")){
-   await env.DB.prepare("UPDATE avr_paid_onboardings SET plan_payment_status='paid',stripe_session_id=?,status='awaiting_provisioning',updated_at=? WHERE id=?").bind(o.id,new Date().toISOString(),onboardingId).run();
+   await env.DB.prepare("UPDATE avr_paid_onboardings SET plan_payment_status='paid',setup_status='paid',stripe_session_id=?,status='awaiting_provisioning',updated_at=? WHERE id=?").bind(o.id,new Date().toISOString(),onboardingId).run();
+   if(customerId)await env.DB.prepare("UPDATE avr_customers SET setup_fee_paid=1,updated_at=? WHERE id=?").bind(new Date().toISOString(),customerId).run();
    await recordCheckoutPaymentEvent(env,onboardingId,"stripe",String(o.id||o.payment_intent||""));
    await maybeProvisionPaidOnboarding(env,onboardingId);
   }
@@ -2086,7 +2087,6 @@ async function route(req,env){
    await assertCurrentCheckoutAcceptance(env,ob,c);
    if(ob.plan_payment_status==="paid")throw Error("subscription_already_paid");
    if(ob.plan_payment_provider==="stripe"&&ob.billing_cadence==="monthly"){
-    if(ob.setup_status!=="paid")throw Error("paypal_setup_payment_required_before_subscription");
     const selectedPlan=String(ob.plan_key||c.plan_key||"starter"),membershipKey=selectedPlan==="pro"||selectedPlan==="scale"?"membership_scale":"membership_"+selectedPlan;
     const checkout=await createCustomerControlledCheckout(u,c,{membershipKey,termsAccepted:true,billingAuthorizationAccepted:true,onboardingId:ob.id,idempotencyKey:"onboarding-membership:"+ob.id},env);
     return json({stripeUrl:checkout.url,paymentStep:"subscription",billingModel:"customer_controlled_v1"},200,origin,env);

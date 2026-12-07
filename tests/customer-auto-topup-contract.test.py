@@ -7,7 +7,7 @@ worker = (root / "cloudflare/platform-worker.js").read_text()
 client = (root / "client/client.js").read_text()
 html = (root / "client/index.html").read_text()
 schema = (root / "cloudflare/schema.sql").read_text()
-migration = (root / "cloudflare/migrations/20261208_customer_auto_topup_enablement.sql").read_text()
+migration = (root / "cloudflare/migrations/20261207_customer_auto_topup_enablement.sql").read_text()
 pricing_migration = (root / "cloudflare/migrations/20261208_minute_bundle_flat_039_bonus.sql").read_text()
 
 checks = {

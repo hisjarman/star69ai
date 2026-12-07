@@ -28,6 +28,8 @@ checks = {
     "settings table is represented in schema": "CREATE TABLE IF NOT EXISTS avr_customer_auto_topup_settings" in schema,
     "attempt ledger is represented in migration": "CREATE TABLE IF NOT EXISTS avr_customer_auto_topup_attempts" in migration,
     "consent audit ledger is represented in migration": "CREATE TABLE IF NOT EXISTS avr_customer_auto_topup_events" in migration,
+    "consent audit is append-only": "avr_customer_auto_topup_events_no_update" in migration and "avr_customer_auto_topup_events_no_delete" in migration,
+    "exact authorization is retained": "consentText:" in worker and "consent_version" in worker,
     "flat bundle rate and live Stripe prices are migrated": "amount_cents=3900" in pricing_migration and "amount_cents=11700" in pricing_migration and "price_1Uk4q5HY3UnchZwdFM8BReB8" in pricing_migration,
     "600-minute bundle grants the 10 percent bonus": "bonus_threshold_minutes" in pricing_migration and "bonus_percent" in pricing_migration,
 }

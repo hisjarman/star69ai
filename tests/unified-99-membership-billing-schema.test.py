@@ -254,7 +254,9 @@ assert "100 minutes for $49" in terms_copy
 assert "300 minutes for $129" in terms_copy
 assert "600 minutes for $234" in terms_copy
 assert "50 minutes for $24.50" not in terms_copy
-assert "400 included minutes and a $69 one-time setup fee" in portal_copy
+assert "your $99 membership includes 400 voice minutes each paid month" in portal_copy
+assert 'id="cc-checkout-summary"' in portal_copy
+assert "a separate $69 paypal setup payment must be confirmed" in (ROOT / "client" / "client.js").read_text(encoding="utf-8").lower()
 assert "200 included minutes" not in portal_copy
 assert "a $69 monthly setup fee" not in portal_copy
 

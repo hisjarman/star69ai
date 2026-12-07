@@ -754,7 +754,7 @@ function renderAgentRequests(items){
  }catch(error){status.textContent="Account controls are temporarily unavailable: "+(error.message||"Please contact support.")}
 }
 $("#cancel-membership")?.addEventListener("click",async()=>{
- const b=$("#cancel-membership");if(!confirm("Schedule cancellation of your recurring membership? future membership renewals will stop. Your current paid period remains active until its end date. This does not delete your account."))return;
+ const b=$("#cancel-membership");if(!confirm("Schedule cancellation of your recurring membership? Your membership will stop renewing after your current paid period. This does not delete your account."))return;
  b.disabled=true;
  try{const d=await api("/api/client/billing/cancel-membership",{method:"POST",body:"{}"});note(d.message||"Membership cancellation confirmed.");if(d.effectiveAt)note((d.message||"Membership cancellation confirmed.")+" Paid-through date: "+fmtDate(d.effectiveAt));await loadAccountLifecycle();await load()}
  catch(error){note(error.message||"Could not cancel membership. Please contact support.",true);b.disabled=false}

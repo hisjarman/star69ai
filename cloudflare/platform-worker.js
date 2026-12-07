@@ -487,6 +487,34 @@ async function paypalRequest(env,path,method="GET",data,requestId){
  const r=await fetch(paypalBase(env)+path,{method,headers,body:data===undefined?undefined:JSON.stringify(data)});
  const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.message||d.name||"paypal_request_failed");return d;
 }
+async function createCustomerSetupFeeOrder(env,customer,payment){
+ const paymentRef=String(payment.payment_id),now=new Date().toISOString();
+ const order=await paypalRequest(env,"/v2/checkout/orders","POST",{
+  intent:"CAPTURE",
+  purchase_units:[{reference_id:paymentRef,custom_id:customer.id,invoice_id:"S69SETUP-"+paymentRef.replace(/-/g,"").slice(0,24),description:"Star69AI one-time receptionist setup fee",amount:{currency_code:"USD",value:"69.00"}}],
+  application_context:{brand_name:"Star69AI",user_action:"PAY_NOW",return_url:"https://star69ai.com/client/?cc_setup_payment=1",cancel_url:"https://star69ai.com/client/?cc_setup_payment_cancelled=1"}
+ },"S69C"+paymentRef.replace(/-/g,"").slice(0,30));
+ const approval=(order.links||[]).find(x=>x.rel==="approve"||x.rel==="payer-action")?.href;
+ if(!order.id||!approval)throw Error("paypal_approval_link_missing");
+ await env.DB.prepare("UPDATE avr_customer_setup_fee_payments SET paypal_order_id=?,updated_at=? WHERE payment_id=? AND status='pending'").bind(order.id,now,paymentRef).run();
+ return {approvalUrl:approval,orderId:order.id};
+}
+async function captureCustomerSetupFeeOrder(env,customer,payment,orderId){
+ if(payment.status==="paid")return {captured:true,setupFeePaid:true};
+ if(!payment.paypal_order_id||payment.paypal_order_id!==orderId)throw Error("paypal_order_mismatch");
+ let order=await paypalRequest(env,"/v2/checkout/orders/"+encodeURIComponent(orderId),"GET");
+ if(order.status!=="COMPLETED")order=await paypalRequest(env,"/v2/checkout/orders/"+encodeURIComponent(orderId)+"/capture","POST",{},"C"+String(payment.payment_id).replace(/-/g,"").slice(0,31));
+ const purchase=(order.purchase_units||[])[0]||{},capture=purchase.payments?.captures?.[0],amount=capture?.amount||purchase.amount;
+ if(order.status!=="COMPLETED"||purchase.reference_id!==payment.payment_id||purchase.custom_id!==customer.id||capture?.status!=="COMPLETED"||amount?.currency_code!=="USD"||Number(amount?.value)!==69)throw Error("paypal_payment_not_confirmed");
+ const now=new Date().toISOString();
+ const changed=await env.DB.prepare("UPDATE avr_customer_setup_fee_payments SET status='paid',paypal_capture_id=?,paid_at=?,updated_at=? WHERE payment_id=? AND status='pending'").bind(capture.id||null,now,now,payment.payment_id).run();
+ if(Number(changed.meta?.changes||0)!==1){
+  const current=await env.DB.prepare("SELECT status FROM avr_customer_setup_fee_payments WHERE payment_id=?").bind(payment.payment_id).first();
+  if(current?.status!=="paid")throw Error("setup_fee_payment_state_conflict");
+ }
+ await env.DB.prepare("INSERT OR IGNORE INTO avr_setup_invoices(id,customer_id,base_amount_cents,discount_amount_cents,amount_due_cents,discount_reason,status,created_by,created_at,updated_at,sent_at,paid_at,admin_note) VALUES(?,?,?,?,?,?,'paid','customer_billing',?,?,?,?,?)").bind(payment.payment_id,customer.id,6900,0,6900,"none",now,now,now,now,"PayPal order "+orderId+"; capture "+String(capture.id||"")).run();
+ return {captured:true,setupFeePaid:true};
+}
 async function createPublicPaypalOrder(env,onboarding,customer,statusToken){
  const purpose=onboarding.paypal_order_purpose||"setup_fee";
  let amountCents;
@@ -919,11 +947,12 @@ async function createCustomerControlledCheckout(user,customer,p,env){
  if(membership)await verifyCustomerControlledStripePrice(env,membership);
   if(membership){
    if(membership.catalog_key!=="membership_standard"||membership.interval_unit!=="month"||Number(membership.interval_count)!==1)throw Error("initial_membership_must_use_monthly_standard_catalog");
-   const [setupPayment,setupInvoice]=await Promise.all([
+   const [setupPayment,setupInvoice,customerSetupPayment]=await Promise.all([
     env.DB.prepare("SELECT id FROM avr_paid_onboardings WHERE customer_id=? AND paypal_order_purpose='setup_fee' AND setup_status='paid' AND paypal_capture_id IS NOT NULL ORDER BY updated_at DESC LIMIT 1").bind(customer.id).first(),
-    env.DB.prepare("SELECT id FROM avr_setup_invoices WHERE customer_id=? AND status='paid' AND amount_due_cents=6900 ORDER BY paid_at DESC LIMIT 1").bind(customer.id).first()
+    env.DB.prepare("SELECT id FROM avr_setup_invoices WHERE customer_id=? AND status='paid' AND amount_due_cents=6900 ORDER BY paid_at DESC LIMIT 1").bind(customer.id).first(),
+    env.DB.prepare("SELECT payment_id FROM avr_customer_setup_fee_payments WHERE customer_id=? AND status='paid' LIMIT 1").bind(customer.id).first()
    ]);
-   if(!setupPayment&&!setupInvoice)throw Error("paypal_setup_payment_required_before_subscription");
+   if(!setupPayment&&!setupInvoice&&!customerSetupPayment)throw Error("paypal_setup_payment_required_before_subscription");
    const onboardingId=String(p.onboardingId||"").trim();
    if(onboardingId){
     const onboarding=await env.DB.prepare("SELECT id,demo_approved,setup_status,plan_payment_status,plan_payment_provider,billing_cadence FROM avr_paid_onboardings WHERE id=? AND customer_id=? LIMIT 1").bind(onboardingId,customer.id).first();
@@ -2232,16 +2261,19 @@ async function route(req,env){
   if(path==="/api/client/billing/customer-controlled"&&req.method==="GET"){
    const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);
    if(!await customerEligibleForCustomerControlledBilling(env,c)||!customerControlledBillingEnabled(env))return json({available:false,billingModel:"customer_controlled_v1",launchStatus:"account_or_billing_not_eligible"},200,origin,env);
-   const [profile,setupPayment,setupInvoice]=await Promise.all([
+   const [profile,setupPayment,setupInvoice,customerSetupPayment,pendingSetupOnboarding]=await Promise.all([
     customerControlledBillingProfile(env,c.id),
     env.DB.prepare("SELECT id FROM avr_paid_onboardings WHERE customer_id=? AND paypal_order_purpose='setup_fee' AND setup_status='paid' AND paypal_capture_id IS NOT NULL ORDER BY updated_at DESC LIMIT 1").bind(c.id).first(),
-    env.DB.prepare("SELECT id FROM avr_setup_invoices WHERE customer_id=? AND status='paid' AND amount_due_cents=6900 ORDER BY paid_at DESC LIMIT 1").bind(c.id).first()
+    env.DB.prepare("SELECT id FROM avr_setup_invoices WHERE customer_id=? AND status='paid' AND amount_due_cents=6900 ORDER BY paid_at DESC LIMIT 1").bind(c.id).first(),
+    env.DB.prepare("SELECT payment_id FROM avr_customer_setup_fee_payments WHERE customer_id=? AND status='paid' LIMIT 1").bind(c.id).first(),
+    env.DB.prepare("SELECT id FROM avr_paid_onboardings WHERE customer_id=? AND demo_approved=1 AND setup_status='pending' AND plan_payment_status='pending' ORDER BY updated_at DESC LIMIT 1").bind(c.id).first()
    ]);
-   const setupFeePaid=!!setupPayment||!!setupInvoice;
+   const setupFeePaid=!!setupPayment||!!setupInvoice||!!customerSetupPayment;
+   const setupPaymentAvailable=c.status==="active"&&!setupFeePaid&&!pendingSetupOnboarding&&!c.plan_key&&!c.stripe_subscription_id&&!isFlexCustomer(c);
    if(!profile||profile.billing_model!=="customer_controlled_v1"){
     const legacyCustomer=!!(c.plan_key||c.stripe_subscription_id||isFlexCustomer(c));
     if(legacyCustomer)return json({available:false,legacyCustomer:true,billingModel:"legacy_v1"},200,origin,env);
-    return json({available:true,enrolled:false,billingModel:"customer_controlled_v1",serviceStatus:"not_started",callsEnabled:false,overageEnabled:false,overageCapCents:0,autoBundleRenewalEnabled:false,setupFeePaid,membership:null,minuteVault:{availableSeconds:0,reservedSeconds:0,includedAvailableSeconds:0,includedReservedSeconds:0,includedNextGrantAt:null,disputedSeconds:0,availableMinutes:0,reservedMinutes:0,lifetimeCreditedSeconds:0,lifetimeConsumedSeconds:0,updatedAt:null},purchases:[],ledger:[],addons:[],canReceiveCalls:false},200,origin,env);
+    return json({available:true,enrolled:false,billingModel:"customer_controlled_v1",serviceStatus:"not_started",callsEnabled:false,overageEnabled:false,overageCapCents:0,autoBundleRenewalEnabled:false,setupFeePaid,setupPaymentAvailable,membership:null,minuteVault:{availableSeconds:0,reservedSeconds:0,includedAvailableSeconds:0,includedReservedSeconds:0,includedNextGrantAt:null,disputedSeconds:0,availableMinutes:0,reservedMinutes:0,lifetimeCreditedSeconds:0,lifetimeConsumedSeconds:0,updatedAt:null},purchases:[],ledger:[],addons:[],canReceiveCalls:false},200,origin,env);
    }
    await expireCustomerControlledReservations(env,c.id);
    const [balance,purchases,ledger,addons]=await Promise.all([
@@ -2251,7 +2283,7 @@ async function route(req,env){
     env.DB.prepare("SELECT catalog_key,status,quantity,usage_cap,current_period_end,activated_at,canceled_at FROM avr_customer_addon_entitlements WHERE customer_id=? ORDER BY created_at DESC LIMIT 100").bind(c.id).all()
    ]);
    const membership=profile.membership_id?{key:profile.membership_key,status:profile.membership_status,currentPeriodEnd:profile.current_period_end}:null;
-   return json({available:true,billingModel:profile.billing_model,serviceStatus:profile.service_status,callsEnabled:Number(profile.calls_enabled)===1,overageEnabled:false,overageCapCents:0,autoBundleRenewalEnabled:false,setupFeePaid,membership,minuteVault:{availableSeconds:balance.availableSeconds,reservedSeconds:balance.reservedSeconds,includedAvailableSeconds:balance.includedAvailableSeconds,includedReservedSeconds:balance.includedReservedSeconds,includedNextGrantAt:balance.includedNextGrantAt,disputedSeconds:balance.disputedSeconds,availableMinutes:Math.round(balance.availableSeconds/60*100)/100,reservedMinutes:Math.round(balance.reservedSeconds/60*100)/100,lifetimeCreditedSeconds:balance.lifetimeCreditedSeconds,lifetimeConsumedSeconds:balance.lifetimeConsumedSeconds,updatedAt:balance.updatedAt},purchases:purchases.results||[],ledger:ledger.results||[],addons:addons.results||[],canReceiveCalls:customerControlledMembershipActive(profile)&&profile.service_status==="active"&&Number(profile.calls_enabled)===1&&(balance.availableSeconds+balance.includedAvailableSeconds)>0&&balance.disputedSeconds===0},200,origin,env);
+   return json({available:true,billingModel:profile.billing_model,serviceStatus:profile.service_status,callsEnabled:Number(profile.calls_enabled)===1,overageEnabled:false,overageCapCents:0,autoBundleRenewalEnabled:false,setupFeePaid,setupPaymentAvailable,membership,minuteVault:{availableSeconds:balance.availableSeconds,reservedSeconds:balance.reservedSeconds,includedAvailableSeconds:balance.includedAvailableSeconds,includedReservedSeconds:balance.includedReservedSeconds,includedNextGrantAt:balance.includedNextGrantAt,disputedSeconds:balance.disputedSeconds,availableMinutes:Math.round(balance.availableSeconds/60*100)/100,reservedMinutes:Math.round(balance.reservedSeconds/60*100)/100,lifetimeCreditedSeconds:balance.lifetimeCreditedSeconds,lifetimeConsumedSeconds:balance.lifetimeConsumedSeconds,updatedAt:balance.updatedAt},purchases:purchases.results||[],ledger:ledger.results||[],addons:addons.results||[],canReceiveCalls:customerControlledMembershipActive(profile)&&profile.service_status==="active"&&Number(profile.calls_enabled)===1&&(balance.availableSeconds+balance.includedAvailableSeconds)>0&&balance.disputedSeconds===0},200,origin,env);
   }
   if(path==="/api/client/billing/customer-controlled/controls"&&req.method==="PATCH"){
    const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);

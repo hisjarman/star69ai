@@ -1,3 +1,16 @@
+# Checkout legal-version gate, admin allowance label and Retell test alignment — 2026-12-07 — branch-only / review pending
+
+- Corrected the Worker checkout evidence gate to compare the live Terms page against `CHECKOUT_TERMS_VERSION=2026-12-06.2` and the live Privacy page against `CHECKOUT_PRIVACY_VERSION=2026-12-04.1`. The acceptance evidence now records the same current versions used by the gate. This removes the known deterministic mismatch that rejected checkout when the legal pages had advanced.
+- Added regression assertions to `tests/unified-99-public-checkout.test.py` so the Worker constants and published document versions must remain aligned.
+- Corrected the Admin workspace membership label from 200 to 400 minutes. This is a display-only correction; it does not modify stored customer entitlements, legacy agreements or billing.
+- Corrected `tests/retell-phone-number-orders.test.py` to assert the exact current Admin success message, `Static inbound fallback cleared.`, rather than obsolete copy. The test now matches the actual implementation.
+- Files changed: `cloudflare/platform-worker.js`, `admin/index.html`, `tests/retell-phone-number-orders.test.py`, `tests/unified-99-public-checkout.test.py`.
+- Branch: `fix/checkout-legal-versions-admin-400-2026-12-07`. No merge, deployment, production D1 migration, payment-provider configuration, customer data, balances, Retell resources or live phone numbers were changed.
+- Validation still required: run the Retell phone-order and unified public-checkout Python tests plus the full repository CI on this branch; confirm the checkout gate against the deployed legal pages after a separately approved Worker deployment. This source repair does not by itself deploy the Worker or prove checkout is operational end-to-end.
+- Remaining commerce blockers are unchanged: the Dec 6 minute bundle catalog migration leaves the revised bundles draft/non-public until verified Stripe Price IDs are configured; the Dec 6 billing migrations/Worker changes are documented as not yet applied to production; automatic top-up is not offered in the current approved minute-only model and must not be implemented from older requirements; paid onboarding still requires end-to-end sandbox and authenticated acceptance tests.
+
+---
+
 # Admin console: 400-minute plan label and Retell fail-closed retry diagnostics — 2026-12-07 — review pending
 
 - Corrected the administrator's current membership assignment label from 200 to **400 included minutes** at $99/month. Existing Starter, Growth and Pro choices remain explicitly labelled legacy so historical customer agreements are not silently overwritten.

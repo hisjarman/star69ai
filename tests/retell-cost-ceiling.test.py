@@ -12,6 +12,9 @@ def require(fragment, source=WORKER):
 require('ceilingUsdPerMinute:0.15')
 require('voiceInfrastructureUsdPerMinute:0.055')
 require('"gpt-5-mini":0.008')
+require('"gpt-5-nano":0.0016')
+require("demoCeilingUsdPerMinute:0.10")
+require('demoDefaultLlmModel:"gpt-5-nano"')
 require('"tell-1":0.035')
 require('"gpt-6.1-terra":0.032')
 require('"gpt-6-sol":0.064')
@@ -26,7 +29,10 @@ require('if(tier!=="standard")throw Error("retell_fast_tier_not_approved")')
 require('if(!estimate.withinCeiling)throw Error("retell_agent_cost_exceeds_0_15_ceiling")')
 require('defaultLlmModel:"gpt-5-mini"')
 assert 'model:"gpt-4.1"' not in WORKER, "legacy expensive default must not remain in agent creation"
-assert WORKER.count('assertRetellCostCeiling({llmModel:RETELL_COST_POLICY.defaultLlmModel') >= 2, "both onboarding and public demo creation must use guarded defaults"
+assert WORKER.count('assertRetellCostCeiling({llmModel:RETELL_COST_POLICY.defaultLlmModel') >= 1, "paid onboarding must use guarded GPT-5 mini default"
+assert 'assertRetellCostCeiling({llmModel:RETELL_COST_POLICY.demoDefaultLlmModel' in WORKER, "public demo creation must use guarded GPT-5 nano default"
+assert 'ceilingUsdPerMinute:RETELL_COST_POLICY.demoCeilingUsdPerMinute' in WORKER, "public demo creation must enforce the lower $0.10 ceiling"
+assert 'retellCostEstimateFromConfiguration(demoConfig,{ceilingUsdPerMinute:RETELL_COST_POLICY.demoCeilingUsdPerMinute})' in WORKER, "every public demo call must verify the live agent configuration"
 
 # Verify the LIVE gate performs provider configuration and cost validation before activation.
 go_live = WORKER.index('const goLiveMatch=')
@@ -41,11 +47,14 @@ assert 'retell_cost_estimate_unavailable' in WORKER, "missing estimates must be 
 # Independently verify the published planning arithmetic.
 base = 0.055 + 0.008 + 0.015 + 0.015
 assert round(base, 3) == 0.093
+assert round(0.055 + 0.0016 + 0.015 + 0.015, 4) == 0.0866
 assert round(base + 0.005 + 0.005 + 0.005, 3) == 0.108
 assert round(base + 0.005 + 0.005 + 0.005 + 0.010, 3) == 0.118
 assert round(base + 0.100, 3) == 0.193
 assert round((0.055 + 0.035 + 0.015 + 0.015) + 0.015, 3) == 0.135
 assert "Strictly less than **$0.15 per connected voice minute**" in POLICY
 assert "The earlier $0.070 estimate omitted the text-to-speech voice fee." in POLICY
+assert "Strictly less than **$0.10 per connected voice minute**" in POLICY
+assert "GPT-5 nano Standard" in POLICY
 assert "does not yet perform a full account-wide allocation" in POLICY
 print("PASS: Retell defaults, pricing arithmetic, fail-closed model/tier checks, LIVE gate ordering and per-call cost telemetry.")

@@ -1,10 +1,10 @@
-# Customer-facing payment-provider presentation — 2026-12-07
+# Customer-facing payment-provider presentation — 2026-12-07 — LIVE
 
 - Founder direction: keep Stripe available as a private backup/rollback processor, but do not name or advertise Stripe in customer-facing pricing or Mission Control billing copy.
-- Updated `pricing.html`, `client/index.html`, and `client/client.js` to use neutral language such as “secure checkout” and “secure billing.” This is presentation-only; existing checkout routing, Stripe webhooks, subscription IDs, cancellation, portal access, and billing records remain unchanged.
+- PR #484 merged to `main` as `76bec69afdb8b37a9362e6ce7e0f8bcbd368917e`; Cloudflare Pages production deployment `7f58f93f-2bfb-44ce-af6c-65d6516ba2ea` succeeded and is aliased to https://star69ai.com and https://www.star69ai.com.
+- Updated `pricing.html`, `client/index.html`, `client/client.js`, `terms.html`, and `faq.html` to use neutral customer-facing language. This is presentation-only; existing checkout routing, Stripe webhooks, subscription IDs, cancellation, portal access, and billing records remain unchanged.
 - Do not tell customers that Stripe is a selectable payment method. The hosted payment page may still display processor branding according to the connected provider account's checkout configuration; this UI copy change does not rebrand or replace that hosted page.
 - Stripe is retained internally as the current working membership processor and fallback while the PayPal migration is unfinished. Do not remove Stripe secrets, products, prices, webhooks, or backend logic as part of this presentation change.
-- Source branch: `ux/hide-stripe-customer-facing-2026-12-07`. Awaiting review/merge; no production deployment has occurred for this copy change.
 
 ---
 

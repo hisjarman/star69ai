@@ -13,7 +13,7 @@ pricing_migration = (root / "cloudflare/migrations/20261208_minute_bundle_flat_0
 checks = {
     "settings API is customer scoped": '"/api/client/billing/customer-controlled/auto-topup"' in worker,
     "off-session Stripe confirmation is explicit": 'off_session:"true"' in worker and 'confirm:"true"' in worker,
-    "only saved default payment methods are used": "saved_default_payment_method_required" in worker and "invoice_settings?.default_payment_method" in worker,
+    "only saved default cards are used": "saved_default_payment_method_required" in worker and "invoice_settings?.default_payment_method" in worker and 'paymentMethod.type!=="card"' in worker,
     "monthly spend cap enforced": "monthly_limit_cents" in worker and "monthly_limit_reached" in worker,
     "customer chooses threshold": "[25,50,100,200]" in worker,
     "customer chooses one of three packages": '["minutes_100","minutes_300","minutes_600"]' in worker,
@@ -21,6 +21,7 @@ checks = {
     "600+ minute 10 percent bonus": "baseMinutes>=600?Math.floor(baseMinutes*0.10):0" in worker,
     "failed payments disable auto top-up": "SET enabled=0,current_month_spent_cents=MAX(0,current_month_spent_cents-?)" in worker,
     "payment success credits through the Minute Vault ledger": 'ev.type==="payment_intent.succeeded"' in worker and "creditCustomerControlledBundle" in worker,
+    "payment failure and authentication events are handled": "payment_intent.payment_failed" in worker and "payment_intent.canceled" in worker and "payment_intent.requires_action" in worker,
     "auto top-up checks after settled call usage": 'processCustomerAutoTopup(env,customerId,"call_settlement")' in worker,
     "customer can disable auto top-up": 'if(p.enabled===false)' in worker and "avr_customer_auto_topup_events" in worker,
     "dashboard has customer authorization controls": 'id="cc-auto-topup-consent"' in html and 'id="cc-auto-topup-save"' in html,

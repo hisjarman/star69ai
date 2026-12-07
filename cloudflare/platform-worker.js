@@ -870,9 +870,14 @@ async function verifyCustomerControlledStripePrice(env,catalog){
  }else if(price.recurring)throw Error("catalog_stripe_price_must_be_one_time");
  return price;
 }
+async function customerEligibleForCustomerControlledBilling(env,customer){
+ if(customer?.status==="active")return true;
+ const onboarding=await env.DB.prepare("SELECT id FROM avr_paid_onboardings WHERE customer_id=? AND demo_approved=1 AND setup_status IN ('pending','paid','not_required') AND plan_payment_status='pending' ORDER BY updated_at DESC LIMIT 1").bind(customer.id).first();
+ return !!onboarding;
+}
 async function createCustomerControlledCheckout(user,customer,p,env){
  await assertCustomerNotDeleting(env,customer);
- if(customer.status!=="active")throw Error("active_customer_account_required");
+ if(!await customerEligibleForCustomerControlledBilling(env,customer))throw Error("active_customer_account_required");
  if(!customerControlledBillingEnabled(env))throw Error("customer_controlled_billing_not_enabled");
  if(p.termsAccepted!==true||p.billingAuthorizationAccepted!==true)throw Error("billing_consent_required");
  const bundleKey=String(p.bundleKey||"").trim(),bundleMode=String(p.bundlePurchaseMode||"one_time").trim();
@@ -1847,7 +1852,7 @@ async function route(req,env){
   if(path==="/api/client/subscription/start"&&req.method==="POST"){
    const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)throw Error("customer_account_not_found");
    await assertCustomerNotDeleting(env,c);
-   if(c.status!=="active")throw Error("active_customer_account_required");
+   if(!await customerEligibleForCustomerControlledBilling(env,c))throw Error("active_customer_account_required");
    const ob=await env.DB.prepare("SELECT * FROM avr_paid_onboardings WHERE customer_id=? ORDER BY created_at DESC LIMIT 1").bind(c.id).first();
    if(!ob||Number(ob.demo_approved||0)!==1)throw Error("demo_approval_required");
    await assertCurrentCheckoutAcceptance(env,ob,c);
@@ -2230,7 +2235,7 @@ async function route(req,env){
   }
   if(path==="/api/client/billing/customer-controlled/catalog"&&req.method==="GET"){
    const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);
-   if(c.status!=="active"||!customerControlledBillingEnabled(env))return json({available:false,items:[],quoteItems:[]},200,origin,env);
+   if(!await customerEligibleForCustomerControlledBilling(env,c)||!customerControlledBillingEnabled(env))return json({available:false,items:[],quoteItems:[]},200,origin,env);
    const [rows,quoteRows]=await Promise.all([
     env.DB.prepare("SELECT catalog_key,item_type,display_name,description,billing_type,amount_cents,currency,minutes_granted,interval_unit,interval_count,sort_order FROM avr_billing_catalog WHERE status='active' AND is_public=1 AND (item_type='membership' OR (item_type='minute_bundle' AND billing_type='one_time') OR (item_type='recurring_addon' AND billing_type='recurring')) ORDER BY sort_order").all(),
     env.DB.prepare("SELECT catalog_key,item_type,display_name,description,billing_type,sort_order FROM avr_billing_catalog WHERE status='draft' AND is_public=0 AND billing_type='quote' AND amount_cents IS NULL AND stripe_price_id IS NULL AND item_type IN ('recurring_addon','one_time_service') ORDER BY sort_order").all()
@@ -2259,7 +2264,7 @@ async function route(req,env){
   }
   if(path==="/api/client/billing/customer-controlled"&&req.method==="GET"){
    const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);
-   if(c.status!=="active"||!customerControlledBillingEnabled(env))return json({available:false,billingModel:"customer_controlled_v1",launchStatus:c.status!=="active"?"account_not_active":"billing_not_enabled"},200,origin,env);
+   if(!await customerEligibleForCustomerControlledBilling(env,c)||!customerControlledBillingEnabled(env))return json({available:false,billingModel:"customer_controlled_v1",launchStatus:"account_or_billing_not_eligible"},200,origin,env);
    const [profile,setupPayment]=await Promise.all([
     customerControlledBillingProfile(env,c.id),
     env.DB.prepare("SELECT id FROM avr_paid_onboardings WHERE customer_id=? AND paypal_order_purpose='setup_fee' AND setup_status='paid' AND paypal_capture_id IS NOT NULL ORDER BY updated_at DESC LIMIT 1").bind(c.id).first()

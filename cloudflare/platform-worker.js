@@ -1211,6 +1211,7 @@ async function processCustomerAutoTopup(env,customerId,trigger="balance_low"){
  const customer=await env.DB.prepare("SELECT stripe_customer_id FROM avr_customers WHERE id=? LIMIT 1").bind(customerId).first();
  const attemptId=crypto.randomUUID(),idempotencyKey="star69ai-auto-topup-"+attemptId;
  await env.DB.prepare("INSERT INTO avr_customer_auto_topup_attempts(attempt_id,customer_id,catalog_key,idempotency_key,base_minutes,bonus_minutes,total_minutes,amount_cents,period_key,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,'pending',?,?)").bind(attemptId,customerId,catalog.catalog_key,idempotencyKey,baseMinutes,bonusMinutes,totalMinutes,amountCents,monthKey,now,now).run();
+ let paymentRequestStarted=false;
  try{
   if(!customer?.stripe_customer_id)throw Error("stripe_customer_not_found");
   const stripeCustomer=await stripeRequest(env,"customers/"+encodeURIComponent(customer.stripe_customer_id),{},"GET");
@@ -1224,6 +1225,7 @@ async function processCustomerAutoTopup(env,customerId,trigger="balance_low"){
   if(!paymentMethodId)throw Error("saved_default_payment_method_required");
   const paymentMethod=await stripeRequest(env,"payment_methods/"+encodeURIComponent(paymentMethodId),{},"GET");
   if(paymentMethod.type!=="card")throw Error("saved_default_card_required");
+  paymentRequestStarted=true;
   const intent=await stripeRequest(env,"payment_intents",{
    amount:amountCents,currency:"usd",customer:customer.stripe_customer_id,payment_method:paymentMethodId,"payment_method_types[0]":"card",
    confirm:"true",off_session:"true",description:"Star69AI automatic minute top-up",...(stripeCustomer.email?{receipt_email:stripeCustomer.email}:{}),
@@ -1248,10 +1250,12 @@ async function processCustomerAutoTopup(env,customerId,trigger="balance_low"){
   return {attempted:true,status:requiresAction?"requires_action":"failed",attemptId};
  }catch(error){
   const message=String(error?.message||"automatic_topup_failed").slice(0,240),nowFail=new Date().toISOString();
-  await env.DB.batch([
-   env.DB.prepare("UPDATE avr_customer_auto_topup_attempts SET status='failed',failure_code=?,failure_message=?,updated_at=? WHERE attempt_id=? AND status IN ('pending','processing')").bind(message.includes("saved_default")?"payment_method_missing":"payment_failed",message,nowFail,attemptId),
-   env.DB.prepare("UPDATE avr_customer_auto_topup_settings SET enabled=0,updated_at=? WHERE customer_id=? AND changes()=1").bind(nowFail,customerId)
-  ]);
+  const attemptStatus=paymentRequestStarted?"processing":"failed";
+  const attemptUpdate=await env.DB.prepare("UPDATE avr_customer_auto_topup_attempts SET status=?,failure_code=?,failure_message=?,updated_at=? WHERE attempt_id=? AND status IN ('pending','processing')").bind(attemptStatus,paymentRequestStarted?"payment_result_unknown":message.includes("saved_default")||message.includes("default_card")?"payment_method_missing":"payment_failed",paymentRequestStarted?"Stripe payment result is pending webhook reconciliation: "+message:message,nowFail,attemptId).run();
+  if(Number(attemptUpdate?.meta?.changes||0)===1){
+   if(paymentRequestStarted)await env.DB.prepare("UPDATE avr_customer_auto_topup_settings SET enabled=0,updated_at=? WHERE customer_id=?").bind(nowFail,customerId).run();
+   else await env.DB.prepare("UPDATE avr_customer_auto_topup_settings SET enabled=0,current_month_spent_cents=MAX(0,current_month_spent_cents-?),updated_at=? WHERE customer_id=?").bind(amountCents,nowFail,customerId).run();
+  }
   console.error("customer_auto_topup_failed",customerId,attemptId,message);
   return {attempted:true,status:"failed",attemptId};
  }

@@ -19,6 +19,8 @@ for key, amount, minutes in [
 ]:
     assert key in migration and str(amount) in migration and str(minutes) in migration
 assert "'membership_standard'" in migration and "status='retired',is_public=0" in migration
+assert "stripe_price_id=NULL" in migration
+assert '"legacy_stripe_price_id":"price_1UiOscHY3UnchZwdx5vDRrPU"' in migration
 assert "price_1Uk5YGHY3UnchZwdaKVNKOKO" in migration
 assert "price_1Uk5YIHY3UnchZwd8EWmArbf" in migration
 assert "price_1Uk5YKHY3UnchZwdnWOzA1nO" in migration

@@ -1264,7 +1264,7 @@ async function stripeWebhook(req,env){const raw=await req.text(),sig=req.headers
    const catalog=await env.DB.prepare("SELECT * FROM avr_billing_catalog WHERE catalog_key=? AND item_type='minute_bundle' LIMIT 1").bind(attempt.catalog_key).first();
    if(!catalog)throw Error("auto_topup_catalog_item_missing");
    const totalMinutes=Math.max(1,Number(attempt.total_minutes||o.metadata.total_minutes||0));
-   await creditCustomerControlledBundle(env,attempt.customer_id,{...catalog,minutes_granted:totalMinutes},{paymentIntentId:o.id,amountCents:Number(o.amount_received||o.amount||attempt.amount_cents),currency:o.currency||"usd",eventId:ev.id,idempotencyKey:"stripe:auto-topup:"+attempt.attempt_id});
+   await creditCustomerControlledBundle(env,attempt.customer_id,{...catalog,minutes_granted:totalMinutes},{paymentIntentId:o.id,baseMinutes:Number(attempt.base_minutes||0),bonusMinutes:Number(attempt.bonus_minutes||0),amountCents:Number(o.amount_received||o.amount||attempt.amount_cents),currency:o.currency||"usd",eventId:ev.id,idempotencyKey:"stripe:auto-topup:"+attempt.attempt_id});
    await env.DB.prepare("UPDATE avr_customer_auto_topup_attempts SET stripe_payment_intent_id=?,status='succeeded',failure_code=NULL,failure_message=NULL,updated_at=? WHERE attempt_id=?").bind(o.id,new Date().toISOString(),attempt.attempt_id).run();
   }
  }
@@ -1320,7 +1320,7 @@ async function stripeWebhook(req,env){const raw=await req.text(),sig=req.headers
    if(o.mode==="payment"&&intent.bundle_key){
     const catalog=await env.DB.prepare("SELECT * FROM avr_billing_catalog WHERE catalog_key=? AND item_type='minute_bundle' AND status='active' AND is_public=1 LIMIT 1").bind(intent.bundle_key).first();
     if(!catalog)throw Error("paid_minute_bundle_catalog_item_missing");
-    const baseMinutes=Math.max(1,Number(snapshot.bundle?.minutesGranted||catalog.minutes_granted||0)),bonusMinutes=baseMinutes>=600?Math.floor(baseMinutes*0.10):0;await creditCustomerControlledBundle(env,customerId,{...catalog,minutes_granted:baseMinutes+bonusMinutes},{checkoutSessionId:o.id,paymentIntentId:typeof o.payment_intent==="string"?o.payment_intent:o.payment_intent?.id||null,amountCents:Number(o.amount_total||0),currency:o.currency||"usd",eventId:ev.id,idempotencyKey:"stripe:checkout-session:"+o.id+":bundle-credit"});
+    const baseMinutes=Math.max(1,Number(snapshot.bundle?.minutesGranted||catalog.minutes_granted||0)),bonusMinutes=baseMinutes>=600?Math.floor(baseMinutes*0.10):0;await creditCustomerControlledBundle(env,customerId,{...catalog,minutes_granted:baseMinutes+bonusMinutes},{checkoutSessionId:o.id,paymentIntentId:typeof o.payment_intent==="string"?o.payment_intent:o.payment_intent?.id||null,amountCents:Number(o.amount_total||0),currency:o.currency||"usd",baseMinutes,bonusMinutes,eventId:ev.id,idempotencyKey:"stripe:checkout-session:"+o.id+":bundle-credit"});
    }
   }else if(paymentConfirmed){
    const selectedPlan=o.metadata?.plan_key||null;

@@ -2493,7 +2493,6 @@ async function route(req,env){
   }
   if(path==="/api/client/billing/customer-controlled/auto-topup"&&req.method==="PATCH"){
    const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);
-   if(!customerControlledBillingEnabled(env))throw Error("customer_controlled_billing_not_enabled");
    const p=await body(req,3000),now=new Date().toISOString(),profile=await customerControlledBillingProfile(env,c.id);
    if(p.enabled===false){
     await env.DB.batch([
@@ -2502,6 +2501,7 @@ async function route(req,env){
     ]);
     return json({saved:true,enabled:false},200,origin,env);
    }
+   if(!customerControlledBillingEnabled(env))throw Error("customer_controlled_billing_not_enabled");
    if(p.enabled!==true)throw Error("auto_topup_enabled_boolean_required");
    if(!profile||profile.billing_model!=="customer_controlled_v1"||!customerControlledMembershipActive(profile)||profile.service_status!=="active")throw Error("active_membership_required_for_auto_topup");
    const balance=await customerControlledBalance(env,c.id);if(balance.disputedSeconds>0)throw Error("minute_balance_under_review");
@@ -2517,7 +2517,13 @@ async function route(req,env){
    if(!customer?.stripe_customer_id)throw Error("stripe_customer_not_found");
    const stripeCustomer=await stripeRequest(env,"customers/"+encodeURIComponent(customer.stripe_customer_id),{},"GET");
    const defaultPm=stripeCustomer.invoice_settings?.default_payment_method;
-   if(!(typeof defaultPm==="string"?defaultPm:defaultPm?.id))throw Error("saved_default_payment_method_required_use_billing_portal");
+   let savedPaymentMethod=typeof defaultPm==="string"?defaultPm:defaultPm?.id||null;
+   if(!savedPaymentMethod&&profile.stripe_subscription_id){
+    const subscription=await stripeRequest(env,"subscriptions/"+encodeURIComponent(profile.stripe_subscription_id),{},"GET");
+    const subscriptionPm=subscription.default_payment_method;
+    savedPaymentMethod=typeof subscriptionPm==="string"?subscriptionPm:subscriptionPm?.id||null;
+   }
+   if(!savedPaymentMethod)throw Error("saved_default_payment_method_required_use_billing_portal");
    const monthKey=now.slice(0,7),existing=await env.DB.prepare("SELECT customer_id FROM avr_customer_auto_topup_settings WHERE customer_id=? LIMIT 1").bind(c.id).first();
    const consentVersion="star69ai-auto-topup-2026-12-07-v1",payload={enabled:true,catalogKey,baseMinutes,priceCents:amountCents,bonusPercent:baseMinutes>=600?10:0,thresholdMinutes:threshold,monthlyLimitCents:cap,monthlyLimitDisplay:"USD cents",expiresAfterMonths:12};
    if(existing){

@@ -248,3 +248,9 @@ assert "1,400 minutes for $250" not in terms_copy
 assert "400 included minutes and a $69 one-time setup fee" in portal_copy
 assert "200 included minutes" not in portal_copy
 assert "a $69 monthly setup fee" not in portal_copy
+
+spec_copy = (ROOT / "docs" / "UNIFIED_99_MEMBERSHIP_BILLING_IMPLEMENTATION.md").read_text(encoding="utf-8").lower()
+assert "$69 one-time setup" in spec_copy
+assert "first three supported standard integrations" in spec_copy
+assert "300 company-funded seconds" in spec_copy
+assert "never automatically released" in spec_copy

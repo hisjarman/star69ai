@@ -133,7 +133,7 @@ assert "$69 setup fee" in get_started and "$495" not in get_started and "$990" n
 assert "$99 one-time setup fee" not in get_started
 assert "$69" in faq and "$99" in faq and "3FORFREE" not in faq
 assert "$149/month" not in terms and "$249/month" not in terms and "$399/month" not in terms
-assert "automatic top-up is off by default" in terms.lower() and "no automatic overage fees" in terms.lower()
+assert "automatic top-up is off by default" in terms.lower() and "does not charge automatic overage fees" in terms.lower()
 
 
 # PayPal prepaid terms must be represented in the customer-controlled membership

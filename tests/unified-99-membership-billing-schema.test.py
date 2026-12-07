@@ -110,6 +110,7 @@ assert {"expires_at", "available_seconds", "reserved_seconds", "consumed_seconds
 allocation_columns = {r[1] for r in db.execute("PRAGMA table_info(avr_minute_bundle_reservations)")}
 assert {"call_id", "purchase_id", "customer_id", "reserved_seconds", "status"} <= allocation_columns
 assert db.execute("SELECT status,is_public FROM avr_billing_catalog WHERE catalog_key='membership_prepaid_6'").fetchone() == ("retired", 0)
+assert "no longer available for purchase" in db.execute("SELECT description FROM avr_billing_catalog WHERE catalog_key='membership_prepaid_6'").fetchone()[0]
 assert all("12 months after successful purchase" in row[0] for row in db.execute("SELECT description FROM avr_billing_catalog WHERE item_type='minute_bundle' AND minutes_granted IN (100,300,600)").fetchall())
 db.execute("INSERT INTO avr_minute_balances(customer_id,available_seconds) VALUES('legacy-customer',6000)")
 db.execute("""INSERT INTO avr_minute_bundle_purchases

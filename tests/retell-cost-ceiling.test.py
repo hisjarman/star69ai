@@ -30,6 +30,15 @@ require('if(!estimate.withinCeiling)throw Error("retell_agent_cost_exceeds_0_15_
 require('defaultLlmModel:"gpt-5-mini"')
 assert 'model:"gpt-4.1"' not in WORKER, "legacy expensive default must not remain in agent creation"
 assert WORKER.count('assertRetellCostCeiling({llmModel:RETELL_COST_POLICY.defaultLlmModel') >= 1, "paid onboarding must use guarded GPT-5 mini default"
+
+# The paid-onboarding estimate is referenced after the optional LLM-creation branch.
+onboarding_start = WORKER.index("async function maybeProvisionPaidOnboarding")
+onboarding_end = WORKER.find("\nasync function ", onboarding_start + 10)
+onboarding = WORKER[onboarding_start:onboarding_end if onboarding_end >= 0 else len(WORKER)]
+paid_cost_decl = onboarding.index("const retellCost=assertRetellCostCeiling")
+llm_creation_guard = onboarding.index("if(!llmId)")
+paid_cost_use = onboarding.index("_avr_cost_estimate:retellCost")
+assert paid_cost_decl < llm_creation_guard < paid_cost_use, "paid-onboarding cost estimate must be in scope for both existing and newly created LLMs"
 assert 'assertRetellCostCeiling({llmModel:RETELL_COST_POLICY.demoDefaultLlmModel' in WORKER, "public demo creation must use guarded GPT-5 nano default"
 assert 'ceilingUsdPerMinute:RETELL_COST_POLICY.demoCeilingUsdPerMinute' in WORKER, "public demo creation must enforce the lower $0.10 ceiling"
 assert 'retellCostEstimateFromConfiguration(demoConfig,{ceilingUsdPerMinute:RETELL_COST_POLICY.demoCeilingUsdPerMinute})' in WORKER, "every public demo call must verify the live agent configuration"

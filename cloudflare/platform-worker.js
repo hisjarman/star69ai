@@ -2492,7 +2492,7 @@ async function route(req,env){
    if(p.enabled===false){
     await env.DB.batch([
      env.DB.prepare("UPDATE avr_customer_auto_topup_settings SET enabled=0,updated_at=? WHERE customer_id=?").bind(now,c.id),
-     env.DB.prepare("INSERT INTO avr_billing_consent_events(event_id,customer_id,event_type,affirmative_action,actor_type,actor_id,request_reference,payload_json) VALUES(?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),c.id,"auto_topup_opt_out","Customer disabled automatic minute top-up","customer",String(u.id||"").slice(0,120),crypto.randomUUID(),JSON.stringify({enabled:false}))
+     env.DB.prepare("INSERT INTO avr_customer_auto_topup_events(event_id,customer_id,event_type,actor_type,actor_id,request_reference,payload_json) VALUES(?,?,?,'customer',?,?,?)").bind(crypto.randomUUID(),c.id,"disabled",String(u.id||"").slice(0,120),crypto.randomUUID(),JSON.stringify({enabled:false}))
     ]);
     return json({saved:true,enabled:false},200,origin,env);
    }
@@ -2519,7 +2519,7 @@ async function route(req,env){
    }else{
     await env.DB.prepare("INSERT INTO avr_customer_auto_topup_settings(customer_id,enabled,catalog_key,threshold_minutes,monthly_limit_cents,current_month_key,current_month_spent_cents,bonus_percent,consent_version,consented_at,updated_at) VALUES(?,1,?,?,?, ?,0,10,?,?,?)").bind(c.id,catalogKey,threshold,cap,monthKey,consentVersion,now,now).run();
    }
-   await env.DB.prepare("INSERT INTO avr_billing_consent_events(event_id,customer_id,event_type,affirmative_action,terms_version,actor_type,actor_id,request_reference,payload_json) VALUES(?,?,?,?,?,'customer',?,?,?)").bind(crypto.randomUUID(),c.id,"auto_topup_opt_in","Customer authorized off-session automatic minute purchases at the selected threshold, package size and monthly spending cap",consentVersion,String(u.id||"").slice(0,120),crypto.randomUUID(),JSON.stringify(payload)).run();
+   await env.DB.prepare("INSERT INTO avr_customer_auto_topup_events(event_id,customer_id,event_type,terms_version,actor_type,actor_id,request_reference,payload_json) VALUES(?,?,?,?,'customer',?,?,?)").bind(crypto.randomUUID(),c.id,"enabled",consentVersion,String(u.id||"").slice(0,120),crypto.randomUUID(),JSON.stringify(payload)).run();
    try{await processCustomerAutoTopup(env,c.id,"settings_saved")}catch(autoTopupError){console.error("customer_auto_topup_initial_trigger_failed",c.id,String(autoTopupError?.message||autoTopupError))}
    return json({saved:true,enabled:true,settings:payload},200,origin,env);
   }

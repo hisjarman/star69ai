@@ -1273,12 +1273,12 @@ async function stripeWebhook(req,env){const raw=await req.text(),sig=req.headers
    ]);
   }
  }
- if((ev.type==="payment_intent.payment_failed"||ev.type==="payment_intent.canceled")&&o.metadata?.auto_topup_attempt_id){
+ if((ev.type==="payment_intent.payment_failed"||ev.type==="payment_intent.canceled"||ev.type==="payment_intent.requires_action")&&o.metadata?.auto_topup_attempt_id){
   const attempt=await env.DB.prepare("SELECT * FROM avr_customer_auto_topup_attempts WHERE attempt_id=? LIMIT 1").bind(String(o.metadata.auto_topup_attempt_id)).first();
   if(attempt&&["pending","processing"].includes(attempt.status)){
-   const failedAt=new Date().toISOString(),failedStatus=ev.type==="payment_intent.canceled"?"canceled":"failed";
+   const failedAt=new Date().toISOString(),failedStatus=ev.type==="payment_intent.canceled"?"canceled":ev.type==="payment_intent.requires_action"?"requires_action":"failed";
    await env.DB.batch([
-    env.DB.prepare("UPDATE avr_customer_auto_topup_attempts SET stripe_payment_intent_id=?,status=?,failure_code=?,failure_message=?,updated_at=? WHERE attempt_id=? AND status IN ('pending','processing')").bind(o.id,failedStatus,o.last_payment_error?.code||failedStatus,String(o.last_payment_error?.message||"Automatic top-up payment did not complete.").slice(0,240),failedAt,attempt.attempt_id),
+    env.DB.prepare("UPDATE avr_customer_auto_topup_attempts SET stripe_payment_intent_id=?,status=?,failure_code=?,failure_message=?,updated_at=? WHERE attempt_id=? AND status IN ('pending','processing')").bind(o.id,failedStatus,o.last_payment_error?.code||failedStatus,String(o.last_payment_error?.message||(failedStatus==="requires_action"?"The saved card requires additional authentication.":"Automatic top-up payment did not complete.")).slice(0,240),failedAt,attempt.attempt_id),
     env.DB.prepare("UPDATE avr_customer_auto_topup_settings SET enabled=0,current_month_spent_cents=MAX(0,current_month_spent_cents-?),updated_at=? WHERE customer_id=?").bind(Number(attempt.amount_cents||0),failedAt,attempt.customer_id)
    ]);
    await env.DB.prepare("INSERT INTO avr_customer_auto_topup_events(event_id,customer_id,event_type,actor_type,request_reference,payload_json) VALUES(?,?,'charge_failed','system',?,?)").bind(crypto.randomUUID(),attempt.customer_id,attempt.attempt_id,JSON.stringify({paymentIntentId:o.id,status:failedStatus,reason:o.last_payment_error?.code||null})).run();

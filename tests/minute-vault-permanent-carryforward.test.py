@@ -79,14 +79,14 @@ assert "purchased minute vault credits never expire" in pricing.lower()
 assert "purchased minute vault credits never expire" in checkout_html.lower()
 assert "purchased minute vault credits never expire" in portal.lower()
 assert "purchased minutes" in terms.lower() and "do not expire with time" in terms.lower()
-assert "$24.50" in pricing and "$0.49 per minute" in pricing
+assert "100 minutes" in pricing and "$49" in pricing and "$0.49 per minute" in pricing
 assert "including after membership cancellation" in pricing.lower()
 assert "includedNextGrantAt" in portal_js
 assert "unused included minutes expire" in portal.lower()
 assert "unused included minutes expire" in terms.lower()
-assert "50/$24.50" in checkout_html and "2,500/$475" in checkout_html
-assert "50 minutes $24.50" in get_started and "2,500 minutes $475" in get_started
-assert "$24.50" in fair_pricing and "$475" in fair_pricing
+assert "100/$49" in checkout_html and "300/$129" in checkout_html and "600/$234" in checkout_html
+assert "100 minutes $49" in get_started and "300 minutes $129" in get_started and "600 minutes $234" in get_started
+assert "100 minutes" in fair_pricing and "$49" in fair_pricing and "600 minutes" in fair_pricing and "$234" in fair_pricing
 assert "tax" not in pricing.lower() and "tax" not in fair_pricing.lower()
 
 print("Minute Vault expiry, permanent purchased-credit and Call Shield fail-closed contract checks passed.")

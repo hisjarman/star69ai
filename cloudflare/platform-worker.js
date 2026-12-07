@@ -3182,4 +3182,23 @@ if(path==="/api/admin/customers"&&req.method==="POST"){
   return json({error:"not_found"},404,origin,env)
  }catch(e){console.error("api_error",path,e.message);await recordSecurityEvent(env,req,e);return fail(e,origin,env)}
 }
-export default {async fetch(request,env){try{if(env.STAR69AI_ENV==="staging"){const issuer=String(env.CLERK_ISSUER||"");if((env.RETELL_API_KEY&&env.RETELL_STAGING_TEST_ACCOUNT!=="confirmed")||env.PAYPAL_MODE!=="sandbox"||(env.STRIPE_SECRET_KEY&&!env.STRIPE_SECRET_KEY.startsWith("sk_test_"))||(issuer&&!/^https:\/\/[a-zA-Z0-9-]+\.clerk\.accounts\.dev\/?$/.test(issuer))){return json({error:"staging_configuration_unsafe"},503,request.headers.get("Origin"),env)}}return await route(request,env)}catch(e){return json({error:"internal_error"},500,request.headers.get("Origin"),env)}}};
+async function runDailyBillingExpiry(env){
+ const now=new Date().toISOString();let processed=0,expiredCustomers=0;
+ for(let page=0;page<100;page++){
+  const rows=await env.DB.prepare("SELECT customer_id FROM avr_minute_bundle_purchases WHERE status='paid' AND expires_at<=? AND available_seconds>0 UNION SELECT customer_id FROM avr_included_minute_periods WHERE status='active' AND ends_at<=? AND available_seconds>0 LIMIT 500").bind(now,now).all();
+  const ids=[...new Set((rows.results||[]).map(row=>String(row.customer_id||"")).filter(Boolean))];
+  if(!ids.length)break;
+  for(const customerId of ids){
+   await expireCustomerControlledIncludedPeriods(env,customerId);
+   const expired=await expireCustomerControlledBundles(env,customerId);
+   if(Number(expired||0)>0)expiredCustomers++;
+   processed++;
+  }
+ }
+ console.log("daily_billing_expiry_completed",JSON.stringify({processedCustomers:processed,customersWithExpiredMinuteVault:expiredCustomers,ranAt:now}));
+ return {processedCustomers:processed,customersWithExpiredMinuteVault:expiredCustomers};
+}
+export default {
+ async fetch(request,env){try{if(env.STAR69AI_ENV==="staging"){const issuer=String(env.CLERK_ISSUER||"");if((env.RETELL_API_KEY&&env.RETELL_STAGING_TEST_ACCOUNT!=="confirmed")||env.PAYPAL_MODE!=="sandbox"||(env.STRIPE_SECRET_KEY&&!env.STRIPE_SECRET_KEY.startsWith("sk_test_"))||(issuer&&!/^https:\/\/[a-zA-Z0-9-]+\.clerk\.accounts\.dev\/?$/.test(issuer))){return json({error:"staging_configuration_unsafe"},503,request.headers.get("Origin"),env)}}return await route(request,env)}catch(e){return json({error:"internal_error"},500,request.headers.get("Origin"),env)}},
+ async scheduled(_controller,env,ctx){ctx.waitUntil(runDailyBillingExpiry(env).catch(error=>console.error("daily_billing_expiry_failed",String(error?.message||error))))}
+};

@@ -31,7 +31,7 @@ assert "DELETE FROM avr_minute_vault_periods" not in forfeit
 # New customer-controlled included minutes are 400 per paid period and expire.
 assert "if(minutes!==400)return null;" in worker
 expiry_start = worker.index("async function expireCustomerControlledIncludedPeriods(")
-expiry_end = worker.index("async function carryForwardCustomerControlledIncludedMinutes(", expiry_start)
+expiry_end = worker.index("async function customerControlledBalance(", expiry_start)
 expiry = worker[expiry_start:expiry_end]
 assert "status='expired',available_seconds=0" in expiry
 assert "included-expiry:" in expiry

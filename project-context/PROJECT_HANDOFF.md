@@ -4112,3 +4112,15 @@ PR #424 merged on `2026-12-06` with passing development validation, regression v
 - Files: client/index.html, client/mission-control-contractor-first.css, and this handoff.
 - Branch: feat/contractor-first-client-dashboard-2026-12-07. Source-only change; no production customer data, billing, Worker, D1, Retell, phone routing, or provider configuration changed.
 - Required validation: client dashboard regression tests, HTML nesting/static checks, CSS parsing, full applicable CI and CodeQL; inspect authenticated dashboard at 360px, 768px and 1280px and confirm operational information precedes avatars, Crew actions still work, no overflow, and existing page/navigation behavior is preserved.
+
+
+---
+
+# Mission Control dashboard usability polish — 2026-12-07
+
+- Branch: `fix/mission-control-dashboard-polish-2026-12-07`.
+- Scope: make the top-header and sidebar Mission Control destinations clickable to the overview; remove the customer-facing “no surprise usage charges” guarantee wording while retaining the factual call-pause behavior; center the signed-out login panel; increase Crew Directory portraits to a consistent 4:5 card-style image; apply scoped responsive text wrapping and width constraints to reduce clipping/overflow.
+- The client portal already uses the same `/assets/main_logo.webp` asset as the public homepage header/footer. Keep this shared asset as the single logo source; no separate replacement image is needed.
+- Navigation uses the existing delegated `data-page` handler and `showPage("overview")`; no route, auth, API, or billing logic is changed.
+- Stripe remains an internal fallback/current membership processor. PayPal Live credentials alone do not establish PayPal-ready recurring memberships, vault renewals, verified webhooks, or Minute Vault/auto-top-up.
+- Validation and deployment status to be appended after CI and release verification. Browser-based responsive/authenticated acceptance remains required if no real browser test is available.

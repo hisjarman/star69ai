@@ -33,6 +33,10 @@ webhook = worker[worker.index('if((ev.type==="checkout.session.completed"||ev.ty
 assert "setup_status='paid'" in webhook
 assert "SET setup_fee_paid=1" in webhook
 
+# PayPal order verification must match the exact $69.69 USD setup amount.
+assert "Number(amount?.value)!==69.69" in worker
+assert "amountCents=6969" in worker
+
 # No new standalone PayPal setup-fee route remains available.
 assert 'setup_fee_is_collected_with_first_membership_checkout' in worker
 onboarding_next = worker[worker.index("async function resumePublicCheckout"):worker.index("async function publicCheckoutStatus")]
@@ -57,4 +61,4 @@ assert "one-time $69.69 setup fee together with their first monthly membership p
 assert "collected together in one Stripe Checkout session" in faq
 assert "PayPal" not in terms and "PayPal" not in faq and "PayPal" not in portal
 
-print("PASS: one Stripe Checkout collects the $69.69 setup fee and first recurring plan invoice; LIVE starts the next renewal clock.")
+print("PASS: setup fee is $69.69 and first recurring plan invoice remains deferred until LIVE.")

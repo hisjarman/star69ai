@@ -103,7 +103,7 @@ assert "$69 setup fee" in get_started and "$495" in get_started and "$990" in ge
 assert "$99 one-time setup fee" not in get_started
 assert "$69" in faq and "$99" in faq and "3FORFREE" not in faq
 assert "$149/month" not in terms and "$249/month" not in terms and "$399/month" not in terms
-assert "10% bonus minutes" in terms and "monthly spending limit" in terms
+assert "automatic top-up is not currently available" in terms.lower() and "minute bundles are manual one-time purchases" in terms.lower()
 
 
 # PayPal prepaid terms must be represented in the customer-controlled membership

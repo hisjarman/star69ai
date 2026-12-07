@@ -48,7 +48,7 @@ function retellCostEstimate(config={}){
  if(fixedMonthlyUsd>0&&(!Number.isFinite(forecastMonthlyMinutes)||forecastMonthlyMinutes<=0))throw Error("retell_fixed_cost_allocation_unavailable");
  const fixedAllocation=fixedMonthlyUsd>0?fixedMonthlyUsd/forecastMonthlyMinutes:0;
  const variable=RETELL_COST_POLICY.voiceInfrastructureUsdPerMinute+llm+voice+telephony+addonTotal,total=variable+fixedAllocation;
- return {llmModel:model,llmTier:tier,voiceProvider,voiceInfrastructureUsdPerMinute:RETELL_COST_POLICY.voiceInfrastructureUsdPerMinute,llmUsdPerMinute:llm,voiceUsdPerMinute:voice,telephonyUsdPerMinute:telephony,addonUsdPerMinute:addonTotal,fixedMonthlyUsd,fixedAllocationUsdPerMinute:fixedAllocation,totalUsdPerMinute:Math.round(total*1000000)/1000000,ceilingUsdPerMinute:RETELL_COST_POLICY.ceilingUsdPerMinute,withinCeiling:total<RETELL_COST_POLICY.ceilingUsdPerMinute};
+ return {llmModel:model,llmTier:tier,voiceProvider,voiceInfrastructureUsdPerMinute:RETELL_COST_POLICY.voiceInfrastructureUsdPerMinute,llmUsdPerMinute:llm,voiceUsdPerMinute:voice,telephonyUsdPerMinute:telephony,addonUsdPerMinute:addonTotal,fixedMonthlyUsd,forecastMonthlyMinutes,fixedAllocationUsdPerMinute:fixedAllocation,totalUsdPerMinute:Math.round(total*1000000)/1000000,ceilingUsdPerMinute:RETELL_COST_POLICY.ceilingUsdPerMinute,withinCeiling:total<RETELL_COST_POLICY.ceilingUsdPerMinute};
 }
 function assertRetellCostCeiling(config={}){const estimate=retellCostEstimate(config);if(!estimate.withinCeiling)throw Error("retell_agent_cost_exceeds_0_15_ceiling");return estimate}
 function retellVoiceProvider(agent){
@@ -1795,7 +1795,11 @@ async function syncRetell(env){
    const cfg=await retellAgentConfiguration(env,a.agent_id,a.channel,a);
    let costEstimate=null,costEstimateError=null;
    if(String(a.channel||"voice").toLowerCase()!=="chat"){
-    try{costEstimate=retellCostEstimateFromConfiguration(cfg)}catch(e){costEstimateError=String(e.message||"retell_cost_estimate_unavailable")}
+    try{
+     const cached=await env.DB.prepare("SELECT raw_json FROM avr_agents WHERE agent_id=? LIMIT 1").bind(a.agent_id).first();
+     let previous={};try{previous=JSON.parse(cached?.raw_json||"{}")._avr_cost_estimate||{}}catch{}
+     costEstimate=retellCostEstimateFromConfiguration(cfg,{fixedMonthlyUsd:Number(previous.fixedMonthlyUsd||0),forecastMonthlyMinutes:Number(previous.forecastMonthlyMinutes||0)});
+    }catch(e){costEstimateError=String(e.message||"retell_cost_estimate_unavailable")}
    }
    return {...cfg.agent,channel:a.channel,latest_published_version:a.latest_published_version,_avr_engine_type:cfg.engineType,_avr_engine_id:cfg.engineId,_avr_engine_detail:cfg.engineDetail,_avr_cost_estimate:costEstimate,_avr_cost_estimate_error:costEstimateError};
   }catch(e){return {...a,_avr_sync_error:String(e.message||"agent_detail_unavailable")}}

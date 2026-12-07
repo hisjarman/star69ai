@@ -28,3 +28,7 @@ CREATE TABLE IF NOT EXISTS avr_minute_bundle_reservations (
 
 CREATE INDEX IF NOT EXISTS avr_minute_bundle_reservations_customer_status_idx
   ON avr_minute_bundle_reservations(customer_id, status, created_at);
+
+-- Keep the public catalog aligned with the single monthly membership offer.
+UPDATE avr_billing_catalog SET status='retired', is_public=0, updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')
+WHERE catalog_key IN ('membership_prepaid_6','membership_prepaid_12') AND status='draft';

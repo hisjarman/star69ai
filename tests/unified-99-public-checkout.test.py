@@ -22,6 +22,8 @@ assert "100/$49" in checkout_html and "300/$129" in checkout_html and "600/$234"
 assert "discoveryComplete=true" in checkout_js
 assert 'p.privacyConsent=data.get("privacyAccepted")==="on"' in checkout_js
 assert "legacy_public_checkout_disabled_use_demo_request" in worker
+assert 'if(path==="/api/public/checkout/capture"&&req.method==="POST")return json({error:"legacy_public_checkout_retired"},410,origin,env)' in worker
+assert 'if(path==="/api/public/checkout/status"&&req.method==="GET")return json({error:"legacy_public_checkout_retired"},410,origin,env)' in worker
 
 # The full guided onboarding page must show the same single-membership model.
 assert "Starter — $149/month" not in get_started

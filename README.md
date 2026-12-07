@@ -10,7 +10,7 @@
 
 ## Current pricing implementation status
 
-The production offer has three managed monthly memberships: Starter $99/400 minutes, Growth $249/1,000 minutes and Scale $499/2,000 minutes, plus a one-time $69 setup fee collected with the first monthly payment in one Stripe Checkout session. Custom Minute Vault purchases cost $0.33 per base minute; a single purchase of 600+ minutes receives a 10% bonus. Monthly included minutes reset at renewal; purchased and bonus batches expire 12 months after purchase. Existing legacy customer agreements remain in force and must not be silently migrated. See project-context/PROJECT_HANDOFF.md for production release and verification status.
+The production offer has three managed monthly memberships: Starter $99/400 minutes, Growth $249/1,000 minutes and Scale $499/2,000 minutes, plus a one-time $69.69 setup fee collected with the first monthly payment in one Stripe Checkout session. Custom Minute Vault purchases cost $0.33 per base minute; a single purchase of 600+ minutes receives a 10% bonus. Monthly included minutes reset at renewal; purchased and bonus batches expire 12 months after purchase. Existing legacy customer agreements remain in force and must not be silently migrated. See project-context/PROJECT_HANDOFF.md for production release and verification status.
 
 ## What Star69AI provides
 
@@ -38,7 +38,7 @@ The approved three-plan offer is:
 
 All three memberships intentionally provide approximately the same $0.25-per-minute economics. The higher plans give businesses with higher normal call volumes more predictable monthly capacity; they are not a high-volume surcharge. Monthly included minutes expire at renewal and do not roll over.
 
-New monthly members pay a one-time $69 managed setup fee with the first monthly membership payment in a single Stripe Checkout session after demo approval. Custom one-time Minute Vault purchases cost $0.33 per base minute. A single purchase of 600 or more base minutes receives a 10% bonus (600 costs $198 and credits 660 minutes). Purchased and bonus batches expire 12 months after purchase; monthly included minutes are consumed first. No automatic per-minute overage is charged. Automatic top-up is optional, off by default and requires explicit customer authorization and a monthly spending cap.
+New monthly members pay a one-time $69.69 managed setup fee with the first monthly membership payment in a single Stripe Checkout session after demo approval. Custom one-time Minute Vault purchases cost $0.33 per base minute. A single purchase of 600 or more base minutes receives a 10% bonus (600 costs $198 and credits 660 minutes). Purchased and bonus batches expire 12 months after purchase; monthly included minutes are consumed first. No automatic per-minute overage is charged. Automatic top-up is optional, off by default and requires explicit customer authorization and a monthly spending cap.
 
 Customers can request plan changes through Star69AI support as call volume changes. Upgrades take effect immediately after the customer confirms the prorated price difference, with the incremental included-minute allowance added for the current paid period. Downgrades take effect at the next renewal, leaving the current plan in place through the paid period. The Stripe customer portal handles payment methods, invoices and cancellation; plan changes are support-assisted until the portal's product-switch configuration is verified.
 

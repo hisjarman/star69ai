@@ -1,3 +1,14 @@
+# Setup fee price correction — 2026-12-07 — implementation PR pending
+
+- Founder changed the one-time managed setup fee from $69.00 to **$69.69 USD** for new customers. First payments are Starter $168.69, Growth $318.69 and Scale $568.69.
+- Updated public pricing, homepage, discovery/checkout copy, FAQ, Terms, customer Mission Control billing copy, Worker checkout calculations and PayPal amount verification to use 6,969 cents.
+- Existing completed $69.00 setup payments remain valid historical payments and are not charged again. Existing pending $69.00 active-account setup orders are canceled by the additive migration and must be recreated at $69.69.
+- Added a forward-only D1 migration to preserve completed historical ledger rows while permitting the legacy $69.00 and new $69.69 ledger amounts; new Worker-created setup charges use only $69.69.
+- Branch: billing/setup-fee-69-69-2026-12-07. No production D1 migration, Worker deployment, Pages deployment, live payment, or customer-record mutation was performed.
+- Required before release: applicable CI and CodeQL, review of all payment paths, staging migration test with historical paid/pending ledger rows, and confirmation of first-payment totals. Do not claim the live website or checkout has changed until merged and Pages deployed.
+
+---
+
 # Production release status — 2026-12-07
 
 ## 2026-12-07 18:52 — Public pricing and membership-change release

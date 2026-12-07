@@ -311,7 +311,9 @@ async function releaseCustomerControlledReservation(env,callId,status="released"
 async function expireCustomerControlledReservations(env,customerId){
  const nowSeconds=Math.floor(Date.now()/1000);
  const rows=await env.DB.prepare("SELECT call_id FROM avr_minute_reservations WHERE customer_id=? AND status='reserved' AND expires_at<=? ORDER BY expires_at LIMIT 50").bind(customerId,nowSeconds).all();
- for(const row of rows.results||[])await releaseCustomerControlledReservation(env,row.call_id,"expired");
+ // A missing call_ended webhook is not proof that a provider-billed call used zero
+ // minutes. Keep stale reservations held for reconciliation; never auto-refund them.
+ if((rows.results||[]).length)console.warn("retell_call_end_reconciliation_required",(rows.results||[]).length);
  return (rows.results||[]).length;
 }
 async function reserveCustomerControlledCall(env,customerId,callId,maxDurationMs){

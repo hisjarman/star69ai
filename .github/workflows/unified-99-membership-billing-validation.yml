@@ -17,8 +17,8 @@ on:
       - "cloudflare/schema.sql"
       - "tests/customer-auto-topup-contract.test.py"
       - "docs/UNIFIED_99_MEMBERSHIP_BILLING_IMPLEMENTATION.md"
-      - "tests/unified-99-membership-billing-schema.test.py"
-      - "tests/unified-99-public-checkout.test.py"
+      - "tests/three-tier-managed-billing-contract.test.py"
+      - "tests/public-three-tier-pricing.test.py"
       - "tests/call-data-privacy.test.py"
       - "cloudflare/platform-worker.js"
       - "client/client.js"
@@ -39,7 +39,7 @@ on:
       - "cloudflare/migrations/20261206_minute_bundle_only_billing.sql"
       - "cloudflare/migrations/20261206_customer_courtesy_buffer.sql"
       - "tests/unified-99-membership-billing-schema.test.py"
-      - "tests/unified-99-public-checkout.test.py"
+      - "tests/public-three-tier-pricing.test.py"
       - ".github/workflows/unified-99-membership-billing-validation.yml"
 
 permissions:
@@ -60,9 +60,11 @@ jobs:
           node --check admin/billing-catalog.js
           node --check checkout.js
       - name: Validate additive billing migration and draft catalog
-        run: python tests/unified-99-membership-billing-schema.test.py
-      - name: Validate public checkout and onboarding alignment
-        run: python tests/unified-99-public-checkout.test.py
+        run: python tests/three-tier-managed-billing-contract.test.py
+      - name: Validate three-tier public checkout and onboarding alignment
+        run: python tests/public-three-tier-pricing.test.py
+      - name: Validate combined Stripe setup and first subscription payment
+        run: python tests/combined-stripe-setup-checkout.test.py
       - name: Validate privacy-first call content handling
         run: python tests/call-data-privacy.test.py
       - name: Validate customer-controlled automatic minute top-up

@@ -1,3 +1,7 @@
+> **Historical specification — superseded 2026-12-07.** This document records the former single-membership / separate-PayPal setup-fee implementation and is retained for audit history only. The current commercial and technical source of truth is the Star69AI three-tier managed billing handoff in `project-context/PROJECT_HANDOFF.md`: Starter $99/400 minutes, Growth $249/1,000 minutes, Scale $499/2,000 minutes; $69 one-time setup fee; the $69 setup fee and first monthly subscription payment are collected together in one Stripe Checkout session using a one-time line item plus the recurring plan price. The initial invoice is collected immediately. Subsequent recurring billing is deferred until the receptionist is marked LIVE, then renews 30 days later. Stripe's current PayPal eligibility excludes US-based merchants, so Checkout uses Stripe-enabled dynamic payment methods instead of forcing PayPal. Do not implement the historical PayPal setup gate described below.
+
+---
+
 # Unified $99 Membership, Checkout & Customer Billing — Implementation Specification
 
 **Founder approval:** 2026-12-02 — implementation and review PR authorized  

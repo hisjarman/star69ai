@@ -18,7 +18,7 @@ assert "purchased minute vault credits never expire" in checkout_html.lower()
 assert "$99/month" in checkout_html
 assert "$69 one-time setup" in checkout_html
 assert "$495" in checkout_html and "$990" in checkout_html
-assert "50/$24.50" in checkout_html and "2,500/$475" in checkout_html and "1,200/$250" in checkout_html
+assert "100/$49" in checkout_html and "300/$129" in checkout_html and "600/$234" in checkout_html
 assert "discoveryComplete=true" in checkout_js
 assert 'p.privacyConsent=data.get("privacyAccepted")==="on"' in checkout_js
 assert "legacy_public_checkout_disabled_use_demo_request" in worker
@@ -32,7 +32,7 @@ assert "$69 one-time setup" in get_started
 assert "$495 upfront" in get_started and "$990 upfront" in get_started
 assert "400 voice minutes" in get_started
 assert "unused included minutes expire at the end of each paid monthly period" in get_started.lower()
-assert "50 minutes $24.50" in get_started and "2,500 minutes $475" in get_started
+assert "100 minutes $49" in get_started and "300 minutes $129" in get_started and "600 minutes $234" in get_started
 
 print("Unified public checkout and guided onboarding assertions passed.")
 # All membership customers are minute-bundle only; no automatic overage capacity or invoice path.
@@ -103,7 +103,7 @@ assert "$69 setup fee" in get_started and "$495" in get_started and "$990" in ge
 assert "$99 one-time setup fee" not in get_started
 assert "$69" in faq and "$99" in faq and "3FORFREE" not in faq
 assert "$149/month" not in terms and "$249/month" not in terms and "$399/month" not in terms
-assert "does not automatically top up minutes" in terms and "automatically renew minute bundles" in terms
+assert "10% bonus minutes" in terms and "monthly spending limit" in terms
 
 
 # PayPal prepaid terms must be represented in the customer-controlled membership
@@ -288,8 +288,8 @@ assert 'finalNoticeSent' in worker
 assert "notificationAddress:status===" in worker
 assert "Send the final notice manually to" in admin_script
 
-# Minute bundles are customer-initiated one-time purchases only. No automatic
-# overage consent, saved-card collection, or recurring bundle renewal is offered.
+# Manual minute bundles are one-time purchases. Optional automatic top-up remains
+# off by default and is not exposed until its Stripe lifecycle is implemented.
 assert "No automatic overages or surprise usage charges" in dashboard
 assert "Unused monthly included minutes expire at the end of each paid billing period" in dashboard
 assert "Purchased Minute Vault credits never expire" in dashboard

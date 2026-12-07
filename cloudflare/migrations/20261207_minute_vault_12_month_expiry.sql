@@ -34,6 +34,11 @@ UPDATE avr_billing_catalog SET status='retired', is_public=0, updated_at=strftim
 WHERE catalog_key IN ('membership_prepaid_6','membership_prepaid_12') AND status='draft';
 
 UPDATE avr_billing_catalog
+SET description='Retired. This prepaid membership offer is no longer available for purchase.',
+    updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')
+WHERE catalog_key IN ('membership_prepaid_6','membership_prepaid_12');
+
+UPDATE avr_billing_catalog
 SET description='One-time purchase. Expires 12 months after successful purchase; oldest-expiring credits are consumed first.',
     updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')
 WHERE item_type='minute_bundle' AND minutes_granted IN (100,300,600);

@@ -2956,9 +2956,16 @@ if(path==="/api/admin/customers"&&req.method==="POST"){
     if(!deferred)throw Error("subscription_not_configured_for_deferred_billing");
     const [agent,number]=await Promise.all([
      env.DB.prepare("SELECT agent_id FROM avr_agents WHERE customer_id=? AND status='active' ORDER BY synced_at DESC LIMIT 1").bind(id).first(),
-     env.DB.prepare("SELECT phone_number,agent_id FROM avr_numbers WHERE customer_id=? AND agent_id IS NOT NULL ORDER BY synced_at DESC LIMIT 1").bind(id).first()
+     env.DB.prepare("SELECT phone_number,agent_id,phone_number_type FROM avr_numbers WHERE customer_id=? AND agent_id IS NOT NULL ORDER BY synced_at DESC LIMIT 1").bind(id).first()
     ]);
     if(!agent?.agent_id||!number?.phone_number||number.agent_id!==agent.agent_id)throw Error("active_receptionist_and_assigned_phone_required_before_go_live");
+
+    const forecastMonthlyMinutes=Number(catalog?.minutes_granted||0);
+    if(forecastMonthlyMinutes<=0)throw Error("retell_cost_forecast_minutes_unavailable");
+    const numberType=String(number.phone_number_type||"local").toLowerCase();
+    const monthlyNumberUsd=numberType.includes("toll")?5:numberType.includes("verified")?10:2;
+    const retellConfig=await retellAgentConfiguration(env,agent.agent_id,"voice",{});
+    const retellCost=retellCostEstimateFromConfiguration(retellConfig,{fixedMonthlyUsd:monthlyNumberUsd,forecastMonthlyMinutes});
     const subscription=await stripeRequest(env,"subscriptions/"+encodeURIComponent(membership.stripe_subscription_id),{},"GET");
     if(subscription.metadata?.avr_customer_id!==id||subscription.metadata?.pricing_model_version!=="customer_controlled_v1"||!["active","trialing"].includes(subscription.status))throw Error("stripe_subscription_not_ready_for_go_live");
     const now=new Date().toISOString(),nowEpoch=Math.floor(Date.now()/1000),trialEndEpoch=nowEpoch+30*86400,trialEnd=new Date(trialEndEpoch*1000).toISOString();
@@ -2974,8 +2981,8 @@ if(path==="/api/admin/customers"&&req.method==="POST"){
      env.DB.prepare("UPDATE avr_customer_billing_profiles SET service_status='active',calls_enabled=1,updated_at=? WHERE customer_id=? AND billing_model='customer_controlled_v1'").bind(now,id)
     ]);
     const balance=await customerControlledBalance(env,id);
-    await audit(env,u,"customer_marked_live",id,{membershipId:membership.membership_id,stripeSubscriptionId:membership.stripe_subscription_id,wentLiveAt:now,firstRenewalAt:trialEnd,minutesGranted:balance.includedAvailableSeconds/60,phoneNumber:number.phone_number});
-    return json({live:true,wentLiveAt:now,firstRenewalAt:trialEnd,subscriptionStatus:updated.status,minutesGranted:balance.includedAvailableSeconds/60},200,origin,env);
+    await audit(env,u,"customer_marked_live",id,{membershipId:membership.membership_id,stripeSubscriptionId:membership.stripe_subscription_id,wentLiveAt:now,firstRenewalAt:trialEnd,minutesGranted:balance.includedAvailableSeconds/60,phoneNumber:number.phone_number,retellCostEstimate:retellCost});
+    return json({live:true,wentLiveAt:now,firstRenewalAt:trialEnd,subscriptionStatus:updated.status,minutesGranted:balance.includedAvailableSeconds/60,retellCostEstimate:retellCost},200,origin,env);
    }
    const workspaceMatch=path.match(/^\/api\/admin\/customers\/([a-f0-9-]{36})\/workspace$/i);
    if(workspaceMatch&&req.method==="GET"){

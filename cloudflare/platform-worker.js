@@ -1214,7 +1214,12 @@ async function processCustomerAutoTopup(env,customerId,trigger="balance_low"){
   if(!customer?.stripe_customer_id)throw Error("stripe_customer_not_found");
   const stripeCustomer=await stripeRequest(env,"customers/"+encodeURIComponent(customer.stripe_customer_id),{},"GET");
   const rawPaymentMethod=stripeCustomer.invoice_settings?.default_payment_method;
-  const paymentMethodId=typeof rawPaymentMethod==="string"?rawPaymentMethod:rawPaymentMethod?.id||null;
+  let paymentMethodId=typeof rawPaymentMethod==="string"?rawPaymentMethod:rawPaymentMethod?.id||null;
+  if(!paymentMethodId&&profile.stripe_subscription_id){
+   const subscription=await stripeRequest(env,"subscriptions/"+encodeURIComponent(profile.stripe_subscription_id),{},"GET");
+   const subscriptionPm=subscription.default_payment_method;
+   paymentMethodId=typeof subscriptionPm==="string"?subscriptionPm:subscriptionPm?.id||null;
+  }
   if(!paymentMethodId)throw Error("saved_default_payment_method_required");
   const intent=await stripeRequest(env,"payment_intents",{
    amount:amountCents,currency:"usd",customer:customer.stripe_customer_id,payment_method:paymentMethodId,
@@ -2515,6 +2520,7 @@ async function route(req,env){
     await env.DB.prepare("INSERT INTO avr_customer_auto_topup_settings(customer_id,enabled,catalog_key,threshold_minutes,monthly_limit_cents,current_month_key,current_month_spent_cents,bonus_percent,consent_version,consented_at,updated_at) VALUES(?,1,?,?,?, ?,0,10,?,?,?)").bind(c.id,catalogKey,threshold,cap,monthKey,consentVersion,now,now).run();
    }
    await env.DB.prepare("INSERT INTO avr_billing_consent_events(event_id,customer_id,event_type,affirmative_action,terms_version,actor_type,actor_id,request_reference,payload_json) VALUES(?,?,?,?,?,'customer',?,?,?)").bind(crypto.randomUUID(),c.id,"auto_topup_opt_in","Customer authorized off-session automatic minute purchases at the selected threshold, package size and monthly spending cap",consentVersion,String(u.id||"").slice(0,120),crypto.randomUUID(),JSON.stringify(payload)).run();
+   try{await processCustomerAutoTopup(env,c.id,"settings_saved")}catch(autoTopupError){console.error("customer_auto_topup_initial_trigger_failed",c.id,String(autoTopupError?.message||autoTopupError))}
    return json({saved:true,enabled:true,settings:payload},200,origin,env);
   }
   if(path==="/api/billing/portal"&&req.method==="POST"){const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c?.stripe_customer_id)throw Error("stripe_customer_not_found");const s=await stripeRequest(env,"billing_portal/sessions",{customer:c.stripe_customer_id,return_url:"https://star69ai.com/client/" });return json({url:s.url},200,origin,env)}

@@ -1,0 +1,47 @@
+#!/usr/bin/env python3
+"""Public website contract for Star69AI's founder-approved three-plan pricing."""
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+pricing = (ROOT / "pricing.html").read_text(encoding="utf-8")
+home = (ROOT / "index.html").read_text(encoding="utf-8")
+start = (ROOT / "get-started.html").read_text(encoding="utf-8")
+checkout = (ROOT / "checkout.html").read_text(encoding="utf-8")
+faq = (ROOT / "faq.html").read_text(encoding="utf-8")
+fair = (ROOT / "fair-pricing.html").read_text(encoding="utf-8")
+terms = (ROOT / "terms.html").read_text(encoding="utf-8")
+
+# The three monthly plans and their minute allowances/rates must be consistent.
+for page in (pricing, home, start, checkout, faq, fair, terms):
+    for expected in ("Starter", "Growth", "Scale", "$99", "$249", "$499"):
+        assert expected in page, f"missing {expected} in a public pricing page"
+for expected in ("400", "1,000", "2,000"):
+    assert expected in pricing and expected in fair and expected in terms
+
+assert "$0.2475" in pricing and "$0.249" in pricing and "$0.2495" in pricing
+assert "$0.33 per minute" in pricing and "$0.33 per base minute" in terms
+assert "600 + 60 bonus" in pricing
+assert "$198" in pricing and "$0.30 effective rate" in pricing
+assert 'id="topup-minutes"' in pricing
+assert "mins>=600?mins*0.10:0" in pricing
+
+# Monthly minutes expire at renewal; purchased batches expire after 12 months.
+for page in (pricing, start, checkout, faq, fair, terms):
+    assert "12 months" in page.lower() or "12-month" in page.lower()
+assert "do not roll over" in pricing.lower()
+assert "earliest-expiry order" in start.lower()
+assert "earliest expiration date" in pricing.lower()
+assert "frozen" in terms.lower() and "reactivated" in terms.lower()
+
+# Discovery and demo forms express plan preference without charging the visitor.
+assert 'name="planInterest"' in start
+assert 'name="planInterest"' in checkout
+assert "does not charge you or activate a subscription" in checkout.lower()
+assert "does not authorize a purchase or automatic charge" in start.lower()
+
+# Customer-controlled automatic recharge is opt-in and capped.
+assert "off by default" in terms.lower()
+assert "monthly spending cap" in terms.lower()
+assert "disable automatic recharge" in terms.lower()
+
+print("PASS: Star69AI three-plan public pricing and Minute Vault website contract")

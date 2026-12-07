@@ -12,7 +12,7 @@ SET minutes_granted=400,
     description='One managed receptionist membership with 400 included voice minutes per paid billing cycle. Included minutes expire at the end of that cycle.',
     status='draft',is_public=0,
     metadata_json=json_set(COALESCE(metadata_json,'{}'),'$.included_minutes_per_paid_month',400,'$.included_minutes_expire',true)
-WHERE catalog_key='membership_standard';
+WHERE catalog_key IN ('membership_standard','membership_prepaid_6','membership_prepaid_12');
 
 UPDATE avr_billing_catalog
 SET display_name='100-minute bundle',description='One-time purchased voice-minute bundle. Purchased minutes never expire.',

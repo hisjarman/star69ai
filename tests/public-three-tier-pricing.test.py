@@ -29,8 +29,8 @@ assert "mins>=600?mins*0.10:0" in pricing
 for page in (pricing, start, checkout, faq, fair, terms):
     assert "12 months" in page.lower() or "12-month" in page.lower()
 assert "do not roll over" in pricing.lower()
-assert "earliest-expiration order" in start.lower()
-assert "earliest-expiration order" in pricing.lower()
+assert "earliest-expiry order" in start.lower()
+assert "earliest expiration date" in pricing.lower()
 assert "frozen" in terms.lower() and "reactivated" in terms.lower()
 
 # Discovery and demo forms express plan preference without charging the visitor.

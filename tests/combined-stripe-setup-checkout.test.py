@@ -8,9 +8,9 @@ terms = (ROOT / "terms.html").read_text(encoding="utf-8")
 faq = (ROOT / "faq.html").read_text(encoding="utf-8")
 
 # Public onboarding: one subscription-mode Checkout Session carries both
-# the recurring monthly plan and the one-time $69 setup line item.
+# the recurring monthly plan and the one-time $69.69 setup line item.
 public_checkout = worker[worker.index("async function createPublicStripeSession"):worker.index("async function publicOnboardingAuth")]
-assert "const setupFeeCents=Number(customer.setup_fee_paid)===1||onboarding.setup_status===\"paid\"?0:6900;" in public_checkout
+assert "const setupFeeCents=Number(customer.setup_fee_paid)===1||onboarding.setup_status===\"paid\"?0:6969;" in public_checkout
 assert 'mode:"subscription"' in public_checkout
 assert '"line_items[0][price]":catalog.stripe_price_id' in public_checkout
 assert 'params["line_items[1][price_data][unit_amount]"]=String(setupFeeCents)' in public_checkout
@@ -22,7 +22,7 @@ assert '"payment_method_types[0]"' not in public_checkout  # Let Stripe apply en
 
 # Client-controlled first membership checkout uses the same combined invoice.
 controlled = worker[worker.index("async function createCustomerControlledCheckout"):worker.index("async function createCustomerControlledAddonCheckout")]
-assert "const setupFeeCents=membership&&Number(customer.setup_fee_paid)!==1?6900:0;" in controlled
+assert "const setupFeeCents=membership&&Number(customer.setup_fee_paid)!==1?6969:0;" in controlled
 assert "const initialDueNowCents=(membership?Number(membership.amount_cents||0):0)+setupFeeCents+bundleAmountCents;" in controlled
 assert 'params["line_items["+nextLineIndex+"][price_data][unit_amount]"]=String(setupFeeCents)' in controlled
 assert '"metadata[setup_fee_cents]":String(setupFeeCents)' in controlled
@@ -48,13 +48,13 @@ assert 'params["subscription_data[metadata][deferred_billing_start]"]' in contro
 assert "billing_clock_started_at" in worker
 
 # Customer sees the combined amount before authorizing the charge.
-assert "setupFeeCents=monthly&&!setupFeePaid?6900:0" in client
+assert "setupFeeCents=monthly&&!setupFeePaid?6969:0" in client
 assert "due=amount+bundleAmount+setupFeeCents" in client
-assert "Includes the one-time $69 managed setup fee in this same Stripe checkout." in client
-assert "Single Stripe payment: $69 setup + first month" in client
+assert "Includes the one-time $69.69 managed setup fee in this same Stripe checkout." in client
+assert "Single Stripe payment: $69.69 setup + first month" in client
 assert "first monthly plan payment" in portal and "Stripe Checkout" in portal
-assert "one-time $69 setup fee together with their first monthly membership payment in a single Stripe Checkout session" in terms
+assert "one-time $69.69 setup fee together with their first monthly membership payment in a single Stripe Checkout session" in terms
 assert "collected together in one Stripe Checkout session" in faq
 assert "PayPal" not in terms and "PayPal" not in faq and "PayPal" not in portal
 
-print("PASS: one Stripe Checkout collects the $69 setup fee and first recurring plan invoice; LIVE starts the next renewal clock.")
+print("PASS: one Stripe Checkout collects the $69.69 setup fee and first recurring plan invoice; LIVE starts the next renewal clock.")

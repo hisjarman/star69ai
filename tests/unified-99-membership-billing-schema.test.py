@@ -171,7 +171,7 @@ assert "function subscriptionOverageCap(_customer)" in worker
 assert 'return 0;' in worker[worker.index("function subscriptionOverageCap"):worker.index("async function reserveSubscriptionCall")]
 assert 'automatic_overages_not_offered_minute_bundles_only' in worker
 assert 'if(!agentId||(incoming.agent_id&&String(incoming.agent_id).trim()!==agentId))return {call_inbound:{reject:true}};' in worker
-assert 'if(requested<60)return 0;' in worker
+assert 'if(requested<1)return 0;' in worker
 assert 'if(reservedMs<60000)return {call_inbound:{reject:true}};' in worker
 assert 'Math.min(reservedMs,maxCallDurationMs)' in worker
 assert 'Math.min(reservedMs,shieldSettings.maxCallDurationMinutes*60000)' in worker
@@ -199,8 +199,9 @@ worker_reserve_end = worker.index("async function settleCustomerControlledCall("
 worker_reserve = worker[worker_reserve_start:worker_reserve_end]
 assert "const courtesyCandidate=Math.min(300,Math.max(0,maxSeconds-requested));" in worker_reserve
 assert "remaining_seconds-reserved_seconds>=?" in worker_reserve
+assert "if(requested+courtesyReserved<60)return 0;" in worker_reserve
 assert "return (requested+courtesyReserved)*1000;" in worker_reserve
-assert worker_reserve.index("if(requested<60)return 0;") < worker_reserve.index("const courtesyCandidate=")
+assert worker_reserve.index("if(requested<1)return 0;") < worker_reserve.index("const courtesyCandidate=")
 assert "AND changes()=1" in worker_reserve
 settle_start = worker.index("async function settleCustomerControlledCall(")
 settle_end = worker.index("async function creditCustomerControlledBundle(", settle_start)

@@ -568,21 +568,21 @@ async function captureCustomerSetupFeeOrder(env,customer,payment,orderId){
  let order=await paypalRequest(env,"/v2/checkout/orders/"+encodeURIComponent(orderId),"GET");
  if(order.status!=="COMPLETED")order=await paypalRequest(env,"/v2/checkout/orders/"+encodeURIComponent(orderId)+"/capture","POST",{},"C"+String(payment.payment_id).replace(/-/g,"").slice(0,31));
  const purchase=(order.purchase_units||[])[0]||{},capture=purchase.payments?.captures?.[0],amount=capture?.amount||purchase.amount;
- if(order.status!=="COMPLETED"||purchase.reference_id!==payment.payment_id||purchase.custom_id!==customer.id||capture?.status!=="COMPLETED"||amount?.currency_code!=="USD"||Number(amount?.value)!==69)throw Error("paypal_payment_not_confirmed");
+ if(order.status!=="COMPLETED"||purchase.reference_id!==payment.payment_id||purchase.custom_id!==customer.id||capture?.status!=="COMPLETED"||amount?.currency_code!=="USD"||Number(amount?.value)!==69.69)throw Error("paypal_payment_not_confirmed");
  const now=new Date().toISOString();
  const changed=await env.DB.prepare("UPDATE avr_customer_setup_fee_payments SET status='paid',paypal_capture_id=?,paid_at=?,updated_at=? WHERE payment_id=? AND status='pending'").bind(capture.id||null,now,now,payment.payment_id).run();
  if(Number(changed.meta?.changes||0)!==1){
   const current=await env.DB.prepare("SELECT status FROM avr_customer_setup_fee_payments WHERE payment_id=?").bind(payment.payment_id).first();
   if(current?.status!=="paid")throw Error("setup_fee_payment_state_conflict");
  }
- await env.DB.prepare("INSERT OR IGNORE INTO avr_setup_invoices(id,customer_id,base_amount_cents,discount_amount_cents,amount_due_cents,discount_reason,status,created_by,created_at,updated_at,sent_at,paid_at,admin_note) VALUES(?,?,?,?,?,?,'paid','customer_billing',?,?,?,?,?)").bind(payment.payment_id,customer.id,6900,0,6900,"none",now,now,now,now,"PayPal order "+orderId+"; capture "+String(capture.id||"")).run();
+ await env.DB.prepare("INSERT OR IGNORE INTO avr_setup_invoices(id,customer_id,base_amount_cents,discount_amount_cents,amount_due_cents,discount_reason,status,created_by,created_at,updated_at,sent_at,paid_at,admin_note) VALUES(?,?,?,?,?,?,'paid','customer_billing',?,?,?,?,?)").bind(payment.payment_id,customer.id,6969,0,6969,"none",now,now,now,now,"PayPal order "+orderId+"; capture "+String(capture.id||"")).run();
  await env.DB.prepare("UPDATE avr_customers SET setup_fee_paid=1,updated_at=? WHERE id=?").bind(now,customer.id).run();
  return {captured:true,setupFeePaid:true};
 }
 async function createPublicPaypalOrder(env,onboarding,customer,statusToken){
  const purpose=onboarding.paypal_order_purpose||"setup_fee";
  if(purpose!=="setup_fee")throw Error("prepaid_membership_checkout_retired");
- let amountCents=6900;
+ let amountCents=6969;
  if(purpose==="setup_fee"){
   if(Number(onboarding.setup_amount_cents)!==amountCents){
    const changed=await env.DB.prepare("UPDATE avr_paid_onboardings SET setup_amount_cents=?,updated_at=? WHERE id=? AND setup_status='pending'").bind(amountCents,new Date().toISOString(),onboarding.id).run();
@@ -604,7 +604,7 @@ async function createPublicPaypalOrder(env,onboarding,customer,statusToken){
  return {approvalUrl:approval,orderId:order.id};
 }
 async function createPublicStripeSession(env,onboarding,customer,statusToken){
- const expectedSetupFeeCents=Number(customer.setup_fee_paid)===1||onboarding.setup_status==="paid"?0:6900;
+ const expectedSetupFeeCents=Number(customer.setup_fee_paid)===1||onboarding.setup_status==="paid"?0:6969;
  if(onboarding.stripe_session_id){
   let prior=null;
   try{prior=await stripeRequest(env,"checkout/sessions/"+encodeURIComponent(onboarding.stripe_session_id),{},"GET")}catch{throw Error("existing_checkout_status_unavailable_try_again")}
@@ -631,7 +631,7 @@ async function createPublicStripeSession(env,onboarding,customer,statusToken){
   await env.DB.prepare("UPDATE avr_customers SET stripe_customer_id=?,updated_at=? WHERE id=?").bind(stripeCustomer,new Date().toISOString(),customer.id).run();
  }
  const intentId=crypto.randomUUID(),now=new Date().toISOString(),expiresAt=new Date(Date.now()+23*60*60*1000).toISOString(),termsVersion=String(env.CUSTOMER_CONTROLLED_TERMS_VERSION||"customer-controlled-draft-v1"),attempt=Number(onboarding.stripe_attempts||0),idempotencyKey="public-onboarding:"+onboarding.id+":"+attempt;
- const setupFeeCents=Number(customer.setup_fee_paid)===1||onboarding.setup_status==="paid"?0:6900;
+ const setupFeeCents=Number(customer.setup_fee_paid)===1||onboarding.setup_status==="paid"?0:6969;
  const membershipSnapshot={catalogKey:catalog.catalog_key,productId:catalog.stripe_product_id,priceId:catalog.stripe_price_id,amountCents:Number(catalog.amount_cents),currency:catalog.currency,intervalUnit:catalog.interval_unit,intervalCount:Number(catalog.interval_count),setupFeeCents,deferredBillingStart:true};
  const priceSnapshot={membership:membershipSnapshot,bundle:null,setupFeeCents,initialDueNowCents:Number(catalog.amount_cents)+setupFeeCents,checkoutMode:"subscription"};
  const consentSnapshot={termsAccepted:true,billingAuthorizationAccepted:true,setupFeeCents,initialDueNowCents:Number(catalog.amount_cents)+setupFeeCents,deferredBillingStart:true,acceptedAt:now,termsVersion};
@@ -870,7 +870,7 @@ async function startPublicCheckout(req,env,origin){
   if(referral){affiliateId=referral.id;offerMode=referral.offer_mode==="discount"?"discount":"standard"}
  }
  const promoCode="";
- const prepaidCents=0,setupCents=6900;
+ const prepaidCents=0,setupCents=6969;
  if(!env.STRIPE_SECRET_KEY||!env.STRIPE_WEBHOOK_SECRET)throw Error("stripe_monthly_billing_not_fully_configured");
  const catalogKey=plan==="pro"?"membership_scale":"membership_"+plan;
  const monthlyCatalog=await env.DB.prepare("SELECT * FROM avr_billing_catalog WHERE catalog_key=? AND item_type='membership' AND billing_type='recurring' AND status='active' AND is_public=1 LIMIT 1").bind(catalogKey).first();
@@ -903,7 +903,7 @@ async function capturePublicSetup(req,env,origin){
  const p=await body(req,5000),ob=await publicOnboardingAuth(env,p.onboardingId,p.statusToken);
  const purpose=ob.paypal_order_purpose||"setup_fee";if(purpose==="setup_fee"&&Number(ob.demo_approved||0)!==1)throw Error("demo_approval_required");
  if(purpose==="setup_fee"&&ob.setup_status==="pending"){
-  const expectedSetupCents=6900;
+  const expectedSetupCents=6969;
   if(Number(ob.setup_amount_cents)!==expectedSetupCents){
    await env.DB.prepare("UPDATE avr_paid_onboardings SET setup_amount_cents=?,paypal_order_id=NULL,updated_at=? WHERE id=? AND setup_status='pending'").bind(expectedSetupCents,new Date().toISOString(),ob.id).run();
    throw Error("setup_offer_updated_please_resume_checkout");
@@ -922,7 +922,7 @@ async function capturePublicSetup(req,env,origin){
   if(purpose==="setup_fee"){
    await env.DB.prepare("UPDATE avr_paid_onboardings SET setup_status='paid',paypal_capture_id=?,status='awaiting_subscription',updated_at=? WHERE id=? AND setup_status='pending'").bind(capture.id||null,now,ob.id).run();
    await env.DB.prepare("UPDATE avr_customers SET setup_fee_paid=1,updated_at=? WHERE id=?").bind(now,ob.customer_id).run();
-   const base=6900,discount=0,reason="none";
+   const base=6969,discount=0,reason="none";
    await env.DB.prepare("INSERT OR IGNORE INTO avr_setup_invoices(id,customer_id,base_amount_cents,discount_amount_cents,amount_due_cents,discount_reason,status,created_by,created_at,updated_at,sent_at,paid_at,admin_note) VALUES(?,?,?,?,?,?,'paid','public_checkout',?,?,?,?,?)").bind(crypto.randomUUID(),ob.customer_id,base,discount,Number(ob.setup_amount_cents),reason,now,now,now,now,"PayPal order "+orderId+"; capture "+String(capture.id||"")).run();
    const latest=await env.DB.prepare("SELECT * FROM avr_paid_onboardings WHERE id=?").bind(ob.id).first();
    if(latest?.plan_payment_status==="paid")await env.DB.prepare("UPDATE avr_customers SET status='active',updated_at=? WHERE id=?").bind(now,ob.customer_id).run();
@@ -1049,7 +1049,7 @@ async function createCustomerControlledCheckout(user,customer,p,env){
   await env.DB.prepare("UPDATE avr_customers SET stripe_customer_id=?,updated_at=? WHERE id=?").bind(stripeCustomer,new Date().toISOString(),customer.id).run();
  }
  const intentId=crypto.randomUUID(),now=new Date().toISOString(),checkoutExpiresAt=new Date(Date.now()+23*60*60*1000).toISOString(),checkoutExpiresEpoch=Math.floor(Date.now()/1000)+23*60*60,termsVersion=String(env.CUSTOMER_CONTROLLED_TERMS_VERSION||"customer-controlled-draft-v1");
- const setupFeeCents=membership&&Number(customer.setup_fee_paid)!==1?6900:0;
+ const setupFeeCents=membership&&Number(customer.setup_fee_paid)!==1?6969:0;
  const baseBundleMinutes=bundle?(requestedBundleMinutes||Number(bundle.minutes_granted||0)):0,bonusBundleMinutes=baseBundleMinutes>=600?Math.floor(baseBundleMinutes*0.10):0,totalBundleMinutes=baseBundleMinutes+bonusBundleMinutes,bundleAmountCents=bundle?(requestedBundleMinutes>0?baseBundleMinutes*Number(bundle.amount_cents||0):Number(bundle.amount_cents||0)):0;
  const initialDueNowCents=(membership?Number(membership.amount_cents||0):0)+setupFeeCents+bundleAmountCents;
  const membershipSnapshot=membership?{catalogKey:membership.catalog_key,productId:membership.stripe_product_id,priceId:membership.stripe_price_id,amountCents:Number(membership.amount_cents),currency:membership.currency,intervalUnit:membership.interval_unit,intervalCount:Number(membership.interval_count),setupFeeCents,deferredBillingStart}:null;
@@ -2110,7 +2110,7 @@ async function route(req,env){
    if(!ob||Number(ob.demo_approved||0)!==1)throw Error("demo_approval_required");
    await assertCurrentCheckoutAcceptance(env,ob,c);
    if(ob.setup_status!=="pending"||Number(ob.setup_amount_cents||0)<1)throw Error("setup_payment_not_required");
-   if(ob.setup_status!=="pending"||Number(ob.setup_amount_cents||0)!==6900)throw Error("setup_payment_not_required");
+   if(ob.setup_status!=="pending"||Number(ob.setup_amount_cents||0)!==6969)throw Error("setup_payment_not_required");
    const statusToken=crypto.randomUUID()+crypto.randomUUID();
    await env.DB.prepare("UPDATE avr_paid_onboardings SET public_token_hash=?,updated_at=? WHERE id=?").bind(await sha256Hex(statusToken),new Date().toISOString(),ob.id).run();
    const fresh=await env.DB.prepare("SELECT * FROM avr_paid_onboardings WHERE id=?").bind(ob.id).first();
@@ -2447,7 +2447,7 @@ async function route(req,env){
    const [profile,setupPayment,setupInvoice,customerSetupPayment,pendingSetupOnboarding]=await Promise.all([
     customerControlledBillingProfile(env,c.id),
     env.DB.prepare("SELECT id FROM avr_paid_onboardings WHERE customer_id=? AND paypal_order_purpose='setup_fee' AND setup_status='paid' AND paypal_capture_id IS NOT NULL ORDER BY updated_at DESC LIMIT 1").bind(c.id).first(),
-    env.DB.prepare("SELECT id FROM avr_setup_invoices WHERE customer_id=? AND status='paid' AND amount_due_cents=6900 AND lower(admin_note) LIKE '%paypal%' ORDER BY paid_at DESC LIMIT 1").bind(c.id).first(),
+    env.DB.prepare("SELECT id FROM avr_setup_invoices WHERE customer_id=? AND status='paid' AND amount_due_cents IN (6900,6969) AND lower(admin_note) LIKE '%paypal%' ORDER BY paid_at DESC LIMIT 1").bind(c.id).first(),
     env.DB.prepare("SELECT payment_id FROM avr_customer_setup_fee_payments WHERE customer_id=? AND status='paid' LIMIT 1").bind(c.id).first(),
     env.DB.prepare("SELECT id FROM avr_paid_onboardings WHERE customer_id=? AND demo_approved=1 AND setup_status='pending' AND plan_payment_status='pending' ORDER BY updated_at DESC LIMIT 1").bind(c.id).first()
    ]);

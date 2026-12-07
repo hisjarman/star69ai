@@ -71,16 +71,22 @@ assert "included-settlement-expiry:" in settle_fn
 assert "includedNextGrantAt" in worker and "includedNextResetAt" not in worker
 
 # Customer-facing copy distinguishes the expiring membership allowance from
-# purchased Minute Vault credits, which never expire with time.
+# purchased Minute Vault credits, which expire 12 months after successful purchase.
 for text in (pricing, portal, terms, checkout_html, get_started, fair_pricing):
     assert "unused included minutes carry forward" not in text.lower()
     assert "unused included minutes expire" in text.lower()
-assert "purchased minute vault credits never expire" in pricing.lower()
-assert "purchased minute vault credits never expire" in checkout_html.lower()
-assert "purchased minute vault credits never expire" in portal.lower()
-assert "purchased minutes" in terms.lower() and "do not expire with time" in terms.lower()
+assert "purchased minute vault credits expire 12 months after purchase" in pricing.lower()
+assert "purchased minute vault credits expire 12 months after purchase" in checkout_html.lower()
+assert "purchased minute vault credits expire 12 months after purchase" in portal.lower()
+assert "purchased minutes" in terms.lower() and "expire 12 months after the successful purchase timestamp" in terms.lower()
 assert "100 minutes" in pricing and "$49" in pricing and "$0.49 per minute" in pricing
 assert "including after membership cancellation" in pricing.lower()
+assert "async function expireCustomerControlledBundles" in worker
+assert "minute_bundle_reservations" in worker
+assert "minute_bundle_reservation_allocation_missing" in worker
+assert "addTwelveMonthsIso" in worker
+assert "ORDER BY expires_at,purchased_at,created_at" in worker
+assert "await expireCustomerControlledBundles(env,customerId);" in worker
 assert "includedNextGrantAt" in portal_js
 assert "unused included minutes expire" in portal.lower()
 assert "unused included minutes expire" in terms.lower()
@@ -89,4 +95,4 @@ assert "100 minutes $49" in get_started and "300 minutes $129" in get_started an
 assert "100 minutes" in fair_pricing and "$49" in fair_pricing and "600 minutes" in fair_pricing and "$234" in fair_pricing
 assert "tax" not in pricing.lower() and "tax" not in fair_pricing.lower()
 
-print("Minute Vault expiry, permanent purchased-credit and Call Shield fail-closed contract checks passed.")
+print("Minute Vault 12-month purchased-credit expiry and Call Shield fail-closed contract checks passed.")

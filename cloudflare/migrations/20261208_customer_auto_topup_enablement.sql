@@ -4,7 +4,7 @@ CREATE TABLE IF NOT EXISTS avr_customer_auto_topup_settings (
  customer_id TEXT PRIMARY KEY REFERENCES avr_customers(id) ON DELETE RESTRICT,
  enabled INTEGER NOT NULL DEFAULT 0 CHECK(enabled IN (0,1)),
  catalog_key TEXT REFERENCES avr_billing_catalog(catalog_key),
- threshold_minutes INTEGER NOT NULL DEFAULT 50 CHECK(threshold_minutes IN (25,50,100,200)),
+ threshold_minutes INTEGER NOT NULL DEFAULT 50 CHECK(threshold_minutes BETWEEN 1 AND 600),
  monthly_limit_cents INTEGER NOT NULL DEFAULT 0 CHECK(monthly_limit_cents>=0),
  current_month_key TEXT,
  current_month_spent_cents INTEGER NOT NULL DEFAULT 0 CHECK(current_month_spent_cents>=0),

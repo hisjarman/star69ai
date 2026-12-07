@@ -3956,3 +3956,10 @@ PR #424 merged on `2026-12-06` with passing development validation, regression v
 - Passed: unified membership billing/schema (including the new bundle/auto-top-up migration), public checkout, Minute Vault/Call Shield, Cloudflare Pages static-site, Admin console, Flex prepaid, staging isolation, call-data privacy, Retell phone-order workflow, optional Retell add-on catalog, legal readability and CodeQL Security Analysis.
 - Only completed failing check: protected homepage-shell fingerprint. Confirmed the branch and current main have the same site-header.js blob `2d7744e09cd28641b620048ae72f33f4d951e15f`; the workflow still pins `f746c2ce63c8fdc98ad88f8a60f654d1b95421e1`. The branch does not modify site-header.js or protected header assets. Do not weaken or re-baseline the guard in this pricing PR.
 - PR #464 was closed as a duplicate; continue all review on PR #463.
+
+
+# Commerce assessment plan — 2026-12-07
+
+- Added the read-only customer commerce and fulfillment assessment at `docs/commerce/ASSESSMENT-2026-12-07.md` on branch `automation/commerce-assessment-2026-12-07`.
+- The plan records the current main evidence, PR #463 commerce implementation status, known auto-top-up and bundle-catalog blockers, priorities, acceptance criteria, test commands, founder-only approvals, and a safe production/rollback sequence.
+- No application code, customer data, D1, Stripe/PayPal, Retell, or production settings were changed. No merge or deployment was performed.

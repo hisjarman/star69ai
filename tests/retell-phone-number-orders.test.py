@@ -80,7 +80,7 @@ for check in checks:
 
 # Inbound authorization must fail closed: no static Retell agent may take over
 # if the per-number Worker webhook fails or times out.
-assert "Static inbound agent fallback was cleared" in admin_js
+assert "Static inbound fallback cleared." in admin_js
 assert "protectionSynced=d.failed===0" in admin_js
 assert "Enforce fail-closed inbound routing" in admin_html
 

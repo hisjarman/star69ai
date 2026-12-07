@@ -1,3 +1,12 @@
+# Optional Retell Verified Phone Number add-on — 2026-12-07 — review pending
+
+- Verified outbound caller-reputation protection is an optional add-on, not part of the $99 membership. Customer-facing price is $11.50/month per eligible U.S. number, based on Retell's currently listed $10/month fee plus Star69AI's standard 15% markup on provider-metered costs. Revisit displayed price if Retell changes its rate.
+- Feature helps reduce carrier spam labels on outbound calls; it does not filter inbound spam calls and cannot guarantee a call will never be labeled spam. Carrier/provider approval is required. Branded Caller ID is separate and excluded.
+- Pricing page now places the service in Optional Extensions; membership benefits remain unchanged. No Retell number was enrolled and no provider billing, customer record, D1 data, Worker, Stripe or PayPal settings changed.
+- Branch: `feat/membership-includes-verified-outbound-number-2026-12-07`. Not merged or deployed.
+
+---
+
 # Minute-only billing and customer-scoped Retell call limits — 2026-12-06 — PR #463 updated / validation pending
 
 - Confirmed commercial rules: the $99 monthly membership grants 400 included voice minutes per paid monthly period; unused included minutes expire at that period's end; purchased Minute Vault bundles never expire; included minutes are consumed before purchased minutes; no automatic overage, automatic top-up or recurring minute-bundle renewal is offered.

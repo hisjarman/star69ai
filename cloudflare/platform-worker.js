@@ -2976,6 +2976,7 @@ if(path==="/api/admin/customers"&&req.method==="POST"){
     const monthlyNumberUsd=numberType.includes("toll")?5:numberType.includes("verified")?10:2;
     const retellConfig=await retellAgentConfiguration(env,agent.agent_id,"voice",{});
     const retellCost=retellCostEstimateFromConfiguration(retellConfig,{fixedMonthlyUsd:monthlyNumberUsd,forecastMonthlyMinutes});
+    await env.DB.prepare("UPDATE avr_agents SET raw_json=json_set(COALESCE(raw_json,'{}'),'$._avr_cost_estimate',json(?)),synced_at=? WHERE agent_id=?").bind(JSON.stringify(retellCost),new Date().toISOString(),agent.agent_id).run();
     const subscription=await stripeRequest(env,"subscriptions/"+encodeURIComponent(membership.stripe_subscription_id),{},"GET");
     if(subscription.metadata?.avr_customer_id!==id||subscription.metadata?.pricing_model_version!=="customer_controlled_v1"||!["active","trialing"].includes(subscription.status))throw Error("stripe_subscription_not_ready_for_go_live");
     const now=new Date().toISOString(),nowEpoch=Math.floor(Date.now()/1000),trialEndEpoch=nowEpoch+30*86400,trialEnd=new Date(trialEndEpoch*1000).toISOString();

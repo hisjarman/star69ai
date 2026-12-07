@@ -399,7 +399,7 @@ ALTER TABLE partner_commissions
 INSERT OR IGNORE INTO avr_billing_catalog
 (catalog_key,item_type,display_name,description,billing_type,amount_cents,currency,interval_unit,interval_count,minutes_granted,status,is_public,commissionable,sort_order,metadata_json)
 VALUES
-('membership_standard','membership','Star69AI Managed Membership','One managed receptionist membership with 200 included minutes per paid membership month.','recurring',9900,'usd','month',1,200,'draft',0,1,10,'{"price_status":"founder_approved_provider_setup_pending","included_minutes_per_paid_month":200}'),
+('membership_standard','membership','Star69AI Managed Membership','One managed receptionist membership with 400 included minutes per paid membership month.','recurring',9900,'usd','month',1,400,'draft',0,1,10,'{"price_status":"founder_approved_provider_setup_pending","included_minutes_per_paid_month":400}'),
 ('minutes_50','minute_bundle','50-minute bundle','One-time purchased voice-minute service bundle.','one_time',2500,'usd',NULL,NULL,50,'draft',0,0,110,'{"price_status":"founder_approved_provider_setup_pending"}'),
 ('minutes_100','minute_bundle','100-minute bundle','One-time purchased voice-minute service bundle.','one_time',4500,'usd',NULL,NULL,100,'draft',0,0,120,'{"price_status":"founder_approved_provider_setup_pending"}'),
 ('minutes_300','minute_bundle','300-minute bundle','One-time purchased voice-minute service bundle.','one_time',11000,'usd',NULL,NULL,300,'draft',0,0,130,'{"price_status":"founder_approved_provider_setup_pending"}'),
@@ -467,8 +467,8 @@ CREATE INDEX IF NOT EXISTS avr_minute_reservations_included_period_idx
 INSERT OR IGNORE INTO avr_billing_catalog
 (catalog_key,item_type,display_name,description,billing_type,amount_cents,currency,interval_unit,interval_count,minutes_granted,status,is_public,commissionable,sort_order,metadata_json)
 VALUES
-('membership_prepaid_6','membership','Star69AI 6-Month Prepaid Membership','Six months prepaid for $495; one month free. Includes a separate 200-minute allowance for each paid month.','recurring',49500,'usd','month',6,200,'draft',0,1,11,'{"price_status":"founder_approved_provider_setup_pending","prepaid_months":6,"included_minutes_per_month":200,"setup_fee_waived":true}'),
-('membership_prepaid_12','membership','Star69AI 12-Month Prepaid Membership','Twelve months prepaid for $990; two months free. Includes a separate 200-minute allowance for each paid month.','recurring',99000,'usd','month',12,200,'draft',0,1,12,'{"price_status":"founder_approved_provider_setup_pending","prepaid_months":12,"included_minutes_per_month":200,"setup_fee_waived":true}');
+('membership_prepaid_6','membership','Star69AI 6-Month Prepaid Membership','Six months prepaid for $495; one month free. Includes a separate 400-minute allowance for each paid month.','recurring',49500,'usd','month',6,400,'draft',0,1,11,'{"price_status":"founder_approved_provider_setup_pending","prepaid_months":6,"included_minutes_per_month":400,"setup_fee_waived":true}'),
+('membership_prepaid_12','membership','Star69AI 12-Month Prepaid Membership','Twelve months prepaid for $990; two months free. Includes a separate 200-minute allowance for each paid month.','recurring',99000,'usd','month',12,400,'draft',0,1,12,'{"price_status":"founder_approved_provider_setup_pending","prepaid_months":12,"included_minutes_per_month":400,"setup_fee_waived":true}');
 
 
 -- Star69AI 2026-12-06 new-customer pricing and optional auto-top-up foundation.

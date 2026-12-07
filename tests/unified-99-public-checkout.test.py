@@ -314,3 +314,13 @@ assert "unused included minutes expire at the end of each paid billing period" i
 assert "purchased minute vault credits never expire" in checkout_script.lower()
 assert "200 included" not in checkout_script.lower()
 assert "carry forward without a cap or expiration" not in checkout_script.lower()
+
+# Checkout must accept the exact current published legal document versions.
+terms_html = (ROOT / "terms.html").read_text(encoding="utf-8")
+privacy_html = (ROOT / "privacy.html").read_text(encoding="utf-8")
+assert 'const CHECKOUT_TERMS_VERSION="2026-12-06.2"' in worker
+assert 'const CHECKOUT_PRIVACY_VERSION="2026-12-04.1"' in worker
+assert "2026-12-06.2" in terms_html
+assert "2026-12-04.1" in privacy_html
+assert "content.includes(CHECKOUT_TERMS_VERSION)" in worker
+assert "content.includes(CHECKOUT_PRIVACY_VERSION)" in worker

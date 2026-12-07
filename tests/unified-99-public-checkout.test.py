@@ -14,7 +14,7 @@ assert "/api/demo-requests" in checkout_js
 assert "/api/public/checkout/start" not in checkout_js
 assert "400 included voice minutes" in checkout_html
 assert "unused included minutes expire at the end of each paid billing period" in checkout_html.lower()
-assert "purchased minute vault credits never expire" in checkout_html.lower()
+assert "purchased minute vault credits expire 12 months after purchase" in checkout_html.lower()
 assert "$99/month" in checkout_html
 assert "$69 one-time setup" in checkout_html
 assert "$495" in checkout_html and "$990" in checkout_html
@@ -77,7 +77,7 @@ dashboard = (ROOT / "client" / "index.html").read_text(encoding="utf-8")
 assert 'id="customer-controlled-billing-panel"' in dashboard
 assert 'Your $99 membership includes 400 voice minutes each paid month.' in dashboard
 assert "unused included minutes expire at the end of that paid billing period" in dashboard.lower()
-assert "purchased minute vault credits never expire" in dashboard.lower()
+assert "purchased minute vault credits expire 12 months after purchase" in dashboard.lower()
 assert 'data-plan="starter"' not in dashboard and 'data-plan="growth"' not in dashboard and 'data-plan="pro"' not in dashboard
 assert 'id="legacy-plan-billing-panel"' not in dashboard
 assert 'id="flex-wallet-panel"' not in dashboard
@@ -319,7 +319,7 @@ assert "Send the final notice manually to" in admin_script
 # off by default and is not exposed until its Stripe lifecycle is implemented.
 assert "No automatic overages or surprise usage charges" in dashboard
 assert "Unused monthly included minutes expire at the end of each paid billing period" in dashboard
-assert "Purchased Minute Vault credits never expire" in dashboard
+assert "Purchased Minute Vault credits expire 12 months after purchase" in dashboard
 assert "I authorize Star69AI to charge my saved card automatically" not in dashboard
 assert "Add card for automatic overage" not in dashboard
 assert "Automatic minute-bundle renewal is not offered" in dashboard
@@ -338,7 +338,7 @@ checkout_script = (ROOT / "checkout.js").read_text(encoding="utf-8")
 assert "400 included voice minutes each paid month" in checkout_script
 assert "400 included minutes each paid month" in checkout_script
 assert "unused included minutes expire at the end of each paid billing period" in checkout_script.lower()
-assert "purchased minute vault credits never expire" in checkout_script.lower()
+assert "purchased minute vault credits expire 12 months after purchase" in checkout_script.lower()
 assert "200 included" not in checkout_script.lower()
 assert "carry forward without a cap or expiration" not in checkout_script.lower()
 

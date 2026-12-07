@@ -392,6 +392,7 @@ function renderCalls(calls,defaultEmail=""){
      const payload=enabled?{enabled:true,catalogKey:$("#cc-auto-topup-package").value,thresholdMinutes:Number($("#cc-auto-topup-threshold").value),monthlyLimitCents:Number($("#cc-auto-topup-cap").value)}:{enabled:false};
      await api("/api/client/billing/customer-controlled/auto-topup",{method:"PATCH",body:JSON.stringify(payload)});
      note(enabled?"Automatic minute top-up is enabled.":"Automatic minute top-up is disabled.");
+     autoSave.disabled=false;autoSave.textContent=original;
      await loadCustomerControlledBilling();
     }catch(error){note(error.message||"Automatic top-up settings could not be saved.",true);autoSave.disabled=false;autoSave.textContent=original}
    })}

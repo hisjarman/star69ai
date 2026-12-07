@@ -464,7 +464,7 @@ async function creditCustomerControlledBundle(env,customerId,catalog,source){
  const idempotencyKey=String(source.idempotencyKey||"");
  if(!idempotencyKey)throw Error("minute_bundle_idempotency_key_required");
  const purchaseType="one_time",sourceType=lineId?"stripe_invoice_line":"stripe_checkout_session",sourceReference=lineId||checkoutSessionId||invoiceId||idempotencyKey;
- const detail=JSON.stringify({catalogKey:catalog.catalog_key,minutesGranted:minutes,sourceType,invoiceId,lineId,checkoutSessionId,eventId});
+ const detail=JSON.stringify({catalogKey:catalog.catalog_key,minutesGranted:minutes,baseMinutes:Number(source.baseMinutes||minutes),bonusMinutes:Number(source.bonusMinutes||Math.max(0,minutes-Number(source.baseMinutes||minutes))),sourceType,invoiceId,lineId,checkoutSessionId,paymentIntentId,eventId});
  const results=await env.DB.batch([
   env.DB.prepare("INSERT OR IGNORE INTO avr_minute_balances(customer_id) VALUES(?)").bind(customerId),
   env.DB.prepare("INSERT OR IGNORE INTO avr_minute_bundle_purchases(purchase_id,customer_id,catalog_key,purchase_type,stripe_checkout_session_id,stripe_invoice_id,stripe_invoice_line_id,stripe_subscription_id,stripe_subscription_item_id,stripe_payment_intent_id,source_event_id,idempotency_key,minutes_granted,seconds_granted,amount_cents,currency,status,purchased_at,metadata_json,created_at,updated_at,expires_at,available_seconds,reserved_seconds,consumed_seconds,expired_seconds) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'paid',?,?,?,?,?,?,?,0,0)").bind(purchaseId,customerId,catalog.catalog_key,purchaseType,checkoutSessionId,invoiceId,lineId,subscriptionId,subscriptionItemId,paymentIntentId,eventId,idempotencyKey,minutes,seconds,amountCents,currency,now,detail,now,now,expiresAt,seconds,0),

@@ -117,6 +117,6 @@ These migrations and Worker changes are branch-only and have not been applied to
 
 ## Pricing extension — new bundles and optional auto-top-up
 
-- Manual one-time bundles: 100 minutes/$49, 300 minutes/$129, 600 minutes/$234. Purchased minutes do not expire. Manual purchases receive no bonus minutes.
+- Manual one-time bundles: 100 minutes/$49, 300 minutes/$129, 600 minutes/$234. Purchased minutes expire 12 months after purchase. Manual purchases receive no bonus minutes.
 - Optional automatic top-up: disabled by default; when implemented, customer selects package, low-balance threshold and monthly spend cap, explicitly authorizes off-session charges, and can disable at any time. Successful automatic purchases add 10% bonus minutes. No overage charges.
 - The new D1 catalog migration deliberately drafts the bundle rows and clears obsolete Stripe Price IDs until matching Stripe prices are created and verified. Auto-top-up schema is a persistence foundation only; no automatic payment or dashboard control is live yet.

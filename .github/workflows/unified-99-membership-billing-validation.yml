@@ -63,6 +63,8 @@ jobs:
         run: python tests/three-tier-managed-billing-contract.test.py
       - name: Validate three-tier public checkout and onboarding alignment
         run: python tests/public-three-tier-pricing.test.py
+      - name: Validate combined Stripe setup and first subscription payment
+        run: python tests/combined-stripe-setup-checkout.test.py
       - name: Validate privacy-first call content handling
         run: python tests/call-data-privacy.test.py
       - name: Validate customer-controlled automatic minute top-up

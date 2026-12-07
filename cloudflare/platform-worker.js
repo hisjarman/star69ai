@@ -607,7 +607,7 @@ async function createPublicStripeSession(env,onboarding,customer,statusToken){
  const expectedSetupFeeCents=Number(customer.setup_fee_paid)===1||onboarding.setup_status==="paid"?0:6900;
  if(onboarding.stripe_session_id){
   let prior=null;
-  try{prior=await stripeRequest(env,"checkout/sessions/"+encodeURIComponent(onboarding.stripe_session_id),{},"GET")}catch{}
+  try{prior=await stripeRequest(env,"checkout/sessions/"+encodeURIComponent(onboarding.stripe_session_id),{},"GET")}catch{throw Error("existing_checkout_status_unavailable_try_again")}
   if(prior){
    const priorSetupFee=Number(prior.metadata?.setup_fee_cents||0);
    if(prior.status==="open"&&prior.url&&priorSetupFee===expectedSetupFeeCents)return {stripeUrl:prior.url,sessionId:prior.id};

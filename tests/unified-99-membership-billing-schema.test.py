@@ -9,6 +9,7 @@ ALLOWANCE_MIGRATION = ROOT / "cloudflare" / "migrations" / "20261203_included_mo
 RESERVATION_MIGRATION = ROOT / "cloudflare" / "migrations" / "20261204_call_reservation_source_split.sql"
 PREPAID_MIGRATION = ROOT / "cloudflare" / "migrations" / "20261205_prepaid_membership_catalog.sql"
 ALLOWANCE_POLICY_MIGRATION = ROOT / "cloudflare" / "migrations" / "20261206_400_minute_expiring_allowance.sql"
+COURTESY_MIGRATION = ROOT / "cloudflare" / "migrations" / "20261206_customer_courtesy_buffer.sql"
 WORKER = ROOT / "cloudflare" / "platform-worker.js"
 
 db = sqlite3.connect(":memory:")
@@ -33,6 +34,7 @@ db.executescript(ALLOWANCE_MIGRATION.read_text(encoding="utf-8"))
 db.executescript(RESERVATION_MIGRATION.read_text(encoding="utf-8"))
 db.executescript(PREPAID_MIGRATION.read_text(encoding="utf-8"))
 db.executescript(ALLOWANCE_POLICY_MIGRATION.read_text(encoding="utf-8"))
+db.executescript(COURTESY_MIGRATION.read_text(encoding="utf-8"))
 
 catalog = db.execute("""
 SELECT catalog_key,item_type,amount_cents,minutes_granted,status,is_public,
@@ -185,3 +187,42 @@ assert "overage_cap_cents=0" in minute_only_migration
 assert "auto_bundle_renewal_enabled=0" in minute_only_migration
 
 print("PASS: customer-isolated minute reservations, exact agent/number mapping, one-time bundles only, and no automatic overage.")
+
+
+# Five-minute company-funded courtesy pool: customer and paid-period isolated.
+reservation_columns = {r[1] for r in db.execute("PRAGMA table_info(avr_minute_reservations)")}
+assert {"courtesy_period_key", "courtesy_reserved_seconds"} <= reservation_columns
+courtesy_columns = {r[1] for r in db.execute("PRAGMA table_info(avr_customer_courtesy_periods)")}
+assert {"customer_id", "period_key", "remaining_seconds", "reserved_seconds", "consumed_seconds"} <= courtesy_columns
+worker_reserve_start = worker.index("async function reserveCustomerControlledCall(")
+worker_reserve_end = worker.index("async function settleCustomerControlledCall(", worker_reserve_start)
+worker_reserve = worker[worker_reserve_start:worker_reserve_end]
+assert "const courtesyCandidate=Math.min(300,Math.max(0,maxSeconds-requested));" in worker_reserve
+assert "remaining_seconds-reserved_seconds>=?" in worker_reserve
+assert "return (requested+courtesyReserved)*1000;" in worker_reserve
+assert worker_reserve.index("if(requested<60)return 0;") < worker_reserve.index("const courtesyCandidate=")
+assert "AND changes()=1" in worker_reserve
+settle_start = worker.index("async function settleCustomerControlledCall(")
+settle_end = worker.index("async function creditCustomerControlledBundle(", settle_start)
+settle = worker[settle_start:settle_end]
+assert "courtesyUsed=Math.min(courtesyReserved,Math.max(0,actual-reserved))" in settle
+assert "remaining_seconds=MAX(0,remaining_seconds-?)" in settle
+assert "disputedSeconds:excess" in settle
+release_start = worker.index("async function releaseCustomerControlledReservation(")
+release_end = worker.index("async function expireCustomerControlledReservations(", release_start)
+release = worker[release_start:release_end]
+assert "reserved_seconds=MAX(0,reserved_seconds-?)" in release
+assert "avr_customer_courtesy_periods" in release
+assert "if(reservedMs<60000)return {call_inbound:{reject:true}};" in worker
+assert "max_call_duration_ms:Math.min(reservedMs,maxCallDurationMs)" in worker
+
+# Concurrent calls share one 300-second pool; the second cannot claim the first call's allocation.
+db.execute("INSERT INTO avr_customer_courtesy_periods(customer_id,period_key,remaining_seconds,reserved_seconds,consumed_seconds,created_at,updated_at) VALUES('cust-a','period-a',300,0,0,'now','now')")
+first = db.execute("UPDATE avr_customer_courtesy_periods SET reserved_seconds=reserved_seconds+180 WHERE customer_id='cust-a' AND period_key='period-a' AND remaining_seconds-reserved_seconds>=180").rowcount
+second = db.execute("UPDATE avr_customer_courtesy_periods SET reserved_seconds=reserved_seconds+180 WHERE customer_id='cust-a' AND period_key='period-a' AND remaining_seconds-reserved_seconds>=180").rowcount
+assert (first, second) == (1, 0)
+db.execute("UPDATE avr_customer_courtesy_periods SET remaining_seconds=remaining_seconds-120,reserved_seconds=reserved_seconds-180,consumed_seconds=consumed_seconds+120 WHERE customer_id='cust-a' AND period_key='period-a'")
+assert db.execute("SELECT remaining_seconds,reserved_seconds,consumed_seconds FROM avr_customer_courtesy_periods WHERE customer_id='cust-a' AND period_key='period-a'").fetchone() == (180, 0, 120)
+db.execute("INSERT INTO avr_customer_courtesy_periods(customer_id,period_key,remaining_seconds,reserved_seconds,consumed_seconds,created_at,updated_at) VALUES('cust-b','period-a',300,0,0,'now','now')")
+assert db.execute("SELECT remaining_seconds FROM avr_customer_courtesy_periods WHERE customer_id='cust-b' AND period_key='period-a'").fetchone()[0] == 300
+print("PASS: five-minute pooled, tenant-isolated, non-billable courtesy reserve and paid-first call admission.")

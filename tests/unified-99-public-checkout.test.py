@@ -304,3 +304,13 @@ assert "async function billSubscriptionOverage" not in worker
 assert "async function sendOverageProtectionNotice" not in worker
 
 print("Minute-only customer-facing billing assertions passed.")
+
+
+# Runtime checkout.js copy must match the published 400-minute expiry policy.
+checkout_script = (ROOT / "checkout.js").read_text(encoding="utf-8")
+assert "400 included voice minutes each paid month" in checkout_script
+assert "400 included minutes each paid month" in checkout_script
+assert "unused included minutes expire at the end of each paid billing period" in checkout_script.lower()
+assert "purchased minute vault credits never expire" in checkout_script.lower()
+assert "200 included" not in checkout_script.lower()
+assert "carry forward without a cap or expiration" not in checkout_script.lower()

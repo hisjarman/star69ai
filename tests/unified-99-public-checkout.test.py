@@ -77,14 +77,33 @@ assert 'id="customer-controlled-billing-panel"' in dashboard
 assert 'Your $99 membership includes 400 voice minutes each paid month.' in dashboard
 assert "unused included minutes expire at the end of that paid billing period" in dashboard.lower()
 assert "purchased minute vault credits never expire" in dashboard.lower()
-assert 'data-plan="starter"' in dashboard and 'data-plan="growth"' in dashboard and 'data-plan="pro"' in dashboard
+assert 'data-plan="starter"' not in dashboard and 'data-plan="growth"' not in dashboard and 'data-plan="pro"' not in dashboard
+assert 'id="legacy-plan-billing-panel"' not in dashboard
+assert 'id="flex-wallet-panel"' not in dashboard
+assert 'id="customer-addon-marketplace-items"' in dashboard
 client_js = (ROOT / "client" / "client.js").read_text(encoding="utf-8")
 assert 'if(legacyUsage)legacyUsage.hidden=true' in client_js and 'if(legacyBilling)legacyBilling.hidden=true' in client_js
-assert 'const restoreLegacy=()=>{panel.hidden=true' in client_js
+assert 'const restoreLegacy=(state={})=>' in client_js
+assert 'if(legacyBilling)legacyBilling.hidden=false' not in client_js
+assert 'if(flexPanel)flexPanel.hidden=false' not in client_js
+assert 'data-addon-quote' in client_js
+assert '/api/public/checkout/resume' not in client_js
 assert 'subscription_payment_required_first' not in worker
 assert "Complete your $99/month membership checkout to activate service." in (ROOT / "client" / "client.js").read_text(encoding="utf-8")
 assert "setup_fee" in worker and "/api/public/checkout/resume" in (ROOT / "client" / "client.js").read_text(encoding="utf-8")
 assert "amountCents=9900" not in worker
+assert 'customerControlledBillingEnabled(env)' in worker
+assert 'item_type=\'recurring_addon\' AND billing_type=\'recurring\'' in worker
+assert 'quoteItems:quoteRows.results||[]' in worker
+assert 'path==="/api/client/billing/customer-controlled/quote-request"' in worker
+assert 'active_customer_account_required' in worker
+assert 'setupFeePaid' in worker
+assert 'metadata[avr_paid_onboarding_id]' in worker
+assert 'billingModel:"customer_controlled_v1"' in worker
+assert 'legacy_plan_checkout_retired' in worker
+assert 'legacy_public_subscription_checkout_retired' in worker
+assert 'legacy_flex_topups_retired' in worker
+assert 'stripeMode:' in worker
 assert "expectedSetupCents=9900" not in worker
 assert 'const setupCents=cadence==="monthly"?9900:0' not in worker
 assert "six_month:67050" not in worker and "annual:116220" not in worker

@@ -1226,7 +1226,7 @@ async function processCustomerAutoTopup(env,customerId,trigger="balance_low"){
   if(paymentMethod.type!=="card")throw Error("saved_default_card_required");
   const intent=await stripeRequest(env,"payment_intents",{
    amount:amountCents,currency:"usd",customer:customer.stripe_customer_id,payment_method:paymentMethodId,"payment_method_types[0]":"card",
-   confirm:"true",off_session:"true",description:"Star69AI automatic minute top-up",
+   confirm:"true",off_session:"true",description:"Star69AI automatic minute top-up",...(stripeCustomer.email?{receipt_email:stripeCustomer.email}:{}),
    "metadata[pricing_model_version]":"customer_controlled_v1","metadata[avr_customer_id]":customerId,
    "metadata[auto_topup_attempt_id]":attemptId,"metadata[catalog_key]":catalog.catalog_key,
    "metadata[base_minutes]":baseMinutes,"metadata[bonus_minutes]":bonusMinutes,"metadata[total_minutes]":totalMinutes

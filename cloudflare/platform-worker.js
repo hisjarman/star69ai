@@ -960,10 +960,6 @@ async function resumePublicCheckout(req,env,origin){
   const checkout=await createPublicStripeSession(env,ob,customer,p.statusToken);
   return checkout.completeUrl?{completeUrl:checkout.completeUrl}:{paymentStep:"subscription",stripeUrl:checkout.stripeUrl};
  }
- if(ob.plan_payment_provider==="paypal"&&ob.plan_payment_status!=="paid"){
-  const order=await createPublicPaypalOrder(env,ob,customer,p.statusToken);
-  return {paymentStep:"prepaid_plan",approvalUrl:order.approvalUrl};
- }
  return {completeUrl:"https://star69ai.com/client/"};
 }
 
@@ -2092,12 +2088,6 @@ async function route(req,env){
     const selectedPlan=String(ob.plan_key||c.plan_key||"starter"),membershipKey=selectedPlan==="pro"||selectedPlan==="scale"?"membership_scale":"membership_"+selectedPlan;
     const checkout=await createCustomerControlledCheckout(u,c,{membershipKey,termsAccepted:true,billingAuthorizationAccepted:true,onboardingId:ob.id,idempotencyKey:"onboarding-membership:"+ob.id},env);
     return json({stripeUrl:checkout.url,paymentStep:"subscription",billingModel:"customer_controlled_v1"},200,origin,env);
-   }
-   if(ob.plan_payment_provider==="paypal"&&ob.billing_cadence!=="monthly"){
-    const statusToken=crypto.randomUUID()+crypto.randomUUID();
-    await env.DB.prepare("UPDATE avr_paid_onboardings SET public_token_hash=?,updated_at=? WHERE id=?").bind(await sha256Hex(statusToken),new Date().toISOString(),ob.id).run();
-    const checkout=await createPublicPaypalOrder(env,ob,c,statusToken);
-    return json({approvalUrl:checkout.approvalUrl,paymentStep:"prepaid_plan"},200,origin,env);
    }
    throw Error("legacy_plan_checkout_retired");
   }

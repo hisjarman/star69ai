@@ -3956,3 +3956,15 @@ PR #424 merged on `2026-12-06` with passing development validation, regression v
 - Passed: unified membership billing/schema (including the new bundle/auto-top-up migration), public checkout, Minute Vault/Call Shield, Cloudflare Pages static-site, Admin console, Flex prepaid, staging isolation, call-data privacy, Retell phone-order workflow, optional Retell add-on catalog, legal readability and CodeQL Security Analysis.
 - Only completed failing check: protected homepage-shell fingerprint. Confirmed the branch and current main have the same site-header.js blob `2d7744e09cd28641b620048ae72f33f4d951e15f`; the workflow still pins `f746c2ce63c8fdc98ad88f8a60f654d1b95421e1`. The branch does not modify site-header.js or protected header assets. Do not weaken or re-baseline the guard in this pricing PR.
 - PR #464 was closed as a duplicate; continue all review on PR #463.
+
+
+# Contractor-first client Mission Control hierarchy — 2026-12-07 — implementation branch
+
+- Reordered the client Overview so operational information appears before the Crew portraits: plan/call/minute summary, monthly minute balance and Minute Vault, recorded call activity, launch/onboarding actions, and quick access.
+- Demoted the four Crew portraits to a compact secondary support strip at the bottom of the Overview. The roles and existing Talk/Ask/Secure/Call actions remain available; no Crew actions or routes were removed.
+- Reframed the section as “Your Crew, behind the scenes” and clarified that the contractor's business activity is the primary view.
+- Preserved the evidence boundary: the dashboard continues to show recorded call activity and provider analysis; it does not fabricate missed opportunities, booked jobs, leads, or estimated revenue when those outcomes are not structured and verified.
+- Added a dedicated presentation stylesheet rather than overriding or replacing existing navigation, authentication, billing, call, or Crew behavior. Desktop uses compact four-across Crew cards; tablet uses two columns; mobile uses a compact single-column support list.
+- Files: client/index.html, client/mission-control-contractor-first.css, and this handoff.
+- Branch: feat/contractor-first-client-dashboard-2026-12-07. Source-only change; no production customer data, billing, Worker, D1, Retell, phone routing, or provider configuration changed.
+- Required validation: client dashboard regression tests, HTML nesting/static checks, CSS parsing, full applicable CI and CodeQL; inspect authenticated dashboard at 360px, 768px and 1280px and confirm operational information precedes avatars, Crew actions still work, no overflow, and existing page/navigation behavior is preserved.

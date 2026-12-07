@@ -1,0 +1,35 @@
+name: Retell cost ceiling validation
+
+on:
+  pull_request:
+    paths:
+      - "cloudflare/platform-worker.js"
+      - "docs/RETELL_COST_CONTROL_POLICY.md"
+      - "project-context/PROJECT_HANDOFF.md"
+      - "tests/retell-cost-ceiling.test.py"
+      - ".github/workflows/retell-cost-control-validation.yml"
+  push:
+    branches:
+      - "billing/retell-cost-ceiling-2026-12-07"
+    paths:
+      - "cloudflare/platform-worker.js"
+      - "docs/RETELL_COST_CONTROL_POLICY.md"
+      - "project-context/PROJECT_HANDOFF.md"
+      - "tests/retell-cost-ceiling.test.py"
+      - ".github/workflows/retell-cost-control-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check Worker JavaScript syntax
+        run: node --input-type=module --check < cloudflare/platform-worker.js
+      - name: Validate Retell cost ceiling and production activation guard
+        run: python tests/retell-cost-ceiling.test.py

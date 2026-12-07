@@ -2,7 +2,8 @@
 
 **Status:** Internal production guardrail — implementation in review, not deployed  
 **Owner:** Star69AI operations  
-**Hard ceiling:** Strictly less than **$0.15 per connected voice minute**  
+**Paid customer hard ceiling:** Strictly less than **$0.15 per connected voice minute**  
+**Online demo hard ceiling:** Strictly less than **$0.10 per connected voice minute**  
 **Policy version:** `retell_cost_ceiling_v1`
 
 ## 1. Cost formula
@@ -23,9 +24,21 @@ For an account-owned Retell standard phone number, the current planning baseline
 
 The earlier $0.070 estimate omitted the text-to-speech voice fee. A connected SIP trunk may remove Retell's telephony line item, but it does not make the carrier free; the actual carrier charge must be included.
 
-The activation check also allocates the phone-number monthly fee across the plan's included monthly minutes as a forecast. It uses $2/month for a standard number, $5/month for toll-free, and $10/month for verified numbers. This is an estimate, not a guarantee of actual realized cost if usage is lower than the forecast.
+The paid-customer activation check also allocates the phone-number monthly fee across the plan's included monthly minutes as a forecast. It uses $2/month for a standard number, $5/month for toll-free, and $10/month for verified numbers. This is an estimate, not a guarantee of actual realized cost if usage is lower than the forecast.
 
 ## 2. Approved model and voice defaults
+
+### Public online demos (separate, cheaper profile)
+
+- Use GPT-5 nano Standard ($0.0016/minute) with a $0.015/minute Retell Platform voice.
+- Keep a separate strict ceiling of $0.10/minute. The Worker checks the live Retell agent configuration against this ceiling every time a browser demo call is requested; a demo agent that exceeds it or has unknown pricing is not allowed to start a call.
+- Planning estimate conservatively includes $0.015/minute telephony even though the public demo is launched as a browser web call: $0.055 infrastructure + $0.0016 LLM + $0.015 voice + $0.015 telephony = **$0.0866/minute** before any add-ons. Confirm actual Retell billing classification on invoices; do not assume browser web calls are free of all transport costs.
+- Keep paid per-minute add-ons off for demos. Use a concise prompt with the fictional business information instead of a paid knowledge base where practical. Do not reduce safety requirements or demo disclosure rules to save cost.
+- Existing public demo agents are checked against the $0.10 ceiling before each new browser call. If the live configuration does not pass, the call fails closed until the agent is corrected.
+
+### Paid customer agents
+
+
 
 Use **GPT-5 mini, standard tier**, with a $0.015/minute approved voice as the default. The Worker must not create new agents with Fast-tier models.
 

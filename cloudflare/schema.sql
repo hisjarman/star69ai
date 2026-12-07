@@ -401,9 +401,9 @@ INSERT OR IGNORE INTO avr_billing_catalog
 VALUES
 ('membership_standard','membership','Star69AI Managed Membership','One managed receptionist membership with 200 included minutes per paid membership month.','recurring',9900,'usd','month',1,200,'draft',0,1,10,'{"price_status":"founder_approved_provider_setup_pending","included_minutes_per_paid_month":200}'),
 ('minutes_50','minute_bundle','50-minute bundle','One-time purchased voice-minute service bundle.','one_time',2500,'usd',NULL,NULL,50,'draft',0,0,110,'{"price_status":"founder_approved_provider_setup_pending"}'),
-('minutes_100','minute_bundle','100-minute bundle','One-time purchased voice-minute service bundle.','one_time',4500,'usd',NULL,NULL,100,'draft',0,0,120,'{"price_status":"founder_approved_provider_setup_pending"}'),
-('minutes_300','minute_bundle','300-minute bundle','One-time purchased voice-minute service bundle.','one_time',11000,'usd',NULL,NULL,300,'draft',0,0,130,'{"price_status":"founder_approved_provider_setup_pending"}'),
-('minutes_600','minute_bundle','600-minute bundle','One-time purchased voice-minute service bundle.','one_time',16000,'usd',NULL,NULL,600,'draft',0,0,140,'{"price_status":"founder_approved_provider_setup_pending"}'),
+('minutes_100','minute_bundle','100-minute bundle','One-time purchased voice-minute service bundle. Purchased minutes never expire.','one_time',4900,'usd',NULL,NULL,100,'draft',0,0,120,'{"price_status":"founder_approved_provider_setup_pending","bonus_minutes_auto_percent":10}'),
+('minutes_300','minute_bundle','300-minute bundle','One-time purchased voice-minute service bundle. Purchased minutes never expire.','one_time',12900,'usd',NULL,NULL,300,'draft',0,0,130,'{"price_status":"founder_approved_provider_setup_pending","bonus_minutes_auto_percent":10}'),
+('minutes_600','minute_bundle','600-minute bundle','One-time purchased voice-minute service bundle. Purchased minutes never expire.','one_time',23400,'usd',NULL,NULL,600,'draft',0,0,140,'{"price_status":"founder_approved_provider_setup_pending","bonus_minutes_auto_percent":10}'),
 ('minutes_1200','minute_bundle','1,200-minute bundle','One-time purchased voice-minute service bundle.','one_time',25000,'usd',NULL,NULL,1200,'draft',0,0,150,'{"price_status":"founder_approved_margin_review_pending"}');
 
 
@@ -469,3 +469,38 @@ INSERT OR IGNORE INTO avr_billing_catalog
 VALUES
 ('membership_prepaid_6','membership','Star69AI 6-Month Prepaid Membership','Six months prepaid for $495; one month free. Includes a separate 200-minute allowance for each paid month.','recurring',49500,'usd','month',6,200,'draft',0,1,11,'{"price_status":"founder_approved_provider_setup_pending","prepaid_months":6,"included_minutes_per_month":200,"setup_fee_waived":true}'),
 ('membership_prepaid_12','membership','Star69AI 12-Month Prepaid Membership','Twelve months prepaid for $990; two months free. Includes a separate 200-minute allowance for each paid month.','recurring',99000,'usd','month',12,200,'draft',0,1,12,'{"price_status":"founder_approved_provider_setup_pending","prepaid_months":12,"included_minutes_per_month":200,"setup_fee_waived":true}');
+
+-- 2026-12-06 revised minute bundle prices and disabled-by-default auto-top-up foundation.
+CREATE TABLE IF NOT EXISTS avr_customer_auto_topup_settings (
+ customer_id TEXT PRIMARY KEY REFERENCES avr_customers(id) ON DELETE RESTRICT,
+ enabled INTEGER NOT NULL DEFAULT 0 CHECK(enabled IN (0,1)),
+ catalog_key TEXT REFERENCES avr_billing_catalog(catalog_key),
+ threshold_minutes INTEGER NOT NULL DEFAULT 20 CHECK(threshold_minutes BETWEEN 1 AND 600),
+ monthly_limit_cents INTEGER NOT NULL DEFAULT 0 CHECK(monthly_limit_cents>=0),
+ current_month_key TEXT,
+ current_month_spent_cents INTEGER NOT NULL DEFAULT 0 CHECK(current_month_spent_cents>=0),
+ bonus_percent INTEGER NOT NULL DEFAULT 10 CHECK(bonus_percent=10),
+ consent_version TEXT,
+ consented_at TEXT,
+ last_attempt_at TEXT,
+ updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+ CHECK(enabled=0 OR (catalog_key IS NOT NULL AND monthly_limit_cents>0 AND consent_version IS NOT NULL AND consented_at IS NOT NULL))
+);
+CREATE TABLE IF NOT EXISTS avr_customer_auto_topup_attempts (
+ attempt_id TEXT PRIMARY KEY,
+ customer_id TEXT NOT NULL REFERENCES avr_customers(id) ON DELETE RESTRICT,
+ catalog_key TEXT NOT NULL REFERENCES avr_billing_catalog(catalog_key),
+ stripe_payment_intent_id TEXT UNIQUE,
+ idempotency_key TEXT NOT NULL UNIQUE,
+ base_minutes INTEGER NOT NULL CHECK(base_minutes>0),
+ bonus_minutes INTEGER NOT NULL CHECK(bonus_minutes>=0),
+ total_minutes INTEGER NOT NULL CHECK(total_minutes=base_minutes+bonus_minutes),
+ amount_cents INTEGER NOT NULL CHECK(amount_cents>0),
+ period_key TEXT NOT NULL,
+ status TEXT NOT NULL CHECK(status IN ('pending','processing','succeeded','failed','requires_action','canceled')),
+ failure_code TEXT, failure_message TEXT,
+ created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+ updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+CREATE INDEX IF NOT EXISTS avr_customer_auto_topup_attempts_customer_idx ON avr_customer_auto_topup_attempts(customer_id,created_at DESC);
+CREATE INDEX IF NOT EXISTS avr_customer_auto_topup_attempts_period_idx ON avr_customer_auto_topup_attempts(customer_id,period_key,status);

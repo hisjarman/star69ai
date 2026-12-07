@@ -4114,3 +4114,13 @@ PR #424 merged on `2026-12-06` with passing development validation, regression v
 - Fixed monthly extra concurrency and extra knowledge-base account charges, event-based outbound/SMS/Branded Caller ID costs, and actual external SIP-carrier charges are not yet fully allocated by the per-agent guard. Keep those features disabled or within included account allowances until separately approved and account-wide cost reporting is implemented. The documented activation estimate is not a provider invoice.
 - Retell public pricing source checked 2026-12-07: https://www.retellai.com/pricing and https://www.retellai.com/learn/how-to-calculate-the-monthly-cost-of-running-an-ai-voice-agent. Reconfirm provider prices before changing policy constants.
 - Added tests/retell-cost-ceiling.test.py and a dedicated CI workflow. No production Worker deployment, Retell account changes, live calls, or customer data changes have been made. This branch is not merged; no production behavior changes until founder-approved merge and deployment.
+
+
+## 2026-12-07 — Separate lower-cost public online demo profile
+
+- Founder clarified that the online browser demo must cost less than paid customer agents. Set a separate hard ceiling of strictly less than $0.10 per connected minute; paid customer agents retain the strictly-less-than-$0.15 ceiling.
+- New public demo agents now use GPT-5 nano Standard ($0.0016/minute) with the $0.015/minute Retell Platform voice. Paid onboarding remains GPT-5 mini Standard.
+- Conservative demo planning estimate includes Retell infrastructure ($0.055) + GPT-5 nano ($0.0016) + voice ($0.015) + telephony allowance ($0.015) = $0.0866/minute before add-ons. The demo is launched as a browser web call; retain the telephony allowance conservatively until actual Retell invoice treatment is verified.
+- The public demo endpoint now fetches the current Retell agent configuration before creating a browser call and fails closed if model, voice, tier, add-ons or calculated cost are unknown or at/above the $0.10 demo ceiling.
+- Public demos should not enable paid KB, denoising, paid guardrails, PII removal, QA, premium voice, outbound, branded caller ID or SMS by default. Keep demo disclosures and safety requirements intact. Put the small amount of fictional business information in the prompt where practical.
+- Updated docs/RETELL_COST_CONTROL_POLICY.md and tests/retell-cost-ceiling.test.py. No deployment, Retell settings change, live call, or customer record change. Implementation remains in PR #482 for founder review.

@@ -61,18 +61,13 @@ document.addEventListener("click",e=>{const link=e.target.closest(".knowledge-ca
  }
  async function captureSetupReturn(){
   const q=new URLSearchParams(location.search);
-  if(q.get("cc_setup_payment_cancelled")==="1"){history.replaceState(null,"",location.pathname+"#billing");showPage("billing");note("The previous separate setup payment flow is retired. Use the combined membership checkout instead.");return}
-  if(q.get("cc_setup_payment")==="1"&&q.get("token")){
-   try{await api("/api/client/billing/customer-controlled/setup-payment/capture",{method:"POST",body:JSON.stringify({orderId:q.get("token")})});history.replaceState(null,"",location.pathname+"#billing");showPage("billing");note("Your $69 setup fee was paid. Continue to your selected monthly plan checkout if your account still requests it.")}
-   catch(error){history.replaceState(null,"",location.pathname+"#billing");showPage("billing");note(error.message||"PayPal setup payment could not be confirmed. Contact support if you were charged.",true)}
-   return
+  if(q.has("cc_setup_payment")||q.has("cc_setup_payment_cancelled")||q.has("setup_payment")||q.has("setup_payment_cancelled")){
+   history.replaceState(null,"",location.pathname+"#overview");
+   showPage("overview");
+   note("Separate setup-fee payments are retired. Your $69 setup fee is now collected together with the first monthly payment in one Stripe Checkout.");
   }
-  if(q.get("setup_payment_cancelled")==="1"){note("The PayPal setup payment was cancelled. You can retry it from your launch checklist.");history.replaceState(null,"",location.pathname+"#overview");return}
-  if(q.get("setup_payment")!=="1"||!q.get("token"))return;
-  note("PayPal approved the setup payment. Verifying it securely…");
-  try{await api("/api/public/checkout/capture",{method:"POST",body:JSON.stringify({onboardingId:q.get("onboarding_id"),statusToken:q.get("status_token"),orderId:q.get("token")})});history.replaceState(null,"",location.pathname+"#billing");showPage("billing");note("Setup payment verified. Review and authorize your $99/month membership in Plan & billing.")}
-  catch(e){note(e.message==="setup_offer_updated_please_resume_checkout"?"The setup offer has been updated to the current discount limit. Please return to your launch checklist and restart the PayPal setup payment.":"Payment verification did not complete: "+e.message,true)}
- } async function captureWalletTopupReturn(){
+ }
+ async function captureWalletTopupReturn(){
   const q=new URLSearchParams(location.search);
   if(q.get("payg_topup_cancelled")==="1"){note("The PayPal top-up was cancelled. No wallet credit was added.");history.replaceState(null,"",location.pathname+"#billing");return}
   if(q.get("payg_topup")!=="1"||!q.get("token")||!q.get("topup_id"))return;
@@ -331,7 +326,7 @@ function renderCalls(calls,defaultEmail=""){
     const custom=customMinutes();
     if(custom>0&&selectedBundle){$("#cc-checkout-summary").textContent="Choose either a quick top-up package or a custom minute amount, not both.";return}
     const months=Number(selectedMembership.interval_count||1),amount=Number(selectedMembership.amount_cents||0),monthly=selectedMembership.interval_unit==="month"&&months===1,setupFeeCents=monthly&&!setupFeePaid?6900:0,bundleAmount=custom>0?custom*33:Number(selectedBundle?.amount_cents||0),due=amount+bundleAmount+setupFeeCents,bonus=custom>=600?Math.floor(custom*0.10):custom===0&&Number(selectedBundle?.minutes_granted||0)>=600?Math.floor(Number(selectedBundle.minutes_granted)*0.10):0;
-    let cadence=months===1?"Then "+money(amount/100)+" every month unless canceled.":"Prepaid for "+months+" months; renews at "+money(amount/100)+" every "+months+" months unless canceled.";
+    let cadence=months===1?"Then "+money(amount/100)+" monthly; first renewal is 30 days after your receptionist is marked LIVE.":"Prepaid for "+months+" months; renews at "+money(amount/100)+" every "+months+" months unless canceled.";
     let benefit=months===6?" One month free.":months===12?" Two months free.":"";
     let detail=monthly?(setupFeePaid?" The one-time $69 managed setup fee is already paid.":" Includes the one-time $69 managed setup fee in this same Stripe checkout."):" Setup fee waived.";
     if(custom>0)detail+=" Includes a one-time custom "+custom+"-minute top-up"+(bonus?" with "+bonus+" bonus minutes":"")+".";
@@ -726,7 +721,7 @@ function renderAgentRequests(items){
 
  $("#approve-demo")?.addEventListener("click",()=>handleOnboardingAction($("#approve-demo"),"/api/client/demo/approve","Demo approved."));
  $("#start-subscription")?.addEventListener("click",()=>handleOnboardingAction($("#start-subscription"),"/api/client/subscription/start","Preparing your plan payment."));
- $("#pay-setup-fee")?.addEventListener("click",()=>handleOnboardingAction($("#pay-setup-fee"),"/api/client/setup-payment/start","Preparing your PayPal setup payment."));
+
 
  $("#support-ticket-form")?.addEventListener("submit",submitTicket);
  $("#call-email-settings-form")?.addEventListener("submit",saveCallEmailSettings);

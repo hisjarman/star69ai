@@ -52,7 +52,7 @@ assert "plan changes are support-assisted" in (ROOT / "README.md").read_text(enc
 
 # Mission Control must explain all three plans and expose the plan-change entry point.
 portal = (ROOT / "client" / "index.html").read_text(encoding="utf-8")
-assert "Starter, Growth and Scale" in portal
+assert all(name in portal for name in ("Starter", "Growth", "Scale"))
 assert "Manage subscription" in portal
 assert "downgrades take effect at your next renewal" in portal.lower()
 

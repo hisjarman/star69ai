@@ -1129,6 +1129,7 @@ async function stripeWebhook(req,env){const raw=await req.text(),sig=req.headers
     const onboardingId=String(o.metadata?.avr_paid_onboarding_id||"").trim();
     if(onboardingId){
      await env.DB.prepare("UPDATE avr_paid_onboardings SET plan_payment_status='paid',status=CASE WHEN status IN ('awaiting_setup','awaiting_plan_payment','awaiting_subscription','checkout_failed') THEN 'awaiting_provisioning' ELSE status END,stripe_session_id=?,updated_at=? WHERE id=? AND customer_id=? AND setup_status='paid'").bind(o.id,now,onboardingId,customerId).run();
+     await recordCheckoutPaymentEvent(env,onboardingId,"stripe",String(o.id||o.payment_intent||""));
      await maybeProvisionPaidOnboarding(env,onboardingId);
     }
    }else if(intent.bundle_purchase_mode==="recurring"&&intent.bundle_key&&subscriptionId){

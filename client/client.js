@@ -62,6 +62,12 @@ document.addEventListener("click",e=>{const link=e.target.closest(".knowledge-ca
  }
  async function captureSetupReturn(){
   const q=new URLSearchParams(location.search);
+  if(q.get("cc_setup_payment_cancelled")==="1"){history.replaceState(null,"",location.pathname+"#billing");showPage("billing");note("PayPal setup payment was canceled. No charge was captured.");return}
+  if(q.get("cc_setup_payment")==="1"&&q.get("token")){
+   try{await api("/api/client/billing/customer-controlled/setup-payment/capture",{method:"POST",body:JSON.stringify({orderId:q.get("token")})});history.replaceState(null,"",location.pathname+"#billing");showPage("billing");note("Your $69 setup payment is confirmed. Continue with your $99 monthly membership checkout.")}
+   catch(error){history.replaceState(null,"",location.pathname+"#billing");showPage("billing");note(error.message||"PayPal setup payment could not be confirmed. Contact support if you were charged.",true)}
+   return
+  }
   if(q.get("setup_payment_cancelled")==="1"){note("The PayPal setup payment was cancelled. You can retry it from your launch checklist.");history.replaceState(null,"",location.pathname+"#overview");return}
   if(q.get("setup_payment")!=="1"||!q.get("token"))return;
   note("PayPal approved the setup payment. Verifying it securely…");
@@ -265,8 +271,9 @@ function renderCalls(calls,defaultEmail=""){
    const vault=data.minuteVault||{},availableSeconds=Math.max(0,Number(vault.availableSeconds||0)),reservedSeconds=Math.max(0,Number(vault.reservedSeconds||0)),includedAvailableSeconds=Math.max(0,Number(vault.includedAvailableSeconds||0)),includedReservedSeconds=Math.max(0,Number(vault.includedReservedSeconds||0)),disputedSeconds=Math.max(0,Number(vault.disputedSeconds||0));
    const minutes=(availableSeconds/60).toFixed(2),reserved=(reservedSeconds/60).toFixed(2);
    $("#cc-available-minutes").textContent=minutes;$("#cc-reserved-minutes").textContent=reserved;$("#cc-overview-minutes").textContent=minutes;$("#cc-included-minutes").textContent=(includedAvailableSeconds/60).toFixed(2);$("#cc-included-reset").textContent=vault.includedNextGrantAt?"Included minutes expire "+fmtDate(vault.includedNextGrantAt):"Included minutes expire at the end of the paid period";
-   const membership=data.membership||null,membershipStatus=membership?.status||"not started",activeMembership=!!membership&&["active","trialing"].includes(membership.status)&&data.serviceStatus==="active",pendingMembership=!!membership&&membership.status!=="canceled"&&!activeMembership,setupFeePaid=data.setupFeePaid===true;
+   const membership=data.membership||null,membershipStatus=membership?.status||"not started",activeMembership=!!membership&&["active","trialing"].includes(membership.status)&&data.serviceStatus==="active",pendingMembership=!!membership&&membership.status!=="canceled"&&!activeMembership,setupFeePaid=data.setupFeePaid===true,setupPaymentAvailable=data.setupPaymentAvailable===true;
    if(legacyOnboarding)legacyOnboarding.hidden=setupFeePaid;
+   const setupButton=$("#cc-pay-setup-fee");if(setupButton){setupButton.hidden=setupFeePaid||!setupPaymentAvailable;setupButton.disabled=false;if(!setupButton.dataset.bound){setupButton.dataset.bound="1";setupButton.addEventListener("click",async()=>{const original=setupButton.textContent;setupButton.disabled=true;setupButton.textContent="Opening PayPal…";try{const result=await api("/api/client/billing/customer-controlled/setup-payment/start",{method:"POST",body:"{}"});if(result.paid){note("Your $69 setup payment is already confirmed.");await loadCustomerControlledBilling();return}if(!result.approvalUrl)throw Error("PayPal setup approval link was not returned.");location.assign(result.approvalUrl)}catch(error){note(error.message||"Setup payment could not be started.",true);setupButton.disabled=false;setupButton.textContent=original}})}}
    const statusLabel=data.canReceiveCalls?"READY":membershipStatus==="past_due"?"PAYMENT ACTION REQUIRED":membership&&["active","trialing"].includes(membershipStatus)&&data.serviceStatus!=="active"?"BILLING REVIEW REQUIRED":"CALLS PAUSED";
    $("#cc-billing-status").textContent=statusLabel;
    $("#cc-billing-status").className="pill "+(data.canReceiveCalls?"active":"");
@@ -333,7 +340,8 @@ function renderCalls(calls,defaultEmail=""){
    checkoutButton.disabled=(!activeMembership&&!membershipItems.length)||(activeMembership&&!bundleItems.length)||pendingMembership||disputedSeconds>0||(!activeMembership&&!setupFeePaid&&membershipItems.some(x=>x.catalog_key==="membership_standard"));
    if(pendingMembership)$("#cc-checkout-status").textContent="Your membership is "+membershipStatus+". Resolve the existing billing status before starting another membership.";
    else if(!activeMembership&&!membershipItems.length)$("#cc-checkout-status").textContent="The approved membership catalog is not active yet. Your current billing terms remain unchanged.";
-   else if(!activeMembership&&!setupFeePaid&&membershipItems.some(x=>x.catalog_key==="membership_standard"))$("#cc-checkout-status").textContent="The separate $69 PayPal setup payment must be confirmed during onboarding before Stripe can start the $99 monthly membership.";
+   else if(!activeMembership&&!setupFeePaid&&setupPaymentAvailable)$("#cc-checkout-status").textContent="Pay the one-time $69 setup fee through PayPal to unlock the $99 monthly membership checkout.";
+   else if(!activeMembership&&!setupFeePaid&&membershipItems.some(x=>x.catalog_key==="membership_standard"))$("#cc-checkout-status").textContent="Complete the $69 PayPal setup step in your approved Mission Briefing before starting the $99 monthly membership.";
    else $("#cc-checkout-status").textContent=activeMembership?"Choose an optional one-time minute bundle, then review its exact price in secure Stripe Checkout.":"Choose your membership. Additional minute bundles are optional; review the exact Stripe total in secure checkout.";
    const renderRecurringConsent=()=>{const selected=bundleSelect.selectedOptions[0],recurring=selected?.dataset.billingType==="recurring";$("#cc-recurring-choice").hidden=!recurring;if(!recurring)$("#cc-recurring-opt-in").checked=false};
    if(!bundleSelect.dataset.bound){bundleSelect.dataset.bound="1";bundleSelect.addEventListener("change",renderRecurringConsent)}

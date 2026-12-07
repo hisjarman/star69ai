@@ -64,7 +64,8 @@ assert 'const base=6900,discount=0,reason="none"' in worker
 assert 'const initialStatus=paymentProvider==="stripe"?"awaiting_setup":"awaiting_plan_payment"' in worker
 assert 'if(ob.setup_status==="pending"&&ob.plan_payment_status!=="paid"&&ob.plan_payment_provider==="stripe")' in worker
 assert 'if(ob.plan_payment_provider==="stripe"&&ob.setup_status==="paid"&&ob.plan_payment_status!=="paid")' in worker
-assert 'if(fresh.plan_payment_provider==="stripe"&&fresh.billing_cadence==="monthly"&&fresh.setup_status!=="paid")' in worker
+assert 'if(ob.plan_payment_provider==="stripe"&&ob.billing_cadence==="monthly")' in worker
+assert 'if(ob.setup_status!=="paid")throw Error("paypal_setup_payment_required_before_subscription")' in worker
 assert 'paypal_setup_payment_required_before_subscription' in worker
 # Stripe checkout follows the PayPal setup capture and must not bill the $69 twice.
 assert 'const setupFeeCents=0; // $69 setup is collected and verified by PayPal before Stripe membership checkout.' in worker
@@ -90,7 +91,7 @@ assert 'data-addon-quote' in client_js
 assert '/api/public/checkout/resume' not in client_js
 assert 'subscription_payment_required_first' not in worker
 assert "Complete your $99/month membership checkout to activate service." in (ROOT / "client" / "client.js").read_text(encoding="utf-8")
-assert "setup_fee" in worker and "/api/public/checkout/resume" in (ROOT / "client" / "client.js").read_text(encoding="utf-8")
+assert "setup_fee" in worker and "/api/public/checkout/resume" not in (ROOT / "client" / "client.js").read_text(encoding="utf-8")
 assert "amountCents=9900" not in worker
 assert 'customerControlledBillingEnabled(env)' in worker
 assert 'item_type=\'recurring_addon\' AND billing_type=\'recurring\'' in worker

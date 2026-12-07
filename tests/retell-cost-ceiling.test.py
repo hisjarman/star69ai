@@ -35,7 +35,7 @@ activate = WORKER.index("UPDATE avr_customers SET account_lifecycle_status='live
 assert cost_check < activate, "LIVE activation must be blocked until provider cost is verified"
 assert 'retellCostEstimate:retellCost' in WORKER[go_live:activate + 12000]
 assert '_avr_cost_estimate:costEstimate' in WORKER, "Retell sync must attach cost estimates"
-assert 'estimated_provider_cost_usd' in WORKER, "call-ended webhook must retain estimated per-call provider cost"
+assert 'estimated_usd:estimatedProviderCostUsd' in WORKER, "call-ended webhook must retain estimated per-call provider cost"
 assert 'retell_cost_estimate_unavailable' in WORKER, "missing estimates must be visible"
 
 # Independently verify the published planning arithmetic.

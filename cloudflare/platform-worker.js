@@ -2417,44 +2417,8 @@ async function route(req,env){
   if(path==="/api/client/billing/customer-controlled/setup-payment/start"&&req.method==="POST"){
    const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);
    await assertCustomerNotDeleting(env,c);
-   if(c.status!=="active")throw Error("active_customer_account_required");
-   if(!customerControlledBillingEnabled(env))throw Error("customer_controlled_billing_not_enabled");
-   if(c.plan_key||c.stripe_subscription_id||isFlexCustomer(c))throw Error("existing_billing_agreement_requires_support");
-   const [onboardingPaid,setupInvoice,customerPaid,pendingOnboarding]=await Promise.all([
-    env.DB.prepare("SELECT id FROM avr_paid_onboardings WHERE customer_id=? AND paypal_order_purpose='setup_fee' AND setup_status='paid' AND paypal_capture_id IS NOT NULL ORDER BY updated_at DESC LIMIT 1").bind(c.id).first(),
-    env.DB.prepare("SELECT id FROM avr_setup_invoices WHERE customer_id=? AND status='paid' AND amount_due_cents=6900 AND lower(admin_note) LIKE '%paypal%' ORDER BY paid_at DESC LIMIT 1").bind(c.id).first(),
-    env.DB.prepare("SELECT payment_id FROM avr_customer_setup_fee_payments WHERE customer_id=? AND status='paid' LIMIT 1").bind(c.id).first(),
-    env.DB.prepare("SELECT id FROM avr_paid_onboardings WHERE customer_id=? AND demo_approved=1 AND setup_status='pending' AND plan_payment_status='pending' ORDER BY updated_at DESC LIMIT 1").bind(c.id).first()
-   ]);
-   if(onboardingPaid||setupInvoice||customerPaid)return json({paid:true,setupFeePaid:true},200,origin,env);
-   if(pendingOnboarding)throw Error("setup_payment_available_in_onboarding");
-   let payment=await env.DB.prepare("SELECT * FROM avr_customer_setup_fee_payments WHERE customer_id=? AND status='pending' ORDER BY created_at DESC LIMIT 1").bind(c.id).first();
-   if(payment?.paypal_order_id){
-    const order=await paypalRequest(env,"/v2/checkout/orders/"+encodeURIComponent(payment.paypal_order_id),"GET");
-    if(order.status==="COMPLETED"){
-     const captured=await captureCustomerSetupFeeOrder(env,c,payment,payment.paypal_order_id);
-     return json(captured,200,origin,env);
-    }
-    if(order.status==="CREATED"||order.status==="APPROVED"){
-     const approval=(order.links||[]).find(x=>x.rel==="approve"||x.rel==="payer-action")?.href;
-     if(approval)return json({paid:false,approvalUrl:approval,orderId:payment.paypal_order_id},200,origin,env);
-    }
-    await env.DB.prepare("UPDATE avr_customer_setup_fee_payments SET status='failed',failure_reason='paypal_order_not_payable',updated_at=? WHERE payment_id=? AND status='pending'").bind(new Date().toISOString(),payment.payment_id).run();
-    payment=null;
-   }
-   if(!payment){
-    const paymentId=crypto.randomUUID(),now=new Date().toISOString();
-    try{
-     await env.DB.prepare("INSERT INTO avr_customer_setup_fee_payments(payment_id,customer_id,amount_cents,currency,status,idempotency_key,created_at,updated_at) VALUES(?,?,6900,'usd','pending',?,?,?)").bind(paymentId,c.id,"customer_setup_fee:"+paymentId,now,now).run();
-    }catch(error){
-     payment=await env.DB.prepare("SELECT * FROM avr_customer_setup_fee_payments WHERE customer_id=? AND status='pending' ORDER BY created_at DESC LIMIT 1").bind(c.id).first();
-     if(!payment)throw error;
-    }
-    if(!payment)payment=await env.DB.prepare("SELECT * FROM avr_customer_setup_fee_payments WHERE payment_id=?").bind(paymentId).first();
-   }
-   if(!payment)throw Error("setup_fee_payment_initialization_failed");
-   const order=await createCustomerSetupFeeOrder(env,c,payment);
-   return json({paid:false,approvalUrl:order.approvalUrl,orderId:order.orderId},200,origin,env);
+   if(Number(c.setup_fee_paid)===1)return json({paid:true,setupFeePaid:true},200,origin,env);
+   throw Error("setup_fee_is_collected_with_first_membership_checkout");
   }
   if(path==="/api/client/billing/customer-controlled/setup-payment/capture"&&req.method==="POST"){
    const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);

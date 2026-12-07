@@ -8,12 +8,12 @@
 
 ### Membership
 - One membership: **$99 USD per month**.
-- Each paid membership month includes **200 AI voice minutes**.
-- Founder-approved current policy supersedes the original reset rule: unused included minutes carry forward without a cap or time-based expiration. Every paid membership month adds another 200-minute allowance.
+- Each paid membership month includes **400 AI voice minutes**.
+- Founder-approved current policy supersedes the original reset rule: unused included minutes expire at the end of that paid billing cycle. Every paid membership month grants a fresh 400-minute allowance.
 - One-time setup fee: **$69 USD** for monthly membership customers.
 - Six-month prepayment: **$495 USD upfront** (pay for five months; one month free). Setup fee waived.
 - Twelve-month prepayment: **$990 USD upfront** (pay for ten months; two months free). Setup fee waived.
-- Every paid month in a prepaid term receives its own 200-minute monthly allowance. Do not grant the entire term's included minutes as one unrestricted bucket.
+- Every paid month in a prepaid term receives its own 400-minute monthly allowance. Do not grant the entire term's included minutes as one unrestricted bucket.
 - Prepayment discounts apply only to membership. They do not discount minute bundles. Do not stack with partner, game, referral or promotional discounts unless a later written offer expressly authorizes it.
 - AI Challenge remains a game only. It does not create coupons, credits or billing discounts. Partner program remains hidden from public checkout pending a separate decision.
 
@@ -21,24 +21,22 @@
 
 | Bundle | Price | Effective rate |
 |---|---:|---:|
-| 50 minutes | $25 | $0.50/min |
-| 100 minutes | $45 | $0.45/min |
-| 300 minutes | $110 | about $0.37/min |
-| 600 minutes | $160 | about $0.27/min |
-| 1,200 minutes | $250 | about $0.21/min |
+| 100 minutes | $49 | $0.49/min |
+| 300 minutes | $129 | $0.43/min |
+| 600 minutes | $234 | $0.39/min |
 
 - Bundles are separate from membership and are one-time purchases by default.
 - Purchased minutes are recorded as append-only ledger credits, consumed FIFO, and displayed separately from the current month's included allowance.
 - Purchased-minute time expiry while membership is active and paid: none.
-- Founder-approved current policy: unused included and purchased minute balances are preserved without expiration after cancellation/termination. Service access still requires an active membership. Balances remain non-cash and non-transferable; apply this policy consistently to the customer-controlled ledger and legacy Minute Vault.
-- No automatic top-ups, recurring bundle renewals, automatic overages or surprise usage charges by default.
-- Calls use included monthly minutes first, then eligible purchased-minute balance. When both are exhausted, the Worker must safely reject new calls and use the configured fallback. Service resumes after a successful purchase and entitlement refresh.
+- New-customer policy: unused included minutes expire at the end of each paid billing cycle. Purchased-minute balances do not expire. Service access still requires an active membership. Balances remain non-cash and non-transferable. Existing legacy agreements remain unchanged.
+- Optional automatic top-up is off by default and requires separate affirmative customer authorization. Each successful automatic top-up adds a 10% bonus in minutes to the selected bundle. Manual purchases receive no bonus. No automatic overage charges or surprise usage charges.
+- Calls use current-cycle included minutes first, then eligible purchased-minute balance. When both are exhausted, the Worker must safely reject new calls and use the configured fallback. Service resumes after a successful purchase and entitlement refresh.
 - Usage accounting should use seconds in the ledger and present customer-friendly minute equivalents. Define rounding and reservation/refund behavior in tests; do not round every call up to a whole minute unless the accepted terms explicitly say so.
 
 ## 2. Current implementation checkpoint — monthly allowance and public intake foundation
 
-- Added a separate `avr_included_minute_periods` table and append-only `avr_included_minute_ledger`, distinct from purchased Minute Vault balances. Added draft six- and twelve-month prepaid membership catalog rows at $495/$990 with 200 minutes per paid month.
-- Worker can idempotently create the current 200-minute allowance period for an **active** membership using its Stripe period anchor. For multi-month subscription intervals, the grant calculation selects the current monthly slice inside the paid term; periods are created lazily when the billing balance is read, so the current month is not dependent on a cron firing at midnight.
+- Added a separate `avr_included_minute_periods` table and append-only `avr_included_minute_ledger`, distinct from purchased Minute Vault balances. Added draft six- and twelve-month prepaid membership catalog rows at $495/$990 with 400 minutes per paid month.
+- Worker can idempotently create the current 400-minute allowance period for an **active** membership using its Stripe period anchor. For multi-month subscription intervals, the grant calculation selects the current monthly slice inside the paid term; periods are created lazily when the billing balance is read, so the current month is not dependent on a cron firing at midnight.
 - The call reservation engine records the source split, reserves the current included allowance first, then reserves any remainder from the purchased Minute Vault. Settlement charges the included allocation first, returns unused reserved seconds to their original source, and keeps any unreserved overrun in the existing disputed-seconds path. Release returns each source allocation independently.
 - The Worker no longer expires included seconds at the paid-month boundary. Carried balances are consolidated into the current included period before reservation, while in-progress reservations remain tied to their original period and can be safely released/settled.
 - The customer billing API and client portal display the available carried-forward included balance and next paid-period grant separately from purchased Minute Vault minutes; call-resume eligibility counts both eligible balances.
@@ -50,7 +48,7 @@
 
 1. Public pricing page, homepage pricing snippets, fair-pricing explainer, FAQs, metadata and sitemap.
 2. Public onboarding is demo-first: collect business discovery and preferred membership term without taking payment. After demo review and authenticated account access, secure customer-controlled checkout must show the exact amount due today, renewal amount/date, $69 monthly setup or prepaid setup waiver, and optional one-time minute bundle. No bundle renewal without a separate affirmative choice.
-3. Cloudflare platform Worker: authoritative catalog validation, Stripe/PayPal payment verification, membership entitlements, idempotent webhook processing, monthly 200-minute grants, bundle credits, reservations, settlements, reversals, and safe zero-balance call rejection.
+3. Cloudflare platform Worker: authoritative catalog validation, Stripe/PayPal payment verification, membership entitlements, idempotent webhook processing, monthly 400-minute grants, bundle credits, reservations, settlements, reversals, and safe zero-balance call rejection.
 4. D1: additive migration, append-only minute ledger, monthly allowance periods, purchase lots, billing evidence, payment/provider references, idempotency constraints and indexes.
 5. Client portal: membership status, included minutes remaining, purchased Minute Vault balance, next renewal, purchase flow, transaction history and safe pause/cancel/zero-balance status.
 6. Admin portal: read-only reconciliation and controlled support adjustments with an audit trail; no direct balance overwrite.
@@ -74,7 +72,7 @@
 
 ## 6. Safety and launch gates
 
-- **Cost/margin gate:** verify actual Retell, telephony, number rental, payment processing, tax, support and operating costs. The $250/1,200-minute bundle is approximately $0.2083/minute; an older planning document used an illustrative $0.17/minute cost, not a verified invoice. That leaves very little gross room before payment fees and labor. Do not activate the bundle catalog until actual invoices and a minimum contribution margin are reviewed.
+- **Cost/margin gate:** verify actual Retell, telephony, number rental, payment processing, tax, support and operating costs. The $250/1,400-minute bundle is approximately $0.2083/minute; an older planning document used an illustrative $0.17/minute cost, not a verified invoice. That leaves very little gross room before payment fees and labor. Do not activate the bundle catalog until actual invoices and a minimum contribution margin are reviewed.
 - **Provider configuration gate:** create and verify Stripe products/prices and PayPal checkout configuration in test mode. Never invent or hard-code unverified Price IDs.
 - **D1 gate:** apply the additive migration to a non-production database first; validate backups, constraints, idempotency and rollback.
 - **Worker gate:** feature flag remains OFF until migration, catalog, webhook verification, reservation concurrency, monthly grants, payment refunds/disputes, cancellation and zero-balance tests pass.
@@ -112,3 +110,13 @@ These migrations and Worker changes are branch-only and have not been applied to
 - New Stripe test-mode product/price records were created for the approved $99 monthly membership and five one-time minute bundles. Their IDs are recorded in `project-context/PROJECT_HANDOFF.md`; they are test-only and are not production price references.
 - Production Stripe webhook endpoint `we_1UXkHiHY3UnchZwdkwxWfqQe` now includes `charge.refunded`, `charge.dispute.created`, and `charge.dispute.closed` in addition to its prior event subscriptions. This only prepares delivery; it does not prove handler correctness or safe refund/dispute behavior. Verify test-mode delivery/replay before launch.
 - Production checkout remains disabled. The test provider records are not wired into a test Worker because no test Stripe secret key is available through the current connected Stripe API, and the production Worker settings do not expose the secret value. Do not copy test price IDs into production bindings or D1.
+
+
+## Founder pricing update — 2026-12-06 — branch implementation
+
+- New-customer monthly membership remains $99 and now grants 400 included minutes per paid billing cycle. These included minutes expire at the end of that cycle; no included-minute rollover.
+- Purchased-minute bundles: 100 for $49, 300 for $129, and 600 for $234. Purchased minutes never expire and are consumed only after current-cycle included minutes.
+- Optional automatic top-up is off by default, requires explicit authorization and customer controls, and awards 10% bonus minutes on successful automatic purchases only. Manual bundle purchases receive no bonus.
+- Automatic top-up must use a customer-selected bundle and threshold, saved off-session-capable Stripe payment method, idempotent payment attempt records, monthly spending cap, receipts/notifications, and a one-action disable control. No overage charges.
+- The current PR updates the policy and core monthly entitlement expiry. Auto-top-up payment orchestration remains a separate required acceptance item until its off-session Stripe lifecycle, failure recovery, spending-cap concurrency and webhook idempotency tests are complete. Do not activate it in production from a UI-only toggle.
+- Legacy customer contracts, plans, balances and payment authorizations are not migrated.

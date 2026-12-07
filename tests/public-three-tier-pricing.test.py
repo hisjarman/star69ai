@@ -39,6 +39,19 @@ assert 'name="planInterest"' in checkout
 assert "does not charge you or activate a subscription" in checkout.lower()
 assert "does not authorize a purchase or automatic charge" in start.lower()
 
+# The public explanation must make the fair membership economics understandable.
+for phrase in ("approximately $0.25", "no high-volume penalty", "top-ups cost more", "upgrade", "downgrade"):
+    assert phrase in pricing.lower() or phrase in fair.lower(), f"missing public pricing explanation: {phrase}"
+assert "600 minutes costs $198" in pricing.lower() or "600 minutes costs $198" in faq.lower()
+assert "prorated price difference" in faq.lower()
+assert "next renewal" in faq.lower()
+
+# Mission Control must explain all three plans and expose the plan-change entry point.
+portal = (ROOT / "client" / "index.html").read_text(encoding="utf-8")
+assert "Starter, Growth and Scale" in portal
+assert "Manage subscription" in portal
+assert "downgrades take effect at your next renewal" in portal.lower()
+
 # Customer-controlled automatic recharge is opt-in and capped.
 assert "off by default" in terms.lower()
 assert "monthly spending cap" in terms.lower()

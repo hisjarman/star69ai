@@ -3963,3 +3963,5 @@ PR #424 merged on `2026-12-06` with passing development validation, regression v
 - Added the read-only customer commerce and fulfillment assessment at `docs/commerce/ASSESSMENT-2026-12-07.md` on branch `automation/commerce-assessment-2026-12-07`.
 - The plan records the current main evidence, PR #463 commerce implementation status, known auto-top-up and bundle-catalog blockers, priorities, acceptance criteria, test commands, founder-only approvals, and a safe production/rollback sequence.
 - No application code, customer data, D1, Stripe/PayPal, Retell, or production settings were changed. No merge or deployment was performed.
+
+- Follow-up verification: GitHub reports PR #463 merged to `main` at `47743d0636c40d1c4829834b2d556c3b33b50771` on 2026-12-07. Older handoff paragraphs still describing PR #463 as branch-only are stale; the assessment distinguishes merge state from production migration/provider/deployment verification.

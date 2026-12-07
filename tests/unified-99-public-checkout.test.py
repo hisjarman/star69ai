@@ -97,6 +97,10 @@ assert 'item_type=\'recurring_addon\' AND billing_type=\'recurring\'' in worker
 assert 'quoteItems:quoteRows.results||[]' in worker
 assert 'path==="/api/client/billing/customer-controlled/quote-request"' in worker
 assert 'active_customer_account_required' in worker
+assert 'async function customerEligibleForCustomerControlledBilling' in worker
+assert "demo_approved=1 AND setup_status IN ('pending','paid','not_required')" in worker
+assert 'await maybeProvisionPaidOnboarding(env,onboardingId)' in worker
+assert 'setupFeePaid=!!setupPayment||!!setupInvoice' in worker
 assert 'setupFeePaid' in worker
 assert 'metadata[avr_paid_onboarding_id]' in worker
 assert 'billingModel:"customer_controlled_v1"' in worker

@@ -269,3 +269,53 @@ assert "100 minutes | $49" in spec_copy
 assert "300 minutes | $129" in spec_copy
 assert "600 minutes | $234" in spec_copy
 assert "10% bonus minutes" in spec_copy
+
+
+# Active accounts without a paid-onboarding row can still pay the one-time $69 setup fee.
+# The ledger is additive, customer-scoped, PayPal-only, and allows only one pending order.
+setup_fee_migration = ROOT / "cloudflare" / "migrations" / "20261207_customer_setup_fee_payments.sql"
+db.executescript(setup_fee_migration.read_text(encoding="utf-8"))
+setup_columns = {r[1] for r in db.execute("PRAGMA table_info(avr_customer_setup_fee_payments)")}
+assert {"payment_id", "customer_id", "amount_cents", "currency", "status", "paypal_order_id", "paypal_capture_id", "idempotency_key", "paid_at"} <= setup_columns
+db.execute("""
+INSERT INTO avr_customer_setup_fee_payments
+(payment_id,customer_id,amount_cents,currency,status,idempotency_key)
+VALUES ('setup-one','legacy-customer',6900,'usd','pending','setup-key-one')
+""")
+try:
+    db.execute("""
+    INSERT INTO avr_customer_setup_fee_payments
+    (payment_id,customer_id,amount_cents,currency,status,idempotency_key)
+    VALUES ('setup-two','legacy-customer',6900,'usd','pending','setup-key-two')
+    """)
+    raise AssertionError("A customer received two simultaneous pending setup-fee orders")
+except sqlite3.IntegrityError:
+    pass
+db.execute("UPDATE avr_customer_setup_fee_payments SET status='paid',paypal_capture_id='capture-one' WHERE payment_id='setup-one'")
+db.execute("""
+INSERT INTO avr_customer_setup_fee_payments
+(payment_id,customer_id,amount_cents,currency,status,idempotency_key)
+VALUES ('setup-two','legacy-customer',6900,'usd','pending','setup-key-two')
+""")
+try:
+    db.execute("""
+    INSERT INTO avr_customer_setup_fee_payments
+    (payment_id,customer_id,amount_cents,currency,status,idempotency_key)
+    VALUES ('setup-three','legacy-customer',6800,'usd','pending','setup-key-three')
+    """)
+    raise AssertionError("A non-$69 setup payment was accepted")
+except sqlite3.IntegrityError:
+    pass
+
+client_js = (ROOT / "client" / "client.js").read_text(encoding="utf-8")
+client_html = (ROOT / "client" / "index.html").read_text(encoding="utf-8")
+assert 'if(path==="/api/client/billing/customer-controlled/setup-payment/start"&&req.method==="POST")' in worker
+assert 'if(path==="/api/client/billing/customer-controlled/setup-payment/capture"&&req.method==="POST")' in worker
+assert "createCustomerSetupFeeOrder" in worker and "captureCustomerSetupFeeOrder" in worker
+assert "setupPaymentAvailable" in worker and "setupFeePaid" in worker
+assert 'id="cc-pay-setup-fee"' in client_html
+assert "/api/client/billing/customer-controlled/setup-payment/start" in client_js
+assert "/api/client/billing/customer-controlled/setup-payment/capture" in client_js
+assert "cc_setup_payment" in client_js
+
+print("PASS: active-account $69 PayPal setup payment, idempotent pending-order guard and customer-controlled membership unlock.")

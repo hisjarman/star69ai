@@ -53,6 +53,8 @@ for country, number_type in [("GB", "local"), ("CA", "toll_free"), ("US", "inter
         pass
 
 worker = WORKER.read_text(encoding="utf-8")
+admin_js = (ROOT / "admin" / "admin.js").read_text(encoding="utf-8")
+admin_html = (ROOT / "admin" / "index.html").read_text(encoding="utf-8")
 checks = [
     "const id=path.match(",
     "customer_approval_required_before_purchase",
@@ -65,9 +67,22 @@ checks = [
     "phone_number_already_assigned_to_another_customer",
     "agent_already_assigned_to_another_customer",
     "sync_and_assign_the_purchased_retell_number_to_this_customer_first",
+    'inbound_agents:[],inbound_agent_id:null,outbound_agents:[{agent_id:agentId,weight:1}]',
+    'inbound_agents:[],inbound_agent_id:null,inbound_webhook_url:',
+    'retell_inbound_fail_closed_verification_failed',
+    'RETELL_INBOUND_DEMO_ALLOWLIST.get(row.phone_number)===row.agent_id',
+    '(row.customer_id&&row.agent_id)',
+    'const verified=await retellApi(env,"/get-phone-number/"+encodeURIComponent(row.phone_number),"GET")',
+    'const verified=await retellApi(env,"/get-phone-number/"+encodeURIComponent(phone),"GET")',
 ]
 for check in checks:
     assert check in worker, f"Missing worker safety guard: {check}"
+
+# Inbound authorization must fail closed: no static Retell agent may take over
+# if the per-number Worker webhook fails or times out.
+assert "Static inbound agent fallback was cleared" in admin_js
+assert "protectionSynced=d.failed===0" in admin_js
+assert "Enforce fail-closed inbound routing" in admin_html
 
 # The one explicitly provisioned public demo number may bypass customer lookup only
 # when the stored Retell agent mapping matches, and remains rate-limited and short.

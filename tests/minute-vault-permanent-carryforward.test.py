@@ -19,9 +19,10 @@ assert 'blocked:duplicate?.decision!=="allowed"' in screen
 assert 'return {blocked:true,reason:"screening_unavailable"}' in screen
 assert 'if(screening.blocked)return {call_inbound:{reject:true}};' in worker
 
-# Legacy included-minute bank: all unused minutes carry forward, not 50%.
-assert "const banked=isCurrent?(active&&Number(row.finalized||0)===0?0:Math.max(0,included-used)):Math.max(0,included-used);" in worker
-assert "isCurrent&&active&&Number(row.finalized||0)===0?0:1" in worker
+# Legacy plans retain their prior carry-forward behavior, but the unified $99/400-minute
+# membership does not bank unused included minutes into a later paid period.
+assert 'const includedExpires=c.plan_key==="membership_99"||Number(c.included_minutes)===400;' in worker
+assert "const banked=includedExpires?0:(isCurrent?(active&&Number(row.finalized||0)===0?0:Math.max(0,included-used)):Math.max(0,included-used));" in worker
 assert "Math.floor(Math.max(0,included-used)*0.5)" not in worker
 assert "if(!active)return {balanceMinutes:0" not in worker
 
@@ -33,42 +34,59 @@ assert "preserved_on_service_end" in forfeit
 assert "balancePreserved:true" in forfeit
 assert "DELETE FROM avr_minute_vault_periods" not in forfeit
 
-# New included minutes never expire. Old paid periods are carried into the
-# current period before reservation so the existing one-period reservation
-# schema cannot silently lose balances split across multiple periods.
+# New $99 membership included minutes expire at the end of their own paid period.
 expiry_start = worker.index("async function expireCustomerControlledIncludedPeriods(")
-expiry_end = worker.index("async function carryForwardCustomerControlledIncludedMinutes(", expiry_start)
+expiry_end = worker.index("async function customerControlledBalance(", expiry_start)
 expiry = worker[expiry_start:expiry_end]
-assert "return 0;" in expiry
-assert "UPDATE avr_included_minute_periods" not in expiry
-assert "carry_forward_out" in worker and "carry_forward_in" in worker
-assert "if(grant){nextGrantAt=grant.endsAt;await carryForwardCustomerControlledIncludedMinutes(env,customerId,grant.periodKey);}" in worker
+assert "status='active' AND ends_at<=?" in expiry
+assert "status='expired'" in expiry
+assert "included-expiry:" in expiry
+assert "return expiredSeconds;" in expiry
+assert "carryForwardCustomerControlledIncludedMinutes" not in worker
+assert "await expireCustomerControlledIncludedPeriods(env,customerId);" in worker
 assert "for(let index=0;index<=monthIndex;index++)" in worker, "all paid months in a prepaid term must be granted"
 
 balance_start = worker.index("async function customerControlledBalance(")
 balance_end = worker.index("async function releaseCustomerControlledReservation(", balance_start)
 balance_fn = worker[balance_start:balance_end]
 assert "status='active'" in balance_fn
-assert "ends_at>strftime" not in balance_fn
+assert "await expireCustomerControlledIncludedPeriods(env,customerId);" in balance_fn
+assert balance_fn.index("grantCustomerControlledIncludedAllowance") < balance_fn.index("expireCustomerControlledIncludedPeriods")
 
-# Reservations can use carried balances after their original paid-month end.
-assert "WHERE customer_id=? AND status='active' AND available_seconds>=? ORDER BY starts_at DESC LIMIT 1" in worker
-assert "ip.status='active' AND ip.available_seconds>=?" in worker
+# Calls reserve included allowance first, then purchased credits. Boundary releases
+# restore purchased credits but never resurrect an expired included allowance.
+assert "Math.min(balance.includedAvailableSeconds,requested)" in worker
+assert "bundleReserved=requested-includedReserved" in worker
+assert "CASE WHEN status='active' AND ends_at>? THEN available_seconds+? ELSE available_seconds END" in worker
+release_start = worker.index("async function releaseCustomerControlledReservation(")
+release_end = worker.index("async function expireCustomerControlledReservations(", release_start)
+release_fn = worker[release_start:release_end]
+assert "await expireCustomerControlledIncludedPeriods(env,row.customer_id);" in release_fn
+settle_start = worker.index("async function settleCustomerControlledCall(")
+settle_end = worker.index("async function creditCustomerControlledBundle(", settle_start)
+settle_fn = worker[settle_start:settle_end]
+assert "await expireCustomerControlledIncludedPeriods(env,customerId);" in settle_fn
+assert "included-expired-release:" in release_fn
+assert "included-settlement-expiry:" in settle_fn
 assert "includedNextGrantAt" in worker and "includedNextResetAt" not in worker
 
-# Customer-facing pricing and order terms must match the approved policy.
-for text in (pricing, checkout, portal, terms, checkout_html, get_started, fair_pricing):
-    assert "unused included minutes reset" not in text.lower()
-    assert "do not roll over" not in text.lower()
-assert "$24.50" in pricing and "$0.49 per minute" in pricing
-assert "without a cap or expiration" in pricing.lower()
+# Customer-facing copy distinguishes the expiring membership allowance from
+# purchased Minute Vault credits, which never expire with time.
+for text in (pricing, portal, terms, checkout_html, get_started, fair_pricing):
+    assert "unused included minutes carry forward" not in text.lower()
+    assert "unused included minutes expire" in text.lower()
+assert "purchased minute vault credits never expire" in pricing.lower()
+assert "purchased minute vault credits never expire" in checkout_html.lower()
+assert "purchased minute vault credits never expire" in portal.lower()
+assert "purchased minutes" in terms.lower() and "do not expire with time" in terms.lower()
+assert "100 minutes" in pricing and "$49" in pricing and "$0.49 per minute" in pricing
 assert "including after membership cancellation" in pricing.lower()
 assert "includedNextGrantAt" in portal_js
-assert "carry forward without a cap or expiration" in portal.lower()
-assert "carry forward without a cap or time-based expiration" in terms.lower()
-assert "50/$24.50" in checkout_html and "2,500/$475" in checkout_html
-assert "50 minutes $24.50" in get_started and "2,500 minutes $475" in get_started
-assert "$24.50" in fair_pricing and "$475" in fair_pricing
+assert "unused included minutes expire" in portal.lower()
+assert "unused included minutes expire" in terms.lower()
+assert "100/$49" in checkout_html and "300/$129" in checkout_html and "600/$234" in checkout_html
+assert "100 minutes $49" in get_started and "300 minutes $129" in get_started and "600 minutes $234" in get_started
+assert "100 minutes" in fair_pricing and "$49" in fair_pricing and "600 minutes" in fair_pricing and "$234" in fair_pricing
 assert "tax" not in pricing.lower() and "tax" not in fair_pricing.lower()
 
-print("Minute Vault permanent carry-forward and Call Shield fail-closed contract checks passed.")
+print("Minute Vault expiry, permanent purchased-credit and Call Shield fail-closed contract checks passed.")

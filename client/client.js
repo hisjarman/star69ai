@@ -3,7 +3,7 @@
  const ua=navigator.userAgent||'', uaLooksDesktop=/Windows NT|Macintosh|X11|Linux x86_64|CrOS/i.test(ua), uaLooksMobile=/Android.*Mobile|iPhone|iPad|iPod|Mobile/i.test(ua);
  const desktopSiteMode=uaLooksDesktop||(!!navigator.userAgentData&&!navigator.userAgentData.mobile)||!uaLooksMobile;
  if(desktopSiteMode) document.documentElement.classList.add("cockpit-desktop-mode");
- const API="https://api.star69ai.com", OVERAGE_RATES={starter:0.55,growth:0.45,pro:0.36};
+ const API="https://api.star69ai.com";
  const $=s=>document.querySelector(s);
  let clerk=null,customer=null,loading=false,usageRefreshInFlight=false,usageRefreshTimer=null,allCalls=[],callEmailDefault="",flexCanReceiveCalls=false,customerControlledBillingState=null,customerControlledCatalog=[];
  function note(t,e=false){const n=$("#notice");n.textContent=t;n.classList.remove("hidden","error");if(e)n.classList.add("error")}
@@ -90,21 +90,20 @@ document.addEventListener("click",e=>{const link=e.target.closest(".knowledge-ca
  }
 
  function renderUsage(usage,included,plan){
-  const used=Math.max(0,Number(usage.minutes||0)),allowance=Math.max(0,Number(included||0)),over=Math.max(0,Number(usage.billableOverageMinutes??(used-allowance))),vault=Math.max(0,Number(usage.vaultMinutes||0)),vaultUsed=Math.max(0,Number(usage.vaultUsedThisMonth||0)),pct=allowance?Math.min(100,used/allowance*100):0;
-  const overageLimit=Math.max(0,Number(usage.overageLimitMinutes||0)),overageStopAt=Math.max(0,Number(usage.overageStopAtMinutes||0));
+  const used=Math.max(0,Number(usage.minutes||0)),allowance=Math.max(0,Number(included||0)),vault=Math.max(0,Number(usage.vaultMinutes||0)),vaultUsed=Math.max(0,Number(usage.vaultUsedThisMonth||0)),pct=allowance?Math.min(100,used/allowance*100):0;
+  const includedRemaining=Math.max(0,allowance-used),totalRemaining=includedRemaining+vault;
   const breakdown=$("#usage-breakdown");if(breakdown)breakdown.hidden=String(plan||"").toLowerCase()==="flex";
   const setMetric=(id,value)=>{const node=$(id);if(node)node.textContent=value};
   setMetric("#usage-included-used",used.toLocaleString()+" min");
-  setMetric("#usage-included-remaining",Math.max(0,allowance-used).toLocaleString()+" min");
+  setMetric("#usage-included-remaining",includedRemaining.toLocaleString()+" min");
   setMetric("#usage-vault-available",vault.toLocaleString()+" min");
   setMetric("#usage-vault-used",vaultUsed.toLocaleString()+" min");
-  setMetric("#usage-overage-used",over.toLocaleString()+" min");
-  setMetric("#usage-overage-remaining",Math.max(0,overageLimit-over).toLocaleString()+" min");
+  setMetric("#usage-overage-used","Not offered");
+  setMetric("#usage-overage-remaining","Not offered");
   $("#usage-percent").textContent=Math.round(pct)+"%";
   const fill=$("#usage-fill"),track=$(".usage-track");
   fill.style.width=pct+"%";
-  fill.classList.remove("usage-warn-50","usage-warn-75","usage-warn-90");
-  fill.classList.toggle("over-limit",over>0);
+  fill.classList.remove("usage-warn-50","usage-warn-75","usage-warn-90","over-limit");
   if(pct>=90)fill.classList.add("usage-warn-90");
   else if(pct>=75)fill.classList.add("usage-warn-75");
   else if(pct>=50)fill.classList.add("usage-warn-50");
@@ -112,26 +111,23 @@ document.addEventListener("click",e=>{const link=e.target.closest(".knowledge-ca
   const threshold=$("#usage-threshold-notice");
   if(threshold){
    threshold.classList.remove("warning","critical");
-   if(pct>=90){threshold.textContent="90% or more of your included minutes have been used. Available Vault minutes and authorized overage remain subject to your account’s usage limits.";threshold.classList.add("critical")}
-   else if(pct>=75){threshold.textContent="You’ve used at least 75% of your included minutes. Keep an eye on usage; your available Vault and authorized overage are shown below.";threshold.classList.add("warning")}
-   else if(pct>=50){threshold.textContent="You’ve used at least 50% of your included minutes. Your remaining included minutes and Minute Vault balance are shown below.";threshold.classList.add("warning")}
+   if(pct>=90){threshold.textContent="You have used at least 90% of this month's included minutes. Purchase a one-time minute bundle if you need more call capacity.";threshold.classList.add("critical")}
+   else if(pct>=75){threshold.textContent="You have used at least 75% of this month's included minutes. Your purchased Minute Vault balance remains available.";threshold.classList.add("warning")}
+   else if(pct>=50){threshold.textContent="You have used at least 50% of this month's included minutes. Your included and purchased balances are shown below.";threshold.classList.add("warning")}
    else{threshold.textContent="Usage is below 50% of your included monthly minutes."}
   }
-  $("#usage-left").textContent=allowance?Math.max(0,allowance-used)+" included minutes remaining": "No included minutes on this account";
-  $("#usage-total").textContent=used+" of "+allowance+" included minutes";
-  const overageRate=OVERAGE_RATES[String(plan||"").toLowerCase()];
-  $("#overage-rate").textContent=String(plan||"").toLowerCase()==="flex"?money(0.49)+" / minute":overageRate===undefined?"See your plan":money(overageRate)+" / minute";
-  $("#overage-estimate").textContent=String(plan||"").toLowerCase()==="flex"?"Prepaid wallet balance controls call access":"Estimated overage after vault: "+(overageRate===undefined?"—":money(over*overageRate));
+  $("#usage-left").textContent=totalRemaining.toLocaleString()+" total minutes remaining";
+  $("#usage-total").textContent=used.toLocaleString()+" of "+allowance.toLocaleString()+" included minutes used";
   if($("#vault-balance"))$("#vault-balance").textContent=vault.toLocaleString();
   if($("#vault-used"))$("#vault-used").textContent=vaultUsed.toLocaleString()+" min";
-  if($("#vault-overage"))$("#vault-overage").textContent=over.toLocaleString()+" min";
-  const cardStatus=$("#overage-payment-status");if(cardStatus)cardStatus.textContent=customer?.hasOveragePaymentMethod?"A card is saved for automatic overage collection.":"Add a card to enable overage billing; calls will stop at included and vaulted minutes until one is saved.";
-  const billingState=$("#overage-billing-state"),billingSummary=$("#overage-billed-summary");if(billingState&&customer){billingState.textContent=customer.hasOveragePaymentMethod?(customer.billingCadence==="monthly"?"Automatic overage billing is authorized. New overage is added to your next monthly Stripe invoice.":"Automatic overage billing is authorized. Prepaid overage is invoiced separately through Stripe."):"Save a card to authorize automatic overage collection. Calls stop at included and vaulted minutes until a card is saved.";}if(billingSummary){const pending=Number(usage.overagePendingCents||0),paid=Number(usage.overagePaidCents||0),billed=Number(usage.overageBilledMinutes||0);billingSummary.textContent=billed?("Overage minutes submitted: "+billed.toLocaleString()+" · Paid: "+money(paid/100)+" · Pending or failed: "+money(pending/100)):"No overage billing recorded this month.";}
-  const protection=$("#overage-protection-note");if(protection){if(String(plan||"").toLowerCase()==="flex"){protection.textContent="Pay-as-you-go calls are controlled by your prepaid wallet balance; new calls pause when the balance is exhausted."}else if(overageLimit>0){protection.textContent="Fixed plan overage ceiling: "+overageLimit.toLocaleString()+" minutes (75% of included plan minutes). New calls reserve capacity and are automatically limited to the remaining available duration."}else{protection.textContent=over>0?"New inbound calls are paused because no additional overage has been authorized.":"No overage beyond the fixed plan ceiling is permitted. New calls stop automatically when included minutes, vault minutes and the 75% plan overage cap are exhausted."}}
+  if($("#vault-overage"))$("#vault-overage").textContent="Not offered";
+  if($("#overage-rate"))$("#overage-rate").textContent=String(plan||"").toLowerCase()==="flex"?money(0.49)+" / minute":"Not offered";
+  const protection=$("#overage-protection-note");
+  if(protection)protection.textContent="No automatic overages or surprise usage charges. New calls pause when included and purchased minutes are exhausted. Purchase a one-time minute bundle to resume service.";
   $("#minutes-used").textContent=used.toLocaleString();
   $("#minutes-included").textContent=allowance.toLocaleString()+" included minutes";
  }
- function renderCalls(calls,defaultEmail=""){
+function renderCalls(calls,defaultEmail=""){
   allCalls=Array.isArray(calls)?calls:[];
   callEmailDefault=defaultEmail||"";
   const select=$("#call-status-filter"),current=select?.value||"";
@@ -259,7 +255,7 @@ document.addEventListener("click",e=>{const link=e.target.closest(".knowledge-ca
    if(legacyUsage)legacyUsage.hidden=true;if(legacyOnboarding)legacyOnboarding.hidden=true;if(legacyBilling)legacyBilling.hidden=true;if(flexPanel)flexPanel.hidden=true;
    const vault=data.minuteVault||{},availableSeconds=Math.max(0,Number(vault.availableSeconds||0)),reservedSeconds=Math.max(0,Number(vault.reservedSeconds||0)),includedAvailableSeconds=Math.max(0,Number(vault.includedAvailableSeconds||0)),includedReservedSeconds=Math.max(0,Number(vault.includedReservedSeconds||0)),disputedSeconds=Math.max(0,Number(vault.disputedSeconds||0));
    const minutes=(availableSeconds/60).toFixed(2),reserved=(reservedSeconds/60).toFixed(2);
-   $("#cc-available-minutes").textContent=minutes;$("#cc-reserved-minutes").textContent=reserved;$("#cc-overview-minutes").textContent=minutes;$("#cc-included-minutes").textContent=(includedAvailableSeconds/60).toFixed(2);$("#cc-included-reset").textContent=vault.includedNextGrantAt?"Next allowance "+fmtDate(vault.includedNextGrantAt):"Unused included minutes carry forward without expiration";
+   $("#cc-available-minutes").textContent=minutes;$("#cc-reserved-minutes").textContent=reserved;$("#cc-overview-minutes").textContent=minutes;$("#cc-included-minutes").textContent=(includedAvailableSeconds/60).toFixed(2);$("#cc-included-reset").textContent=vault.includedNextGrantAt?"Included minutes expire "+fmtDate(vault.includedNextGrantAt):"Included minutes expire at the end of the paid period";
    const membership=data.membership||null,membershipStatus=membership?.status||"not started",activeMembership=!!membership&&["active","trialing"].includes(membership.status)&&data.serviceStatus==="active",pendingMembership=!!membership&&membership.status!=="canceled"&&!activeMembership;
    const statusLabel=data.canReceiveCalls?"READY":membershipStatus==="past_due"?"PAYMENT ACTION REQUIRED":membership&&["active","trialing"].includes(membershipStatus)&&data.serviceStatus!=="active"?"BILLING REVIEW REQUIRED":"CALLS PAUSED";
    $("#cc-billing-status").textContent=statusLabel;
@@ -334,11 +330,10 @@ document.addEventListener("click",e=>{const link=e.target.closest(".knowledge-ca
    const eventNames={bundle_credit:"Bundle purchased",usage_debit:"Call usage",refund_reversal:"Refund reversal",chargeback_reversal:"Payment dispute",admin_credit:"Crew adjustment",admin_debit:"Crew adjustment",legacy_migration_credit:"Legacy balance transfer",promotional_credit:"Promotional minutes",promotional_expiry:"Promotion expired",cancellation_forfeit:"Legacy cancellation adjustment",preserved_on_service_end:"Minute balance preserved"};
    $("#cc-ledger-history").innerHTML=ledger.length?ledger.slice(0,12).map(x=>{const seconds=Number(x.delta_seconds||0),value=(Math.abs(seconds)/60).toFixed(2)+" min",positive=seconds>0;return '<div class="cc-history-row"><div><b>'+safe(eventNames[x.event_type]||x.event_type)+'</b><small>'+safe(fmtDate(x.created_at))+'</small></div><strong class="'+(positive?"cc-history-credit":"cc-history-debit")+'">'+(positive?"+":"−")+safe(value)+'</strong></div>'}).join(""):'<p class="small">Your minute activity will appear here after your first bundle purchase or call.</p>';
    if(!checkoutButton.dataset.bound){checkoutButton.dataset.bound="1";checkoutButton.addEventListener("click",async()=>{
-    const selectedBundle=bundleSelect.selectedOptions[0],bundleKey=bundleSelect.value,mode=selectedBundle?.dataset.billingType==="recurring"?"recurring":"one_time",membershipKey=activeMembership?null:membershipSelect.value;
+    const selectedBundle=bundleSelect.selectedOptions[0],bundleKey=bundleSelect.value,mode="one_time",membershipKey=activeMembership?null:membershipSelect.value;
     if((activeMembership&&!bundleKey)||(!activeMembership&&!membershipKey)){note(activeMembership?"Select a minute bundle before continuing.":"Select a membership; an additional minute bundle is optional.",true);return}
     if(!$("#cc-terms-accepted").checked||!$("#cc-billing-authorized").checked){note("Please confirm the service terms and billing authorization.",true);return}
-    if(mode==="recurring"&&!$("#cc-recurring-opt-in").checked){note("Recurring minute bundles require your separate opt-in.",true);return}
-    const original=checkoutButton.textContent;checkoutButton.disabled=true;checkoutButton.textContent="Preparing secure checkout…";
+        const original=checkoutButton.textContent;checkoutButton.disabled=true;checkoutButton.textContent="Preparing secure checkout…";
     try{const result=await api("/api/client/billing/customer-controlled/checkout",{method:"POST",body:JSON.stringify({membershipKey,bundleKey:bundleKey||null,bundlePurchaseMode:mode,termsAccepted:true,billingAuthorizationAccepted:true,recurringBundleAccepted:mode==="recurring"&&!!bundleKey,idempotencyKey:crypto.randomUUID()})});if(!result.url)throw Error("Secure checkout could not be created.");window.location.assign(result.url)}
     catch(error){$("#cc-checkout-status").textContent=error.message||"Checkout could not be started.";note(error.message||"Checkout could not be started.",true);checkoutButton.disabled=false;checkoutButton.textContent=original}
    })}
@@ -579,7 +574,7 @@ function renderAgentRequests(items){
    $("#calls-count").textContent=Number(d.usage?.calls||0).toLocaleString();
    renderPerformance(d.performance||{});
    $("#subscription-status").textContent=customer.subscriptionStatus||"Not active";
-   const cardButton=$("#overage-card-setup");if(cardButton){cardButton.textContent=customer.hasOveragePaymentMethod?"Update card for overage":"Add card for automatic overage";cardButton.disabled=false;}
+
    $("#billing-portal").disabled=!customer.hasBillingAccount;
    $("#billing-portal").textContent=customer.hasBillingAccount?"Manage subscription":"Billing not started";
    const onboardingLocked=!!d.onboarding&&(!d.onboarding.demoApproved||d.onboarding.plan_payment_status!=="paid"||d.onboarding.setup_status==="pending");const isLegacyPlan=["starter","growth","pro"].includes(String(customer.plan||"").toLowerCase());document.querySelectorAll(".plan-btn").forEach(b=>{b.disabled=!isLegacyPlan||customer.plan==="flex"||onboardingLocked||["active","trialing","past_due"].includes(customer.subscriptionStatus)});const planActions=document.querySelector(".plan-actions");if(planActions)planActions.hidden=!isLegacyPlan||customer.plan==="flex"||onboardingLocked;
@@ -666,7 +661,7 @@ function renderAgentRequests(items){
  $("#sign-in").onclick=()=>clerk?.openSignIn();
  $("#sign-up").onclick=()=>clerk?.openSignUp();
  $("#refresh-dashboard").onclick=()=>load();
- $("#overage-card-setup")?.addEventListener("click",async()=>{const b=$("#overage-card-setup");if(!$("#overage-card-consent")?.checked){note("Please confirm the automatic overage billing authorization before continuing.",true);return}b.disabled=true;try{const d=await api("/api/client/overage-payment-method/setup",{method:"POST",body:"{}"});if(!d.url)throw Error("Stripe did not return a setup link.");location.assign(d.url)}catch(e){note(e.message,true);b.disabled=false}});
+
  $("#flex-topup-form")?.addEventListener("submit",async e=>{e.preventDefault();const button=$("#flex-topup-submit");button.disabled=true;try{const amount=Number($("#flex-topup-amount").value);if(!Number.isInteger(amount)||amount<5||amount%5!==0)throw Error("Enter an amount from $5 to $500 in $5 increments.");const d=await api("/api/client/payg-wallet/topup",{method:"POST",body:JSON.stringify({amount})});location.assign(d.approvalUrl)}catch(err){note(err.message,true);button.disabled=false}});
 
  $("#approve-demo")?.addEventListener("click",()=>handleOnboardingAction($("#approve-demo"),"/api/client/demo/approve","Demo approved."));
@@ -731,6 +726,5 @@ $("#billing-portal").onclick=async()=>{try{const d=await api("/api/billing/porta
  document.querySelectorAll(".plan-btn").forEach(b=>b.onclick=async()=>{try{b.disabled=true;const d=await api("/api/billing/checkout",{method:"POST",body:JSON.stringify({plan:b.dataset.plan,cadence:$("#billing-cadence")?.value||"monthly",promoCode:$("#billing-promo-code")?.value||""})});location.href=d.url}catch(e){const messages={invalid_promo_code:"That offer code is not valid. Check the code and try again.",challenge_offer_not_configured:"The challenge discount is not active in checkout yet. Please contact Star69AI before paying.",partner_offer_not_configured:"The partner discount is not active in checkout yet. Please contact Star69AI before paying.",prepaid_price_not_configured:"That prepaid billing option is not configured yet. Please contact Star69AI before paying.",prepaid_offer_cannot_be_combined_with_promo:"Prepaid savings cannot be combined with a first-month offer. Clear the code or choose monthly billing."};note(messages[e.message]||e.message,true);b.disabled=false}});
  const params=new URLSearchParams(location.search);
  if(params.has("billing"))note(params.get("billing")==="success"?"Checkout completed. Your subscription will appear after Stripe confirms the webhook.":"Checkout was cancelled.");
- if(params.has("overage_card"))note(params.get("overage_card")==="success"?"Card setup completed. Stripe is confirming your saved payment method. Refresh shortly.":"Card setup was cancelled.");
- init();
+  init();
 })();

@@ -12,11 +12,13 @@ assert 'name="billingPreference"' in checkout_html
 assert 'name="privacyAccepted"' in checkout_html
 assert "/api/demo-requests" in checkout_js
 assert "/api/public/checkout/start" not in checkout_js
-assert "200 included voice minutes" in checkout_html
+assert "400 included voice minutes" in checkout_html
+assert "unused included minutes expire at the end of each paid billing period" in checkout_html.lower()
+assert "purchased minute vault credits never expire" in checkout_html.lower()
 assert "$99/month" in checkout_html
 assert "$69 one-time setup" in checkout_html
 assert "$495" in checkout_html and "$990" in checkout_html
-assert "50/$24.50" in checkout_html and "2,500/$475" in checkout_html and "1,200/$250" in checkout_html
+assert "100/$49" in checkout_html and "300/$129" in checkout_html and "600/$234" in checkout_html
 assert "discoveryComplete=true" in checkout_js
 assert 'p.privacyConsent=data.get("privacyAccepted")==="on"' in checkout_js
 assert "legacy_public_checkout_disabled_use_demo_request" in worker
@@ -28,28 +30,32 @@ assert "Pro — $399/month" not in get_started
 assert "$99/month" in get_started
 assert "$69 one-time setup" in get_started
 assert "$495 upfront" in get_started and "$990 upfront" in get_started
-assert "200 voice minutes" in get_started
-assert "unused included minutes carry forward without a cap or expiration" in get_started.lower()
-assert "50 minutes $24.50" in get_started and "2,500 minutes $475" in get_started
-assert "included minutes reset monthly and do not roll over" not in get_started.lower()
+assert "400 voice minutes" in get_started
+assert "unused included minutes expire at the end of each paid monthly period" in get_started.lower()
+assert "100 minutes $49" in get_started and "300 minutes $129" in get_started and "600 minutes $234" in get_started
 
 print("Unified public checkout and guided onboarding assertions passed.")
-# New unified-membership accounts are isolated from legacy automatic overages.
-assert 'membership_99:{name:"Star69AI Membership",price:99,minutes:200' in worker
-assert 'customer?.plan_key==="membership_99"' in worker
-assert 'unified_membership_overage_disabled' in worker
-assert 'if(customer?.plan_key==="membership_99"||(!customer?.plan_key&&Number(customer?.included_minutes)===200))return 0' in worker
-assert 'automatic_overages_not_available_for_unified_membership' in worker
-# Legacy avr_customers.plan_key CHECK only permits starter/growth/pro; the new membership must use NULL + 200 minutes.
+# All membership customers are minute-bundle only; no automatic overage capacity or invoice path.
+assert 'membership_99:{name:"Star69AI Membership",price:99,minutes:400' in worker
+assert "function subscriptionOverageCap(_customer)" in worker
+assert 'automatic_overages_not_offered_minute_bundles_only' in worker
+assert 'async function billSubscriptionOverage' not in worker
+assert 'async function sendOverageProtectionNotice' not in worker
+assert 'function subscriptionOverageCap(_customer)' in worker
+assert 'if(requested<1)return 0;' in worker
+assert 'if(requested+courtesyReserved<60)return 0;' in worker
+assert 'if(reservedMs<60000)return {call_inbound:{reject:true}};' in worker
+assert 'overageEnabled:false,overageCapCents:0,autoBundleRenewalEnabled:false' in worker
+# Legacy avr_customers.plan_key CHECK only permits starter/growth/pro; the new membership must use NULL + 400 minutes.
 assert "plan_key=CASE WHEN ? IN ('flex','membership_99') THEN NULL" in worker
 assert "plan_key=CASE WHEN plan_key='membership_99' OR ?='membership_99' THEN NULL" in worker
-assert "OR (plan_key IS NULL AND included_minutes=200) OR ?='membership_99' THEN 200" in worker
+assert "OR (plan_key IS NULL AND included_minutes=400) OR ?='membership_99' THEN 400" in worker
 assert "VALUES(?,?,?,?,?,'pending',NULL," in worker
-assert "plan_key=NULL,included_minutes=200" in worker
+assert "plan_key=NULL,included_minutes=400" in worker
 assert "overageRate:null,overageCapPercent:0" in worker
 
-# New-customer billing must use one $99 / 200-minute membership, with PayPal setup first.
-assert 'price:99,minutes:200,priceEnv:"STRIPE_PRICE_MEMBERSHIP_MONTHLY"' in worker
+# New-customer billing must use one $99 / 400-minute membership, with PayPal setup first.
+assert 'price:99,minutes:400,priceEnv:"STRIPE_PRICE_MEMBERSHIP_MONTHLY"' in worker
 assert 'six_month:49500,annual:99000' in worker
 assert 'const setupCents=cadence==="monthly"?6900:0' in worker
 assert 'amountCents=6900' in worker
@@ -68,7 +74,9 @@ assert 'line_items["+nextLineIndex+"][price_data][unit_amount]' not in worker
 assert 'const paymentSteps=monthly?[["PayPal setup payment confirmed",setupPaid],["Monthly membership payment confirmed",paid]]' in (ROOT / "client" / "client.js").read_text(encoding="utf-8")
 dashboard = (ROOT / "client" / "index.html").read_text(encoding="utf-8")
 assert 'id="customer-controlled-billing-panel"' in dashboard
-assert 'Your $99 membership adds 200 voice minutes each paid month.' in dashboard
+assert 'Your $99 membership includes 400 voice minutes each paid month.' in dashboard
+assert "unused included minutes expire at the end of that paid billing period" in dashboard.lower()
+assert "purchased minute vault credits never expire" in dashboard.lower()
 assert 'data-plan="starter"' in dashboard and 'data-plan="growth"' in dashboard and 'data-plan="pro"' in dashboard
 client_js = (ROOT / "client" / "client.js").read_text(encoding="utf-8")
 assert 'if(legacyUsage)legacyUsage.hidden=true' in client_js and 'if(legacyBilling)legacyBilling.hidden=true' in client_js
@@ -88,14 +96,14 @@ faq = (ROOT / "faq.html").read_text(encoding="utf-8")
 terms = (ROOT / "terms.html").read_text(encoding="utf-8")
 assert "$99/month" in home and "$69 setup fee" in home and "$495" in home and "$990" in home
 assert "$149/month" not in fair and "$249/month" not in fair and "$399/month" not in fair
-assert "No automatic overages" in fair and "200 AI voice minutes" in fair
+assert "No automatic overages" in fair and "400 AI voice minutes" in fair
 assert "75%" not in fair and "50% of unused included minutes" not in fair
 get_started = (ROOT / "get-started.html").read_text(encoding="utf-8")
 assert "$69 setup fee" in get_started and "$495" in get_started and "$990" in get_started
 assert "$99 one-time setup fee" not in get_started
 assert "$69" in faq and "$99" in faq and "3FORFREE" not in faq
 assert "$149/month" not in terms and "$249/month" not in terms and "$399/month" not in terms
-assert "does not automatically top up minutes" in terms and "automatically renew minute bundles" in terms
+assert "automatic top-up is not currently available" in terms.lower() and "minute bundles are manual one-time purchases" in terms.lower()
 
 
 # PayPal prepaid terms must be represented in the customer-controlled membership
@@ -263,7 +271,7 @@ privacy_notice = (ROOT / "privacy.html").read_text(encoding="utf-8")
 terms_notice = (ROOT / "terms.html").read_text(encoding="utf-8")
 assert "Effective December 4, 2026" in privacy_notice
 assert "The request is not instant erasure" in privacy_notice
-assert "Effective December 5, 2026" in terms_notice
+assert "Effective December 6, 2026" in terms_notice
 assert "Canceling a subscription does not delete the customer account" in terms_notice
 
 assert "customerProfileAnonymized:status===" in worker
@@ -279,3 +287,20 @@ assert 'finalNoticeSent' in worker
 
 assert "notificationAddress:status===" in worker
 assert "Send the final notice manually to" in admin_script
+
+# Manual minute bundles are one-time purchases. Optional automatic top-up remains
+# off by default and is not exposed until its Stripe lifecycle is implemented.
+assert "No automatic overages or surprise usage charges" in dashboard
+assert "Unused monthly included minutes expire at the end of each paid billing period" in dashboard
+assert "Purchased Minute Vault credits never expire" in dashboard
+assert "I authorize Star69AI to charge my saved card automatically" not in dashboard
+assert "Add card for automatic overage" not in dashboard
+assert "Automatic minute-bundle renewal is not offered" in dashboard
+assert "No automatic overages or surprise usage charges" in client_js
+assert "/api/client/overage-payment-method/setup" not in client_js
+assert 'if(bundleMode!=="one_time")throw Error("recurring_minute_bundles_not_offered")' in worker
+assert "billing_type='one_time'" in worker
+assert "async function billSubscriptionOverage" not in worker
+assert "async function sendOverageProtectionNotice" not in worker
+
+print("Minute-only customer-facing billing assertions passed.")

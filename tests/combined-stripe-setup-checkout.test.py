@@ -35,7 +35,7 @@ assert "SET setup_fee_paid=1" in webhook
 
 # No new standalone PayPal setup-fee route remains available.
 assert 'setup_fee_is_collected_with_first_membership_checkout' in worker
-onboarding_next = worker[worker.index("async function publicOnboardingNextStep"):worker.index("async function publicCheckoutStatus")]
+onboarding_next = worker[worker.index("async function resumePublicCheckout"):worker.index("async function publicCheckoutStatus")]
 assert 'if(ob.plan_payment_provider==="stripe"&&ob.plan_payment_status!=="paid")' in onboarding_next
 assert "createPublicPaypalOrder" not in onboarding_next
 

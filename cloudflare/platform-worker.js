@@ -1222,8 +1222,10 @@ async function processCustomerAutoTopup(env,customerId,trigger="balance_low"){
    paymentMethodId=typeof subscriptionPm==="string"?subscriptionPm:subscriptionPm?.id||null;
   }
   if(!paymentMethodId)throw Error("saved_default_payment_method_required");
+  const paymentMethod=await stripeRequest(env,"payment_methods/"+encodeURIComponent(paymentMethodId),{},"GET");
+  if(paymentMethod.type!=="card")throw Error("saved_default_card_required");
   const intent=await stripeRequest(env,"payment_intents",{
-   amount:amountCents,currency:"usd",customer:customer.stripe_customer_id,payment_method:paymentMethodId,
+   amount:amountCents,currency:"usd",customer:customer.stripe_customer_id,payment_method:paymentMethodId,"payment_method_types[0]":"card",
    confirm:"true",off_session:"true",description:"Star69AI automatic minute top-up",
    "metadata[pricing_model_version]":"customer_controlled_v1","metadata[avr_customer_id]":customerId,
    "metadata[auto_topup_attempt_id]":attemptId,"metadata[catalog_key]":catalog.catalog_key,
@@ -2524,6 +2526,8 @@ async function route(req,env){
     savedPaymentMethod=typeof subscriptionPm==="string"?subscriptionPm:subscriptionPm?.id||null;
    }
    if(!savedPaymentMethod)throw Error("saved_default_payment_method_required_use_billing_portal");
+   const savedCard=await stripeRequest(env,"payment_methods/"+encodeURIComponent(savedPaymentMethod),{},"GET");
+   if(savedCard.type!=="card")throw Error("saved_default_card_required_use_billing_portal");
    const monthKey=now.slice(0,7),existing=await env.DB.prepare("SELECT customer_id FROM avr_customer_auto_topup_settings WHERE customer_id=? LIMIT 1").bind(c.id).first();
    const consentVersion="star69ai-auto-topup-2026-12-07-v1",payload={enabled:true,catalogKey,baseMinutes,priceCents:amountCents,bonusPercent:baseMinutes>=600?10:0,thresholdMinutes:threshold,monthlyLimitCents:cap,monthlyLimitDisplay:"USD cents",expiresAfterMonths:12};
    if(existing){

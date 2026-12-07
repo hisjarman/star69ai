@@ -36,3 +36,17 @@ CREATE INDEX IF NOT EXISTS avr_customer_auto_topup_attempts_customer_idx
  ON avr_customer_auto_topup_attempts(customer_id,created_at DESC);
 CREATE INDEX IF NOT EXISTS avr_customer_auto_topup_attempts_period_idx
  ON avr_customer_auto_topup_attempts(customer_id,period_key,status);
+
+CREATE TABLE IF NOT EXISTS avr_customer_auto_topup_events (
+ event_id TEXT PRIMARY KEY,
+ customer_id TEXT NOT NULL REFERENCES avr_customers(id) ON DELETE RESTRICT,
+ event_type TEXT NOT NULL CHECK(event_type IN ('enabled','disabled','settings_updated','charge_failed','charge_succeeded')),
+ terms_version TEXT,
+ actor_type TEXT NOT NULL CHECK(actor_type IN ('customer','admin','system')),
+ actor_id TEXT,
+ request_reference TEXT,
+ payload_json TEXT NOT NULL DEFAULT '{}',
+ created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+CREATE INDEX IF NOT EXISTS avr_customer_auto_topup_events_customer_idx
+ ON avr_customer_auto_topup_events(customer_id,created_at DESC);

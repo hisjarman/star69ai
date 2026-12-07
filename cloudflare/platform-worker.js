@@ -2418,15 +2418,7 @@ async function route(req,env){
    throw Error("setup_fee_is_collected_with_first_membership_checkout");
   }
   if(path==="/api/client/billing/customer-controlled/setup-payment/capture"&&req.method==="POST"){
-   const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);
-   await assertCustomerNotDeleting(env,c);
-   if(c.status!=="active"||!customerControlledBillingEnabled(env))throw Error("customer_controlled_billing_not_enabled");
-   const p=await body(req,2000),orderId=String(p.orderId||"").trim();
-   if(!orderId)throw Error("paypal_order_mismatch");
-   const payment=await env.DB.prepare("SELECT * FROM avr_customer_setup_fee_payments WHERE customer_id=? AND paypal_order_id=? LIMIT 1").bind(c.id,orderId).first();
-   if(!payment)throw Error("paypal_order_mismatch");
-   const captured=await captureCustomerSetupFeeOrder(env,c,payment,orderId);
-   return json(captured,200,origin,env);
+   return json({error:"standalone_setup_payment_retired_use_combined_membership_checkout"},410,origin,env);
   }
   if(path==="/api/client/billing/customer-controlled/catalog"&&req.method==="GET"){
    const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);

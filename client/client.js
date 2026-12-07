@@ -280,11 +280,11 @@ function renderCalls(calls,defaultEmail=""){
    const catalogData=await api("/api/client/billing/customer-controlled/catalog");
    customerControlledCatalog=Array.isArray(catalogData.items)?catalogData.items:[];
    const membershipItems=customerControlledCatalog.filter(x=>x.item_type==="membership");
-   const addonItems=customerControlledCatalog.filter(x=>x.item_type==="recurring_addon"&&x.billing_type==="recurring"),quoteItems=Array.isArray(catalogData.quoteItems)?catalogData.quoteItems:[],addonRoot=$("#customer-addon-marketplace-items"),activeEntitlements=(data.addons||[]).filter(x=>["pending","active","past_due","paused"].includes(x.status));
+   const addonItems=customerControlledCatalog.filter(x=>x.item_type==="recurring_addon"&&x.billing_type==="recurring"),addonRoot=$("#customer-addon-marketplace-items"),activeEntitlements=(data.addons||[]).filter(x=>["pending","active","past_due","paused"].includes(x.status));
    if(addonRoot){
     if(disputedSeconds>0)addonRoot.innerHTML='<div class="empty">Your Minute Vault balance is under review. New add-on purchases are paused until the review is resolved.</div>';
     else if(!activeMembership)addonRoot.innerHTML='<div class="empty">'+(membership?'Your membership needs attention before optional add-ons can be activated. Review your billing status or contact Star69AI support.':'Optional managed add-ons unlock after your Star69AI membership is active. Choose a membership above to get started.')+'</div>';
-    else if(!addonItems.length&&!quoteItems.length)addonRoot.innerHTML='<div class="empty">No optional paid add-ons are currently published. You can request custom work below; nothing is charged without a written quote and your approval.</div>';
+    else if(!addonItems.length)addonRoot.innerHTML='<div class="empty">No priced optional add-ons are currently published. You can request custom work in Upgrades &amp; add-ons; no charge or work begins without a written quote and your approval.</div>';
     else{
      const pricedMarkup=addonItems.map(item=>{
       const entitlement=activeEntitlements.find(x=>x.catalog_key===item.catalog_key),price=money(Number(item.amount_cents||0)/100),interval=Number(item.interval_count||1)===1?"month":Number(item.interval_count||1)+" "+(item.interval_unit||"month")+"s";
@@ -294,8 +294,7 @@ function renderCalls(calls,defaultEmail=""){
       }
       return '<article class="addon-card"><div class="addon-icon">✧</div><h3>'+safe(item.display_name)+'</h3><p>'+safe(item.description||"Optional managed service.")+'</p><strong>'+price+' / '+safe(interval)+'</strong><label class="cc-addon-consent"><input type="checkbox" data-addon-consent="'+safe(item.catalog_key)+'"> I authorize this recurring charge and have reviewed any separately disclosed usage or provider costs.</label><button type="button" class="btn addon-request" data-addon-buy="'+safe(item.catalog_key)+'">Add this service</button></article>';
      }).join("");
-     const quoteMarkup=quoteItems.map(item=>'<article class="addon-card"><div class="addon-icon">✧</div><h3>'+safe(item.display_name)+'</h3><p>'+safe(item.description||"Optional managed service, subject to scope and availability.")+'</p><strong>Written quote required</strong><p class="small">Requesting a quote does not authorize work or a charge. You approve the scope and price before anything is activated.</p><button type="button" class="btn secondary" data-addon-quote="'+safe(item.catalog_key)+'">Request a written quote</button></article>').join("");
-     addonRoot.innerHTML=pricedMarkup+quoteMarkup;
+     addonRoot.innerHTML=pricedMarkup;
     }
     addonRoot.querySelectorAll("[data-addon-buy]").forEach(button=>button.addEventListener("click",async()=>{
      const key=button.dataset.addonBuy,consent=Array.from(addonRoot.querySelectorAll("[data-addon-consent]")).find(x=>x.dataset.addonConsent===key);
@@ -304,11 +303,7 @@ function renderCalls(calls,defaultEmail=""){
      try{const result=await api("/api/client/billing/customer-controlled/addon-checkout",{method:"POST",body:JSON.stringify({addonKey:key,termsAccepted:true,billingAuthorizationAccepted:true,recurringAddonAccepted:true,idempotencyKey:crypto.randomUUID()})});if(!result.url)throw Error("Secure add-on checkout could not be created.");window.location.assign(result.url)}
      catch(error){note(error.message||"Add-on checkout could not be started.",true);button.disabled=false;button.textContent=original}
     }));
-    addonRoot.querySelectorAll("[data-addon-quote]").forEach(button=>button.addEventListener("click",async()=>{
-     const key=button.dataset.addonQuote,original=button.textContent;button.disabled=true;button.textContent="Submitting…";
-     try{await api("/api/client/billing/customer-controlled/quote-request",{method:"POST",body:JSON.stringify({catalogKey:key,note:$("#addon-note")?.value||""})});note("Quote request submitted. No payment was taken; Star69AI will confirm scope and pricing before work or charges.");await loadAddons();button.textContent="Quote requested"}
-     catch(error){note(error.message||"Quote request could not be submitted.",true);button.disabled=false;button.textContent=original}
-    }));
+
     addonRoot.querySelectorAll("[data-addon-portal]").forEach(button=>button.addEventListener("click",async()=>{try{const portal=await api("/api/billing/portal",{method:"POST",body:"{}"});if(portal.url)window.location.assign(portal.url)}catch(error){note(error.message||"Could not open billing portal.",true)}}));
    }
    let bundleItems=customerControlledCatalog.filter(x=>x.item_type==="minute_bundle");

@@ -104,6 +104,7 @@ assert "demo_approved=1 AND setup_status IN ('pending','paid','not_required')" i
 assert 'await maybeProvisionPaidOnboarding(env,onboardingId)' in worker
 assert 'setupFeePaid=!!setupPayment||!!setupInvoice' in worker
 assert 'setupFeePaid' in worker
+assert "lower(admin_note) LIKE '%paypal%'" in worker
 assert 'metadata[avr_paid_onboarding_id]' in worker
 assert 'billingModel:"customer_controlled_v1"' in worker
 assert 'legacy_plan_checkout_retired' in worker

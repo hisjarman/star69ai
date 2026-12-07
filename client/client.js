@@ -12,6 +12,14 @@
  function fmtDate(v){if(!v)return "—";const n=Number(v);const d=new Date(Number.isFinite(n)?(n>1e12?n:n*1000):v);return Number.isNaN(d.getTime())?"—":d.toLocaleString()}
  function safeHttps(v){try{const u=new URL(v);return u.protocol==="https:"?u.href:""}catch{return ""}}
  function money(v){return new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(v)}
+ function renderPublicBillingCatalog(items){
+  const root=$("#cc-public-catalog-list"),note=$("#cc-public-catalog-note");if(!root)return;
+  const rows=Array.isArray(items)?items.filter(x=>x&&["membership","minute_bundle"].includes(x.item_type)):[],membership=rows.filter(x=>x.item_type==="membership"),bundles=rows.filter(x=>x.item_type==="minute_bundle");
+  if(!rows.length){root.innerHTML='<div class="empty">Current prices are temporarily unavailable. Please refresh or contact Star69AI support.</div>';return}
+  const card=x=>{const isMembership=x.item_type==="membership",minutes=Number(x.minutes_granted||0),price=money(Number(x.amount_cents||0)/100),period=isMembership?"/ month":"one-time";return '<article class="addon-card"><div class="addon-icon">'+(isMembership?'✧':'◷')+'</div><h3>'+safe(x.display_name)+'</h3><strong>'+price+' '+period+'</strong><p>'+safe(x.description|| (isMembership?minutes+' included voice minutes each paid month':'Purchased minutes for your Minute Vault'))+'</p><span class="cc-addon-state">'+(isMembership?minutes+' included minutes · expire at period end':minutes+' minutes · never expire')+'</span></article>'};
+  root.innerHTML=membership.concat(bundles).map(card).join("");
+  if(note)note.textContent="Current published catalog. No automatic overage charges or recurring minute-bundle renewals.";
+ }
  function showPage(page){
   const labels={overview:["Mission Control","A clear view of your receptionist and business activity."],integrations:["Integrations","Connect your existing business tools through Star69AI-managed setup."],intelligence:["Receptionist Intelligence","Call analysis, missed opportunities and receptionist improvements."],"call-shield":["Call Shield","Configure repeat-caller protection and maximum call duration."],receptionist:["Agents","Review your assigned AI receptionist and request managed configuration changes."],"phone-numbers":["Phone Numbers","View business numbers assigned to your workspace and check deployment readiness."],billing:["Plan & billing","Manage your subscription, usage and business profile."],addons:["Upgrades & add-ons","Extend your receptionist with additional capabilities."],calls:["Call activity","Review recent calls, summaries, transcripts and recordings."],support:["Crew Support","Open a channel with our Crew, request changes and track your support requests."],crew:["Crew Directory","Meet the specialist roles behind your Star69AI managed service and learn what each one does."],knowledge:["Knowledge center","Guides to your receptionist, features, usage, billing and support."]};
   document.querySelectorAll("[data-page-panel]").forEach(p=>p.classList.toggle("active",p.dataset.pagePanel===page));
@@ -245,14 +253,16 @@ function renderCalls(calls,defaultEmail=""){
    window.history.replaceState({},document.title,window.location.pathname);
   }
   const panel=$("#customer-controlled-billing-panel");if(!panel)return;
-  const legacyUsage=$("#legacy-usage-panel"),legacyOnboarding=$("#legacy-onboarding-panel"),legacyBilling=$("#legacy-plan-billing-panel"),flexPanel=$("#flex-wallet-panel"),overview=$("#cc-overview-summary"),addonPanel=$("#customer-addon-marketplace");
-  const restoreLegacy=()=>{panel.hidden=true;if(overview)overview.hidden=true;if(addonPanel)addonPanel.hidden=true;if(legacyUsage)legacyUsage.hidden=false;if(legacyBilling)legacyBilling.hidden=false;if(flexPanel&&customer?.plan==="flex")flexPanel.hidden=false};
+  const legacyUsage=$("#legacy-usage-panel"),legacyOnboarding=$("#legacy-onboarding-panel"),existingSubscription=$("#existing-subscription-panel"),flexPanel=$("#flex-wallet-panel"),overview=$("#cc-overview-summary"),addonPanel=$("#customer-addon-marketplace");
+  const restoreExistingSubscription=()=>{panel.hidden=true;if(overview)overview.hidden=true;if(addonPanel)addonPanel.hidden=true;if(legacyUsage)legacyUsage.hidden=false;if(existingSubscription)existingSubscription.hidden=false;if(flexPanel&&customer?.plan==="flex")flexPanel.hidden=false};
   try{
+   let catalogData={items:[]};try{catalogData=await api("/api/client/billing/customer-controlled/catalog")}catch(catalogError){console.warn("Published billing catalog could not be loaded",catalogError)}
+   customerControlledCatalog=Array.isArray(catalogData.items)?catalogData.items:[];renderPublicBillingCatalog(customerControlledCatalog);
    const data=await api("/api/client/billing/customer-controlled");
-   if(!data.available){customerControlledBillingState=null;customerControlledCatalog=[];restoreLegacy();return}
+   if(!data.available){customerControlledBillingState=null;restoreExistingSubscription();const note=$("#cc-public-catalog-note");if(note)note.textContent="Current published prices are shown above. Account-specific checkout is not enabled for this account yet.";return}
    customerControlledBillingState=data;
    panel.hidden=false;if(overview)overview.hidden=false;if(addonPanel)addonPanel.hidden=false;
-   if(legacyUsage)legacyUsage.hidden=true;if(legacyOnboarding)legacyOnboarding.hidden=true;if(legacyBilling)legacyBilling.hidden=true;if(flexPanel)flexPanel.hidden=true;
+   if(legacyUsage)legacyUsage.hidden=true;if(legacyOnboarding)legacyOnboarding.hidden=true;if(existingSubscription)existingSubscription.hidden=true;if(flexPanel)flexPanel.hidden=true;
    const vault=data.minuteVault||{},availableSeconds=Math.max(0,Number(vault.availableSeconds||0)),reservedSeconds=Math.max(0,Number(vault.reservedSeconds||0)),includedAvailableSeconds=Math.max(0,Number(vault.includedAvailableSeconds||0)),includedReservedSeconds=Math.max(0,Number(vault.includedReservedSeconds||0)),disputedSeconds=Math.max(0,Number(vault.disputedSeconds||0));
    const minutes=(availableSeconds/60).toFixed(2),reserved=(reservedSeconds/60).toFixed(2);
    $("#cc-available-minutes").textContent=minutes;$("#cc-reserved-minutes").textContent=reserved;$("#cc-overview-minutes").textContent=minutes;$("#cc-included-minutes").textContent=(includedAvailableSeconds/60).toFixed(2);$("#cc-included-reset").textContent=vault.includedNextGrantAt?"Included minutes expire "+fmtDate(vault.includedNextGrantAt):"Included minutes expire at the end of the paid period";
@@ -264,11 +274,9 @@ function renderCalls(calls,defaultEmail=""){
    $("#cc-disputed-note").hidden=disputedSeconds<=0;
    $("#cc-calls-toggle").textContent=data.callsEnabled?"Pause incoming calls":"Resume incoming calls";
    $("#cc-calls-toggle").disabled=!data.callsEnabled&&(!activeMembership||(availableSeconds+includedAvailableSeconds)<1||disputedSeconds>0);
-   const membershipNames={membership_standard:"Star69AI Membership",membership_prepaid_6:"Six-month prepaid membership",membership_prepaid_12:"Twelve-month prepaid membership",membership_essential:"Legacy Essential",membership_growth:"Legacy Growth",membership_professional:"Legacy Professional"};
+   const membershipNames={membership_standard:"Star69AI Membership",membership_prepaid_6:"Six-month prepaid membership",membership_prepaid_12:"Twelve-month prepaid membership",membership_essential:"Existing membership",membership_growth:"Existing membership",membership_professional:"Existing membership"};
    $("#cc-membership-name").textContent=membership?membershipNames[membership.key]||membership.key:"Choose a membership";
    if(customer){$("#plan-name").textContent=membership?membershipNames[membership.key]||"Managed membership":"Managed membership";$("#plan-price").textContent="Membership and purchased minutes are billed separately";$("#subscription-status").textContent=membershipStatus}
-   const catalogData=await api("/api/client/billing/customer-controlled/catalog");
-   customerControlledCatalog=Array.isArray(catalogData.items)?catalogData.items:[];
    const membershipItems=customerControlledCatalog.filter(x=>x.item_type==="membership");
    const addonItems=customerControlledCatalog.filter(x=>x.item_type==="recurring_addon");
    const addonRoot=$("#customer-addon-marketplace-items"),activeEntitlements=(data.addons||[]).filter(x=>["pending","active","past_due","paused"].includes(x.status));
@@ -327,7 +335,7 @@ function renderCalls(calls,defaultEmail=""){
    const purchases=Array.isArray(data.purchases)?data.purchases:[];
    $("#cc-purchase-history").innerHTML=purchases.length?purchases.slice(0,10).map(x=>'<div class="cc-history-row"><div><b>'+safe(x.minutes_granted+' minutes · '+(x.purchase_type==="recurring"?"Recurring bundle":"One-time bundle"))+'</b><small>'+safe(fmtDate(x.purchased_at||x.created_at))+' · '+safe(x.status)+'</small></div><strong>'+money(Number(x.amount_cents||0)/100)+'</strong></div>').join(""):'<p class="small">No minute bundles purchased yet.</p>';
    const ledger=Array.isArray(data.ledger)?data.ledger:[];
-   const eventNames={bundle_credit:"Bundle purchased",usage_debit:"Call usage",refund_reversal:"Refund reversal",chargeback_reversal:"Payment dispute",admin_credit:"Crew adjustment",admin_debit:"Crew adjustment",legacy_migration_credit:"Legacy balance transfer",promotional_credit:"Promotional minutes",promotional_expiry:"Promotion expired",cancellation_forfeit:"Legacy cancellation adjustment",preserved_on_service_end:"Minute balance preserved"};
+   const eventNames={bundle_credit:"Bundle purchased",usage_debit:"Call usage",refund_reversal:"Refund reversal",chargeback_reversal:"Payment dispute",admin_credit:"Crew adjustment",admin_debit:"Crew adjustment",legacy_migration_credit:"Prior balance adjustment",promotional_credit:"Promotional minutes",promotional_expiry:"Promotion expired",cancellation_forfeit:"Balance adjustment",preserved_on_service_end:"Minute balance preserved"};
    $("#cc-ledger-history").innerHTML=ledger.length?ledger.slice(0,12).map(x=>{const seconds=Number(x.delta_seconds||0),value=(Math.abs(seconds)/60).toFixed(2)+" min",positive=seconds>0;return '<div class="cc-history-row"><div><b>'+safe(eventNames[x.event_type]||x.event_type)+'</b><small>'+safe(fmtDate(x.created_at))+'</small></div><strong class="'+(positive?"cc-history-credit":"cc-history-debit")+'">'+(positive?"+":"−")+safe(value)+'</strong></div>'}).join(""):'<p class="small">Your minute activity will appear here after your first bundle purchase or call.</p>';
    if(!checkoutButton.dataset.bound){checkoutButton.dataset.bound="1";checkoutButton.addEventListener("click",async()=>{
     const selectedBundle=bundleSelect.selectedOptions[0],bundleKey=bundleSelect.value,mode="one_time",membershipKey=activeMembership?null:membershipSelect.value;
@@ -344,7 +352,7 @@ function renderCalls(calls,defaultEmail=""){
     try{await api("/api/client/billing/customer-controlled/controls",{method:"PATCH",body:JSON.stringify({callsEnabled:next})});note(next?"Incoming AI calls resumed.":"New incoming AI calls paused.");await loadCustomerControlledBilling()}
     catch(error){note(error.message||"Could not update call controls.",true);toggle.disabled=false}
    })}
-  }catch(error){restoreLegacy();customerControlledBillingState=null;customerControlledCatalog=[];console.warn("Customer-controlled billing unavailable",error)}
+  }catch(error){restoreExistingSubscription();customerControlledBillingState=null;console.warn("Customer-controlled billing unavailable",error)}
  }
 
  async function loadAddons(){
@@ -558,7 +566,7 @@ function renderAgentRequests(items){
    $("#account-status").textContent=customer.status||"Pending";$("#account-status").className="status "+(customer.status||"pending");
    const plans={starter:"Starter",growth:"Growth",pro:"Pro",flex:"Flex"};
    $("#plan-name").textContent=plans[customer.plan]||"Not selected";
-    const offerNote=$("#billing-offer-note");if(offerNote){const prepaid=["six_month","annual"].includes(d.onboarding?.billing_cadence);if(prepaid){offerNote.textContent="Your existing legacy prepaid agreement controls the price, setup fee and discount for this account. The new $99 membership offer does not silently change legacy billing.";}else if(customer.hasPartnerReferral&&customer.partnerOfferMode==="discount"){offerNote.textContent="Your existing legacy partner referral terms apply only to the subscription covered by that agreement. The new $99 membership offer does not inherit a legacy discount.";}else if(customer.hasPartnerReferral){offerNote.textContent="Your partner referral is recorded for attribution under the applicable legacy agreement. New-customer pricing and partner offers are governed by the current written checkout terms.";}else{offerNote.textContent="The AI Challenge is a learning game only. Completing levels earns learning achievements; no subscription discount, coupon code or billing credit is awarded.";}}
+    const offerNote=$("#billing-offer-note");if(offerNote){offerNote.textContent="Your existing accepted billing terms remain in effect. Contact Star69AI support before requesting a change. The AI Challenge is a learning game only and does not provide billing discounts or credits.";}
    const stripePrice=customer.stripePlanPrice;
    let planPriceLabel="Price details unavailable";
    if(customer.plan==="flex")planPriceLabel="$0.49 per AI minute";
@@ -577,7 +585,7 @@ function renderAgentRequests(items){
 
    $("#billing-portal").disabled=!customer.hasBillingAccount;
    $("#billing-portal").textContent=customer.hasBillingAccount?"Manage subscription":"Billing not started";
-   const onboardingLocked=!!d.onboarding&&(!d.onboarding.demoApproved||d.onboarding.plan_payment_status!=="paid"||d.onboarding.setup_status==="pending");const isLegacyPlan=["starter","growth","pro"].includes(String(customer.plan||"").toLowerCase());document.querySelectorAll(".plan-btn").forEach(b=>{b.disabled=!isLegacyPlan||customer.plan==="flex"||onboardingLocked||["active","trialing","past_due"].includes(customer.subscriptionStatus)});const planActions=document.querySelector(".plan-actions");if(planActions)planActions.hidden=!isLegacyPlan||customer.plan==="flex"||onboardingLocked;
+   const onboardingLocked=!!d.onboarding&&(!d.onboarding.demoApproved||d.onboarding.plan_payment_status!=="paid"||d.onboarding.setup_status==="pending");
    $("#renewal-date").textContent=customer.periodEnd?"Period ends "+fmtDate(customer.periodEnd):"Manage billing below";
    $("#business-name").value=customer.businessName||"";
    $("#contact-name").value=customer.contactName||"";

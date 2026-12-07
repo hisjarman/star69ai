@@ -247,7 +247,7 @@ async function grantCustomerControlledIncludedAllowance(env,profile){
  if(monthIndex<0||monthIndex>=termMonths)return null;
  const catalog=await env.DB.prepare("SELECT minutes_granted FROM avr_billing_catalog WHERE catalog_key=? AND item_type='membership' LIMIT 1").bind(profile.membership_key).first();
  const minutes=Math.max(0,Math.floor(Number(catalog?.minutes_granted||0)));
- if(!minutes||profile.account_lifecycle_status!=="live"||!["active","trialing"].includes(profile.membership_status))return null;
+ if(!minutes||profile.account_lifecycle_status!=="live"||profile.service_status!=="active"||!["active","trialing"].includes(profile.membership_status))return null;
  let currentGrant=null;
  for(let index=0;index<=monthIndex;index++){
   const starts=addUtcMonthsClamped(anchorDate,index),ends=addUtcMonthsClamped(anchorDate,index+1);
@@ -2961,7 +2961,10 @@ if(path==="/api/admin/customers"&&req.method==="POST"){
     const subscription=await stripeRequest(env,"subscriptions/"+encodeURIComponent(membership.stripe_subscription_id),{},"GET");
     if(subscription.metadata?.avr_customer_id!==id||subscription.metadata?.pricing_model_version!=="customer_controlled_v1"||!["active","trialing"].includes(subscription.status))throw Error("stripe_subscription_not_ready_for_go_live");
     const now=new Date().toISOString(),nowEpoch=Math.floor(Date.now()/1000),trialEndEpoch=nowEpoch+30*86400,trialEnd=new Date(trialEndEpoch*1000).toISOString();
-    const updated=await stripeRequest(env,"subscriptions/"+encodeURIComponent(membership.stripe_subscription_id),{trial_end:trialEndEpoch,proration_behavior:"none"},"POST","star69ai-go-live:"+membership.stripe_subscription_id+":"+trialEndEpoch);
+    await env.DB.prepare("UPDATE avr_customers SET account_lifecycle_status='live',went_live_at=?,status='active',updated_at=? WHERE id=? AND account_lifecycle_status='onboarding'").bind(now,now,id).run();
+    let updated;
+    try{updated=await stripeRequest(env,"subscriptions/"+encodeURIComponent(membership.stripe_subscription_id),{trial_end:trialEndEpoch,proration_behavior:"none"},"POST","star69ai-go-live:"+membership.stripe_subscription_id+":"+trialEndEpoch)}
+    catch(error){await env.DB.prepare("UPDATE avr_customers SET account_lifecycle_status='onboarding',went_live_at=NULL,updated_at=? WHERE id=? AND went_live_at=?").bind(new Date().toISOString(),id,now).run();throw error;}
     const catalog=await env.DB.prepare("SELECT minutes_granted FROM avr_billing_catalog WHERE catalog_key=? AND item_type='membership' LIMIT 1").bind(membership.membership_key).first();
     const planKey=membership.membership_key==="membership_scale"?"pro":membership.membership_key==="membership_growth"?"growth":"starter",minutes=Math.max(0,Number(catalog?.minutes_granted||0));
     await env.DB.batch([

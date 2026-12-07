@@ -348,9 +348,19 @@ async function reserveCustomerControlledCall(env,customerId,callId,maxDurationMs
  if(includedReserved>0)statements.push(env.DB.prepare("UPDATE avr_included_minute_periods SET available_seconds=available_seconds-?,reserved_seconds=reserved_seconds+?,updated_at=? WHERE period_id=? AND changes()=1 AND available_seconds>=?").bind(includedReserved,includedReserved,now,periodId,includedReserved));
  statements.push(env.DB.prepare("UPDATE avr_minute_balances SET available_seconds=available_seconds-?,reserved_seconds=reserved_seconds+?,updated_at=? WHERE customer_id=? AND changes()=1 AND available_seconds>=? AND disputed_seconds=0").bind(bundleReserved,bundleReserved,now,customerId,bundleReserved));
  const results=await env.DB.batch(statements);
- if(Number(results?.[1]?.meta?.changes||0)!==1){
-  // The paid reservation did not commit; release the courtesy hold immediately.
-  await env.DB.prepare("UPDATE avr_customer_courtesy_periods SET reserved_seconds=MAX(0,reserved_seconds-?),updated_at=? WHERE customer_id=? AND period_key=?").bind(courtesyReserved,new Date().toISOString(),customerId,courtesyPeriodKey).run();
+ const inserted=Number(results?.[1]?.meta?.changes||0)===1;
+ const includedCommitted=includedReserved===0||Number(results?.[2]?.meta?.changes||0)===1;
+ const bundleIndex=includedReserved>0?3:2;
+ const bundleCommitted=Number(results?.[bundleIndex]?.meta?.changes||0)===1;
+ if(!inserted||!includedCommitted||!bundleCommitted){
+  const rollbackNow=new Date().toISOString();
+  if(inserted){
+   if(includedReserved>0&&includedCommitted)await env.DB.prepare("UPDATE avr_included_minute_periods SET available_seconds=available_seconds+?,reserved_seconds=MAX(0,reserved_seconds-?),updated_at=? WHERE period_id=?").bind(includedReserved,includedReserved,rollbackNow,periodId).run();
+   if(bundleCommitted&&bundleReserved>0)await env.DB.prepare("UPDATE avr_minute_balances SET available_seconds=available_seconds+?,reserved_seconds=MAX(0,reserved_seconds-?),updated_at=? WHERE customer_id=?").bind(bundleReserved,bundleReserved,rollbackNow,customerId).run();
+   await env.DB.prepare("UPDATE avr_minute_reservations SET status='failed',updated_at=? WHERE call_id=? AND status='reserved'").bind(rollbackNow,callId).run();
+  }
+  // A failed or partial paid reservation must never strand the shared courtesy pool.
+  await env.DB.prepare("UPDATE avr_customer_courtesy_periods SET reserved_seconds=MAX(0,reserved_seconds-?),updated_at=? WHERE customer_id=? AND period_key=?").bind(courtesyReserved,rollbackNow,customerId,courtesyPeriodKey).run();
   return 0;
  }
  return (requested+courtesyReserved)*1000;

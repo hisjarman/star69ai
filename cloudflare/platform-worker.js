@@ -244,7 +244,7 @@ async function grantCustomerControlledIncludedAllowance(env,profile){
  if(monthIndex<0||monthIndex>=termMonths)return null;
  const catalog=await env.DB.prepare("SELECT minutes_granted FROM avr_billing_catalog WHERE catalog_key=? AND item_type='membership' LIMIT 1").bind(profile.membership_key).first();
  const minutes=Math.max(0,Math.floor(Number(catalog?.minutes_granted||0)));
- if(minutes!==200)return null;
+ if(minutes!==400)return null;
  let currentGrant=null;
  for(let index=0;index<=monthIndex;index++){
   const starts=addUtcMonthsClamped(anchorDate,index),ends=addUtcMonthsClamped(anchorDate,index+1);
@@ -261,9 +261,17 @@ async function grantCustomerControlledIncludedAllowance(env,profile){
  return currentGrant;
 }
 async function expireCustomerControlledIncludedPeriods(env,customerId){
- // Included minutes carry forward without a time limit. This compatibility hook
- // intentionally performs no expiry or balance mutation.
- return 0;
+ const now=new Date().toISOString();
+ const rows=await env.DB.prepare("SELECT period_id,period_key,available_seconds FROM avr_included_minute_periods WHERE customer_id=? AND status='active' AND ends_at<=? ORDER BY ends_at").bind(customerId,now).all();
+ let expired=0;
+ for(const row of rows.results||[]){
+  const seconds=Math.max(0,Number(row.available_seconds||0));
+  const statements=[env.DB.prepare("UPDATE avr_included_minute_periods SET status='expired',available_seconds=0,updated_at=? WHERE period_id=? AND status='active' AND ends_at<=?").bind(now,row.period_id,now)];
+  if(seconds>0)statements.push(env.DB.prepare("INSERT OR IGNORE INTO avr_included_minute_ledger(event_id,customer_id,membership_id,period_key,event_type,delta_seconds,idempotency_key,available_after_seconds,reserved_after_seconds,detail_json,created_at) SELECT ?,customer_id,membership_id,period_key,'expiry',?,?,0,reserved_seconds,?,? FROM avr_included_minute_periods WHERE period_id=? AND changes()=1").bind(crypto.randomUUID(),-seconds,"included-expiry:"+row.period_id,JSON.stringify({expiredAt:now,unusedSeconds:seconds}),now,row.period_id));
+  const result=await env.DB.batch(statements);
+  if(Number(result?.[0]?.meta?.changes||0)===1)expired+=seconds;
+ }
+ return {expired:true,expiredSeconds:expired};
 }
 async function carryForwardCustomerControlledIncludedMinutes(env,customerId,currentPeriodKey){
  const current=await env.DB.prepare("SELECT period_id FROM avr_included_minute_periods WHERE customer_id=? AND period_key=? AND status='active' LIMIT 1").bind(customerId,currentPeriodKey).first();
@@ -289,7 +297,7 @@ async function customerControlledBalance(env,customerId){
  if(profile?.billing_model==="customer_controlled_v1"){
   await expireCustomerControlledIncludedPeriods(env,customerId);
   const grant=await grantCustomerControlledIncludedAllowance(env,profile);
-  if(grant){nextGrantAt=grant.endsAt;await carryForwardCustomerControlledIncludedMinutes(env,customerId,grant.periodKey);}
+  if(grant){nextGrantAt=grant.endsAt;}
  }
  const row=await env.DB.prepare("SELECT available_seconds,reserved_seconds,disputed_seconds,lifetime_credited_seconds,lifetime_consumed_seconds,updated_at FROM avr_minute_balances WHERE customer_id=? LIMIT 1").bind(customerId).first();
  const included=await env.DB.prepare("SELECT COALESCE(SUM(available_seconds),0) AS available_seconds,COALESCE(SUM(reserved_seconds),0) AS reserved_seconds FROM avr_included_minute_periods WHERE customer_id=? AND status='active'").bind(customerId).first();

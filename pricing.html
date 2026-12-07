@@ -79,12 +79,13 @@
 <div class="plan-eyebrow">MINUTE VAULT CALCULATOR</div><h3 id="minute-calc-title">Calculate a custom top-up</h3>
 <label for="topup-minutes">Minutes to purchase</label>
 <input id="topup-minutes" type="number" min="1" step="1" value="600" inputmode="numeric">
+<p id="topup-bonus-badge" class="plan-eyebrow" aria-live="polite">🎉 10% Bulk Bonus Applied!</p>
 <p id="topup-total-price" aria-live="polite"><strong>Total: $198.00</strong></p>
 <p id="topup-credit-total">You receive 660 minutes, including 60 bonus minutes.</p>
 <p id="topup-effective-rate">$0.30 effective rate per credited minute.</p>
 <p class="pricing-footnote">The 10% bonus applies to a single purchase of 600 or more base minutes. Each purchased batch, including its bonus, expires 12 months after purchase.</p>
 </div>
-<p class="pricing-footnote"><strong>Minute rules:</strong> Your active monthly plan minutes are used first. Once those are exhausted, purchased Minute Vault batches are consumed by earliest expiration date (FIFO). Monthly minutes reset at each renewal and do not roll over. Purchased minutes expire 12 months after purchase. If membership is canceled, unused purchased credits are preserved but frozen until membership is reactivated; their original expiration dates do not change. An active subscription is required to place new AI calls.</p>
+<p class="pricing-footnote"><strong>Minute rules:</strong> Top-ups are available to active subscribers. Your monthly plan minutes are used first. Once those are exhausted, purchased Minute Vault batches are consumed by earliest expiration date (FIFO). Monthly minutes reset at each renewal and do not roll over. Purchased minutes expire 12 months after purchase. Expiration reminders are scheduled for 30, 7 and 1 day before a batch expires. If membership is canceled, unused purchased credits are preserved but frozen until membership is reactivated; their original expiration dates do not change. An active subscription is required to place new AI calls.</p>
 <p class="pricing-footnote"><strong>Optional Auto-Recharge:</strong> Auto-recharge is customer-controlled and off by default. It requires your explicit authorization of a saved payment method, balance threshold, top-up amount and monthly spending cap. Failed or authentication-required payments pause automatic recharge. Your demo request does not authorize any recurring or automatic charge. The updated $0.33 catalog and top-up checkout will be confirmed in your account before any purchase is taken.</p>
 
 <section class="section-wrap section addon-price-section" id="optional-addons" aria-labelledby="addon-pricing-title">
@@ -195,6 +196,7 @@
   const price=mins*0.33;
   const bonus=mins>=600?mins*0.10:0;
   const credited=mins+bonus;
+  document.getElementById("topup-bonus-badge").hidden=mins<600;
   document.getElementById("topup-total-price").innerHTML="<strong>Total: "+money(price)+"</strong>";
   document.getElementById("topup-credit-total").textContent="You receive "+credited.toLocaleString(undefined,{maximumFractionDigits:1})+" minutes, including "+bonus.toLocaleString(undefined,{maximumFractionDigits:1})+" bonus minutes.";
   document.getElementById("topup-effective-rate").textContent=money(price/credited)+" effective rate per credited minute.";

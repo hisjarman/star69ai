@@ -20,6 +20,11 @@ for expected in ("400", "1,000", "2,000"):
 
 assert "$0.2475" in pricing and "$0.249" in pricing and "$0.2495" in pricing
 assert "$0.33 per minute" in pricing and "$0.33 per base minute" in terms
+
+# The setup fee is $69.69 for new customers across every public surface.
+for page in (pricing, home, start, checkout, faq, fair, terms):
+    assert "$69.69" in page, "setup fee must be $69.69 on every public pricing surface"
+assert "$168.69" in fair and "$318.69" in fair and "$568.69" in fair
 assert "600 + 60 bonus" in pricing
 assert "$198" in pricing and "$0.30 effective rate" in pricing
 assert 'id="topup-minutes"' in pricing

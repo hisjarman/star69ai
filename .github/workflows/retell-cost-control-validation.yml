@@ -29,5 +29,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Check Worker JavaScript syntax
+        run: node --input-type=module --check < cloudflare/platform-worker.js
       - name: Validate Retell cost ceiling and production activation guard
         run: python tests/retell-cost-ceiling.test.py

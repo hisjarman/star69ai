@@ -17,7 +17,7 @@ assert "unused included minutes expire at the end of each paid billing period" i
 assert "purchased minute vault credits expire 12 months after purchase" in checkout_html.lower()
 assert "$99/month" in checkout_html
 assert "$69 one-time setup" in checkout_html
-assert "$495" in checkout_html and "$990" in checkout_html
+assert "$495" not in checkout_html and "$990" not in checkout_html
 assert "100/$49" in checkout_html and "300/$129" in checkout_html and "600/$234" in checkout_html
 assert "discoveryComplete=true" in checkout_js
 assert 'p.privacyConsent=data.get("privacyAccepted")==="on"' in checkout_js
@@ -29,9 +29,10 @@ assert "Growth — $249/month" not in get_started
 assert "Pro — $399/month" not in get_started
 assert "$99/month" in get_started
 assert "$69 one-time setup" in get_started
-assert "$495 upfront" in get_started and "$990 upfront" in get_started
+assert "$495 upfront" not in get_started and "$990 upfront" not in get_started
 assert "400 voice minutes" in get_started
 assert "unused included minutes expire at the end of each paid monthly period" in get_started.lower()
+assert "purchased minute vault credits expire 12 months after purchase" in get_started.lower()
 assert "100 minutes $49" in get_started and "300 minutes $129" in get_started and "600 minutes $234" in get_started
 
 print("Unified public checkout and guided onboarding assertions passed.")

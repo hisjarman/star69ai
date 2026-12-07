@@ -1,3 +1,13 @@
+# Customer-facing payment-provider presentation — 2026-12-07
+
+- Founder direction: keep Stripe available as a private backup/rollback processor, but do not name or advertise Stripe in customer-facing pricing or Mission Control billing copy.
+- Updated `pricing.html`, `client/index.html`, and `client/client.js` to use neutral language such as “secure checkout” and “secure billing.” This is presentation-only; existing checkout routing, Stripe webhooks, subscription IDs, cancellation, portal access, and billing records remain unchanged.
+- Do not tell customers that Stripe is a selectable payment method. The hosted payment page may still display processor branding according to the connected provider account's checkout configuration; this UI copy change does not rebrand or replace that hosted page.
+- Stripe is retained internally as the current working membership processor and fallback while the PayPal migration is unfinished. Do not remove Stripe secrets, products, prices, webhooks, or backend logic as part of this presentation change.
+- Source branch: `ux/hide-stripe-customer-facing-2026-12-07`. Awaiting review/merge; no production deployment has occurred for this copy change.
+
+---
+
 # Production release update — 2026-12-07 22:30 UTC — $69.69 setup fee deployed
 
 - Founder approved immediate release of the updated one-time setup fee. PR #483 merged to main as b8a24c1f1874c1cb6220284f6ae397d7a04a3ff0 after all 13 required checks, including CodeQL, passed.

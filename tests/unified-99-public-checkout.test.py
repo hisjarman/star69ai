@@ -87,7 +87,10 @@ assert 'if(legacyUsage)legacyUsage.hidden=true' in client_js and 'if(legacyBilli
 assert 'const restoreLegacy=(state={})=>' in client_js
 assert 'if(legacyBilling)legacyBilling.hidden=false' not in client_js
 assert 'if(flexPanel)flexPanel.hidden=false' not in client_js
-assert 'data-addon-quote' in client_js
+assert 'data-addon-buy' in client_js
+assert 'quoteItems' not in worker and 'quoteItems' not in client_js
+assert 'customer-controlled/quote-request' not in worker
+assert "status='active' AND is_public=1" in worker
 assert '/api/public/checkout/resume' not in client_js
 assert 'subscription_payment_required_first' not in worker
 assert "Continue to the $99/month membership checkout through Stripe." in (ROOT / "client" / "client.js").read_text(encoding="utf-8")
@@ -95,8 +98,6 @@ assert "setup_fee" in worker and "/api/public/checkout/resume" not in (ROOT / "c
 assert "amountCents=9900" not in worker
 assert 'customerControlledBillingEnabled(env)' in worker
 assert 'item_type=\'recurring_addon\' AND billing_type=\'recurring\'' in worker
-assert 'quoteItems:quoteRows.results||[]' in worker
-assert 'path==="/api/client/billing/customer-controlled/quote-request"' in worker
 assert 'active_customer_account_required' in worker
 assert 'async function customerEligibleForCustomerControlledBilling' in worker
 assert "demo_approved=1 AND setup_status IN ('pending','paid','not_required')" in worker

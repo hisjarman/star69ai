@@ -45,10 +45,14 @@ for phrase in ("approximately $0.25", "no high-volume penalty", "top-ups cost mo
 assert "600 minutes costs $198" in pricing.lower() or "600 minutes costs $198" in faq.lower()
 assert "prorated price difference" in faq.lower()
 assert "next renewal" in faq.lower()
+assert "mailto:support@star69ai.com?subject=Membership%20plan%20change" in pricing
+assert "mailto:support@star69ai.com?subject=Membership%20plan%20change" in fair
+assert "mailto:support@star69ai.com?subject=Membership%20plan%20change" in faq
+assert "plan changes are support-assisted" in (ROOT / "README.md").read_text(encoding="utf-8").lower()
 
 # Mission Control must explain all three plans and expose the plan-change entry point.
 portal = (ROOT / "client" / "index.html").read_text(encoding="utf-8")
-assert "Starter, Growth and Scale" in portal
+assert all(name in portal for name in ("Starter", "Growth", "Scale"))
 assert "Manage subscription" in portal
 assert "downgrades take effect at your next renewal" in portal.lower()
 

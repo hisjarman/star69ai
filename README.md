@@ -28,22 +28,19 @@ Star69AI handles agent configuration, call-flow customization, phone setup, test
 
 ## Current pricing model and release status
 
-The approved new-customer model is one **$99/month managed membership** with **200 included AI voice minutes per paid month**, plus optional one-time minute bundles:
+The approved new-customer model is one **$99/month managed membership** with **400 included AI voice minutes per paid month**, plus optional one-time minute bundles:
 
 | Purchase | Price | Notes |
 |---|---:|---|
-| Monthly membership | $99/month | 200 included minutes each paid month |
+| Monthly membership | $99/month | 400 included minutes each paid month |
 | Monthly setup | $69 one time | PayPal; required before monthly Stripe membership checkout |
 | 6-month prepaid membership | $495 announced | Draft catalog item; not available for checkout |
 | 12-month prepaid membership | $990 announced | Draft catalog item; not available for checkout |
-| 50-minute bundle | $24.50 | One-time purchase |
-| 100-minute bundle | $45 | One-time purchase |
-| 300-minute bundle | $110 | One-time purchase |
-| 600-minute bundle | $160 | One-time purchase |
-| 1,200-minute bundle | $250 | One-time purchase |
-| 2,500-minute bundle | $475 | One-time purchase |
+| 100-minute bundle | $49 | One-time purchase |
+| 300-minute bundle | $129 | One-time purchase |
+| 600-minute bundle | $234 | One-time purchase |
 
-Each paid membership month adds 200 minutes to the included-minute balance. Unused included minutes and purchased bundle minutes carry forward without a cap or expiration, including after membership cancellation. An active membership is required to use the receptionist. No automatic top-ups, recurring minute-bundle renewals or automatic overage charges are part of the default offer. New calls pause when eligible minutes are exhausted.
+Each paid membership month grants 400 included minutes. Unused included minutes expire at the end of that paid billing cycle. Purchased bundle minutes never expire and are consumed after current-cycle included minutes. An active membership is required to use the receptionist. Optional automatic top-up is off by default, requires explicit customer authorization, and adds 10% bonus minutes to successful automatic purchases only. No automatic overage charges. New calls pause when eligible minutes are exhausted.
 
 **Release status:** The production D1 catalog contains the active/public $99 membership and six one-time minute bundles. The six- and twelve-month prepaid options remain draft. Customer checkout, entitlement, refund/dispute and admin/onboarding acceptance gates have not passed; the website must continue to state that checkout is not yet open. Do not describe purchases as available until the complete customer journey is verified. Existing legacy customer agreements remain governed by their own accepted terms and must not be silently migrated.
 

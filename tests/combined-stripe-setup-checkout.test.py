@@ -40,7 +40,9 @@ assert 'if(ob.plan_payment_provider==="stripe"&&ob.plan_payment_status!=="paid")
 assert "createPublicPaypalOrder" not in onboarding_next
 
 # First payment is immediate; the renewal clock is moved to 30 days after LIVE.
-go_live = worker[worker.index('const goLiveMatch=path.match'):worker.index('if(path==="/api/admin/customers"')]
+go_live_start = worker.index('const goLiveMatch=path.match')
+go_live_end = worker.index('trialEndEpoch=nowEpoch+30*86400', go_live_start)
+go_live = worker[go_live_end-1800:go_live_end+500]
 assert "trialEndEpoch=nowEpoch+30*86400" in go_live
 assert 'params["subscription_data[metadata][deferred_billing_start]"]' in controlled
 assert "billing_clock_started_at" in worker

@@ -7,7 +7,7 @@
 - Production D1: migration applied. Verified lifecycle/setup-fee columns, three plan rows, $0.33 top-up catalog, and zero duplicate Stripe Price IDs. One unbilled customer row remains, with no membership, paid setup fee or paid onboarding; no payment data was changed.
 - Cloudflare Worker: avr-platform-api deployed with commit annotation 427cd8938f3830a9e8268edb3873b83cf5637ba0. Script content contains the combined setup-fee line item, webhook setup flag update, retired separate setup endpoint, and scheduled expiry handler.
 - Cron: Worker schedule 17 6 * * * verified (daily at 06:17 UTC).
-- Cloudflare Pages: project star69ai-web production deployment 0153e8da-d4f5-49f3-8313-0178fa626792 succeeded on commit 77cfac46946b51dc7c3a1f20aef3f74a19ffc9ab; custom domains remain star69ai.com and www.star69ai.com.
+- Cloudflare Pages: project star69ai-web production deployment aff93ace-4543-455f-bbd9-acc87d7485f1 succeeded on commit 104538c6198d1f32a188c4bea1b403091b56b5d2; custom domains remain star69ai.com and www.star69ai.com.
 - Not yet proven: no live Stripe Checkout session or charge was created. Final end-to-end payment, webhook receipt, and admin LIVE activation require the first real customer transaction. Do not generate a live charge just to test.
 
 ---
@@ -18,7 +18,7 @@
 - PayPal-in-Stripe was evaluated against current Stripe documentation. PayPal activation is restricted to eligible Stripe merchant countries in Europe/UK/CH/LI/NO and is not currently available for Star69AI's US merchant account. Do not force `paypal` in `payment_method_types`; leave dynamic payment methods enabled.
 - The next renewal is delayed until 30 days after the administrator marks the configured receptionist LIVE. The initial payment is not charged again at LIVE.
 - Updated `cloudflare/platform-worker.js`, `client/client.js`, `client/index.html`, public pricing/terms/FAQ/checkout-complete copy, and added `tests/combined-stripe-setup-checkout.test.py` to billing CI. The historical unified-billing spec is explicitly marked superseded.
-- PR #476 merged as 427cd8938f3830a9e8268edb3873b83cf5637ba0; PR #477 migration uniqueness fix merged as 77cfac46946b51dc7c3a1f20aef3f74a19ffc9ab. Production Worker is deployed from 427cd8938f3830a9e8268edb3873b83cf5637ba0; Cloudflare Pages production deployment is successful on 77cfac46946b51dc7c3a1f20aef3f74a19ffc9ab at star69ai.com and www.star69ai.com. The daily Worker Cron Trigger 17 6 * * * is installed and verified. The D1 migration is applied and catalog/schema read-back passed. No live payment/checkout session was created and no charge was made; production payment completion still needs a real customer transaction to verify end to end.
+- PR #476 merged as 427cd8938f3830a9e8268edb3873b83cf5637ba0; PR #477 migration uniqueness fix merged as 77cfac46946b51dc7c3a1f20aef3f74a19ffc9ab. Production Worker is deployed from 427cd8938f3830a9e8268edb3873b83cf5637ba0; Cloudflare Pages production deployment is successful on 104538c6198d1f32a188c4bea1b403091b56b5d2 at star69ai.com and www.star69ai.com. The daily Worker Cron Trigger 17 6 * * * is installed and verified. The D1 migration is applied and catalog/schema read-back passed. No live payment/checkout session was created and no charge was made; production payment completion still needs a real customer transaction to verify end to end.
 
 ---
 

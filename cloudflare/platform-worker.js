@@ -475,9 +475,8 @@ async function creditCustomerControlledBundle(env,customerId,catalog,source){
  return {credited,purchased,minutes,seconds};
 }
 async function forfeitCustomerControlledBalance(env,customerId,subscriptionId,reason="membership_canceled"){
- // Cancellation disables service, but purchased-minute treatment remains subject to
- // the customer's accepted order. Preserve the ledger balance until that rule is
- // finalized and a customer-specific entitlement decision is recorded.
+ // Cancellation disables service but does not reset the purchase-specific 12-month
+ // expiry. The purchased balance remains available for the remainder of its original term.
  const now=new Date().toISOString(),subscriptionRef=String(subscriptionId||customerId);
  await env.DB.batch([
   env.DB.prepare("UPDATE avr_customer_billing_profiles SET service_status='canceled',calls_enabled=0,updated_at=? WHERE customer_id=? AND billing_model='customer_controlled_v1'").bind(now,customerId),

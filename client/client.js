@@ -367,6 +367,34 @@ function renderCalls(calls,defaultEmail=""){
     try{await api("/api/client/billing/customer-controlled/controls",{method:"PATCH",body:JSON.stringify({callsEnabled:next})});note(next?"Incoming AI calls resumed.":"New incoming AI calls paused.");await loadCustomerControlledBilling()}
     catch(error){note(error.message||"Could not update call controls.",true);toggle.disabled=false}
    })}
+   const autoEnabled=$("#cc-auto-topup-enabled"),autoConsent=$("#cc-auto-topup-consent"),autoSave=$("#cc-auto-topup-save");
+   try{
+    const autoData=await api("/api/client/billing/customer-controlled/auto-topup"),auto=autoData.settings||{};
+    if(autoEnabled)autoEnabled.checked=Number(auto.enabled)===1;
+    if(autoConsent)autoConsent.checked=Number(auto.enabled)===1;
+    if($("#cc-auto-topup-threshold"))$("#cc-auto-topup-threshold").value=String(auto.threshold_minutes||50);
+    if($("#cc-auto-topup-package"))$("#cc-auto-topup-package").value=auto.catalog_key||"minutes_600";
+    if($("#cc-auto-topup-cap"))$("#cc-auto-topup-cap").value=String(auto.monthly_limit_cents||50000);
+    const cap=Number(auto.monthly_limit_cents||50000),spent=Number(auto.current_month_spent_cents||0);
+    if($("#cc-auto-topup-spend"))$("#cc-auto-topup-spend").textContent=money(spent/100)+" of "+money(cap/100);
+    const enabled=Number(auto.enabled)===1;
+    $("#cc-auto-topup-status").textContent=enabled?"ON":"OFF";
+    $("#cc-auto-topup-status").className="pill "+(enabled?"active":"");
+    if($("#cc-auto-topup-note"))$("#cc-auto-topup-note").textContent=enabled?"Automatic top-up is enabled. It will purchase only after your available balance reaches the selected threshold and will stop at your monthly spending cap.":"Automatic top-up is off. Add a default card through Manage subscription before enabling.";
+    const attempts=Array.isArray(autoData.attempts)?autoData.attempts:[];
+    $("#cc-auto-topup-history").innerHTML=attempts.length?attempts.map(x=>'<div class="cc-history-row"><div><b>'+safe(x.total_minutes+' minutes · '+(Number(x.bonus_minutes||0)>0?x.bonus_minutes+' bonus':'no bonus'))+'</b><small>'+safe(fmtDate(x.created_at))+' · '+safe(x.status)+(x.failure_message?' · '+safe(x.failure_message):'')+'</small></div><strong>'+money(Number(x.amount_cents||0)/100)+'</strong></div>').join(""):'<p class="small">No automatic top-ups yet.</p>';
+   }catch(autoError){if($("#cc-auto-topup-note"))$("#cc-auto-topup-note").textContent="Automatic top-up settings could not be loaded: "+(autoError.message||"try again later");}
+   if(autoSave&&!autoSave.dataset.bound){autoSave.dataset.bound="1";autoSave.addEventListener("click",async()=>{
+    const enabled=!!autoEnabled?.checked;
+    autoSave.disabled=true;const original=autoSave.textContent;autoSave.textContent="Saving…";
+    try{
+     if(enabled&&!autoConsent?.checked)throw Error("Confirm the automatic payment authorization before enabling this feature.");
+     const payload=enabled?{enabled:true,catalogKey:$("#cc-auto-topup-package").value,thresholdMinutes:Number($("#cc-auto-topup-threshold").value),monthlyLimitCents:Number($("#cc-auto-topup-cap").value)}:{enabled:false};
+     await api("/api/client/billing/customer-controlled/auto-topup",{method:"PATCH",body:JSON.stringify(payload)});
+     note(enabled?"Automatic minute top-up is enabled.":"Automatic minute top-up is disabled.");
+     await loadCustomerControlledBilling();
+    }catch(error){note(error.message||"Automatic top-up settings could not be saved.",true);autoSave.disabled=false;autoSave.textContent=original}
+   })}
   }catch(error){restoreLegacy({error:error.message});customerControlledBillingState=null;customerControlledCatalog=[];console.warn("Customer-controlled billing unavailable",error)}
  }
 

@@ -1,3 +1,12 @@
+# Company-funded Retell Verified Phone Number membership benefit — 2026-12-07 — review pending
+
+- Added one company-funded Retell Verified Phone Number benefit to the $99 Star69AI membership: Star69AI covers Retell's currently listed $10/month fee for one eligible U.S. outbound business number.
+- Public copy accurately limits the benefit to outbound caller reputation. Retell's feature helps reduce carrier spam labels; it does not filter inbound spam calls and does not guarantee that an outbound call will never be labeled spam. Carrier/provider review is required and typically takes 1–2 weeks. Branded Caller ID is a separate paid feature and is not included.
+- This is a pricing-page copy change only. No Retell number was enrolled, no provider account or phone-number configuration was changed, and no recurring provider billing was activated. Confirm customer eligibility and Retell approval before representing protection as active on a specific number.
+- Branch: `feat/membership-includes-verified-outbound-number-2026-12-07`. Not merged or deployed. No customer records, billing prices, D1 data, Workers, or Stripe/PayPal settings changed.
+
+---
+
 # Minute-only billing and customer-scoped Retell call limits — 2026-12-06 — PR #463 updated / validation pending
 
 - Confirmed commercial rules: the $99 monthly membership grants 400 included voice minutes per paid monthly period; unused included minutes expire at that period's end; purchased Minute Vault bundles never expire; included minutes are consumed before purchased minutes; no automatic overage, automatic top-up or recurring minute-bundle renewal is offered.

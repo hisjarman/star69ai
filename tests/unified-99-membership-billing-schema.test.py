@@ -10,6 +10,7 @@ RESERVATION_MIGRATION = ROOT / "cloudflare" / "migrations" / "20261204_call_rese
 PREPAID_MIGRATION = ROOT / "cloudflare" / "migrations" / "20261205_prepaid_membership_catalog.sql"
 ALLOWANCE_POLICY_MIGRATION = ROOT / "cloudflare" / "migrations" / "20261206_400_minute_expiring_allowance.sql"
 COURTESY_MIGRATION = ROOT / "cloudflare" / "migrations" / "20261206_customer_courtesy_buffer.sql"
+BUNDLE_PRICING_MIGRATION = ROOT / "cloudflare" / "migrations" / "20261206_minute_bundle_prices_auto_topup.sql"
 WORKER = ROOT / "cloudflare" / "platform-worker.js"
 
 db = sqlite3.connect(":memory:")
@@ -35,6 +36,7 @@ db.executescript(RESERVATION_MIGRATION.read_text(encoding="utf-8"))
 db.executescript(PREPAID_MIGRATION.read_text(encoding="utf-8"))
 db.executescript(ALLOWANCE_POLICY_MIGRATION.read_text(encoding="utf-8"))
 db.executescript(COURTESY_MIGRATION.read_text(encoding="utf-8"))
+db.executescript(BUNDLE_PRICING_MIGRATION.read_text(encoding="utf-8"))
 
 catalog = db.execute("""
 SELECT catalog_key,item_type,amount_cents,minutes_granted,status,is_public,
@@ -60,9 +62,9 @@ assert intervals == [
 ], intervals
 assert [(r[0], r[2], r[3]) for r in bundles] == [
     ("minutes_50", 2500, 50),
-    ("minutes_100", 4500, 100),
-    ("minutes_300", 11000, 300),
-    ("minutes_600", 16000, 600),
+    ("minutes_100", 4900, 100),
+    ("minutes_300", 12900, 300),
+    ("minutes_600", 23400, 600),
     ("minutes_1200", 25000, 1200),
 ], bundles
 
@@ -232,10 +234,15 @@ stale_reservations = worker[stale_start:stale_end]
 assert "Keep stale reservations held for reconciliation" in stale_reservations
 assert "releaseCustomerControlledReservation" not in stale_reservations
 assert "retell_call_end_reconciliation_required" in stale_reservations
-print("PASS: five-minute pooled, tenant-isolated, non-billable courtesy reserve and paid-first call admission.")
+auto_columns = {row[1] for row in db.execute("PRAGMA table_info(avr_customer_auto_topup_settings)")}
+assert {"enabled", "catalog_key", "threshold_minutes", "monthly_limit_cents", "bonus_percent", "consented_at", "last_attempt_at"} <= auto_columns
+attempt_columns = {row[1] for row in db.execute("PRAGMA table_info(avr_customer_auto_topup_attempts)")}
+assert {"idempotency_key", "base_minutes", "bonus_minutes", "total_minutes", "amount_cents", "status"} <= attempt_columns
+assert db.execute("SELECT COUNT(*) FROM avr_customer_auto_topup_settings").fetchone()[0] == 0
+print("PASS: courtesy reserve, 400-minute expiry, revised bundles and disabled auto-top-up schema.")
 
 # Customer-facing offer consistency: 400 minutes, one-time setup, first three
-# standard integrations included, and the published $250 bundle is 1,200 minutes.
+# standard integrations included, and the three revised minute bundle prices.
 pricing_copy = (ROOT / "pricing.html").read_text(encoding="utf-8").lower()
 terms_copy = (ROOT / "terms.html").read_text(encoding="utf-8").lower()
 portal_copy = (ROOT / "client" / "index.html").read_text(encoding="utf-8").lower()
@@ -243,8 +250,10 @@ assert "400 voice minutes included every paid month" in pricing_copy
 assert "$69 one-time setup" in pricing_copy
 assert "first three supported standard integrations" in pricing_copy
 assert "up to three supported standard integrations" in terms_copy
-assert "1,200 minutes for $250" in terms_copy
-assert "1,400 minutes for $250" not in terms_copy
+assert "100 minutes for $49" in terms_copy
+assert "300 minutes for $129" in terms_copy
+assert "600 minutes for $234" in terms_copy
+assert "50 minutes for $24.50" not in terms_copy
 assert "400 included minutes and a $69 one-time setup fee" in portal_copy
 assert "200 included minutes" not in portal_copy
 assert "a $69 monthly setup fee" not in portal_copy
@@ -254,3 +263,7 @@ assert "$69 one-time setup" in spec_copy
 assert "first three supported standard integrations" in spec_copy
 assert "300 company-funded seconds" in spec_copy
 assert "never automatically released" in spec_copy
+assert "100 minutes | $49" in spec_copy
+assert "300 minutes | $129" in spec_copy
+assert "600 minutes | $234" in spec_copy
+assert "10% bonus minutes" in spec_copy

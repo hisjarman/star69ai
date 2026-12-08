@@ -706,7 +706,7 @@ function renderAgentRequests(items){
  }
  function openCrewAssistant(role){
   const profile=crewProfiles[role]||crewProfiles.eli;
-  activeCrewRole=role in crewProfiles?role:"eli";
+  activeCrewRole=Object.prototype.hasOwnProperty.call(crewProfiles,role)?role:"eli";
   crewChatHistory=[];
   if(crewChatMessages){crewChatMessages.replaceChildren();const intro=document.createElement("p");intro.className="crew-chat-intro";intro.textContent=profile.intro;crewChatMessages.appendChild(intro);}
   const title=$("#eli-title"),subtitle=$("#crew-assistant-subtitle"),launcherTitle=$("#eli-launcher-title"),launcherSubtitle=$("#eli-launcher-subtitle");
@@ -732,7 +732,7 @@ function renderAgentRequests(items){
   const message=String(crewChatInput?.value||"").trim();
   if(!message||!crewChatSend||crewChatSend.disabled)return;
   crewChatHistory.push({role:"user",content:message});
-  crewChatHistory=crewChatHistory.slice(-8);
+  while(crewChatHistory.length>8)crewChatHistory.splice(0,2);
   renderCrewChatMessage("user",message);
   crewChatInput.value="";
   crewChatSend.disabled=true;

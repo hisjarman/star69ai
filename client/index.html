@@ -14,13 +14,14 @@
   <link rel="stylesheet" href="../cockpit.css?v=20261124-1">
   <link rel="stylesheet" href="./intelligence.css?v=20261124-1">
   <link rel="stylesheet" href="./mission-control-cinematic.css?v=20261206-2">
-  <link rel="stylesheet" href="./mission-control-command-refit.css?v=20261206-2">
+  <link rel="stylesheet" href="./mission-control-command-refit.css?v=20261207-1">
   <link rel="stylesheet" href="./mission-control-contractor-first.css?v=20261207-1">
 </head>
 <body>
 <main class="shell">
   <header class="top cockpit-banner-header">
-    <a class="brand cockpit-header-brand" href="../index.html" aria-label="Star69AI home"><img src="../assets/main_logo.webp" alt="Star69AI — Communications, Evolved." width="220" height="66"></a>
+    <a class="brand cockpit-header-brand" href="../index.html" aria-label="Star69AI home"><img src="/assets/main_logo.webp" alt="Star69AI — Communications, Evolved." width="220" height="66"></a>
+    <button class="client-home-tab" type="button" data-page="overview" aria-label="Open Mission Control overview">MISSION CONTROL</button>
     <p class="star-crew-slogan">“Earth is stressful enough. Let our Star Crew handle the rest.”</p>
     <div class="top-right"><span id="session-pill" class="pill">Checking session</span><div id="user-button"></div></div>
   </header>
@@ -44,9 +45,9 @@
       <button id="cockpit-drawer-backdrop" class="cockpit-drawer-backdrop" type="button" aria-label="Close dashboard navigation"></button>
       <div class="client-workspace-layout">
         <aside class="client-sidebar" id="client-sidebar" aria-label="Client navigation">
-          <a class="cockpit-sidebar-brand" href="../index.html" aria-label="Star69AI home"><img class="cockpit-brand-mark" src="../assets/main_logo.webp" alt="" width="220" height="66"><span class="cockpit-brand-word">MISSION CONTROL</span></a>
-          <div class="sidebar-caption">MISSION CONTROL</div>
+          <a class="cockpit-sidebar-brand" href="../index.html" aria-label="Star69AI home"><img class="cockpit-brand-mark" src="/assets/main_logo.webp" alt="" width="220" height="66"><span class="cockpit-brand-word">MISSION CONTROL</span></a>
           <nav class="client-nav">
+            <button class="client-nav-item client-nav-home" type="button" data-page="overview" aria-label="Go to Mission Control overview"><span class="nav-icon">⌂</span><span>Mission Control</span></button>
             <div class="sidebar-caption nav-section-caption">BUILD</div>
             <button class="client-nav-item" type="button" data-page="receptionist"><span class="nav-icon">✧</span><span>Agents</span></button>
             <button class="client-nav-item" type="button" data-page="knowledge"><span class="nav-icon">▤</span><span>Knowledge Base</span></button>
@@ -109,7 +110,7 @@
         <p id="usage-threshold-notice" class="small usage-threshold-notice" role="status">Usage alerts appear as you approach your included minutes.</p>
         <div class="usage-meta"><span id="usage-left">0 minutes remaining</span><span id="usage-total">0 of 0 included minutes</span></div>
 <div class="usage-breakdown" id="usage-breakdown" aria-label="Minute usage breakdown"><div><small>Included minutes used</small><b id="usage-included-used">0 min</b></div><div><small>Included minutes remaining</small><b id="usage-included-remaining">0 min</b></div><div><small>Purchased Minute Vault available</small><b id="usage-vault-available">0 min</b></div><div><small>Purchased minutes used this month</small><b id="usage-vault-used">0 min</b></div><div hidden><b id="usage-overage-used">0 min</b><b id="usage-overage-remaining">0 min</b></div></div>
-        <p class="small" id="overage-protection-note" role="status">No automatic overages or surprise usage charges. New calls pause when included and purchased minutes are exhausted. Purchase a one-time minute bundle to resume service.</p>
+        <p class="small" id="overage-protection-note" role="status">When included and purchased minutes are exhausted, new calls pause. Purchase a one-time minute bundle to resume service.</p>
         <div class="vault-summary" aria-live="polite"><div><div class="eyebrow">YOUR MINUTE VAULT</div><h3><span id="vault-balance">0</span> purchased minutes saved</h3><p>Unused monthly included minutes expire at the end of each paid billing period. Purchased Minute Vault credits expire 12 months after purchase. An active membership is required to use saved minutes.</p></div><div class="vault-details"><span>Used from purchased bundles this month <b id="vault-used">0 min</b></span><span>Automatic overage billing <b id="vault-overage">Not offered</b></span></div></div>
         <div hidden aria-hidden="true"><span id="overage-rate">Not offered</span><span id="overage-estimate">No automatic charges</span><span id="overage-payment-status">Not offered</span><span id="overage-billing-state">Minute bundles only</span><span id="overage-billed-summary">No automatic overage billing</span></div>
       </section><section class="panel" id="onboarding-panel"><div class="panel-head"><div><div class="eyebrow">DEMO → LIVE SERVICE</div><h2>Your Mission Briefing</h2></div><span class="pill" id="onboarding-stage">Loading</span></div><p class="small" id="onboarding-message">Your personalized demo and account status will appear here.</p><ol id="onboarding-steps" class="launch-steps" aria-label="Launch progress"></ol><div class="row" style="flex-wrap:wrap;gap:10px"><button class="btn" id="approve-demo" type="button" hidden>Approve demo &amp; continue</button><button class="btn" id="start-subscription" type="button" hidden>Continue to membership checkout</button><button class="btn" id="pay-setup-fee" type="button" hidden>Pay setup fee</button></div><p class="small" id="onboarding-payment-note">Your receptionist is not connected to a live business number until required payments are verified and our Crew completes live-call testing.</p></section>

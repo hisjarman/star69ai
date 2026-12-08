@@ -1,10 +1,10 @@
-# Customer-facing payment-provider presentation — 2026-12-07
+# Customer-facing payment-provider presentation — 2026-12-07 — LIVE
 
 - Founder direction: keep Stripe available as a private backup/rollback processor, but do not name or advertise Stripe in customer-facing pricing or Mission Control billing copy.
-- Updated `pricing.html`, `client/index.html`, and `client/client.js` to use neutral language such as “secure checkout” and “secure billing.” This is presentation-only; existing checkout routing, Stripe webhooks, subscription IDs, cancellation, portal access, and billing records remain unchanged.
+- PR #484 merged to `main` as `76bec69afdb8b37a9362e6ce7e0f8bcbd368917e`; Cloudflare Pages production deployment `7f58f93f-2bfb-44ce-af6c-65d6516ba2ea` succeeded and is aliased to https://star69ai.com and https://www.star69ai.com.
+- Updated `pricing.html`, `client/index.html`, `client/client.js`, `terms.html`, and `faq.html` to use neutral customer-facing language. This is presentation-only; existing checkout routing, Stripe webhooks, subscription IDs, cancellation, portal access, and billing records remain unchanged.
 - Do not tell customers that Stripe is a selectable payment method. The hosted payment page may still display processor branding according to the connected provider account's checkout configuration; this UI copy change does not rebrand or replace that hosted page.
 - Stripe is retained internally as the current working membership processor and fallback while the PayPal migration is unfinished. Do not remove Stripe secrets, products, prices, webhooks, or backend logic as part of this presentation change.
-- Source branch: `ux/hide-stripe-customer-facing-2026-12-07`. Awaiting review/merge; no production deployment has occurred for this copy change.
 
 ---
 
@@ -4112,3 +4112,15 @@ PR #424 merged on `2026-12-06` with passing development validation, regression v
 - Files: client/index.html, client/mission-control-contractor-first.css, and this handoff.
 - Branch: feat/contractor-first-client-dashboard-2026-12-07. Source-only change; no production customer data, billing, Worker, D1, Retell, phone routing, or provider configuration changed.
 - Required validation: client dashboard regression tests, HTML nesting/static checks, CSS parsing, full applicable CI and CodeQL; inspect authenticated dashboard at 360px, 768px and 1280px and confirm operational information precedes avatars, Crew actions still work, no overflow, and existing page/navigation behavior is preserved.
+
+
+---
+
+# Mission Control dashboard usability polish — 2026-12-07
+
+- Branch: `fix/mission-control-dashboard-polish-2026-12-07`.
+- Scope: make the top-header and sidebar Mission Control destinations clickable to the overview; remove the customer-facing “no surprise usage charges” guarantee wording while retaining the factual call-pause behavior; center the signed-out login panel; increase Crew Directory portraits to a consistent 4:5 card-style image; apply scoped responsive text wrapping and width constraints to reduce clipping/overflow.
+- The client portal already uses the same `/assets/main_logo.webp` asset as the public homepage header/footer. Keep this shared asset as the single logo source; no separate replacement image is needed.
+- Navigation uses the existing delegated `data-page` handler and `showPage("overview")`; no route, auth, API, or billing logic is changed.
+- Stripe remains an internal fallback/current membership processor. PayPal Live credentials alone do not establish PayPal-ready recurring memberships, vault renewals, verified webhooks, or Minute Vault/auto-top-up.
+- Validation and deployment status to be appended after CI and release verification. Browser-based responsive/authenticated acceptance remains required if no real browser test is available.

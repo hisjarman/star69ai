@@ -48,7 +48,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Check shared navigation and consent JavaScript syntax
-        run: node --check analytics-consent.js
+      - name: Check shared navigation and client dashboard JavaScript syntax
+        run: node --check analytics-consent.js && node --check client/client.js
       - name: Validate Cloudflare Pages root-site contract and analytics consent
         run: python tests/cloudflare-pages-static-deploy.test.py && python tests/analytics-consent.test.py

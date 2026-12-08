@@ -401,3 +401,60 @@ body:has(#workspace) {
  #workspace .crew-card-copy p{min-height:0!important}
  #workspace .crew-card-action{grid-column:1/-1;min-height:48px}
 }
+
+
+/* 2026-12-07 Mission Control navigation, login centering and responsive fit. */
+.client-home-tab{
+  flex:0 0 auto;min-height:38px;padding:0 13px;border:1px solid rgba(67,180,254,.42);
+  border-radius:8px;background:linear-gradient(110deg,rgba(67,180,254,.12),rgba(244,97,254,.10));
+  color:#DCEEFF;font:600 10px/1.2 "IBM Plex Mono",monospace;letter-spacing:.09em;
+  cursor:pointer;white-space:nowrap;transition:border-color .18s ease,background .18s ease,transform .18s ease;
+}
+.client-home-tab:hover{border-color:#8CCFFF;background:rgba(67,180,254,.18);transform:translateY(-1px)}
+.client-home-tab:focus-visible{outline:2px solid #43B4FE;outline-offset:3px}
+.client-nav-home{margin:0 0 10px!important;border-color:rgba(67,180,254,.34)!important;background:rgba(67,180,254,.07)!important}
+.client-nav-home .nav-icon{font-size:17px}
+#auth{
+  box-sizing:border-box!important;width:min(100%,760px)!important;
+  margin:clamp(28px,8vh,88px) auto!important;padding:clamp(22px,4vw,42px)!important;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;min-height:clamp(300px,46vh,480px);
+}
+#auth>*{max-width:100%}
+#auth h1{max-width:18ch;margin-inline:auto;line-height:1.18;text-wrap:balance}
+#auth>p{max-width:62ch;margin-inline:auto;line-height:1.65}
+#auth>.row{width:100%;justify-content:center!important;flex-wrap:wrap}
+#workspace,.client-workspace-layout,.client-page-content,.client-page{min-width:0;max-width:100%}
+#workspace .client-page p,#workspace .client-page li,#workspace .client-page label,
+#workspace .client-page h2,#workspace .client-page h3,#workspace .client-page small,
+#workspace .client-page .panel-head{overflow-wrap:anywhere;word-break:normal}
+#workspace .client-page .panel-head{align-items:flex-start;flex-wrap:wrap;min-width:0}
+#workspace .client-page .panel-head>div{min-width:0;max-width:100%}
+#workspace .client-page button,#workspace .client-page a{max-width:100%;white-space:normal}
+#workspace .client-page input,#workspace .client-page select,#workspace .client-page textarea{box-sizing:border-box;max-width:100%;min-width:0}
+#workspace .client-page .grid,#workspace .client-page .form-grid,
+#workspace .client-page .cc-billing-metrics,#workspace .client-page .cc-billing-history-grid{min-width:0}
+#workspace .client-page .cc-billing-metric,#workspace .client-page .card,
+#workspace .client-page .panel{min-width:0;max-width:100%}
+#workspace .client-page .cc-billing-metric span{overflow-wrap:anywhere;line-height:1.45}
+#workspace .client-page .cc-billing-controls{gap:14px;min-width:0;flex-wrap:wrap}
+#workspace .client-page .cc-billing-controls>div{min-width:0;flex:1 1 240px}
+#workspace .client-page .crew-directory-portrait{
+  width:min(100%,280px)!important;height:auto!important;aspect-ratio:4/5!important;
+  object-fit:cover!important;object-position:center 30%!important;margin:0 auto 18px!important;
+  border-radius:12px!important;
+}
+#workspace .crew-directory-page>.grid{align-items:stretch}
+#workspace .crew-directory-page>.grid>.card{min-width:0;overflow:hidden}
+@media(max-width:760px){
+  .client-home-tab{min-height:32px;padding:0 9px;font-size:9px;letter-spacing:.04em}
+  .top.cockpit-banner-header{gap:7px!important;grid-template-columns:auto auto minmax(0,1fr)!important}
+  .top.cockpit-banner-header .star-crew-slogan{display:none!important}
+  #auth{width:100%!important;margin:28px auto!important;min-height:0;padding:24px 18px!important}
+  #auth>.row{gap:9px!important}
+}
+@media(max-width:420px){
+  .client-home-tab{font-size:8px;padding:0 7px}
+  #auth h1{font-size:clamp(23px,7vw,32px)}
+  #auth>.row .btn{flex:1 1 130px}
+}

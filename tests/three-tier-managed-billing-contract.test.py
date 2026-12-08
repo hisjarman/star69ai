@@ -35,9 +35,9 @@ assert "custom_minutes" in migration and '"price_per_minute_cents":33' in migrat
 assert "setup_fee_paid" in migration
 assert 'id="cc-custom-topup-minutes"' in portal
 assert "bundleMinutes:chosenCustomMinutes||0" in portal_js
-assert "Enter a whole-minute top-up between 1 and 10,000 minutes." in portal_js
+assert "5,000-minute account capacity" in portal_js
 assert '"bonus_threshold_minutes":600' in migration
-assert "bundleMinutes" in worker and "custom_topup_minutes_must_be_1_to_10000" in worker
+assert "bundleMinutes" in worker and "custom_topup_minutes_must_be_positive_safe_integer" in worker
 
 # New monthly allowance resets are period-ledger based and not carried forward.
 assert "expireCustomerControlledIncludedPeriods" in worker

@@ -67,8 +67,8 @@ checks = [
     "phone_number_already_assigned_to_another_customer",
     "agent_already_assigned_to_another_customer",
     "sync_and_assign_the_purchased_retell_number_to_this_customer_first",
-    'inbound_agents:[],inbound_agent_id:null,outbound_agents:[{agent_id:agentId,weight:1}]',
-    'inbound_agents:[],inbound_agent_id:null,inbound_webhook_url:',
+    'inbound_agents:[],outbound_agents:[{agent_id:agentId,weight:1}],inbound_webhook_url:',
+    'inbound_agents:[],inbound_webhook_url:',
     'retell_inbound_fail_closed_verification_failed',
     'RETELL_INBOUND_DEMO_ALLOWLIST.get(row.phone_number)===row.agent_id',
     '(row.customer_id&&row.agent_id)',
@@ -77,6 +77,7 @@ checks = [
 ]
 for check in checks:
     assert check in worker, f"Missing worker safety guard: {check}"
+assert "inbound_agent_id" not in worker, "Deprecated Retell single-agent field must not be sent or read."
 
 # Inbound authorization must fail closed: no static Retell agent may take over
 # if the per-number Worker webhook fails or times out.

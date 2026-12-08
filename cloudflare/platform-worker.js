@@ -1777,7 +1777,7 @@ async function syncRetell(env){
   catch(e){return {...a,_avr_sync_error:String(e.message||"agent_detail_unavailable")}}
  }));
  for(const a of agents){await env.DB.prepare("INSERT INTO avr_agents(agent_id,agent_name,voice_id,language,raw_json,synced_at) VALUES(?,?,?,?,?,?) ON CONFLICT(agent_id) DO UPDATE SET agent_name=excluded.agent_name,voice_id=excluded.voice_id,language=excluded.language,raw_json=excluded.raw_json,synced_at=excluded.synced_at").bind(a.agent_id,a.agent_name||a.agent_id,a.voice_id||null,a.language||null,JSON.stringify(a),new Date().toISOString()).run()}
- for(const n of numbers){const phone=n.phone_number;const inbound=n.inbound_agents?.[0]?.agent_id||n.inbound_agent_id||null;await env.DB.prepare("INSERT INTO avr_numbers(phone_number,nickname,agent_id,phone_number_type,raw_json,synced_at) VALUES(?,?,?,?,?,?) ON CONFLICT(phone_number) DO UPDATE SET nickname=excluded.nickname,agent_id=COALESCE(avr_numbers.agent_id,excluded.agent_id),phone_number_type=excluded.phone_number_type,raw_json=excluded.raw_json,synced_at=excluded.synced_at").bind(phone,n.nickname||null,inbound,n.phone_number_type||null,JSON.stringify(n),new Date().toISOString()).run()}
+ for(const n of numbers){const phone=n.phone_number;const inbound=n.inbound_agents?.[0]?.agent_id||null;await env.DB.prepare("INSERT INTO avr_numbers(phone_number,nickname,agent_id,phone_number_type,raw_json,synced_at) VALUES(?,?,?,?,?,?) ON CONFLICT(phone_number) DO UPDATE SET nickname=excluded.nickname,agent_id=COALESCE(avr_numbers.agent_id,excluded.agent_id),phone_number_type=excluded.phone_number_type,raw_json=excluded.raw_json,synced_at=excluded.synced_at").bind(phone,n.nickname||null,inbound,n.phone_number_type||null,JSON.stringify(n),new Date().toISOString()).run()}
  return {agents:agents.length,numbers:numbers.length,agentDetailsFetched:agents.filter(a=>!a._avr_sync_error).length}
 }
 async function callShieldCallerHash(secret,value){
@@ -3074,12 +3074,11 @@ if(path==="/api/admin/customers"&&req.method==="POST"){
     const rows=(inventory.results||[]).filter(row=>(row.customer_id&&row.agent_id)||RETELL_INBOUND_DEMO_ALLOWLIST.get(row.phone_number)===row.agent_id);
     const results=[];for(const row of rows){try{
      const webhookUrl="https://avr-platform-api.hisjarman.workers.dev/webhooks/retell/inbound";
-     await retellApi(env,"/update-phone-number/"+encodeURIComponent(row.phone_number),"PATCH",{inbound_agents:[],inbound_agent_id:null,inbound_webhook_url:webhookUrl});
+     await retellApi(env,"/update-phone-number/"+encodeURIComponent(row.phone_number),"PATCH",{inbound_agents:[],inbound_webhook_url:webhookUrl});
      const verified=await retellApi(env,"/get-phone-number/"+encodeURIComponent(row.phone_number),"GET");
      const inboundAgents=Array.isArray(verified?.inbound_agents)?verified.inbound_agents:[];
-     const staticInboundAgent=String(verified?.inbound_agent_id||"").trim();
      const verifiedWebhook=String(verified?.inbound_webhook_url||"").replace(/\/+$/,"");
-     if(inboundAgents.length||staticInboundAgent||verifiedWebhook!==webhookUrl)throw Error("retell_inbound_fail_closed_verification_failed");
+     if(inboundAgents.length||verifiedWebhook!==webhookUrl)throw Error("retell_inbound_fail_closed_verification_failed");
      results.push({phoneNumber:row.phone_number,enabled:true,failClosedVerified:true})
     }catch(e){results.push({phoneNumber:row.phone_number,enabled:false,failClosedVerified:false,error:String(e.message||"retell_update_failed")})}}
     const enabled=results.filter(x=>x.enabled).length,failed=results.length-enabled;await audit(env,u,"retell_billing_protection_sync",null,{total:results.length,enabled,failed});
@@ -3222,12 +3221,11 @@ if(path==="/api/admin/customers"&&req.method==="POST"){
    }
    if(path==="/api/admin/assignments"&&req.method==="POST"){const p=await body(req),customerId=String(p.customerId||""),agentId=String(p.agentId||""),phone=String(p.phoneNumber||"");const c=await env.DB.prepare("SELECT id FROM avr_customers WHERE id=?").bind(customerId).first();if(!c)throw Error("customer_not_found");if(agentId){const a=await env.DB.prepare("SELECT agent_id,customer_id FROM avr_agents WHERE agent_id=?").bind(agentId).first();if(!a)throw Error("agent_not_found");if(a.customer_id&&a.customer_id!==customerId)throw Error("agent_already_assigned_to_another_customer")}if(phone){const n=await env.DB.prepare("SELECT phone_number,customer_id FROM avr_numbers WHERE phone_number=?").bind(phone).first();if(!n)throw Error("phone_number_not_found");if(n.customer_id&&n.customer_id!==customerId)throw Error("phone_number_already_assigned_to_another_customer");if(!agentId)throw Error("select_agent_for_phone_number");
      const webhookUrl="https://avr-platform-api.hisjarman.workers.dev/webhooks/retell/inbound";
-     await retellApi(env,"/update-phone-number/"+encodeURIComponent(phone),"PATCH",{inbound_agents:[],inbound_agent_id:null,outbound_agents:[{agent_id:agentId,weight:1}],inbound_webhook_url:webhookUrl});
+     await retellApi(env,"/update-phone-number/"+encodeURIComponent(phone),"PATCH",{inbound_agents:[],outbound_agents:[{agent_id:agentId,weight:1}],inbound_webhook_url:webhookUrl});
      const verified=await retellApi(env,"/get-phone-number/"+encodeURIComponent(phone),"GET");
      const inboundAgents=Array.isArray(verified?.inbound_agents)?verified.inbound_agents:[];
-     const staticInboundAgent=String(verified?.inbound_agent_id||"").trim();
      const verifiedWebhook=String(verified?.inbound_webhook_url||"").replace(/\/+$/,"");
-     if(inboundAgents.length||staticInboundAgent||verifiedWebhook!==webhookUrl)throw Error("retell_inbound_fail_closed_verification_failed");}
+     if(inboundAgents.length||verifiedWebhook!==webhookUrl)throw Error("retell_inbound_fail_closed_verification_failed");}
     if(agentId)await env.DB.prepare("UPDATE avr_agents SET customer_id=? WHERE agent_id=?").bind(customerId,agentId).run();if(phone)await env.DB.prepare("UPDATE avr_numbers SET customer_id=?,agent_id=? WHERE phone_number=?").bind(customerId,agentId||null,phone).run();await audit(env,u,"resources_assigned",customerId,{agentId,phone});return json({saved:true},200,origin,env)}
    if(path==="/api/admin/calls"&&req.method==="GET"){const r=await env.DB.prepare("SELECT x.*,c.business_name FROM avr_calls x LEFT JOIN avr_customers c ON c.id=x.customer_id ORDER BY x.start_timestamp DESC LIMIT 200").all();return json({calls:r.results||[]},200,origin,env)}
    if(path==="/api/admin/retell/events"&&req.method==="GET"){const limit=Math.min(500,Math.max(1,Number(url.searchParams.get("limit")||200)));const r=await env.DB.prepare("SELECT e.event_id,e.event_type,e.call_id,e.agent_id,e.customer_id,c.business_name,e.received_at,e.payload_json FROM avr_retell_events e LEFT JOIN avr_customers c ON c.id=e.customer_id ORDER BY e.received_at DESC LIMIT ?").bind(limit).all();return json({events:r.results||[]},200,origin,env)}

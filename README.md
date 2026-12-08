@@ -10,7 +10,7 @@
 
 ## Current pricing implementation status
 
-The production offer has three managed monthly memberships: Starter $99/400 minutes, Growth $249/1,000 minutes and Scale $499/2,000 minutes, plus a one-time $69.69 setup fee collected with the first monthly payment in one Stripe Checkout session. Custom Minute Vault purchases cost $0.33 per base minute; a single purchase of 600+ minutes receives a 10% bonus. Monthly included minutes reset at renewal; purchased and bonus batches expire 12 months after purchase. Existing legacy customer agreements remain in force and must not be silently migrated. See project-context/PROJECT_HANDOFF.md for production release and verification status.
+The production offer has three managed monthly memberships: Starter $99/400 minutes, Growth $249/1,000 minutes and Scale $499/2,000 minutes, plus a one-time $69.69 setup fee collected with the first monthly payment in one Stripe Checkout session. Custom Minute Vault purchases cost $0.33 per base minute; a single purchase of 600+ minutes receives a 10% bonus. Monthly included minutes reset at renewal; purchased and bonus batches expire 12 months after purchase. A client's combined committed balance (purchased, included, reserved and pending minutes) may never exceed 5,000 minutes; 10% bonus minutes count toward this ceiling. Existing legacy customer agreements remain in force and must not be silently migrated. See project-context/PROJECT_HANDOFF.md for production release and verification status.
 
 ## What Star69AI provides
 

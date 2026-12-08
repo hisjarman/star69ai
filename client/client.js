@@ -316,12 +316,21 @@ function renderCalls(calls,defaultEmail=""){
    }
    let bundleItems=customerControlledCatalog.filter(x=>x.item_type==="minute_bundle"&&x.catalog_key!=="custom_minutes");
    if(!activeMembership)bundleItems=bundleItems.filter(x=>x.billing_type==="one_time");
-   const membershipSelect=$("#cc-membership-select"),bundleSelect=$("#cc-bundle-select"),customTopupInput=$("#cc-custom-topup-minutes");
-   const customMinutes=()=>{const value=Number(customTopupInput?.value||0);return Number.isInteger(value)&&value>0&&value<=10000?value:0;};
+   const membershipSelect=$("#cc-membership-select"),bundleSelect=$("#cc-bundle-select"),customTopupInput=$("#cc-custom-topup-minutes"),minuteCapNote=$("#cc-minute-cap-note");
+   const balanceCapacity=Math.max(0,Math.min(5000,Number(data.minuteBalanceRemaining??5000)||0));
+   const purchaseRoom=()=>Math.max(0,balanceCapacity-(activeMembership?0:Number(membershipItems.find(x=>x.catalog_key===membershipSelect.value)?.minutes_granted||0)));
+   const customBaseCapacity=()=>{const room=purchaseRoom();return room>=660?Math.floor(room/1.1):Math.min(room,599);};
+   const customMinutes=()=>{const value=Number(customTopupInput?.value||0);return Number.isSafeInteger(value)&&value>0&&value<=customBaseCapacity()?value:0;};
+   const updateMinuteCapNote=()=>{const max=customBaseCapacity();if(customTopupInput)customTopupInput.max=String(max);if(minuteCapNote)minuteCapNote.textContent="Maximum custom purchase right now: "+max.toLocaleString()+" base minutes. Any 10% bonus also counts toward the 5,000-minute account limit.";};
    membershipSelect.innerHTML='<option value="">Select a membership</option>'+membershipItems.map(x=>{const count=Number(x.interval_count||1),unit=x.interval_unit||"month",period=count===1?"/ "+unit:"/ "+count+" "+unit+"s";return '<option value="'+safe(x.catalog_key)+'">'+safe(x.display_name)+' — '+money(Number(x.amount_cents||0)/100)+' '+period+'</option>'}).join("");
    bundleSelect.innerHTML='<option value="">Select a bundle</option>'+bundleItems.map(x=>{const base=Number(x.minutes_granted||0),bonus=base>=600?Math.floor(base*0.10):0;return '<option value="'+safe(x.catalog_key)+'" data-billing-type="'+safe(x.billing_type)+'">'+safe(x.display_name)+' — '+money(Number(x.amount_cents||0)/100)+(bonus?" · "+(base+bonus)+" minutes incl. "+bonus+" bonus":"")+(x.billing_type==="recurring"?" / month":" one time")+'</option>'}).join("");
    const updateCheckoutSummary=()=>{
     const selectedMembership=membershipItems.find(x=>x.catalog_key===membershipSelect.value),selectedBundle=bundleItems.find(x=>x.catalog_key===bundleSelect.value);
+    updateMinuteCapNote();
+    const rawCustom=String(customTopupInput?.value||"").trim();
+    if(rawCustom&&(!/^\\d+$/.test(rawCustom)||Number(rawCustom)<1||Number(rawCustom)>customBaseCapacity())){$("#cc-checkout-summary").textContent="Your custom amount exceeds the remaining 5,000-minute account capacity, including any bonus.";return}
+    const requestedBase=customMinutes()||Number(selectedBundle?.minutes_granted||0),requestedBonus=requestedBase>=600?Math.floor(requestedBase*0.10):0;
+    if((rawCustom||selectedBundle)&&requestedBase+requestedBonus>purchaseRoom()){$("#cc-checkout-summary").textContent="This selection exceeds your remaining 5,000-minute account capacity. Choose a smaller amount.";return}
     if(activeMembership){
      const custom=customMinutes();
      if(custom>0&&selectedBundle){$("#cc-checkout-summary").textContent="Choose either a quick top-up package or a custom minute amount, not both.";return}
@@ -359,10 +368,13 @@ function renderCalls(calls,defaultEmail=""){
    const ledger=Array.isArray(data.ledger)?data.ledger:[];
    const eventNames={bundle_credit:"Bundle purchased",usage_debit:"Call usage",refund_reversal:"Refund reversal",chargeback_reversal:"Payment dispute",admin_credit:"Crew adjustment",admin_debit:"Crew adjustment",legacy_migration_credit:"Legacy balance transfer",promotional_credit:"Promotional minutes",promotional_expiry:"Minute Vault credits expired",cancellation_forfeit:"Legacy cancellation adjustment",preserved_on_service_end:"Minute balance preserved"};
    $("#cc-ledger-history").innerHTML=ledger.length?ledger.slice(0,12).map(x=>{const seconds=Number(x.delta_seconds||0),value=(Math.abs(seconds)/60).toFixed(2)+" min",positive=seconds>0;return '<div class="cc-history-row"><div><b>'+safe(eventNames[x.event_type]||x.event_type)+'</b><small>'+safe(fmtDate(x.created_at))+'</small></div><strong class="'+(positive?"cc-history-credit":"cc-history-debit")+'">'+(positive?"+":"−")+safe(value)+'</strong></div>'}).join(""):'<p class="small">Your minute activity will appear here after your first bundle purchase or call.</p>';
+   updateMinuteCapNote();
    if(!checkoutButton.dataset.bound){checkoutButton.dataset.bound="1";checkoutButton.addEventListener("click",async()=>{
     const rawCustomTopup=String(customTopupInput?.value||"").trim(),selectedBundle=bundleSelect.selectedOptions[0],chosenCustomMinutes=customMinutes(),bundleKey=chosenCustomMinutes?null:bundleSelect.value,mode="one_time",membershipKey=activeMembership?null:membershipSelect.value;
-    if(rawCustomTopup&&(!/^\\d+$/.test(rawCustomTopup)||Number(rawCustomTopup)<1||Number(rawCustomTopup)>10000)){note("Enter a whole-minute top-up between 1 and 10,000 minutes.",true);return}
+    if(rawCustomTopup&&(!/^\\d+$/.test(rawCustomTopup)||Number(rawCustomTopup)<1||Number(rawCustomTopup)>customBaseCapacity())){note("Your custom purchase must fit within the remaining 5,000-minute account capacity, including any bonus minutes.",true);return}
     if(chosenCustomMinutes>0&&bundleKey){note("Choose either a quick package or a custom minute amount, not both.",true);return}
+    const selectedBase=chosenCustomMinutes||Number(bundleItems.find(x=>x.catalog_key===bundleKey)?.minutes_granted||0),selectedBonus=selectedBase>=600?Math.floor(selectedBase*0.10):0;
+    if(selectedBase>0&&selectedBase+selectedBonus>purchaseRoom()){note("That purchase would exceed the 5,000-minute account limit after bonuses and membership minutes. Choose a smaller amount.",true);return}
     if((activeMembership&&!bundleKey&&!chosenCustomMinutes)||(!activeMembership&&!membershipKey)){note(activeMembership?"Select a quick package or enter a custom minute amount before continuing.":"Select a membership; an additional minute purchase is optional.",true);return}
 
     if(!$("#cc-terms-accepted").checked||!$("#cc-billing-authorized").checked){note("Please confirm the service terms and billing authorization.",true);return}

@@ -1,3 +1,14 @@
+# 5,000-minute customer balance ceiling — 2026-12-08 — implementation in review
+
+- Founder approved a hard maximum of **5,000 total committed minutes per client**. Count purchased Minute Vault minutes, 10% bonus minutes, current monthly included minutes, reserved call minutes, pending checkouts and pending automatic top-ups. The 10% bonus is included in the cap (600 base minutes reserves 660).
+- A custom purchase may be any positive whole-minute quantity that fits the customer's remaining capacity; do not impose a separate 10,000-minute transaction cap. Reject over-cap purchases before creating payment, and use D1 triggers to protect against concurrent checkouts/credits.
+- Monthly included-minute grants must not push a client over the ceiling. If the database cap prevents a full included grant, do not partially credit it; record/log the blocked grant and escalate for account review rather than exceed the limit.
+- Implementation branch: `feat/customer-minute-balance-cap-5000-2026-12-08`; PR #495. Includes Worker capacity checks, a D1 view/triggers migration, client-dashboard remaining-capacity guidance and automated regression tests.
+- **Not yet production-active:** PR #495 must pass all required checks and be merged; then the additive migration `cloudflare/migrations/20261208_customer_minute_balance_cap_5000.sql` must be applied to D1 before deploying the Worker. No production migration, deployment or existing-balance mutation has occurred as part of this change.
+- Existing balances above 5,000 are not silently reduced. They must be identified before migration; new credits are blocked until below the ceiling. Check production balances and pending checkout/auto-top-up reservations before enabling the triggers.
+
+---
+
 # Client billing visibility and consent controls — 2026-12-08 — implementation update
 
 - Current main has customer-controlled billing guarded by two independent Worker flags. Read-only inspection of the deployed Worker settings found `CUSTOMER_CONTROLLED_BILLING_ENABLED=true` but no `CUSTOMER_CONTROLLED_BILLING_LAUNCH_APPROVED` variable. Therefore the Worker correctly returns billing unavailable and refuses checkout. The second gate is intentionally not enabled by this UI change.

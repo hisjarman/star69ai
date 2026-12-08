@@ -24,7 +24,7 @@ BEGIN SELECT RAISE(ABORT,'customer_minute_balance_limit_exceeded'); END;
 
 CREATE TRIGGER IF NOT EXISTS avr_minute_balance_cap_update
 BEFORE UPDATE OF available_seconds,reserved_seconds,disputed_seconds ON avr_minute_balances
-WHEN NEW.available_seconds+NEW.reserved_seconds
+WHEN NEW.available_seconds+NEW.reserved_seconds+NEW.disputed_seconds
  + MAX(COALESCE((SELECT included_seconds FROM avr_customer_minute_commitments WHERE customer_id=NEW.customer_id),0),COALESCE((SELECT plan_seconds FROM avr_customer_minute_commitments WHERE customer_id=NEW.customer_id),0))
  + COALESCE((SELECT pending_checkout_seconds FROM avr_customer_minute_commitments WHERE customer_id=NEW.customer_id),0)
  + COALESCE((SELECT pending_auto_topup_seconds FROM avr_customer_minute_commitments WHERE customer_id=NEW.customer_id),0)

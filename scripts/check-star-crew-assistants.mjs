@@ -20,10 +20,13 @@ for (const role of ["eli", "dex", "guardian", "relay"]) {
 assert.ok(route.includes("clerkUser(req,env)"), "assistant route authenticates the Clerk user");
 assert.ok(route.includes("customerFor(u,env)"), "assistant route resolves the signed-in customer workspace");
 assert.ok(route.includes("getCrewAssistantContext(env,c,role)"), "assistant context is loaded server-side for the current tenant");
-assert.ok(route.includes("env.AI.run("), "assistant route invokes the configured Workers AI binding");
+assert.ok(route.includes("runCrewAssistantInference(env,"), "assistant route uses the shared reliable inference wrapper");
 assert.ok(route.includes("env.PUBLIC_WRITE_LIMITER.limit("), "assistant requests use the existing Cloudflare per-customer rate limiter");
 assert.ok(route.indexOf("env.PUBLIC_WRITE_LIMITER.limit(")<route.indexOf("env.AI.run("), "rate limiting occurs before paid AI inference");
 assert.ok(route.includes("readOnly:true"), "assistant response is explicitly read-only");
+assert.ok(worker.includes('const primary=String(env.CREW_ASSISTANT_MODEL||"@cf/ibm-granite/granite-4.0-h-micro")'), "Crew assistants default to the tested low-cost instruction model");
+assert.ok(worker.includes('const fallback=String(env.CREW_ASSISTANT_FALLBACK_MODEL||"@cf/meta/llama-3.3-70b-instruct-fp8-fast")'), "Crew assistants have a tested fallback model");
+assert.ok(worker.includes("crewAssistantResponseText(output)"), "assistant responses are normalized across Workers AI response shapes");
 assert.ok(worker.includes("FROM avr_phone_number_orders WHERE customer_id=? AND status='active' AND purchased_number IS NOT NULL"), "Eli and Relay number counts use the tenant-scoped phone order ledger");
 assert.ok(!route.includes("INSERT INTO") && !route.includes("UPDATE "), "assistant route does not write customer data");
 assert.ok(client.includes('api("/api/client/crew/assistant"'), "client sends chat to the authenticated assistant endpoint");

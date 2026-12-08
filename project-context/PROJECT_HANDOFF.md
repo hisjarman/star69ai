@@ -4124,3 +4124,14 @@ PR #424 merged on `2026-12-06` with passing development validation, regression v
 - Navigation uses the existing delegated `data-page` handler and `showPage("overview")`; no route, auth, API, or billing logic is changed.
 - Stripe remains an internal fallback/current membership processor. PayPal Live credentials alone do not establish PayPal-ready recurring memberships, vault renewals, verified webhooks, or Minute Vault/auto-top-up.
 - Validation and deployment status to be appended after CI and release verification. Browser-based responsive/authenticated acceptance remains required if no real browser test is available.
+
+
+# PayPal signed webhook receiver — 2026-12-07 — IMPLEMENTED ON FEATURE BRANCH
+
+- Added the production route `POST https://star69ai.com/api/paypal/webhook` in `cloudflare/platform-worker.js`.
+- The receiver requires `PAYPAL_WEBHOOK_ID`, reads PayPal's five transmission signature headers, asks PayPal's `/v1/notifications/verify-webhook-signature` endpoint to verify the complete event, rejects anything other than `verification_status=SUCCESS`, and records verified event IDs in the existing `avr_webhook_events` table with provider-scoped duplicate protection.
+- Added `paypalWebhook` to the Worker's `/health` configuration flags; this reports only whether the ID is configured and never reveals its value.
+- Added `tests/paypal-webhook-verification.test.py` to assert signature verification, exact route registration and idempotent event recording.
+- Cloudflare production Worker secret `PAYPAL_WEBHOOK_ID` was installed and read-back verified separately. The secret value is not committed to Git.
+- Branch: `billing/paypal-vault-implementation-2026-12-08`. This change is not merged or deployed. Do not register the PayPal Live webhook or call the integration production-ready until the branch passes CI, is reviewed, and the deployed endpoint is tested with PayPal's webhook simulator.
+- Important scope boundary: this first receiver verifies and records notifications only. It deliberately does not mark setup fees paid, activate memberships, renew subscriptions, credit Minute Vault balances, or process refunds/reversals. Those actions require the remaining PayPal billing reconciliation/vault implementation; Stripe remains the current working membership processor and must remain intact.

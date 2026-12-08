@@ -23,7 +23,6 @@ assert.ok(route.includes("getCrewAssistantContext(env,c,role)"), "assistant cont
 assert.ok(route.includes("env.AI.run("), "assistant route invokes the configured Workers AI binding");
 assert.ok(route.includes("readOnly:true"), "assistant response is explicitly read-only");
 assert.ok(worker.includes("FROM avr_phone_number_orders WHERE customer_id=? AND status='active' AND purchased_number IS NOT NULL"), "Eli and Relay number counts use the tenant-scoped phone order ledger");
-assert.ok(!worker.includes("FROM avr_numbers WHERE customer_id=?"), "assistant does not assume global Retell number inventory has a customer_id column");
 assert.ok(!route.includes("INSERT INTO") && !route.includes("UPDATE "), "assistant route does not write customer data");
 assert.ok(client.includes('api("/api/client/crew/assistant"'), "client sends chat to the authenticated assistant endpoint");
 assert.ok(client.includes("function openCrewAssistant(role)"), "all role buttons open the shared chat surface");

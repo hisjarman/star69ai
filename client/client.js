@@ -250,16 +250,23 @@ function renderCalls(calls,defaultEmail=""){
    panel.hidden=false;if(overview)overview.hidden=false;if(addonPanel)addonPanel.hidden=false;
    if(legacyUsage)legacyUsage.hidden=true;if(legacyBilling)legacyBilling.hidden=true;if(flexPanel)flexPanel.hidden=true;
    const status=$("#cc-billing-status"),checkout=$("#cc-checkout"),message=$("#cc-checkout-status"),market=$("#customer-addon-marketplace-items");
-   const existingAgreement=!!state.legacyCustomer;
-   if(status){status.textContent=existingAgreement?"EXISTING AGREEMENT":"BILLING UNAVAILABLE";status.className="pill";}
+   const existingAgreement=!!state.legacyCustomer,loadFailed=!!state.error,gateNotice=$("#cc-billing-gate-notice"),purchasePanel=$("#cc-bundle-purchase"),autoTopupPanel=$("#cc-auto-topup-panel"),portal=$("#billing-portal"),callsToggle=$("#cc-calls-toggle");
+   if(status){status.textContent=loadFailed?"STATUS CHECK FAILED":existingAgreement?"LEGACY BILLING · REVIEW":"ACTIVATION PENDING";status.className="pill billing-gated";}
+   if(gateNotice){gateNotice.hidden=false;const heading=gateNotice.querySelector("h3"),copy=gateNotice.querySelector("p");if(heading)heading.textContent=loadFailed?"Billing status could not be loaded":existingAgreement?"Your existing billing agreement is preserved":"Billing activation is not complete";if(copy)copy.textContent=loadFailed?"We could not securely retrieve your billing information. No checkout or billing changes are available until this connection is restored. Refresh later or contact support.":existingAgreement?"Your existing agreement and payment history are being preserved. Retired plans are not available for new checkout; contact our Crew to review your current arrangement.":"Your account is safe. Self-service checkout is temporarily locked while Star69AI completes payment and account-verification checks. No new charge can be started from this dashboard.";}
+   if(purchasePanel)purchasePanel.hidden=true;if(autoTopupPanel)autoTopupPanel.hidden=true;
    if(checkout)checkout.disabled=true;
-   if(message)message.textContent=existingAgreement?"Your existing billing agreement is preserved. Retired plans are no longer sold here; contact Star69AI support to review a transition.":"Secure customer billing is temporarily unavailable. Your existing account and payment history are unchanged. Please contact Star69AI support.";
-   if(market)market.innerHTML='<div class="empty">Optional paid add-ons will appear here when they are priced, verified and published. Quote requests remain available in Upgrades &amp; add-ons.</div>';
+   if(portal&&!existingAgreement){portal.disabled=true;portal.title="Billing portal becomes available after your billing account is linked";}
+   if(callsToggle)callsToggle.hidden=true;
+   ["#cc-included-minutes","#cc-used-minutes","#cc-total-remaining","#cc-available-minutes","#cc-reserved-minutes"].forEach(id=>{const node=$(id);if(node)node.textContent="—"});
+   const membership=$("#cc-membership-name"),period=$("#cc-membership-period");if(membership)membership.textContent=existingAgreement?"Existing agreement":"Not connected";if(period)period.textContent="Contact support to verify account billing";
+   if(message)message.textContent=loadFailed?"Billing information could not be loaded. No payment action is available.":existingAgreement?"Your existing billing agreement is preserved. New plan or minute purchases are paused until our Crew reviews your account.":"Checkout is locked while the payment launch gate remains closed. No payment method or active membership is assumed.";
+   if(market)market.innerHTML='<div class="empty">Optional paid add-ons are not available until billing activation and catalog verification are complete. You can request custom work in Upgrades &amp; add-ons.</div>';
   };
   try{
    const data=await api("/api/client/billing/customer-controlled");
    if(!data.available){customerControlledBillingState=null;customerControlledCatalog=[];restoreLegacy(data);return}
    customerControlledBillingState=data;
+   const gateNotice=$("#cc-billing-gate-notice"),purchasePanel=$("#cc-bundle-purchase"),autoTopupPanel=$("#cc-auto-topup-panel"),portal=$("#billing-portal"),callsToggle=$("#cc-calls-toggle");if(gateNotice)gateNotice.hidden=true;if(purchasePanel)purchasePanel.hidden=false;if(autoTopupPanel)autoTopupPanel.hidden=false;if(portal){portal.disabled=false;portal.removeAttribute("title")}if(callsToggle)callsToggle.hidden=false;
    panel.hidden=false;if(overview)overview.hidden=false;if(addonPanel)addonPanel.hidden=false;
    if(legacyUsage)legacyUsage.hidden=true;if(legacyBilling)legacyBilling.hidden=true;if(flexPanel)flexPanel.hidden=true;
    const vault=data.minuteVault||{},availableSeconds=Math.max(0,Number(vault.availableSeconds||0)),reservedSeconds=Math.max(0,Number(vault.reservedSeconds||0)),includedAvailableSeconds=Math.max(0,Number(vault.includedAvailableSeconds||0)),includedReservedSeconds=Math.max(0,Number(vault.includedReservedSeconds||0)),disputedSeconds=Math.max(0,Number(vault.disputedSeconds||0));

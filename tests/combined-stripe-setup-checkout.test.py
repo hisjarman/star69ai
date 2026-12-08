@@ -22,7 +22,9 @@ assert '"payment_method_types[0]"' not in public_checkout  # Let Stripe apply en
 
 # Client-controlled first membership checkout uses the same combined invoice.
 controlled = worker[worker.index("async function createCustomerControlledCheckout"):worker.index("async function createCustomerControlledAddonCheckout")]
-assert "const setupFeeCents=membership&&Number(customer.setup_fee_paid)!==1?6969:0;" in controlled
+assert "const setupFeePaid=membership?await customerHasPaidSetupFee(env,customer):Number(customer.setup_fee_paid)===1;" in controlled
+assert "const setupFeeCents=membership&&!setupFeePaid?6969:0;" in controlled
+assert "async function customerHasPaidSetupFee(env,customer)" in worker
 assert "const initialDueNowCents=(membership?Number(membership.amount_cents||0):0)+setupFeeCents+bundleAmountCents;" in controlled
 assert 'params["line_items["+nextLineIndex+"][price_data][unit_amount]"]=String(setupFeeCents)' in controlled
 assert '"metadata[setup_fee_cents]":String(setupFeeCents)' in controlled

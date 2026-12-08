@@ -1,4 +1,6 @@
 const FLEX_RATE_CENTS_PER_MINUTE=49;
+const MAX_CUSTOMER_MINUTES=5000;
+const MAX_CUSTOMER_SECONDS=MAX_CUSTOMER_MINUTES*60;
 const DEFAULT_ORIGINS=["https://star69ai.com","https://www.star69ai.com","https://hisjarman.github.io"];
 const RETELL_INBOUND_DEMO_ALLOWLIST=new Map([["+14698193737","agent_cfad219b5d2d7a1708483e5a21"]]);
 // Require a second, explicit launch approval so a stale legacy flag cannot open billing.
@@ -316,6 +318,24 @@ async function customerControlledBalance(env,customerId){
  const row=await env.DB.prepare("SELECT available_seconds,reserved_seconds,disputed_seconds,lifetime_credited_seconds,lifetime_consumed_seconds,updated_at FROM avr_minute_balances WHERE customer_id=? LIMIT 1").bind(customerId).first();
  const included=await env.DB.prepare("SELECT COALESCE(SUM(available_seconds),0) AS available_seconds,COALESCE(SUM(reserved_seconds),0) AS reserved_seconds FROM avr_included_minute_periods WHERE customer_id=? AND status='active'").bind(customerId).first();
  return {availableSeconds:Math.max(0,Number(row?.available_seconds||0)),reservedSeconds:Math.max(0,Number(row?.reserved_seconds||0)),includedAvailableSeconds:Math.max(0,Number(included?.available_seconds||0)),includedReservedSeconds:Math.max(0,Number(included?.reserved_seconds||0)),includedNextGrantAt:nextGrantAt,disputedSeconds:Math.max(0,Number(row?.disputed_seconds||0)),lifetimeCreditedSeconds:Math.max(0,Number(row?.lifetime_credited_seconds||0)),lifetimeConsumedSeconds:Math.max(0,Number(row?.lifetime_consumed_seconds||0)),updatedAt:row?.updated_at||null};
+}
+async function customerMinuteCapacity(env,customerId,additionalMinutes=0,knownBalance=null){
+ const balance=knownBalance||await customerControlledBalance(env,customerId);
+ const profile=await customerControlledBillingProfile(env,customerId);
+ const now=new Date().toISOString();
+ const [plan,pending,auto]=await Promise.all([
+  profile?.membership_key?env.DB.prepare("SELECT minutes_granted FROM avr_billing_catalog WHERE catalog_key=? AND item_type='membership' LIMIT 1").bind(profile.membership_key).first():Promise.resolve(null),
+  env.DB.prepare("SELECT COALESCE(SUM(CAST(json_extract(price_snapshot_json,'$.bundle.totalMinutes') AS INTEGER)),0) AS bundle_minutes,COALESCE(SUM(CASE WHEN json_extract(price_snapshot_json,'$.membership.catalogKey') IS NOT NULL THEN COALESCE((SELECT minutes_granted FROM avr_billing_catalog WHERE catalog_key=json_extract(price_snapshot_json,'$.membership.catalogKey')),0) ELSE 0 END),0) AS membership_minutes FROM avr_billing_checkout_intents WHERE customer_id=? AND status='pending' AND (expires_at IS NULL OR expires_at>?)").bind(customerId,now).first(),
+  env.DB.prepare("SELECT COALESCE(SUM(total_minutes),0) AS minutes FROM avr_customer_auto_topup_attempts WHERE customer_id=? AND status IN ('pending','processing','requires_action')").bind(customerId).first()
+ ]);
+ const vaultSeconds=balance.availableSeconds+balance.reservedSeconds;
+ const includedSeconds=balance.includedAvailableSeconds+balance.includedReservedSeconds;
+ const planSeconds=Math.max(0,Number(plan?.minutes_granted||0))*60;
+ const committedSeconds=vaultSeconds+Math.max(includedSeconds,planSeconds)
+  +(Number(pending?.bundle_minutes||0)+Number(pending?.membership_minutes||0)+Number(auto?.minutes||0))*60;
+ const extra=Math.max(0,Math.ceil(Number(additionalMinutes||0)))*60;
+ if(!Number.isSafeInteger(extra)||committedSeconds+extra>MAX_CUSTOMER_SECONDS)throw Error("customer_minute_balance_limit_exceeded");
+ return {limitMinutes:MAX_CUSTOMER_MINUTES,committedMinutes:Math.ceil(committedSeconds/60),remainingMinutes:Math.max(0,Math.floor((MAX_CUSTOMER_SECONDS-committedSeconds)/60))};
 }
 async function releaseCustomerControlledReservation(env,callId,status="released"){
  const row=await env.DB.prepare("SELECT customer_id,reserved_seconds,included_period_id,included_reserved_seconds,bundle_reserved_seconds,courtesy_period_key,courtesy_reserved_seconds FROM avr_minute_reservations WHERE call_id=? AND status='reserved' LIMIT 1").bind(callId).first();
@@ -991,7 +1011,7 @@ async function createCustomerControlledCheckout(user,customer,p,env){
  if(!customerControlledBillingEnabled(env))throw Error("customer_controlled_billing_not_enabled");
  if(p.termsAccepted!==true||p.billingAuthorizationAccepted!==true)throw Error("billing_consent_required");
  const requestedBundleMinutes=p.bundleMinutes===undefined||p.bundleMinutes===null||p.bundleMinutes===""?0:Number(p.bundleMinutes);
- if(requestedBundleMinutes!==0&&(!Number.isInteger(requestedBundleMinutes)||requestedBundleMinutes<1||requestedBundleMinutes>10000))throw Error("custom_topup_minutes_must_be_1_to_10000");
+ if(requestedBundleMinutes!==0&&(!Number.isSafeInteger(requestedBundleMinutes)||requestedBundleMinutes<1))throw Error("custom_topup_minutes_must_be_positive_safe_integer");
  const bundleKey=requestedBundleMinutes>0?"custom_minutes":String(p.bundleKey||"").trim(),bundleMode=String(p.bundlePurchaseMode||"one_time").trim();
  if(bundleMode!=="one_time")throw Error("recurring_minute_bundles_not_offered");
  const profile=await customerControlledBillingProfile(env,customer.id),hasControlledMembership=profile?.billing_model==="customer_controlled_v1"&&customerControlledMembershipActive(profile),canceledControlled=profile?.billing_model==="customer_controlled_v1"&&profile.service_status==="canceled",deferredBillingStart=!Boolean(profile?.went_live_at||customer.went_live_at),nowIso=new Date().toISOString();
@@ -1051,6 +1071,8 @@ async function createCustomerControlledCheckout(user,customer,p,env){
  const intentId=crypto.randomUUID(),now=new Date().toISOString(),checkoutExpiresAt=new Date(Date.now()+23*60*60*1000).toISOString(),checkoutExpiresEpoch=Math.floor(Date.now()/1000)+23*60*60,termsVersion=String(env.CUSTOMER_CONTROLLED_TERMS_VERSION||"customer-controlled-draft-v1");
  const setupFeeCents=membership&&Number(customer.setup_fee_paid)!==1?6969:0;
  const baseBundleMinutes=bundle?(requestedBundleMinutes||Number(bundle.minutes_granted||0)):0,bonusBundleMinutes=baseBundleMinutes>=600?Math.floor(baseBundleMinutes*0.10):0,totalBundleMinutes=baseBundleMinutes+bonusBundleMinutes,bundleAmountCents=bundle?(requestedBundleMinutes>0?baseBundleMinutes*Number(bundle.amount_cents||0):Number(bundle.amount_cents||0)):0;
+ if(!Number.isSafeInteger(bundleAmountCents))throw Error("minute_purchase_amount_out_of_range");
+ await customerMinuteCapacity(env,customer.id,totalBundleMinutes+(membership?Number(membership.minutes_granted||0):0));
  const initialDueNowCents=(membership?Number(membership.amount_cents||0):0)+setupFeeCents+bundleAmountCents;
  const membershipSnapshot=membership?{catalogKey:membership.catalog_key,productId:membership.stripe_product_id,priceId:membership.stripe_price_id,amountCents:Number(membership.amount_cents),currency:membership.currency,intervalUnit:membership.interval_unit,intervalCount:Number(membership.interval_count),setupFeeCents,deferredBillingStart}:null;
  const bundleSnapshot=bundle?{catalogKey:bundle.catalog_key,productId:bundle.stripe_product_id,priceId:bundle.stripe_price_id,amountCents:bundleAmountCents,currency:bundle.currency,minutesGranted:baseBundleMinutes,bonusMinutes:bonusBundleMinutes,totalMinutes:totalBundleMinutes,billingType:bundle.billing_type}:null;
@@ -1228,6 +1250,7 @@ async function processCustomerAutoTopup(env,customerId,trigger="balance_low"){
  const baseMinutes=Math.floor(Number(catalog.minutes_granted||0));
  if(![100,300,600].includes(baseMinutes))return {attempted:false,reason:"topup_package_invalid"};
  const bonusMinutes=baseMinutes>=600?Math.floor(baseMinutes*0.10):0,totalMinutes=baseMinutes+bonusMinutes,amountCents=baseMinutes*33;
+ try{await customerMinuteCapacity(env,customerId,totalMinutes)}catch(error){if(error?.message==="customer_minute_balance_limit_exceeded")return {attempted:false,reason:"minute_balance_limit_reached"};throw error;}
  const monthKey=new Date().toISOString().slice(0,7),monthlyLimit=Math.max(0,Number(settings.monthly_limit_cents||0));
  const currentSpent=settings.current_month_key===monthKey?Number(settings.current_month_spent_cents||0):0;
  if(currentSpent+amountCents>monthlyLimit)return {attempted:false,reason:"monthly_limit_reached"};

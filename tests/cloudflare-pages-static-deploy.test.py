@@ -32,9 +32,17 @@ class CloudflarePagesStaticSiteTests(unittest.TestCase):
         client_css = (ROOT / "client/mission-control-command-refit.css").read_text(encoding="utf-8")
         home_html = (ROOT / "index.html").read_text(encoding="utf-8")
 
-        self.assertIn('class="client-home-tab"', client_html)
+        self.assertNotIn('class="client-home-tab"', client_html,
+                         "The redundant top-header Mission Control button must stay removed")
+        self.assertEqual(client_html.count('class="client-nav-item client-nav-home"'), 1,
+                         "Keep exactly one sidebar Mission Control home control")
         self.assertIn('data-page="overview"', client_html)
-        self.assertIn('class="client-nav-item client-nav-home"', client_html)
+        self.assertIn('id="preview-dashboard"', client_html)
+        self.assertIn('id="preview-app"', client_html)
+        self.assertIn('data-preview-page="billing"', client_html)
+        self.assertIn('document.querySelectorAll("[data-preview-page]")', client_js)
+        self.assertIn(".client-preview-shell", client_css)
+        self.assertIn("cc-billing-metrics{display:grid", client_css)
         self.assertIn('document.querySelectorAll("[data-page]")', client_js)
         self.assertIn('src="/assets/main_logo.webp"', client_html)
         self.assertIn('src="/assets/main_logo.webp"', (ROOT / "site-header.js").read_text(encoding="utf-8"))

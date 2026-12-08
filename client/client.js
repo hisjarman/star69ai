@@ -264,7 +264,7 @@ function renderCalls(calls,defaultEmail=""){
    if(legacyUsage)legacyUsage.hidden=true;if(legacyBilling)legacyBilling.hidden=true;if(flexPanel)flexPanel.hidden=true;
    const vault=data.minuteVault||{},availableSeconds=Math.max(0,Number(vault.availableSeconds||0)),reservedSeconds=Math.max(0,Number(vault.reservedSeconds||0)),includedAvailableSeconds=Math.max(0,Number(vault.includedAvailableSeconds||0)),includedReservedSeconds=Math.max(0,Number(vault.includedReservedSeconds||0)),disputedSeconds=Math.max(0,Number(vault.disputedSeconds||0));
    const minutes=(availableSeconds/60).toFixed(2),reserved=(reservedSeconds/60).toFixed(2);
-   $("#cc-available-minutes").textContent=minutes;$("#cc-reserved-minutes").textContent=reserved;$("#cc-overview-minutes").textContent=minutes;$("#cc-included-minutes").textContent=(includedAvailableSeconds/60).toFixed(2);$("#cc-included-reset").textContent=vault.includedNextGrantAt?"Included minutes expire "+fmtDate(vault.includedNextGrantAt):"Included minutes expire at the end of the paid period";
+   $("#cc-available-minutes").textContent=minutes;$("#cc-reserved-minutes").textContent=reserved;$("#cc-overview-minutes").textContent=minutes;$("#cc-included-minutes").textContent=(includedAvailableSeconds/60).toFixed(2);$("#cc-included-reset").textContent=vault.includedNextGrantAt?"Monthly included minutes reset on "+fmtDate(vault.includedNextGrantAt)+"; unused minutes do not roll over":"Monthly included minutes reset at renewal; unused minutes do not roll over";
    const membership=data.membership||null,membershipStatus=membership?.status||"not started",activeMembership=!!membership&&["active","trialing"].includes(membership.status)&&data.serviceStatus==="active",pendingMembership=!!membership&&membership.status!=="canceled"&&!activeMembership,setupFeePaid=data.setupFeePaid===true,setupPaymentAvailable=data.setupPaymentAvailable===true;
    if(legacyOnboarding)legacyOnboarding.hidden=setupFeePaid;
    const setupButton=$("#cc-pay-setup-fee");if(setupButton){setupButton.hidden=true;setupButton.disabled=true}
@@ -662,6 +662,10 @@ function renderAgentRequests(items){
   }catch(e){note(e.message,true)}
  }
  document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
+ const previewRoot=$("#preview-app");
+ $("#preview-dashboard")?.addEventListener("click",()=>{$("#auth").classList.add("hidden");$("#app").classList.add("hidden");previewRoot?.classList.remove("hidden");$("#session-pill").textContent="Preview mode";});
+ $("#preview-exit")?.addEventListener("click",()=>{previewRoot?.classList.add("hidden");$("#auth").classList.remove("hidden");$("#session-pill").textContent=clerk?.isSignedIn?"Signed in":"Signed out";});
+ document.querySelectorAll("[data-preview-page]").forEach(button=>button.addEventListener("click",()=>{const page=button.dataset.previewPage;document.querySelectorAll("[data-preview-page]").forEach(item=>{const active=item===button;item.classList.toggle("active",active);if(active)item.setAttribute("aria-current","page");else item.removeAttribute("aria-current")});document.querySelectorAll("[data-preview-panel]").forEach(panel=>{const active=panel.dataset.previewPanel===page;panel.hidden=!active;panel.classList.toggle("active",active)});}));
  $("#crew-ask-eli")?.addEventListener("click",()=>openCrewAssistant("eli"));
  
  const crewProfiles={

@@ -1,8 +1,9 @@
 const FLEX_RATE_CENTS_PER_MINUTE=49;
 const DEFAULT_ORIGINS=["https://star69ai.com","https://www.star69ai.com","https://hisjarman.github.io"];
 const RETELL_INBOUND_DEMO_ALLOWLIST=new Map([["+14698193737","agent_cfad219b5d2d7a1708483e5a21"]]);
-// Require a second, explicit launch approval so a stale legacy flag cannot open billing.
-const customerControlledBillingEnabled=env=>env.CUSTOMER_CONTROLLED_BILLING_ENABLED==="true"&&env.CUSTOMER_CONTROLLED_BILLING_LAUNCH_APPROVED==="true";
+// Membership checkout is independently approved; optional paid extras require a separate approval.
+const customerControlledMembershipEnabled=env=>env.CUSTOMER_CONTROLLED_BILLING_ENABLED==="true"&&env.CUSTOMER_CONTROLLED_BILLING_LAUNCH_APPROVED==="true";
+const customerControlledBillingEnabled=env=>customerControlledMembershipEnabled(env)&&env.CUSTOMER_CONTROLLED_EXTRAS_LAUNCH_APPROVED==="true";
 let jwksCache={expires:0,keys:[]};
 const json=(data,status=200,origin,env)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer","Vary":"Origin",...(origin&&origins(env).includes(origin)?{"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"GET, POST, PUT, PATCH, DELETE, OPTIONS","Access-Control-Allow-Headers":"Authorization, Content-Type, Accept, Stripe-Signature, X-Retell-Signature","Access-Control-Max-Age":"86400"}:{})}});
 function origins(env){return (env.ALLOWED_ORIGINS||DEFAULT_ORIGINS.join(",")).split(",").map(x=>x.trim()).filter(Boolean)}
@@ -160,8 +161,19 @@ async function forfeitMinuteVault(env,customerId,reason,detail={}){
 async function customerControlledBillingProfile(env,customerId){
  return await env.DB.prepare("SELECT p.*,c.account_lifecycle_status,c.went_live_at,m.membership_id,m.membership_key,CASE WHEN pt.status='active' AND pt.ends_at>strftime('%Y-%m-%dT%H:%M:%fZ','now') THEN 'active' WHEN pt.status IN ('expired','refunded','disputed','canceled') THEN 'canceled' ELSE m.status END AS membership_status,m.stripe_subscription_id,COALESCE(pt.starts_at,m.current_period_start) AS current_period_start,COALESCE(pt.ends_at,m.current_period_end) AS current_period_end,m.interval_unit,COALESCE(pt.prepaid_months,m.interval_count) AS interval_count,pt.status AS prepaid_term_status,pt.payment_provider AS membership_payment_provider FROM avr_customer_billing_profiles p JOIN avr_customers c ON c.id=p.customer_id LEFT JOIN avr_customer_memberships m ON m.customer_id=p.customer_id AND m.status IN ('pending','incomplete','active','trialing','past_due','unpaid','paused') LEFT JOIN avr_prepaid_membership_terms pt ON pt.membership_id=m.membership_id WHERE p.customer_id=? LIMIT 1").bind(customerId).first();
 }
+async function customerHasPaidSetupFee(env,customer){
+ if(Number(customer?.setup_fee_paid)===1)return true;
+ const customerId=customer?.id;
+ if(!customerId)return false;
+ const [onboarding,invoice,payment]=await Promise.all([
+  env.DB.prepare("SELECT id FROM avr_paid_onboardings WHERE customer_id=? AND setup_status='paid' AND (paypal_capture_id IS NOT NULL OR stripe_session_id IS NOT NULL) LIMIT 1").bind(customerId).first(),
+  env.DB.prepare("SELECT id FROM avr_setup_invoices WHERE customer_id=? AND status='paid' AND amount_due_cents IN (6900,6969) LIMIT 1").bind(customerId).first(),
+  env.DB.prepare("SELECT payment_id FROM avr_customer_setup_fee_payments WHERE customer_id=? AND status='paid' LIMIT 1").bind(customerId).first()
+ ]);
+ return !!(onboarding||invoice||payment);
+}
 async function ensureCustomerControlledSubscriptionLinked(env,subscriptionId,stripeCustomerId){
- if(!customerControlledBillingEnabled(env)||!subscriptionId)return null;
+ if(!customerControlledMembershipEnabled(env)||!subscriptionId)return null;
  const subscription=await stripeRequest(env,"subscriptions/"+encodeURIComponent(subscriptionId),{},"GET");
  const metadata=subscription?.metadata||{};
  if(metadata.pricing_model_version!=="customer_controlled_v1"||!metadata.avr_customer_id)return null;
@@ -988,11 +1000,12 @@ async function customerEligibleForCustomerControlledBilling(env,customer){
 async function createCustomerControlledCheckout(user,customer,p,env){
  await assertCustomerNotDeleting(env,customer);
  if(!await customerEligibleForCustomerControlledBilling(env,customer))throw Error("active_customer_account_required");
- if(!customerControlledBillingEnabled(env))throw Error("customer_controlled_billing_not_enabled");
+ if(!customerControlledMembershipEnabled(env))throw Error("customer_controlled_billing_not_enabled");
  if(p.termsAccepted!==true||p.billingAuthorizationAccepted!==true)throw Error("billing_consent_required");
  const requestedBundleMinutes=p.bundleMinutes===undefined||p.bundleMinutes===null||p.bundleMinutes===""?0:Number(p.bundleMinutes);
  if(requestedBundleMinutes!==0&&(!Number.isInteger(requestedBundleMinutes)||requestedBundleMinutes<1||requestedBundleMinutes>10000))throw Error("custom_topup_minutes_must_be_1_to_10000");
  const bundleKey=requestedBundleMinutes>0?"custom_minutes":String(p.bundleKey||"").trim(),bundleMode=String(p.bundlePurchaseMode||"one_time").trim();
+ if(bundleKey&&!customerControlledBillingEnabled(env))throw Error("minute_purchases_not_available_yet");
  if(bundleMode!=="one_time")throw Error("recurring_minute_bundles_not_offered");
  const profile=await customerControlledBillingProfile(env,customer.id),hasControlledMembership=profile?.billing_model==="customer_controlled_v1"&&customerControlledMembershipActive(profile),canceledControlled=profile?.billing_model==="customer_controlled_v1"&&profile.service_status==="canceled",deferredBillingStart=!Boolean(profile?.went_live_at||customer.went_live_at),nowIso=new Date().toISOString();
  await env.DB.prepare("UPDATE avr_billing_checkout_intents SET status='expired',updated_at=? WHERE customer_id=? AND status='pending' AND expires_at<=?").bind(nowIso,customer.id,nowIso).run();
@@ -1049,7 +1062,8 @@ async function createCustomerControlledCheckout(user,customer,p,env){
   await env.DB.prepare("UPDATE avr_customers SET stripe_customer_id=?,updated_at=? WHERE id=?").bind(stripeCustomer,new Date().toISOString(),customer.id).run();
  }
  const intentId=crypto.randomUUID(),now=new Date().toISOString(),checkoutExpiresAt=new Date(Date.now()+23*60*60*1000).toISOString(),checkoutExpiresEpoch=Math.floor(Date.now()/1000)+23*60*60,termsVersion=String(env.CUSTOMER_CONTROLLED_TERMS_VERSION||"customer-controlled-draft-v1");
- const setupFeeCents=membership&&Number(customer.setup_fee_paid)!==1?6969:0;
+ const setupFeePaid=membership?await customerHasPaidSetupFee(env,customer):Number(customer.setup_fee_paid)===1;
+ const setupFeeCents=membership&&!setupFeePaid?6969:0;
  const baseBundleMinutes=bundle?(requestedBundleMinutes||Number(bundle.minutes_granted||0)):0,bonusBundleMinutes=baseBundleMinutes>=600?Math.floor(baseBundleMinutes*0.10):0,totalBundleMinutes=baseBundleMinutes+bonusBundleMinutes,bundleAmountCents=bundle?(requestedBundleMinutes>0?baseBundleMinutes*Number(bundle.amount_cents||0):Number(bundle.amount_cents||0)):0;
  const initialDueNowCents=(membership?Number(membership.amount_cents||0):0)+setupFeeCents+bundleAmountCents;
  const membershipSnapshot=membership?{catalogKey:membership.catalog_key,productId:membership.stripe_product_id,priceId:membership.stripe_price_id,amountCents:Number(membership.amount_cents),currency:membership.currency,intervalUnit:membership.interval_unit,intervalCount:Number(membership.interval_count),setupFeeCents,deferredBillingStart}:null;
@@ -1490,12 +1504,12 @@ async function stripeWebhook(req,env){const raw=await req.text(),sig=req.headers
   if(!(retryRows.results||[]).length)await env.DB.prepare("UPDATE avr_customers SET overage_payment_status='active',updated_at=? WHERE stripe_customer_id=?").bind(new Date().toISOString(),stripeCustomer).run();
   for(const row of (retryRows.results||[])){try{await stripeRequest(env,"invoices/"+encodeURIComponent(row.stripe_invoice_id)+"/pay",{payment_method:pm,off_session:true},"POST","avr-overage-retry-"+row.id+"-"+pm);await env.DB.prepare("UPDATE avr_overage_billing_ledger SET status='invoiced',failure_reason=NULL,updated_at=? WHERE id=?").bind(new Date().toISOString(),row.id).run();}catch(e){console.error("overage_invoice_retry_failed",row.id,e.message)}}
  }
- if((ev.type==="invoice.paid"||ev.type==="invoice.payment_succeeded")&&stripeCustomer&&customerControlledBillingEnabled(env)){
+ if((ev.type==="invoice.paid"||ev.type==="invoice.payment_succeeded")&&stripeCustomer&&customerControlledMembershipEnabled(env)){
   const controlledCustomer=await env.DB.prepare("SELECT id FROM avr_customers WHERE stripe_customer_id=? LIMIT 1").bind(stripeCustomer).first();
   if(controlledCustomer){
    const cid=controlledCustomer.id,rawSubscriptionId=o.subscription||o.parent?.subscription_details?.subscription||null,subscriptionId=typeof rawSubscriptionId==="string"?rawSubscriptionId:rawSubscriptionId?.id||null;
    let profile=await customerControlledBillingProfile(env,cid);
-   if(customerControlledBillingEnabled(env)&&subscriptionId&&(!profile||profile.billing_model!=="customer_controlled_v1"||!profile.membership_status)){
+   if(customerControlledMembershipEnabled(env)&&subscriptionId&&(!profile||profile.billing_model!=="customer_controlled_v1"||!profile.membership_status)){
     await ensureCustomerControlledSubscriptionLinked(env,subscriptionId,stripeCustomer);
     profile=await customerControlledBillingProfile(env,cid);
    }
@@ -1537,8 +1551,8 @@ async function stripeWebhook(req,env){const raw=await req.text(),sig=req.headers
   for(const line of (o.lines?.data||[])){const ledgerId=line.metadata?.avr_overage_ledger_id;if(ledgerId){await env.DB.prepare("UPDATE avr_overage_billing_ledger SET status='paid',stripe_invoice_id=?,updated_at=? WHERE id=?").bind(o.id,new Date().toISOString(),ledgerId).run();await env.DB.prepare("UPDATE avr_customers SET overage_payment_status='active',updated_at=? WHERE stripe_customer_id=?").bind(new Date().toISOString(),stripeCustomer).run();}}
   const customer=await env.DB.prepare("SELECT id,email,affiliate_partner_id,promo_code,stripe_subscription_id FROM avr_customers WHERE stripe_customer_id=? LIMIT 1").bind(stripeCustomer).first();
   const rawCommissionSubId=o.subscription||o.parent?.subscription_details?.subscription||null,commissionSubId=typeof rawCommissionSubId==="string"?rawCommissionSubId:rawCommissionSubId?.id||null;
-  let controlledProfile=customer&&customerControlledBillingEnabled(env)?await customerControlledBillingProfile(env,customer.id):null;
-  if(customer&&customerControlledBillingEnabled(env)&&commissionSubId&&(!controlledProfile||controlledProfile.billing_model!=="customer_controlled_v1"||!controlledProfile.membership_status)){
+  let controlledProfile=customer&&customerControlledMembershipEnabled(env)?await customerControlledBillingProfile(env,customer.id):null;
+  if(customer&&customerControlledMembershipEnabled(env)&&commissionSubId&&(!controlledProfile||controlledProfile.billing_model!=="customer_controlled_v1"||!controlledProfile.membership_status)){
    await ensureCustomerControlledSubscriptionLinked(env,commissionSubId,stripeCustomer);
    controlledProfile=await customerControlledBillingProfile(env,customer.id);
   }
@@ -1854,7 +1868,7 @@ async function retellInboundWebhook(req,env){
  if(screening.blocked)return {call_inbound:{reject:true}};
  const controlledProfile=await customerControlledBillingProfile(env,customer.id);
  if(controlledProfile?.billing_model==="customer_controlled_v1"){
-  if(!customerControlledBillingEnabled(env)||controlledProfile.service_status!=="active"||!customerControlledMembershipActive(controlledProfile)||Number(controlledProfile.calls_enabled)!==1)return {call_inbound:{reject:true}};
+  if(!customerControlledMembershipEnabled(env)||controlledProfile.service_status!=="active"||!customerControlledMembershipActive(controlledProfile)||Number(controlledProfile.calls_enabled)!==1)return {call_inbound:{reject:true}};
   const maxCallDurationMs=Math.max(60000,Math.min(3600000,Number(shieldSettings.maxCallDurationMinutes||15)*60000));
   const reservedMs=await reserveCustomerControlledCall(env,customer.id,callId,maxCallDurationMs);
   if(reservedMs<60000)return {call_inbound:{reject:true}};
@@ -2027,7 +2041,7 @@ async function writeCrewTaskEvent(env,taskId,customerId,eventType,actorId,detail
 async function route(req,env){
  const url=new URL(req.url),path=url.pathname,origin=req.headers.get("Origin");
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers:{"Access-Control-Allow-Origin":origin&&origins(env).includes(origin)?origin:"null","Access-Control-Allow-Methods":"GET, POST, PUT, PATCH, DELETE, OPTIONS","Access-Control-Allow-Headers":"Authorization, Content-Type, Accept, Stripe-Signature, X-Retell-Signature","Access-Control-Max-Age":"86400","Vary":"Origin"}});
- if(path==="/health")return json({ok:true,service:"avr-platform-api",version:"1.0.0",stripe:!!env.STRIPE_SECRET_KEY,stripeMode:!env.STRIPE_SECRET_KEY?"unconfigured":/^(sk|rk)_test_/.test(String(env.STRIPE_SECRET_KEY))?"test":"live",customerControlledBilling:customerControlledBillingEnabled(env),paypal:!!env.PAYPAL_CLIENT_ID&&!!env.PAYPAL_CLIENT_SECRET,paypalWebhook:!!env.PAYPAL_WEBHOOK_ID,paypalMode:!env.PAYPAL_CLIENT_ID?"unconfigured":env.PAYPAL_MODE==="sandbox"?"sandbox":"live",retell:!!env.RETELL_API_KEY,flexWalletProtection:env.PAYG_INGRESS_GATE_ENABLED==="true"},200,origin,env);
+ if(path==="/health")return json({ok:true,service:"avr-platform-api",version:"1.0.0",stripe:!!env.STRIPE_SECRET_KEY,stripeMode:!env.STRIPE_SECRET_KEY?"unconfigured":/^(sk|rk)_test_/.test(String(env.STRIPE_SECRET_KEY))?"test":"live",customerControlledBilling:customerControlledMembershipEnabled(env),customerControlledExtras:customerControlledBillingEnabled(env),paypal:!!env.PAYPAL_CLIENT_ID&&!!env.PAYPAL_CLIENT_SECRET,paypalWebhook:!!env.PAYPAL_WEBHOOK_ID,paypalMode:!env.PAYPAL_CLIENT_ID?"unconfigured":env.PAYPAL_MODE==="sandbox"?"sandbox":"live",retell:!!env.RETELL_API_KEY,flexWalletProtection:env.PAYG_INGRESS_GATE_ENABLED==="true"},200,origin,env);
  if(path==="/webhooks/stripe"&&req.method==="POST"){try{return json(await stripeWebhook(req,env),200,origin,env)}catch(e){console.error("stripe_webhook",e.message);await recordSecurityEvent(env,req,e);return json({error:e.message},400,origin,env)}}
  if(path==="/api/paypal/webhook"&&req.method==="POST"){try{return json(await paypalWebhook(req,env),200,origin,env)}catch(e){console.error("paypal_webhook",e.message);await recordSecurityEvent(env,req,e);return json({error:e.message},400,origin,env)}}
  if(path==="/webhooks/retell/inbound"&&req.method==="POST"){try{return json(await retellInboundWebhook(req,env),200,origin,env)}catch(e){console.error("retell_inbound_webhook_fail_closed",e.message);await recordSecurityEvent(env,req,e);return json({call_inbound:{reject:true}},200,origin,env)}}
@@ -2505,13 +2519,15 @@ async function route(req,env){
   }
   if(path==="/api/client/billing/customer-controlled/catalog"&&req.method==="GET"){
    const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);
-   if(!await customerEligibleForCustomerControlledBilling(env,c)||!customerControlledBillingEnabled(env))return json({available:false,items:[]},200,origin,env);
-   const rows=await env.DB.prepare("SELECT catalog_key,item_type,display_name,description,billing_type,amount_cents,currency,minutes_granted,interval_unit,interval_count,sort_order FROM avr_billing_catalog WHERE status='active' AND is_public=1 AND (item_type='membership' OR (item_type='minute_bundle' AND billing_type='one_time') OR (item_type='recurring_addon' AND billing_type='recurring')) ORDER BY sort_order").all();
-   return json({available:(rows.results||[]).length>0,items:rows.results||[]},200,origin,env);
+   if(!await customerEligibleForCustomerControlledBilling(env,c)||!customerControlledMembershipEnabled(env))return json({available:false,extrasAvailable:false,items:[]},200,origin,env);
+   const extrasAvailable=customerControlledBillingEnabled(env);
+   const rows=await env.DB.prepare("SELECT catalog_key,item_type,display_name,description,billing_type,amount_cents,currency,minutes_granted,interval_unit,interval_count,sort_order FROM avr_billing_catalog WHERE status='active' AND is_public=1 AND (item_type='membership' OR (?=1 AND ((item_type='minute_bundle' AND billing_type='one_time') OR (item_type='recurring_addon' AND billing_type='recurring')))) ORDER BY sort_order").bind(extrasAvailable?1:0).all();
+   return json({available:(rows.results||[]).some(item=>item.item_type==="membership"),extrasAvailable,minutePurchasesAvailable:extrasAvailable,addonsAvailable:extrasAvailable,items:rows.results||[]},200,origin,env);
   }
   if(path==="/api/client/billing/customer-controlled"&&req.method==="GET"){
    const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);
-   if(!await customerEligibleForCustomerControlledBilling(env,c)||!customerControlledBillingEnabled(env))return json({available:false,billingModel:"customer_controlled_v1",launchStatus:"account_or_billing_not_eligible"},200,origin,env);
+   if(!await customerEligibleForCustomerControlledBilling(env,c)||!customerControlledMembershipEnabled(env))return json({available:false,billingModel:"customer_controlled_v1",launchStatus:"account_or_billing_not_eligible",extrasAvailable:false},200,origin,env);
+   const extrasAvailable=customerControlledBillingEnabled(env);
    const [profile,setupPayment,setupInvoice,customerSetupPayment,pendingSetupOnboarding]=await Promise.all([
     customerControlledBillingProfile(env,c.id),
     env.DB.prepare("SELECT id FROM avr_paid_onboardings WHERE customer_id=? AND paypal_order_purpose='setup_fee' AND setup_status='paid' AND paypal_capture_id IS NOT NULL ORDER BY updated_at DESC LIMIT 1").bind(c.id).first(),
@@ -2524,7 +2540,7 @@ async function route(req,env){
    if(!profile||profile.billing_model!=="customer_controlled_v1"){
     const legacyCustomer=!!(c.plan_key||c.stripe_subscription_id||isFlexCustomer(c));
     if(legacyCustomer)return json({available:false,legacyCustomer:true,billingModel:"legacy_v1"},200,origin,env);
-    return json({available:true,enrolled:false,billingModel:"customer_controlled_v1",serviceStatus:"not_started",accountLifecycleStatus:c.account_lifecycle_status||"onboarding",wentLiveAt:c.went_live_at||null,callsEnabled:false,overageEnabled:false,overageCapCents:0,autoBundleRenewalEnabled:false,setupFeePaid,setupPaymentAvailable,membership:null,minuteVault:{availableSeconds:0,reservedSeconds:0,includedAvailableSeconds:0,includedReservedSeconds:0,includedNextGrantAt:null,disputedSeconds:0,availableMinutes:0,reservedMinutes:0,lifetimeCreditedSeconds:0,lifetimeConsumedSeconds:0,updatedAt:null},purchases:[],ledger:[],addons:[],canReceiveCalls:false},200,origin,env);
+    return json({available:true,enrolled:false,billingModel:"customer_controlled_v1",extrasAvailable,minutePurchasesAvailable:extrasAvailable,addonsAvailable:extrasAvailable,serviceStatus:"not_started",accountLifecycleStatus:c.account_lifecycle_status||"onboarding",wentLiveAt:c.went_live_at||null,callsEnabled:false,overageEnabled:false,overageCapCents:0,autoBundleRenewalEnabled:false,setupFeePaid,setupPaymentAvailable,membership:null,minuteVault:{availableSeconds:0,reservedSeconds:0,includedAvailableSeconds:0,includedReservedSeconds:0,includedNextGrantAt:null,disputedSeconds:0,availableMinutes:0,reservedMinutes:0,lifetimeCreditedSeconds:0,lifetimeConsumedSeconds:0,updatedAt:null},purchases:[],ledger:[],addons:[],canReceiveCalls:false},200,origin,env);
    }
    await expireCustomerControlledReservations(env,c.id);
    const [balance,purchases,ledger,addons]=await Promise.all([
@@ -2534,11 +2550,11 @@ async function route(req,env){
     env.DB.prepare("SELECT catalog_key,status,quantity,usage_cap,current_period_end,activated_at,canceled_at FROM avr_customer_addon_entitlements WHERE customer_id=? ORDER BY created_at DESC LIMIT 100").bind(c.id).all()
    ]);
    const membership=profile.membership_id?{key:profile.membership_key,status:profile.membership_status,currentPeriodEnd:profile.current_period_end}:null;
-   return json({available:true,billingModel:profile.billing_model,serviceStatus:profile.service_status,accountLifecycleStatus:profile.account_lifecycle_status,wentLiveAt:profile.went_live_at||null,callsEnabled:Number(profile.calls_enabled)===1,overageEnabled:false,overageCapCents:0,autoBundleRenewalEnabled:false,setupFeePaid,setupPaymentAvailable,membership,minuteVault:{availableSeconds:balance.availableSeconds,reservedSeconds:balance.reservedSeconds,includedAvailableSeconds:balance.includedAvailableSeconds,includedReservedSeconds:balance.includedReservedSeconds,includedNextGrantAt:balance.includedNextGrantAt,disputedSeconds:balance.disputedSeconds,availableMinutes:Math.round(balance.availableSeconds/60*100)/100,reservedMinutes:Math.round(balance.reservedSeconds/60*100)/100,lifetimeCreditedSeconds:balance.lifetimeCreditedSeconds,lifetimeConsumedSeconds:balance.lifetimeConsumedSeconds,updatedAt:balance.updatedAt},purchases:purchases.results||[],ledger:ledger.results||[],addons:addons.results||[],canReceiveCalls:customerControlledMembershipActive(profile)&&profile.service_status==="active"&&Number(profile.calls_enabled)===1&&(balance.availableSeconds+balance.includedAvailableSeconds)>0&&balance.disputedSeconds===0},200,origin,env);
+   return json({available:true,billingModel:profile.billing_model,extrasAvailable,minutePurchasesAvailable:extrasAvailable,addonsAvailable:extrasAvailable,serviceStatus:profile.service_status,accountLifecycleStatus:profile.account_lifecycle_status,wentLiveAt:profile.went_live_at||null,callsEnabled:Number(profile.calls_enabled)===1,overageEnabled:false,overageCapCents:0,autoBundleRenewalEnabled:false,setupFeePaid,setupPaymentAvailable,membership,minuteVault:{availableSeconds:balance.availableSeconds,reservedSeconds:balance.reservedSeconds,includedAvailableSeconds:balance.includedAvailableSeconds,includedReservedSeconds:balance.includedReservedSeconds,includedNextGrantAt:balance.includedNextGrantAt,disputedSeconds:balance.disputedSeconds,availableMinutes:Math.round(balance.availableSeconds/60*100)/100,reservedMinutes:Math.round(balance.reservedSeconds/60*100)/100,lifetimeCreditedSeconds:balance.lifetimeCreditedSeconds,lifetimeConsumedSeconds:balance.lifetimeConsumedSeconds,updatedAt:balance.updatedAt},purchases:purchases.results||[],ledger:ledger.results||[],addons:addons.results||[],canReceiveCalls:customerControlledMembershipActive(profile)&&profile.service_status==="active"&&Number(profile.calls_enabled)===1&&(balance.availableSeconds+balance.includedAvailableSeconds)>0&&balance.disputedSeconds===0},200,origin,env);
   }
   if(path==="/api/client/billing/customer-controlled/controls"&&req.method==="PATCH"){
    const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);
-   if(!customerControlledBillingEnabled(env))throw Error("customer_controlled_billing_not_enabled");
+   if(!customerControlledMembershipEnabled(env))throw Error("customer_controlled_billing_not_enabled");
    const profile=await customerControlledBillingProfile(env,c.id);if(!profile||profile.billing_model!=="customer_controlled_v1")throw Error("customer_controlled_billing_profile_not_found");
    const p=await body(req,3000);
    if(p.overageEnabled===true||p.autoBundleRenewalEnabled===true)throw Error("optional_recurring_usage_not_available_yet");

@@ -1,3 +1,16 @@
+# AI assistant acceptance audit — 2026-12-08 — branch / PR required
+
+- Founder requested a complete readiness repair and verification of all AI assistants.
+- Production Cloudflare inspection confirmed Worker `avr-platform-api` is on the current main commit `151797e4255a8d476548afd51606de340408b23b`, with the existing Workers AI binding, D1 database, public-write rate limiter, Retell secret and public Retell key configured. The production model `@cf/zai-org/glm-4.7-flash` successfully completed a direct Workers AI inference test.
+- Production D1 currently contains 12 historical public-demo registry rows. The source allowlist and public demos page define nine current supported profiles (roofing, plumbing, HVAC, pest control, locksmith, appliance repair, towing, moving, junk removal); retired Dental, Hotel and Real Estate registry rows are not in the current source allowlist. Dental is explicitly retired in the new migration.
+- New admin-only acceptance endpoints are being added: `POST /api/admin/crew/assistant-health` performs four role-specific AI inference tests and exercises each role's tenant-scoped context queries; `POST /api/admin/demo-agents/health` reads each of the nine Retell agents and verifies identity, publication, voice and response-engine configuration. The admin Command Center gains a single button to run both checks. These tests do not start live calls, change Retell agents or alter billing.
+- Demo provisioning copy is corrected to reflect the six additional profiles on top of the original three.
+- New migration `cloudflare/migrations/20261208_retire_dental_public_demo.sql` deactivates the legacy Dental public-demo row without deleting its Retell resource or call history.
+- Branch: `fix/ai-assistant-acceptance-audit-2026-12-08`. No production Worker deployment, Pages deployment, migration application, payment change, customer-data change or merge to main has been performed. Run CI/CodeQL, review and merge, then deploy Worker/Pages and run the admin acceptance audit before claiming launch readiness.
+- Billing remains a separate launch blocker: production catalog and approved price/provider records need reconciliation and payment acceptance tests; keep the second billing launch gate closed until those are evidenced.
+
+---
+
 # 5,000-minute customer balance ceiling — 2026-12-08 — implementation in review
 
 - Founder approved a hard maximum of **5,000 total committed minutes per client**. Count purchased Minute Vault minutes, 10% bonus minutes, current monthly included minutes, reserved call minutes, pending checkouts and pending automatic top-ups. The 10% bonus is included in the cap (600 base minutes reserves 660).

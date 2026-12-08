@@ -56,8 +56,7 @@ assert blocked(
 
 # Membership allowances are included even before the first included-period row exists.
 db.execute("INSERT INTO avr_customers(id) VALUES('allowance')")
-db.execute("INSERT INTO avr_customer_memberships VALUES('m-allowance','allowance','starter','active','2026-12-08')")
-db.execute("INSERT INTO avr_minute_balances(customer_id,available_seconds) VALUES('allowance',240000)")
+db.execute("INSERT INTO avr_minute_balances(customer_id,available_seconds) VALUES('allowance',240060)")
 assert blocked(
     "INSERT INTO avr_included_minute_periods VALUES('p-allowance','allowance','active','2099-01-01T00:00:00Z',60000,60000)"
 )

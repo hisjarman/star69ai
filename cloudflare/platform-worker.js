@@ -2528,14 +2528,11 @@ async function route(req,env){
    const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);
    if(!await customerEligibleForCustomerControlledBilling(env,c)||!customerControlledMembershipEnabled(env))return json({available:false,billingModel:"customer_controlled_v1",launchStatus:"account_or_billing_not_eligible",extrasAvailable:false},200,origin,env);
    const extrasAvailable=customerControlledBillingEnabled(env);
-   const [profile,setupPayment,setupInvoice,customerSetupPayment,pendingSetupOnboarding]=await Promise.all([
+   const [profile,setupFeePaid,pendingSetupOnboarding]=await Promise.all([
     customerControlledBillingProfile(env,c.id),
-    env.DB.prepare("SELECT id FROM avr_paid_onboardings WHERE customer_id=? AND paypal_order_purpose='setup_fee' AND setup_status='paid' AND paypal_capture_id IS NOT NULL ORDER BY updated_at DESC LIMIT 1").bind(c.id).first(),
-    env.DB.prepare("SELECT id FROM avr_setup_invoices WHERE customer_id=? AND status='paid' AND amount_due_cents IN (6900,6969) AND lower(admin_note) LIKE '%paypal%' ORDER BY paid_at DESC LIMIT 1").bind(c.id).first(),
-    env.DB.prepare("SELECT payment_id FROM avr_customer_setup_fee_payments WHERE customer_id=? AND status='paid' LIMIT 1").bind(c.id).first(),
+    customerHasPaidSetupFee(env,c),
     env.DB.prepare("SELECT id FROM avr_paid_onboardings WHERE customer_id=? AND demo_approved=1 AND setup_status='pending' AND plan_payment_status='pending' ORDER BY updated_at DESC LIMIT 1").bind(c.id).first()
    ]);
-   const setupFeePaid=Number(c.setup_fee_paid)===1||!!setupPayment||!!setupInvoice||!!customerSetupPayment;
    const setupPaymentAvailable=c.status==="active"&&!setupFeePaid&&!pendingSetupOnboarding&&!c.plan_key&&!c.stripe_subscription_id&&!isFlexCustomer(c);
    if(!profile||profile.billing_model!=="customer_controlled_v1"){
     const legacyCustomer=!!(c.plan_key||c.stripe_subscription_id||isFlexCustomer(c));

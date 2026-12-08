@@ -1,0 +1,26 @@
+name: Membership-only billing launch gate
+on:
+  pull_request:
+    paths:
+      - "cloudflare/platform-worker.js"
+      - "client/client.js"
+      - "tests/customer-controlled-membership-launch.test.mjs"
+      - ".github/workflows/customer-controlled-membership-launch.yml"
+  push:
+    branches: [main]
+    paths:
+      - "cloudflare/platform-worker.js"
+      - "client/client.js"
+      - "tests/customer-controlled-membership-launch.test.mjs"
+      - ".github/workflows/customer-controlled-membership-launch.yml"
+permissions:
+  contents: read
+jobs:
+  membership-launch-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/customer-controlled-membership-launch.test.mjs

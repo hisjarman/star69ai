@@ -2692,6 +2692,47 @@ async function route(req,env){
   }
   if(path.startsWith("/api/admin/")){
    const u=await requireAdmin(req,env);
+   if(path==="/api/admin/crew/assistant-health"&&req.method==="POST"){
+    if(!env.AI||typeof env.AI.run!=="function")return json({error:"crew_ai_not_configured",ok:false,results:[]},503,origin,env);
+    const customer=await env.DB.prepare("SELECT id,business_name,status,plan_key FROM avr_customers ORDER BY CASE WHEN status='active' THEN 0 ELSE 1 END,created_at LIMIT 1").first()||{id:"00000000-0000-0000-0000-000000000000",business_name:"Demo Business",status:"pending",plan_key:"not assigned"};
+    const model=String(env.CREW_ASSISTANT_MODEL||env.INTELLIGENCE_MODEL||"@cf/zai-org/glm-4.7-flash");
+    const results=[];
+    for(const [role,profile] of Object.entries(CREW_ASSISTANT_PROFILES)){
+     try{
+      const context=await getCrewAssistantContext(env,customer,role);
+      const output=await env.AI.run(model,{messages:[{role:"system",content:profile.instructions+" This is an operational readiness check. Reply with one brief final sentence only. Do not reveal reasoning or private account data."},{role:"user",content:"Introduce your role in one short sentence and confirm you are ready to assist."}],temperature:0,max_tokens:650});
+      const answer=String(typeof output==="string"?output:(output?.response||output?.result?.response||output?.choices?.[0]?.message?.content||"")).trim();
+      if(!answer)throw Error("empty_ai_response");
+      results.push({role,name:profile.name,ok:true,model,contextLoaded:!!context,answerLength:answer.length});
+     }catch(error){results.push({role,name:profile.name,ok:false,error:String(error?.message||"assistant_test_failed").slice(0,180)})}
+    }
+    const passed=results.filter(item=>item.ok).length;
+    await audit(env,u,"crew_ai_acceptance_test",null,{passed,total:results.length,model});
+    return json({ok:passed===results.length,model,total:results.length,passed,failed:results.length-passed,results},200,origin,env);
+   }
+   if(path==="/api/admin/demo-agents/health"&&req.method==="POST"){
+    if(!env.RETELL_API_KEY)return json({error:"retell_not_configured",ok:false,results:[]},503,origin,env);
+    const rows=await env.DB.prepare("SELECT slug,label,agent_id,active FROM avr_public_demo_agents WHERE slug IN ("+PUBLIC_DEMO_SLUGS.map(()=>"?").join(",")+") ORDER BY slug").bind(...PUBLIC_DEMO_SLUGS).all();
+    const bySlug=new Map((rows.results||[]).map(row=>[row.slug,row]));
+    const results=await Promise.all(PUBLIC_DEMO_SPECS.map(async spec=>{
+     const row=bySlug.get(spec.slug);
+     if(!row)return {slug:spec.slug,label:spec.label,ok:false,error:"demo_agent_not_registered"};
+     if(Number(row.active)!==1)return {slug:spec.slug,label:spec.label,agentId:row.agent_id,ok:false,error:"demo_agent_inactive"};
+     try{
+      const agent=await retellApi(env,"/get-agent/"+encodeURIComponent(row.agent_id));
+      const identityMatches=String(agent.agent_id||"")===String(row.agent_id);
+      const published=agent.is_published===true;
+      const voiceConfigured=!!String(agent.voice_id||"").trim();
+      const engineType=String(agent.response_engine?.type||agent.response_engine_type||"");
+      const engineConfigured=engineType==="retell-llm"||engineType==="conversation-flow";
+      const ok=identityMatches&&published&&voiceConfigured&&engineConfigured;
+      return {slug:spec.slug,label:spec.label,agentId:row.agent_id,ok,published,voiceConfigured,engineType:engineType||"unknown",version:Number(agent.version||0),latestPublishedVersion:Number(agent.latest_published_version||0),error:ok?null:"retell_agent_configuration_incomplete"};
+     }catch(error){return {slug:spec.slug,label:spec.label,agentId:row.agent_id,ok:false,error:String(error?.message||"retell_agent_read_failed").slice(0,180)}}
+    }));
+    const passed=results.filter(item=>item.ok).length,missing=PUBLIC_DEMO_SPECS.map(spec=>spec.slug).filter(slug=>!bySlug.has(slug));
+    await audit(env,u,"public_demo_agent_health_check",null,{passed,total:results.length,missing});
+    return json({ok:passed===PUBLIC_DEMO_SPECS.length&&missing.length===0,total:PUBLIC_DEMO_SPECS.length,checked:results.length,passed,failed:results.length-passed,missing,publicKeyConfigured:!!env.RETELL_PUBLIC_KEY,results},200,origin,env);
+   }
    if(path==="/api/admin/crew/tasks"&&req.method==="GET"){
     const rows=await env.DB.prepare("SELECT t.id,t.customer_id,c.business_name,c.email,t.role,t.task_type,t.status,t.request_summary,t.created_at,t.updated_at,t.review_note FROM avr_crew_tasks t JOIN avr_customers c ON c.id=t.customer_id ORDER BY t.created_at DESC LIMIT 100").all();
     return json({tasks:rows.results||[]},200,origin,env);

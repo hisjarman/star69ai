@@ -21,7 +21,7 @@ assert "avr_minute_auto_topup_cap_insert" in migration
 db = sqlite3.connect(":memory:")
 db.executescript("""
 CREATE TABLE avr_customers(id TEXT PRIMARY KEY);
-CREATE TABLE avr_minute_balances(customer_id TEXT PRIMARY KEY,available_seconds INTEGER NOT NULL DEFAULT 0,reserved_seconds INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE avr_minute_balances(customer_id TEXT PRIMARY KEY,available_seconds INTEGER NOT NULL DEFAULT 0,reserved_seconds INTEGER NOT NULL DEFAULT 0,disputed_seconds INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE avr_included_minute_periods(period_id TEXT PRIMARY KEY,customer_id TEXT,status TEXT,ends_at TEXT,available_seconds INTEGER,reserved_seconds INTEGER);
 CREATE TABLE avr_billing_catalog(catalog_key TEXT PRIMARY KEY,minutes_granted INTEGER);
 CREATE TABLE avr_customer_memberships(membership_id TEXT PRIMARY KEY,customer_id TEXT,membership_key TEXT,status TEXT,updated_at TEXT);
@@ -44,6 +44,7 @@ db.execute("INSERT INTO avr_billing_catalog(catalog_key,minutes_granted) VALUES(
 db.execute("INSERT INTO avr_customer_memberships VALUES('m-exact','exact','starter','active','2026-12-08')")
 db.execute("INSERT INTO avr_minute_balances(customer_id,available_seconds) VALUES('exact',240000)")
 assert blocked("UPDATE avr_minute_balances SET available_seconds=available_seconds+60 WHERE customer_id='exact'")
+assert blocked("UPDATE avr_minute_balances SET disputed_seconds=60 WHERE customer_id='exact'")
 
 # The 10% bonus is included in the ceiling: 600 purchased means 660 credited.
 assert blocked(

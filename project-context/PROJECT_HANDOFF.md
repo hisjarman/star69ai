@@ -1,3 +1,16 @@
+# AI assistant acceptance audit — 2026-12-08 — branch / PR required
+
+- Founder requested a complete readiness repair and verification of all AI assistants.
+- Production Cloudflare inspection confirmed Worker `avr-platform-api` has the existing Workers AI binding, D1 binding, public-write rate limiter, Retell secret and public Retell key configured. The Workers AI model `@cf/ibm-granite/granite-4.0-h-micro` returned final responses for Eli, Dex, Guardian and Relay in direct provider tests (4/4). The tested fallback `@cf/meta/llama-3.3-70b-instruct-fp8-fast` also returned a valid final response. GLM 4.7 Flash had one empty final response in four tests, so Crew now uses Granite with automatic Llama fallback.
+- Production D1 contains 12 historical public-demo registry rows. The source allowlist and public demos page define nine current supported profiles (roofing, plumbing, HVAC, pest control, locksmith, appliance repair, towing, moving, junk removal); retired Dental, Hotel and Real Estate registry rows are not in the current source allowlist. Dental is explicitly retired in the new migration.
+- New admin-only acceptance endpoints: `POST /api/admin/crew/assistant-health` performs four role-specific AI inference tests and exercises each role's tenant-scoped context queries; `POST /api/admin/demo-agents/health` reads each of the nine Retell agents and verifies identity, publication, voice and response-engine configuration. The admin Command Center has a single button to run both checks. These tests do not start live calls, change Retell agents or alter billing.
+- Demo provisioning copy is corrected to reflect the six additional profiles on top of the original three.
+- New migration `cloudflare/migrations/20261208_retire_dental_public_demo.sql` deactivates the legacy Dental public-demo row without deleting its Retell resource or call history.
+- Branch: `fix/ai-assistant-acceptance-audit-2026-12-08-v2`. No production Worker/Pages deployment, migration application, billing-gate change, payment, customer-data change or Retell agent mutation has been performed. Run CI/CodeQL, review and merge, then deploy Worker/Pages, apply the migration and run the admin acceptance audit before claiming launch readiness.
+- Billing remains a separate launch blocker: production catalog and approved price/provider records need reconciliation and payment acceptance tests; keep the second billing launch gate closed until those are evidenced.
+
+---
+
 # 5,000-minute customer balance ceiling — deployed 2026-12-08
 
 - Founder approved a hard maximum of **5,000 total committed minutes per client**. Count purchased Minute Vault minutes, 10% bonus minutes, current monthly included minutes, reserved call minutes, disputed minutes, pending checkouts and pending automatic top-ups. The 10% bonus is included in the cap (600 base minutes reserves 660).

@@ -210,7 +210,7 @@ import { RetellClient } from "https://esm.sh/retell-client-js-sdk@3";
       if(!publicKey&&Object.keys(agents).length)console.warn("Retell public key is not configured; live transcript streaming is disabled.");
       cards.forEach(card=>{const available=Boolean(agents[card.dataset.industry]);card.classList.toggle("demo-unavailable",!available);card.setAttribute("aria-disabled",String(!available));});
       setIndustry(current);
-      if(!Object.keys(agents).length)message("The live demo agents have not been provisioned yet. The administrator can create the six additional industries from Command Center → Retell resources.");
+      if(!Object.keys(agents).length)message("The live demo agents have not been provisioned yet. The administrator can provision missing demo agents from Command Center → Retell resources.");
     }catch(e){
       ready=false;start.disabled=true;setStatus("OFFLINE");state.textContent="DEMO SERVICE UNAVAILABLE";
       message(String(e?.message||"The live demo service is temporarily unavailable."));

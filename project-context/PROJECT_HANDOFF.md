@@ -4178,3 +4178,13 @@ PR #424 merged on `2026-12-06` with passing development validation, regression v
 - Added `tests/retell-phone-number-migration.test.py` to prevent deprecated phone-number agent fields from returning.
 - No Retell API key was read, printed, rotated or committed. No Retell number, account webhook setting, Cloudflare secret, D1 customer record or production traffic was changed by this branch-only source update.
 - Required release checks: run the focused regression test and CI/CodeQL; inspect PR diff; after approval/merge and Worker deployment, use Admin → Verify / retry inbound protection and confirm the eligible managed number reports fail-closed verified. Separately configure the Retell account-level call webhook at `https://avr-platform-api.hisjarman.workers.dev/webhooks/retell` for `call_ended` and `call_analyzed`; the inbound number webhook remains `https://avr-platform-api.hisjarman.workers.dev/webhooks/retell/inbound`. Do not claim those Retell dashboard events are enabled until verified in Retell.
+
+
+# SEO and healthcare-scope cleanup — 2026-12-08
+
+- Branch: `seo/homepage-metadata-healthcare-exclusion-2026-12-08`.
+- Updated homepage title, meta description, Open Graph/Twitter metadata and visible lead copy to target managed AI receptionist searches for small businesses and local service teams. Updated the homepage Service structured data to match the managed-service positioning.
+- Removed the dental industry landing page and dental-practice article from the XML sitemap, added `noindex,follow` to both pages, and removed their cards from the public industry hub and Insights index. This aligns search discovery with Star69AI's documented exclusion of healthcare workflows from standard onboarding.
+- Updated the homepage sitemap last-modified date to 2026-12-08. No pricing, billing, Worker, D1, customer or production settings were changed.
+- Validation still required before release: run the repository SEO/sitemap integrity workflow, inspect the complete diff, and verify the deployed sitemap and robots directives after Cloudflare Pages publishes the approved main-branch change. Google re-crawling and deindexing are not immediate or guaranteed.
+- Release rule: do not merge to `main` without explicit founder approval. Cloudflare Pages deploys automatically from approved main updates.

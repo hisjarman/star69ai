@@ -748,6 +748,8 @@ function renderAgentRequests(items){
    if(status)status.textContent="Read-only assistance. Live changes require Star69AI human review.";
   }catch(error){
    const message=error.message==="crew_ai_not_configured"?"The AI service is not configured for this workspace yet. Please contact Crew Support.":"I could not reach the assistant just now. Please try again or contact Crew Support.";
+   crewChatHistory.push({role:"assistant",content:message});
+   while(crewChatHistory.length>8)crewChatHistory.splice(0,2);
    renderCrewChatMessage("assistant",message);
    if(status)status.textContent=message;
   }finally{

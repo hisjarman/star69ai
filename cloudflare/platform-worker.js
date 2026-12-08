@@ -1973,7 +1973,7 @@ async function getCrewAssistantContext(env,customer,role){
  if(role==="eli"){
   const [agents,numbers]=await Promise.all([
    env.DB.prepare("SELECT COUNT(*) AS total FROM avr_agents WHERE customer_id=?").bind(customer.id).first(),
-   env.DB.prepare("SELECT COUNT(*) AS total FROM avr_numbers WHERE customer_id=?").bind(customer.id).first()
+   env.DB.prepare("SELECT COUNT(*) AS total FROM avr_phone_number_orders WHERE customer_id=? AND status='active' AND purchased_number IS NOT NULL").bind(customer.id).first()
   ]);
   context.workspace={assignedReceptionists:Number(agents?.total||0),assignedPhoneNumbers:Number(numbers?.total||0),availableSections:["Mission Control","Agents","Knowledge Base","Phone Numbers","Call History","AI Intelligence","Call Shield","Integrations","Billing & Usage","Crew Support"]};
  }else if(role==="dex"){
@@ -1989,7 +1989,7 @@ async function getCrewAssistantContext(env,customer,role){
  }else if(role==="relay"){
   const [orders,numbers]=await Promise.all([
    env.DB.prepare("SELECT status,COUNT(*) AS total FROM avr_phone_number_orders WHERE customer_id=? GROUP BY status ORDER BY status").bind(customer.id).all(),
-   env.DB.prepare("SELECT COUNT(*) AS total FROM avr_numbers WHERE customer_id=?").bind(customer.id).first()
+   env.DB.prepare("SELECT COUNT(*) AS total FROM avr_phone_number_orders WHERE customer_id=? AND status='active' AND purchased_number IS NOT NULL").bind(customer.id).first()
   ]);
   context.communications={assignedPhoneNumbers:Number(numbers?.total||0),numberRequests:(orders.results||[]).map(row=>({status:String(row.status),count:Number(row.total||0)}))};
  }

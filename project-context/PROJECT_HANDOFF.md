@@ -4135,3 +4135,17 @@ PR #424 merged on `2026-12-06` with passing development validation, regression v
 - Cloudflare production Worker secret `PAYPAL_WEBHOOK_ID` was installed and read-back verified separately. The secret value is not committed to Git.
 - Branch: `billing/paypal-vault-implementation-2026-12-08`. This change is not merged or deployed. Do not register the PayPal Live webhook or call the integration production-ready until the branch passes CI, is reviewed, and the deployed endpoint is tested with PayPal's webhook simulator.
 - Important scope boundary: this first receiver verifies and records notifications only. It deliberately does not mark setup fees paid, activate memberships, renew subscriptions, credit Minute Vault balances, or process refunds/reversals. Those actions require the remaining PayPal billing reconciliation/vault implementation; Stripe remains the current working membership processor and must remain intact.
+
+
+---
+
+# PayPal vault migration — provider-neutral ledger foundation — 2026-12-08 — BRANCH ONLY
+
+- Branch: `billing/paypal-provider-neutral-ledger-2026-12-08`. Base commit: `5b5079467f845c9d44ae4613186df804b74eb52c` (PayPal signed-webhook receiver PR #486).
+- Added `cloudflare/migrations/20261208_provider_neutral_billing_ledger.sql` with additive, provider-neutral tables for immutable billing-consent evidence, vaulted payment-method references, recurring billing agreements, and idempotent payment attempts. No PAN/CVV fields are stored.
+- Added `tests/provider-neutral-billing-ledger.test.py` for SQLite migration, foreign-key, uniqueness, provider constraint and append-only consent checks.
+- Added `docs/PAYPAL_VAULT_MIGRATION.md` documenting the current PayPal US recurring-payment requirements and remaining implementation phases.
+- This is source-only groundwork. It does not change checkout routing, Stripe billing, existing customer records, Minute Vault balances, webhook reconciliation, or payment behavior. The migration has NOT been applied to production D1.
+- Current PayPal webhook still verifies and records events only. No PayPal membership activation, renewal charge, setup-fee reconciliation, manual top-up, auto-top-up or Minute Vault credit is enabled.
+- Required next: customer-present PayPal approval with visible recurring terms and required FraudNet/Magnes risk data; token/consent persistence; verified payment reconciliation; merchant-initiated renewals with stored-credential fields, idempotency and retries; Minute Vault manual/automatic top-up processing; full Sandbox lifecycle tests.
+- Stripe remains active and unchanged until PayPal passes the complete acceptance suite and the founder approves cutover. No live payment, token, refund or subscription operation was performed.

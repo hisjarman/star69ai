@@ -1287,6 +1287,39 @@ async function processCustomerAutoTopup(env,customerId,trigger="balance_low"){
  }
 }
 
+async function paypalWebhook(req,env){
+ const webhookId=String(env.PAYPAL_WEBHOOK_ID||"").trim();
+ if(!webhookId)throw Error("paypal_webhook_id_missing");
+ const raw=await req.text();
+ if(!raw||raw.length>1024*1024)throw Error("paypal_webhook_payload_invalid");
+ let event;
+ try{event=JSON.parse(raw)}catch{throw Error("paypal_webhook_invalid_json")}
+ const eventId=String(event.id||"").trim(),eventType=String(event.event_type||"").trim();
+ if(!eventId||!eventType)throw Error("paypal_webhook_event_identity_missing");
+ const headers={
+  auth_algo:req.headers.get("PAYPAL-AUTH-ALGO")||"",
+  cert_url:req.headers.get("PAYPAL-CERT-URL")||"",
+  transmission_id:req.headers.get("PAYPAL-TRANSMISSION-ID")||"",
+  transmission_sig:req.headers.get("PAYPAL-TRANSMISSION-SIG")||"",
+  transmission_time:req.headers.get("PAYPAL-TRANSMISSION-TIME")||""
+ };
+ if(Object.values(headers).some(value=>!value))throw Error("paypal_webhook_signature_headers_missing");
+ const verification=await paypalRequest(env,"/v1/notifications/verify-webhook-signature","POST",{
+  ...headers,webhook_id:webhookId,webhook_event:event
+ });
+ if(verification.verification_status!=="SUCCESS")throw Error("invalid_paypal_webhook_signature");
+ const existing=await env.DB.prepare("SELECT event_id FROM avr_webhook_events WHERE provider='paypal' AND event_id=? LIMIT 1").bind(eventId).first();
+ if(existing)return {received:true,verified:true,duplicate:true,event_type:eventType};
+ const inserted=await env.DB.prepare("INSERT OR IGNORE INTO avr_webhook_events(provider,event_id) VALUES('paypal',?)").bind(eventId).run();
+ if(Number(inserted.meta?.changes||0)!==1)return {received:true,verified:true,duplicate:true,event_type:eventType};
+ // This receiver deliberately records verified notifications only. It does not
+ // grant minutes, activate memberships, or mark invoices paid: those actions
+ // remain disabled until the PayPal vault/renewal/order reconciliation handlers
+ // are implemented against provider-neutral billing records.
+ console.log("paypal_webhook_verified",JSON.stringify({event_id:eventId,event_type:eventType,resource_id:String(event.resource?.id||"").slice(0,100)}));
+ return {received:true,verified:true,duplicate:false,event_type:eventType,processed:false};
+}
+
 async function stripeWebhook(req,env){const raw=await req.text(),sig=req.headers.get("Stripe-Signature")||"",secret=env.STRIPE_WEBHOOK_SECRET;if(!secret)throw Error("stripe_webhook_secret_missing");const parts=Object.fromEntries(sig.split(",").map(x=>x.split("=").map(y=>y.trim()))),ts=parts.t;if(!ts||!parts.v1||Math.abs(Date.now()/1000-Number(ts))>300)throw Error("invalid_stripe_signature");const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);const mac=new Uint8Array(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(ts+"."+raw)));const hex=Array.from(mac,x=>x.toString(16).padStart(2,"0")).join("");if(hex!==parts.v1)throw Error("invalid_stripe_signature");
  const ev=JSON.parse(raw);const seen=await env.DB.prepare("SELECT event_id FROM avr_webhook_events WHERE provider='stripe' AND event_id=?").bind(ev.id).first();if(seen)return {received:true,duplicate:true};
  
@@ -1960,8 +1993,9 @@ async function writeCrewTaskEvent(env,taskId,customerId,eventType,actorId,detail
 async function route(req,env){
  const url=new URL(req.url),path=url.pathname,origin=req.headers.get("Origin");
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers:{"Access-Control-Allow-Origin":origin&&origins(env).includes(origin)?origin:"null","Access-Control-Allow-Methods":"GET, POST, PUT, PATCH, DELETE, OPTIONS","Access-Control-Allow-Headers":"Authorization, Content-Type, Accept, Stripe-Signature, X-Retell-Signature","Access-Control-Max-Age":"86400","Vary":"Origin"}});
- if(path==="/health")return json({ok:true,service:"avr-platform-api",version:"1.0.0",stripe:!!env.STRIPE_SECRET_KEY,stripeMode:!env.STRIPE_SECRET_KEY?"unconfigured":/^(sk|rk)_test_/.test(String(env.STRIPE_SECRET_KEY))?"test":"live",customerControlledBilling:customerControlledBillingEnabled(env),paypal:!!env.PAYPAL_CLIENT_ID&&!!env.PAYPAL_CLIENT_SECRET,paypalMode:!env.PAYPAL_CLIENT_ID?"unconfigured":env.PAYPAL_MODE==="sandbox"?"sandbox":"live",retell:!!env.RETELL_API_KEY,flexWalletProtection:env.PAYG_INGRESS_GATE_ENABLED==="true"},200,origin,env);
+ if(path==="/health")return json({ok:true,service:"avr-platform-api",version:"1.0.0",stripe:!!env.STRIPE_SECRET_KEY,stripeMode:!env.STRIPE_SECRET_KEY?"unconfigured":/^(sk|rk)_test_/.test(String(env.STRIPE_SECRET_KEY))?"test":"live",customerControlledBilling:customerControlledBillingEnabled(env),paypal:!!env.PAYPAL_CLIENT_ID&&!!env.PAYPAL_CLIENT_SECRET,paypalWebhook:!!env.PAYPAL_WEBHOOK_ID,paypalMode:!env.PAYPAL_CLIENT_ID?"unconfigured":env.PAYPAL_MODE==="sandbox"?"sandbox":"live",retell:!!env.RETELL_API_KEY,flexWalletProtection:env.PAYG_INGRESS_GATE_ENABLED==="true"},200,origin,env);
  if(path==="/webhooks/stripe"&&req.method==="POST"){try{return json(await stripeWebhook(req,env),200,origin,env)}catch(e){console.error("stripe_webhook",e.message);await recordSecurityEvent(env,req,e);return json({error:e.message},400,origin,env)}}
+ if(path==="/api/paypal/webhook"&&req.method==="POST"){try{return json(await paypalWebhook(req,env),200,origin,env)}catch(e){console.error("paypal_webhook",e.message);await recordSecurityEvent(env,req,e);return json({error:e.message},400,origin,env)}}
  if(path==="/webhooks/retell/inbound"&&req.method==="POST"){try{return json(await retellInboundWebhook(req,env),200,origin,env)}catch(e){console.error("retell_inbound_webhook_fail_closed",e.message);await recordSecurityEvent(env,req,e);return json({call_inbound:{reject:true}},200,origin,env)}}
  if(path==="/webhooks/retell"&&req.method==="POST"){try{return json(await retellWebhook(req,env),200,origin,env)}catch(e){console.error("retell_webhook",e.message);await recordSecurityEvent(env,req,e);return json({error:e.message},400,origin,env)}}
  try{

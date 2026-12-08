@@ -330,7 +330,7 @@ async function customerMinuteCapacity(env,customerId,additionalMinutes=0,knownBa
   env.DB.prepare("SELECT COALESCE(SUM(CAST(json_extract(price_snapshot_json,'$.bundle.totalMinutes') AS INTEGER)),0) AS bundle_minutes,COALESCE(SUM(CASE WHEN json_extract(price_snapshot_json,'$.membership.catalogKey') IS NOT NULL THEN COALESCE((SELECT minutes_granted FROM avr_billing_catalog WHERE catalog_key=json_extract(price_snapshot_json,'$.membership.catalogKey')),0) ELSE 0 END),0) AS membership_minutes FROM avr_billing_checkout_intents WHERE customer_id=? AND status='pending' AND (expires_at IS NULL OR expires_at>?)").bind(customerId,now).first(),
   env.DB.prepare("SELECT COALESCE(SUM(total_minutes),0) AS minutes FROM avr_customer_auto_topup_attempts WHERE customer_id=? AND status IN ('pending','processing','requires_action')").bind(customerId).first()
  ]);
- const vaultSeconds=balance.availableSeconds+balance.reservedSeconds;
+ const vaultSeconds=balance.availableSeconds+balance.reservedSeconds+balance.disputedSeconds;
  const includedSeconds=balance.includedAvailableSeconds+balance.includedReservedSeconds;
  const planSeconds=Math.max(0,Number(plan?.minutes_granted||0))*60;
  const committedSeconds=vaultSeconds+Math.max(includedSeconds,planSeconds)
@@ -2560,7 +2560,7 @@ async function route(req,env){
    ]);
    const membership=profile.membership_id?{key:profile.membership_key,status:profile.membership_status,currentPeriodEnd:profile.current_period_end}:null;
    const minuteCapacity=await customerMinuteCapacity(env,c.id,0,balance);
-   const totalBalanceSeconds=balance.availableSeconds+balance.reservedSeconds+balance.includedAvailableSeconds+balance.includedReservedSeconds;
+   const totalBalanceSeconds=balance.availableSeconds+balance.reservedSeconds+balance.disputedSeconds+balance.includedAvailableSeconds+balance.includedReservedSeconds;
    return json({available:true,billingModel:profile.billing_model,serviceStatus:profile.service_status,accountLifecycleStatus:profile.account_lifecycle_status,wentLiveAt:profile.went_live_at||null,callsEnabled:Number(profile.calls_enabled)===1,overageEnabled:false,overageCapCents:0,autoBundleRenewalEnabled:false,setupFeePaid,setupPaymentAvailable,membership,minuteBalanceLimit:MAX_CUSTOMER_MINUTES,minuteBalanceRemaining:minuteCapacity.remainingMinutes,minuteVault:{availableSeconds:balance.availableSeconds,reservedSeconds:balance.reservedSeconds,includedAvailableSeconds:balance.includedAvailableSeconds,includedReservedSeconds:balance.includedReservedSeconds,includedNextGrantAt:balance.includedNextGrantAt,disputedSeconds:balance.disputedSeconds,availableMinutes:Math.round(balance.availableSeconds/60*100)/100,reservedMinutes:Math.round(balance.reservedSeconds/60*100)/100,lifetimeCreditedSeconds:balance.lifetimeCreditedSeconds,lifetimeConsumedSeconds:balance.lifetimeConsumedSeconds,updatedAt:balance.updatedAt},purchases:purchases.results||[],ledger:ledger.results||[],addons:addons.results||[],canReceiveCalls:customerControlledMembershipActive(profile)&&profile.service_status==="active"&&Number(profile.calls_enabled)===1&&(balance.availableSeconds+balance.includedAvailableSeconds)>0&&balance.disputedSeconds===0},200,origin,env);
   }
   if(path==="/api/client/billing/customer-controlled/controls"&&req.method==="PATCH"){

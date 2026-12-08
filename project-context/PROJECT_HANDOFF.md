@@ -4149,3 +4149,6 @@ PR #424 merged on `2026-12-06` with passing development validation, regression v
 - Current PayPal webhook still verifies and records events only. No PayPal membership activation, renewal charge, setup-fee reconciliation, manual top-up, auto-top-up or Minute Vault credit is enabled.
 - Required next: customer-present PayPal approval with visible recurring terms and required FraudNet/Magnes risk data; token/consent persistence; verified payment reconciliation; merchant-initiated renewals with stored-credential fields, idempotency and retries; Minute Vault manual/automatic top-up processing; full Sandbox lifecycle tests.
 - Stripe remains active and unchanged until PayPal passes the complete acceptance suite and the founder approves cutover. No live payment, token, refund or subscription operation was performed.
+
+
+- Security review refinement on the same branch: vaulted provider token IDs are represented by `provider_token_ciphertext` plus a keyed `provider_token_fingerprint`, not a plaintext token column. Before any token flow is enabled, implement Worker-side authenticated encryption and keyed fingerprinting with a dedicated secret-managed key, and test key rotation/recovery. The migration itself still contains no token data and remains unapplied.

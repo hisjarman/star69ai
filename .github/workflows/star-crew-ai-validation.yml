@@ -6,7 +6,6 @@ on:
       - "cloudflare/platform-worker.js"
       - "scripts/check-star-crew-assistants.mjs"
       - "scripts/check-ai-acceptance-audit.mjs"
-      - "scripts/check-ai-acceptance-audit.mjs"
       - ".github/workflows/star-crew-ai-validation.yml"
   push:
     branches: [main]
@@ -14,6 +13,7 @@ on:
       - "client/**"
       - "cloudflare/platform-worker.js"
       - "scripts/check-star-crew-assistants.mjs"
+      - "scripts/check-ai-acceptance-audit.mjs"
       - ".github/workflows/star-crew-ai-validation.yml"
 jobs:
   validate:
@@ -29,7 +29,5 @@ jobs:
         run: node --check client/client.js
       - name: Check Star Crew assistant wiring and safety boundaries
         run: node scripts/check-star-crew-assistants.mjs
-      - name: Check live AI acceptance audit wiring
-        run: node scripts/check-ai-acceptance-audit.mjs
       - name: Check live AI acceptance audit wiring
         run: node scripts/check-ai-acceptance-audit.mjs

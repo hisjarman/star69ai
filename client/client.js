@@ -266,7 +266,7 @@ function renderCalls(calls,defaultEmail=""){
    const data=await api("/api/client/billing/customer-controlled");
    if(!data.available){customerControlledBillingState=null;customerControlledCatalog=[];restoreLegacy(data);return}
    customerControlledBillingState=data;
-   const gateNotice=$("#cc-billing-gate-notice"),purchasePanel=$("#cc-bundle-purchase"),autoTopupPanel=$("#cc-auto-topup-panel"),portal=$("#billing-portal"),callsToggle=$("#cc-calls-toggle");if(gateNotice)gateNotice.hidden=true;if(purchasePanel)purchasePanel.hidden=false;if(autoTopupPanel)autoTopupPanel.hidden=false;if(portal){portal.disabled=false;portal.removeAttribute("title")}if(callsToggle)callsToggle.hidden=false;
+   const gateNotice=$("#cc-billing-gate-notice"),purchasePanel=$("#cc-bundle-purchase"),autoTopupPanel=$("#cc-auto-topup-panel"),portal=$("#billing-portal"),callsToggle=$("#cc-calls-toggle");if(gateNotice)gateNotice.hidden=true;if(purchasePanel)purchasePanel.hidden=false;if(autoTopupPanel)autoTopupPanel.hidden=true;if(portal){portal.disabled=false;portal.removeAttribute("title")}if(callsToggle)callsToggle.hidden=false;
    panel.hidden=false;if(overview)overview.hidden=false;if(addonPanel)addonPanel.hidden=false;
    if(legacyUsage)legacyUsage.hidden=true;if(legacyBilling)legacyBilling.hidden=true;if(flexPanel)flexPanel.hidden=true;
    const vault=data.minuteVault||{},availableSeconds=Math.max(0,Number(vault.availableSeconds||0)),reservedSeconds=Math.max(0,Number(vault.reservedSeconds||0)),includedAvailableSeconds=Math.max(0,Number(vault.includedAvailableSeconds||0)),includedReservedSeconds=Math.max(0,Number(vault.includedReservedSeconds||0)),disputedSeconds=Math.max(0,Number(vault.disputedSeconds||0));
@@ -284,9 +284,20 @@ function renderCalls(calls,defaultEmail=""){
    $("#cc-calls-toggle").disabled=!data.callsEnabled&&(!activeMembership||(availableSeconds+includedAvailableSeconds)<1||disputedSeconds>0);
    const membershipNames={membership_starter:"Starter",membership_growth:"Growth",membership_scale:"Scale",membership_standard:"Retired legacy membership",membership_prepaid_6:"Retired prepaid plan",membership_prepaid_12:"Retired prepaid plan"};
    $("#cc-membership-name").textContent=membership?membershipNames[membership.key]||membership.key:"Choose a membership";
-   if(customer){$("#plan-name").textContent=membership?membershipNames[membership.key]||"Managed membership":"Managed membership";$("#plan-price").textContent="Membership and purchased minutes are billed separately";$("#subscription-status").textContent=membershipStatus}
+   if(customer){$("#plan-name").textContent=membership?membershipNames[membership.key]||"Managed membership":"Managed membership";$("#plan-price").textContent=extrasAvailable?"Membership and purchased minutes are billed separately":"Monthly managed-service membership";$("#subscription-status").textContent=membershipStatus}
    const catalogData=await api("/api/client/billing/customer-controlled/catalog");
    customerControlledCatalog=Array.isArray(catalogData.items)?catalogData.items:[];
+   const extrasAvailable=catalogData.extrasAvailable===true;
+   if(autoTopupPanel)autoTopupPanel.hidden=!extrasAvailable;
+   if(addonPanel)addonPanel.hidden=!extrasAvailable;
+   const bundleField=$("#cc-bundle-select")?.parentElement,customTopupField=$("#cc-custom-topup-field");
+   if(bundleField)bundleField.hidden=!extrasAvailable;
+   if(customTopupField)customTopupField.hidden=!extrasAvailable;
+   if(!extrasAvailable){
+    const heading=$("#cc-bundle-purchase .panel-head h3"),copy=$("#cc-bundle-purchase .panel-head .small");
+    if(heading)heading.textContent="Choose your membership";
+    if(copy)copy.textContent="Select a monthly managed-service membership. Your first checkout includes the one-time $69.69 setup fee; it is never charged again after payment is recorded.";
+   }
    const membershipItems=customerControlledCatalog.filter(x=>x.item_type==="membership");
    const addonItems=customerControlledCatalog.filter(x=>x.item_type==="recurring_addon"&&x.billing_type==="recurring"),addonRoot=$("#customer-addon-marketplace-items"),activeEntitlements=(data.addons||[]).filter(x=>["pending","active","past_due","paused"].includes(x.status));
    if(addonRoot){
@@ -314,7 +325,7 @@ function renderCalls(calls,defaultEmail=""){
 
     addonRoot.querySelectorAll("[data-addon-portal]").forEach(button=>button.addEventListener("click",async()=>{try{const portal=await api("/api/billing/portal",{method:"POST",body:"{}"});if(portal.url)window.location.assign(portal.url)}catch(error){note(error.message||"Could not open billing portal.",true)}}));
    }
-   let bundleItems=customerControlledCatalog.filter(x=>x.item_type==="minute_bundle"&&x.catalog_key!=="custom_minutes");
+   let bundleItems=extrasAvailable?customerControlledCatalog.filter(x=>x.item_type==="minute_bundle"&&x.catalog_key!=="custom_minutes"):[];
    if(!activeMembership)bundleItems=bundleItems.filter(x=>x.billing_type==="one_time");
    const membershipSelect=$("#cc-membership-select"),bundleSelect=$("#cc-bundle-select"),customTopupInput=$("#cc-custom-topup-minutes");
    const customMinutes=()=>{const value=Number(customTopupInput?.value||0);return Number.isInteger(value)&&value>0&&value<=10000?value:0;};
@@ -323,6 +334,7 @@ function renderCalls(calls,defaultEmail=""){
    const updateCheckoutSummary=()=>{
     const selectedMembership=membershipItems.find(x=>x.catalog_key===membershipSelect.value),selectedBundle=bundleItems.find(x=>x.catalog_key===bundleSelect.value);
     if(activeMembership){
+     if(!extrasAvailable){$("#cc-checkout-summary").textContent="Your membership is active. Additional minute purchases and paid add-ons are not enabled yet.";return;}
      const custom=customMinutes();
      if(custom>0&&selectedBundle){$("#cc-checkout-summary").textContent="Choose either a quick top-up package or a custom minute amount, not both.";return}
      const base=custom>0?custom:Number(selectedBundle?.minutes_granted||0),bonus=base>=600?Math.floor(base*0.10):0,amount=custom>0?custom*33:Number(selectedBundle?.amount_cents||0);
@@ -350,7 +362,7 @@ function renderCalls(calls,defaultEmail=""){
    if(pendingMembership)$("#cc-checkout-status").textContent="Your membership is "+membershipStatus+". Resolve the existing billing status before starting another membership.";
    else if(!activeMembership&&!membershipItems.length)$("#cc-checkout-status").textContent="The approved membership catalog is not active yet. Your current billing terms remain unchanged.";
    else if(!activeMembership&&!setupFeePaid&&membershipItems.length>0)$("#cc-checkout-status").textContent="Your first secure checkout includes the selected monthly plan and the one-time $69.69 managed setup fee.";
-   else $("#cc-checkout-status").textContent=activeMembership?"Choose an optional one-time minute bundle, then review its exact price in secure checkout.":"Choose your membership. Additional minute bundles are optional; review the exact total in secure checkout.";
+   else $("#cc-checkout-status").textContent=activeMembership?(extrasAvailable?"Choose an optional one-time minute bundle, then review its exact price in secure checkout.":"Your membership is active. Additional minute purchases are not enabled yet."):"Choose your membership. The one-time $69.69 setup fee is charged only with your first membership checkout.";
    const renderRecurringConsent=()=>{const selected=bundleSelect.selectedOptions[0],recurring=selected?.dataset.billingType==="recurring";$("#cc-recurring-choice").hidden=!recurring;if(!recurring)$("#cc-recurring-opt-in").checked=false};
    if(!bundleSelect.dataset.bound){bundleSelect.dataset.bound="1";bundleSelect.addEventListener("change",renderRecurringConsent)}
    renderRecurringConsent();

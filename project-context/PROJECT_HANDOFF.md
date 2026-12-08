@@ -7,12 +7,12 @@
 - The Worker, D1 catalog, payment credentials, production billing flags and customer records were not changed. Do not enable the second billing launch flag until the independent launch checklist's provider acceptance tests, catalog verification, webhook/replay/refund/cancellation/renewal tests, and customer/admin acceptance checks are evidenced.
 - Branch: `fix/client-billing-gate-and-consent-ui-2026-12-08`. Source changes require CI, CodeQL, merge, Pages deployment and live visual verification.
 
-# Client dashboard preview and billing UI — 2026-12-08 — PR pending
+# Client dashboard preview and billing UI — 2026-12-08 — merged and deployed
 
 - Branch: `fix/client-dashboard-preview-billing-ui-2026-12-08`. The client portal now offers an unauthenticated, clearly labelled interactive sample dashboard so visitors can explore Overview, Receptionist, Call activity and Billing without a linked customer workspace. All preview data is fictional; preview controls cannot submit payments or mutate accounts.
 - Removed the redundant top-header Mission Control button; the sidebar remains the single dashboard home navigation control.
 - Improved billing panel typography, responsive metric grids, wrapping and form layout. Corrected visible customer guidance so included minutes reset at renewal and do not roll over; purchased Minute Vault minutes have no time-based expiry. Hid the obsolete custom-minute amount input that advertised the retired $0.33/minute price. Existing billing API, checkout and payment-provider logic are unchanged.
-- This is a source-code change only. No production D1, billing provider settings, secrets, customer records, Retell resources, deployment or payment was changed. Do not claim the preview is live until PR checks pass, founder approves merge, and Cloudflare Pages production deployment is verified. The authenticated customer workspace still requires a linked customer account; the preview is for exploration, not a replacement for account provisioning.
+- PR #490 was merged to main as `5c515c14fca339d9992abe426f2dfb045ba07bf0`; Pages build/deployment run `48108548866` completed successfully. The authenticated customer workspace still requires a linked customer account; the preview is for exploration, not a replacement for account provisioning. This UI release did not change production D1, billing provider settings, secrets, customer records, Retell resources or payments.
 
 ---
 

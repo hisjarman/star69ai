@@ -2615,8 +2615,8 @@ async function route(req,env){
    if(!c)return json({error:"customer_account_not_found"},404,origin,env);
    if(!env.AI||typeof env.AI.run!=="function")return json({error:"crew_ai_not_configured"},503,origin,env);
    const p=await body(req,12000),role=String(p.role||"");
+   if(!Object.prototype.hasOwnProperty.call(CREW_ASSISTANT_PROFILES,role))throw Error("crew_role_not_allowed");
    const profile=CREW_ASSISTANT_PROFILES[role];
-   if(!profile)throw Error("crew_role_not_allowed");
    if(!Array.isArray(p.messages)||p.messages.length<1||p.messages.length>8)throw Error("crew_messages_invalid");
    const messages=p.messages.map(message=>{
     const messageRole=String(message?.role||"");

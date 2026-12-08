@@ -14,8 +14,8 @@ db.execute("""INSERT INTO avr_billing_consents
  recurring_amount_cents,interval_unit,interval_count,acceptance_source,accepted_at)
 VALUES('consent-a','customer-a','paypal','recurring_membership','v1',?, 'membership_starter',9900,'month',1,'checkout','2026-12-08T00:00:00Z')""", ("a" * 64,))
 db.execute("""INSERT INTO avr_billing_payment_methods
-(payment_method_id,customer_id,provider,provider_token_id,source_type,consent_id)
-VALUES('pm-a','customer-a','paypal','vault-token-a','paypal','consent-a')""")
+(payment_method_id,customer_id,provider,provider_token_ciphertext,provider_token_fingerprint,source_type,consent_id)
+VALUES('pm-a','customer-a','paypal','encrypted-token-a','hmac-fingerprint-a','paypal','consent-a')""")
 db.execute("""INSERT INTO avr_billing_agreements
 (agreement_id,customer_id,provider,payment_method_id,consent_id,catalog_key,amount_cents,interval_unit)
 VALUES('agreement-a','customer-a','paypal','pm-a','consent-a','membership_starter',9900,'month')""")
@@ -35,8 +35,8 @@ for statement in [
 
 try:
     db.execute("""INSERT INTO avr_billing_payment_methods
-    (payment_method_id,customer_id,provider,provider_token_id,source_type,consent_id)
-    VALUES('pm-duplicate','customer-a','paypal','vault-token-a','paypal','consent-a')""")
+    (payment_method_id,customer_id,provider,provider_token_ciphertext,provider_token_fingerprint,source_type,consent_id)
+    VALUES('pm-duplicate','customer-a','paypal','encrypted-token-a','hmac-fingerprint-a','paypal','consent-a')""")
     raise AssertionError("Duplicate provider token unexpectedly succeeded")
 except sqlite3.IntegrityError:
     pass

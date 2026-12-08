@@ -1,0 +1,27 @@
+/* Star Crew role-based assistant panel */
+.crew-assistant-widget{position:fixed;right:22px;bottom:20px;z-index:1200}
+.crew-assistant-panel{position:absolute;right:0;bottom:78px;width:min(440px,calc(100vw - 28px));max-height:min(660px,calc(100dvh - 120px));display:flex;flex-direction:column;overflow:hidden;border:1px solid rgba(67,180,254,.38);border-radius:20px;background:linear-gradient(160deg,rgba(8,20,39,.99),rgba(13,28,52,.99));box-shadow:0 22px 70px rgba(0,0,0,.58),0 0 28px rgba(67,180,254,.12);color:#eef5ff}
+.crew-assistant-panel[hidden]{display:none}
+.crew-assistant-head{flex:0 0 auto;display:flex;align-items:center;gap:12px;padding:15px 16px;border-bottom:1px solid rgba(67,180,254,.2)}
+.crew-assistant-head .eli-identity{display:flex;flex-direction:column;min-width:0}
+.crew-assistant-head .eli-identity strong{font-size:16px;color:#fff}
+.crew-assistant-head .eli-identity small{font-size:12px;color:#b8c9e2}
+.crew-assistant-head .eli-online{margin-left:auto;white-space:nowrap}
+.crew-chat-messages{display:flex;flex-direction:column;gap:10px;min-height:180px;max-height:430px;overflow-y:auto;padding:16px;overscroll-behavior:contain}
+.crew-chat-intro{margin:0;color:#c7d5e8;font-size:14px;line-height:1.6}
+.crew-chat-message{max-width:92%;padding:11px 13px;border:1px solid rgba(148,171,207,.2);border-radius:14px;background:rgba(35,54,83,.72);color:#f1f6ff;font-size:14px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.crew-chat-message.user{align-self:flex-end;border-color:rgba(67,180,254,.4);background:rgba(25,77,111,.55)}
+.crew-chat-message.assistant{align-self:flex-start}
+.crew-chat-form{display:flex;gap:9px;padding:12px 14px;border-top:1px solid rgba(67,180,254,.2);background:rgba(3,11,25,.72)}
+.crew-chat-form input{flex:1;min-width:0;min-height:44px;border:1px solid rgba(148,171,207,.35);border-radius:11px;padding:10px 12px;background:#101f38;color:#fff;font:inherit;font-size:14px}
+.crew-chat-form input:focus{outline:2px solid #43b4fe;outline-offset:2px}
+.crew-chat-form button{min-width:68px;border:0;border-radius:11px;padding:0 15px;background:#43b4fe;color:#071426;font-weight:800;cursor:pointer}
+.crew-chat-form button:disabled{opacity:.55;cursor:wait}
+.crew-chat-disclosure{margin:0;padding:0 15px 13px;color:#b7c7dc;font-size:12px;line-height:1.45}
+.crew-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:520px){
+ .crew-assistant-widget{right:12px;bottom:12px}
+ .crew-assistant-panel{position:fixed;right:12px;bottom:82px;left:12px;width:auto;max-height:calc(100dvh - 108px);border-radius:16px}
+ .crew-chat-messages{max-height:none;flex:1 1 auto}
+}
+@media(prefers-reduced-motion:reduce){.crew-assistant-panel *{scroll-behavior:auto!important;transition:none!important}}

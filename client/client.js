@@ -560,7 +560,7 @@ function renderAgentRequests(items){
  }
  async function loadCrewOperations(){
   const set=(id,message)=>{const node=$("#"+id);if(node)node.textContent=message};
-  set("crew-eli-status","Navigator interface is available in this workspace.");
+  set("crew-eli-status","Interactive, account-scoped Navigator assistant; AI availability is checked when opened.");
   $("#crew-task-list")?.querySelector(".empty")&&loadCrewTasks();
   document.querySelectorAll("[data-crew-run]").forEach(b=>{if(b.dataset.boundCrew==="1")return;b.dataset.boundCrew="1";b.addEventListener("click",()=>{const [role,type]=b.dataset.crewRun.split(":");b.disabled=true;submitCrewTask(role,type,"Run the standard read-only "+type.replaceAll("_"," ")+" for my account.").finally(()=>b.disabled=false)})});
   const form=$("#crew-change-request-form");if(form&&!form.dataset.bound){form.dataset.bound="1";form.addEventListener("submit",e=>{e.preventDefault();const b=$("#crew-change-submit");b.disabled=true;submitCrewTask($("#crew-change-role").value,"managed_change_request",$("#crew-change-summary").value.trim()).then(()=>{form.reset()}).finally(()=>b.disabled=false)})}
@@ -662,23 +662,15 @@ function renderAgentRequests(items){
   }catch(e){note(e.message,true)}
  }
  document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
- $("#crew-ask-eli")?.addEventListener("click",()=>$("#eli-launcher")?.click());
+ $("#crew-ask-eli")?.addEventListener("click",()=>openCrewAssistant("eli"));
  
- const crewIntros={
-  eli:"Hi Eli. Please guide me through Mission Control and help me understand the next step for my business.",
-  dex:"Hi Dex. Please review my receptionist performance and explain the most useful insights and recommendations.",
-  guardian:"Hi Guardian. Please explain my Call Shield protection settings and any security items that need my attention.",
-  relay:"Hi Relay. I need help with phone numbers, call routing or a business connection."
+ const crewProfiles={
+  eli:{name:"Eli",title:"Navigator AI",intro:"I’m Eli. I can guide you through Mission Control, explain your Star69AI service, and help you choose the next step.",launcher:"Ask Eli"},
+  dex:{name:"Dex",title:"Systems Analyst AI",intro:"I’m Dex. I can explain your available call-intelligence and usage data, including what the numbers do—and do not—show.",launcher:"Ask Dex"},
+  guardian:{name:"Guardian",title:"Security Officer AI",intro:"I’m Guardian. I can explain your Call Shield settings and available protection-event totals. I cannot block callers or change settings.",launcher:"Ask Guardian"},
+  relay:{name:"Relay",title:"Communications AI",intro:"I’m Relay. I can explain phone-number requests, assigned numbers and communications setup. Purchases and routing changes remain human-reviewed.",launcher:"Ask Relay"}
  };
- document.querySelectorAll("[data-crew-open]").forEach(button=>button.addEventListener("click",()=>{
-  const role=button.dataset.crewOpen;
-  if(role==="eli"){$("#eli-launcher")?.click();return;}
-  showPage("crew");
-  const select=$("#crew-change-role"),summary=$("#crew-change-summary");
-  if(select)select.value=role;
-  if(summary){summary.value=crewIntros[role]||"";summary.focus();}
-  $("#crew-change-summary")?.scrollIntoView({behavior:"smooth",block:"center"});
- }));
+ document.querySelectorAll("[data-crew-open]").forEach(button=>button.addEventListener("click",()=>openCrewAssistant(button.dataset.crewOpen)));
 
  $("#refresh-intelligence")?.addEventListener("click",loadIntelligence);
  $("#call-shield-form")?.addEventListener("submit",async e=>{
@@ -701,17 +693,70 @@ function renderAgentRequests(items){
    setCockpitDrawer(false);cockpitMenu?.focus();
   }
  });
- const eliWidget=$("#eli-widget"),eliPanel=$("#eli-panel"),eliLauncher=$("#eli-launcher"),eliClose=$("#eli-close"),eliFrame=$("#eli-frame");
+ const eliWidget=$("#eli-widget"),eliPanel=$("#eli-panel"),eliLauncher=$("#eli-launcher"),eliClose=$("#eli-close");
+ const crewChatMessages=$("#crew-chat-messages"),crewChatForm=$("#crew-chat-form"),crewChatInput=$("#crew-chat-input"),crewChatSend=$("#crew-chat-send");
+ let activeCrewRole="eli",crewChatHistory=[];
+ function renderCrewChatMessage(role,content){
+  if(!crewChatMessages)return;
+  const node=document.createElement("div");
+  node.className="crew-chat-message "+(role==="user"?"user":"assistant");
+  node.textContent=String(content||"");
+  crewChatMessages.appendChild(node);
+  crewChatMessages.scrollTop=crewChatMessages.scrollHeight;
+ }
+ function openCrewAssistant(role){
+  const profile=crewProfiles[role]||crewProfiles.eli;
+  activeCrewRole=Object.prototype.hasOwnProperty.call(crewProfiles,role)?role:"eli";
+  crewChatHistory=[];
+  if(crewChatMessages){crewChatMessages.replaceChildren();const intro=document.createElement("p");intro.className="crew-chat-intro";intro.textContent=profile.intro;crewChatMessages.appendChild(intro);}
+  const title=$("#eli-title"),subtitle=$("#crew-assistant-subtitle"),launcherTitle=$("#eli-launcher-title"),launcherSubtitle=$("#eli-launcher-subtitle");
+  if(title)title.textContent=profile.name;
+  if(subtitle)subtitle.textContent=profile.title+" · Account-scoped";
+  if(launcherTitle)launcherTitle.textContent=profile.launcher;
+  if(launcherSubtitle)launcherSubtitle.textContent=profile.title;
+  const status=$("#crew-chat-status");if(status)status.textContent="Read-only assistance. Live changes require Star69AI human review. Do not share passwords or payment details.";
+  setEliOpen(true);
+ }
  function setEliOpen(open){
-  if(!eliWidget||!eliPanel||!eliLauncher)return;
-  eliPanel.hidden=!open;eliPanel.setAttribute("aria-hidden",String(!open));
+  if(!eliPanel||!eliLauncher)return;
+  eliPanel.hidden=!open;
+  eliPanel.setAttribute("aria-hidden",String(!open));
   eliLauncher.setAttribute("aria-expanded",String(open));
   eliLauncher.classList.toggle("is-open",open);
-  if(open&&eliFrame&&!eliFrame.hasAttribute("src"))eliFrame.src=eliFrame.dataset.src||"https://concierge.star69ai.com/";
-  if(!open)eliLauncher.focus();
+  if(open){crewChatInput?.focus()}else{eliLauncher.focus()}
  }
  eliLauncher?.addEventListener("click",()=>setEliOpen(eliPanel?.hidden!==false));
  eliClose?.addEventListener("click",()=>setEliOpen(false));
+ crewChatForm?.addEventListener("submit",async event=>{
+  event.preventDefault();
+  const message=String(crewChatInput?.value||"").trim();
+  if(!message||!crewChatSend||crewChatSend.disabled)return;
+  crewChatHistory.push({role:"user",content:message});
+  while(crewChatHistory.length>8)crewChatHistory.splice(0,2);
+  renderCrewChatMessage("user",message);
+  crewChatInput.value="";
+  crewChatSend.disabled=true;
+  if(crewChatInput)crewChatInput.disabled=true;
+  const status=$("#crew-chat-status");if(status)status.textContent=crewProfiles[activeCrewRole].name+" is thinking…";
+  try{
+   const result=await api("/api/client/crew/assistant",{method:"POST",body:JSON.stringify({role:activeCrewRole,messages:crewChatHistory})});
+   const answer=String(result.answer||"").trim();
+   if(!answer)throw Error("No answer was returned.");
+   crewChatHistory.push({role:"assistant",content:answer});
+   crewChatHistory=crewChatHistory.slice(-8);
+   renderCrewChatMessage("assistant",answer);
+   if(status)status.textContent="Read-only assistance. Live changes require Star69AI human review.";
+  }catch(error){
+   const message=error.message==="crew_ai_not_configured"?"The AI service is not configured for this workspace yet. Please contact Crew Support.":"I could not reach the assistant just now. Please try again or contact Crew Support.";
+   crewChatHistory.push({role:"assistant",content:message});
+   while(crewChatHistory.length>8)crewChatHistory.splice(0,2);
+   renderCrewChatMessage("assistant",message);
+   if(status)status.textContent=message;
+  }finally{
+   crewChatSend.disabled=false;
+   if(crewChatInput){crewChatInput.disabled=false;crewChatInput.focus()}
+  }
+ });
  const initialPage=location.hash.slice(1);showPage(["overview","receptionist","phone-numbers","integrations","billing","addons","calls","support","knowledge","intelligence","call-shield"].includes(initialPage)?initialPage:"overview");
  $("#sign-in").onclick=()=>clerk?.openSignIn();
  $("#sign-up").onclick=()=>clerk?.openSignUp();

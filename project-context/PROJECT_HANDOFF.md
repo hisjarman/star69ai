@@ -1,3 +1,15 @@
+# Star Crew role-based AI assistants — 2026-12-08 — implementation branch / not deployed
+
+- Founder requested that all four Mission Control avatars become interactive AI assistants. The current implementation branch adds four distinct role profiles (Eli/Navigator, Dex/Systems Analyst, Guardian/Security Officer, Relay/Communications Officer) behind the existing authenticated `avr-platform-api` Cloudflare Worker and its existing Workers AI binding.
+- Added authenticated `POST /api/client/crew/assistant`. It resolves the Clerk user and customer workspace server-side, validates the role and bounded message history, then supplies only role-specific, tenant-scoped aggregate context from D1. It does not accept a customer ID from the browser, expose call transcripts, or write customer records.
+- All four assistants are read-only. They cannot change receptionist configuration, Call Shield settings, phone routing, numbers, integrations, billing, or subscriptions. Managed changes must still be submitted for Star69AI human review. No assistant conversation content is persisted by this endpoint; the short chat history remains in the signed-in browser session.
+- Replaced the standalone Eli concierge iframe with a shared in-dashboard chat surface. All four avatar actions open the correct role identity and send messages to the authenticated assistant endpoint. Added responsive styling and source-level regression checks plus a dedicated GitHub Actions validation workflow.
+- No new D1 table or migration, new Worker binding, provider secret, Retell agent, phone number, customer record, payment, production setting, or live deployment is included. The endpoint fails closed with `crew_ai_not_configured` if the existing Workers AI binding is unavailable.
+- Branch: `feat/client-star-crew-ai-assistants-2026-12-08`. Implementation is pending CI, independent review and authenticated browser/provider validation. Do not describe the assistants as live or production-verified until the PR is merged, the existing platform Worker is deployed from the merged source, and an authenticated customer test confirms each role can complete a conversation.
+- Production Worker deployment remains a separate founder-approval action under the operating rules. Verify the existing `AI` binding and Workers AI account budget before activation; do not incur paid usage or change bindings without approval.
+
+---
+
 # Customer-facing payment-provider presentation — 2026-12-07 — LIVE
 
 - Founder direction: keep Stripe available as a private backup/rollback processor, but do not name or advertise Stripe in customer-facing pricing or Mission Control billing copy.

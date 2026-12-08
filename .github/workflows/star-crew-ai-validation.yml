@@ -22,7 +22,7 @@ jobs:
         with:
           node-version: 20
       - name: Check Worker syntax
-        run: node --check cloudflare/platform-worker.js
+        run: node --input-type=module --check < cloudflare/platform-worker.js
       - name: Check client syntax
         run: node --check client/client.js
       - name: Check Star Crew assistant wiring and safety boundaries

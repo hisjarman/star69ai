@@ -284,10 +284,11 @@ function renderCalls(calls,defaultEmail=""){
    $("#cc-calls-toggle").disabled=!data.callsEnabled&&(!activeMembership||(availableSeconds+includedAvailableSeconds)<1||disputedSeconds>0);
    const membershipNames={membership_starter:"Starter",membership_growth:"Growth",membership_scale:"Scale",membership_standard:"Retired legacy membership",membership_prepaid_6:"Retired prepaid plan",membership_prepaid_12:"Retired prepaid plan"};
    $("#cc-membership-name").textContent=membership?membershipNames[membership.key]||membership.key:"Choose a membership";
-   if(customer){$("#plan-name").textContent=membership?membershipNames[membership.key]||"Managed membership":"Managed membership";$("#plan-price").textContent=extrasAvailable?"Membership and purchased minutes are billed separately":"Monthly managed-service membership";$("#subscription-status").textContent=membershipStatus}
+   if(customer){$("#plan-name").textContent=membership?membershipNames[membership.key]||"Managed membership":"Managed membership";$("#plan-price").textContent="Monthly managed-service membership";$("#subscription-status").textContent=membershipStatus}
    const catalogData=await api("/api/client/billing/customer-controlled/catalog");
    customerControlledCatalog=Array.isArray(catalogData.items)?catalogData.items:[];
    const extrasAvailable=catalogData.extrasAvailable===true;
+   if(customer)$("#plan-price").textContent=extrasAvailable?"Membership and purchased minutes are billed separately":"Monthly managed-service membership";
    if(autoTopupPanel)autoTopupPanel.hidden=!extrasAvailable;
    if(addonPanel)addonPanel.hidden=!extrasAvailable;
    const bundleField=$("#cc-bundle-select")?.parentElement,customTopupField=$("#cc-custom-topup-field");

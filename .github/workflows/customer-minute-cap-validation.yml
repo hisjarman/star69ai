@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - "cloudflare/platform-worker.js"
+      - "client/client.js"
+      - "client/index.html"
       - "cloudflare/migrations/20261208_customer_minute_balance_cap_5000.sql"
       - "tests/customer-minute-balance-cap.test.py"
       - ".github/workflows/customer-minute-cap-validation.yml"

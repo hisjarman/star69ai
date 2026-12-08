@@ -1,13 +1,17 @@
-# 5,000-minute customer balance ceiling — 2026-12-08 — implementation in review
+# 5,000-minute customer balance ceiling — deployed 2026-12-08
 
-- Founder approved a hard maximum of **5,000 total committed minutes per client**. Count purchased Minute Vault minutes, 10% bonus minutes, current monthly included minutes, reserved call minutes, pending checkouts and pending automatic top-ups. The 10% bonus is included in the cap (600 base minutes reserves 660).
-- A custom purchase may be any positive whole-minute quantity that fits the customer's remaining capacity; do not impose a separate 10,000-minute transaction cap. Reject over-cap purchases before creating payment, and use D1 triggers to protect against concurrent checkouts/credits.
-- Monthly included-minute grants must not push a client over the ceiling. If the database cap prevents a full included grant, do not partially credit it; record/log the blocked grant and escalate for account review rather than exceed the limit.
-- Implementation branch: `feat/customer-minute-balance-cap-5000-2026-12-08`; PR #495. Includes Worker capacity checks, a D1 view/triggers migration, client-dashboard remaining-capacity guidance and automated regression tests.
-- **Not yet production-active:** PR #495 must pass all required checks and be merged; then the additive migration `cloudflare/migrations/20261208_customer_minute_balance_cap_5000.sql` must be applied to D1 before deploying the Worker. No production migration, deployment or existing-balance mutation has occurred as part of this change.
-- Existing balances above 5,000 are not silently reduced. They must be identified before migration; new credits are blocked until below the ceiling. Check production balances and pending checkout/auto-top-up reservations before enabling the triggers.
+- Founder approved a hard maximum of **5,000 total committed minutes per client**. Count purchased Minute Vault minutes, 10% bonus minutes, current monthly included minutes, reserved call minutes, disputed minutes, pending checkouts and pending automatic top-ups. The 10% bonus is included in the cap (600 base minutes reserves 660).
+- Custom purchases may be any positive whole-minute quantity that fits the customer's remaining capacity; there is no separate 10,000-minute transaction cap. Reject over-cap purchases before creating payment. D1 triggers provide the concurrency-safe final enforcement layer.
+- Monthly included-minute grants must not push a client over the ceiling. If the database cap prevents a full included grant, no partial credit is issued; the Worker logs the blocked grant for review.
+- Implementation merged in PR #495, commit `151797e4255a8d476548afd51606de340408b23b`.
+- Production D1 migration `cloudflare/migrations/20261208_customer_minute_balance_cap_5000.sql` was applied successfully. Verified the commitment view and all eight insert/update enforcement triggers exist.
+- Production Worker `avr-platform-api` deployed from the merged commit. GitHub Actions deployment run `48164054794` succeeded; Worker settings report the merged commit annotation. Existing secret/plain-text/AI/D1/rate-limit bindings were preserved.
+- Cloudflare Pages build/deployment run `48164052942` succeeded for the same commit, including client-dashboard cap guidance.
+- Pre-migration production audit found 1 customer record, 0 minute-balance rows, 0 active memberships, 0 pending checkouts and 0 pending auto-top-ups. No existing customer balances were modified.
+- Purchased and bonus minutes continue to expire 12 months after purchase; this cap does not change the expiry rule.
 
 ---
+
 
 # Client billing visibility and consent controls — 2026-12-08 — implementation update
 

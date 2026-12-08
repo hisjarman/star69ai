@@ -13,7 +13,7 @@ const crewStart = worker.indexOf('if(path==="/api/client/crew/assistant"&&req.me
 const crewEnd = worker.indexOf('if(path==="/api/client/crew/tasks"&&req.method==="GET"){', crewStart);
 assert.ok(crewStart >= 0 && crewEnd > crewStart, "authenticated Crew chat endpoint remains present");
 const crewRoute = worker.slice(crewStart, crewEnd);
-assert.ok(crewRoute.includes("env.AI.run("), "customer chat uses Workers AI");
+assert.ok(crewRoute.includes("runCrewAssistantInference(env,"), "customer chat uses shared Workers AI inference wrapper");
 assert.ok(crewRoute.includes("PUBLIC_WRITE_LIMITER.limit("), "customer chat is rate limited before inference");
 
 const adminStart = worker.indexOf('if(path.startsWith("/api/admin/")){');

@@ -326,7 +326,7 @@ async function customerMinuteCapacity(env,customerId,additionalMinutes=0,knownBa
  const profile=await customerControlledBillingProfile(env,customerId);
  const now=new Date().toISOString();
  const [plan,pending,auto]=await Promise.all([
-  profile?.membership_key?env.DB.prepare("SELECT minutes_granted FROM avr_billing_catalog WHERE catalog_key=? AND item_type='membership' LIMIT 1").bind(profile.membership_key).first():Promise.resolve(null),
+  profile?.membership_key&&customerControlledMembershipActive(profile)?env.DB.prepare("SELECT minutes_granted FROM avr_billing_catalog WHERE catalog_key=? AND item_type='membership' LIMIT 1").bind(profile.membership_key).first():Promise.resolve(null),
   env.DB.prepare("SELECT COALESCE(SUM(CAST(json_extract(price_snapshot_json,'$.bundle.totalMinutes') AS INTEGER)),0) AS bundle_minutes,COALESCE(SUM(CASE WHEN json_extract(price_snapshot_json,'$.membership.catalogKey') IS NOT NULL THEN COALESCE((SELECT minutes_granted FROM avr_billing_catalog WHERE catalog_key=json_extract(price_snapshot_json,'$.membership.catalogKey')),0) ELSE 0 END),0) AS membership_minutes FROM avr_billing_checkout_intents WHERE customer_id=? AND status='pending' AND (expires_at IS NULL OR expires_at>?)").bind(customerId,now).first(),
   env.DB.prepare("SELECT COALESCE(SUM(total_minutes),0) AS minutes FROM avr_customer_auto_topup_attempts WHERE customer_id=? AND status IN ('pending','processing','requires_action')").bind(customerId).first()
  ]);

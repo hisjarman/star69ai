@@ -46,6 +46,8 @@ class CloudflarePagesStaticSiteTests(unittest.TestCase):
         self.assertIn('id="cc-billing-gate-notice"', client_html)
         self.assertIn("Billing activation is not complete", client_html)
         self.assertIn("ACTIVATION PENDING", client_js)
+        self.assertIn("STATUS CHECK FAILED", client_js)
+        self.assertIn("Billing status could not be loaded", client_js)
         self.assertIn('id="cc-bundle-purchase"', client_html)
         self.assertIn('id="cc-auto-topup-panel"', client_html)
         self.assertIn(".cc-consent-list label.cc-consent-option", client_css)

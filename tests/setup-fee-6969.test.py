@@ -12,7 +12,9 @@ portal = (ROOT / "client/client.js").read_text(encoding="utf-8")
 # New charges must use 6,969 cents in all payment paths.
 assert "amountCents=6969" in worker
 assert "expectedSetupFeeCents=Number(customer.setup_fee_paid)===1||onboarding.setup_status===\"paid\"?0:6969" in worker
-assert "setupFeeCents=membership&&Number(customer.setup_fee_paid)!==1?6969:0" in worker
+assert "setupFeePaid=membership?await customerHasPaidSetupFee(env,customer):Number(customer.setup_fee_paid)===1" in worker
+assert "setupFeeCents=membership&&!setupFeePaid?6969:0" in worker
+assert "async function customerHasPaidSetupFee(env,customer)" in worker
 assert "Number(amount?.value)!==69.69" in worker
 assert "amount_due_cents IN (6900,6969)" in worker  # Historical $69 payments remain valid.
 

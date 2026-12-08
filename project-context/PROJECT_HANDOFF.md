@@ -1,3 +1,11 @@
+# Client billing visibility and consent controls — 2026-12-08 — implementation update
+
+- Current main has customer-controlled billing guarded by two independent Worker flags. Read-only inspection of the deployed Worker settings found `CUSTOMER_CONTROLLED_BILLING_ENABLED=true` but no `CUSTOMER_CONTROLLED_BILLING_LAUNCH_APPROVED` variable. Therefore the Worker correctly returns billing unavailable and refuses checkout. The second gate is intentionally not enabled by this UI change.
+- Client dashboard now presents a clear billing activation state, explains that checkout is locked, preserves legacy-agreement support guidance, and hides minute purchases/automatic top-up controls while billing is gated. No payment can be initiated from this fallback state.
+- Consent checkboxes are now presented as full-width, clearly selected/focused option cards with larger native controls and keyboard-visible focus. They remain checkboxes (not radio buttons) because each represents a separate affirmative consent.
+- The Worker, D1 catalog, payment credentials, production billing flags and customer records were not changed. Do not enable the second billing launch flag until the independent launch checklist's provider acceptance tests, catalog verification, webhook/replay/refund/cancellation/renewal tests, and customer/admin acceptance checks are evidenced.
+- Branch: `fix/client-billing-gate-and-consent-ui-2026-12-08`. Source changes require CI, CodeQL, merge, Pages deployment and live visual verification.
+
 # Client dashboard preview and billing UI — 2026-12-08 — PR pending
 
 - Branch: `fix/client-dashboard-preview-billing-ui-2026-12-08`. The client portal now offers an unauthenticated, clearly labelled interactive sample dashboard so visitors can explore Overview, Receptionist, Call activity and Billing without a linked customer workspace. All preview data is fictional; preview controls cannot submit payments or mutate accounts.

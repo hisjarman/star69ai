@@ -43,7 +43,8 @@ CREATE TABLE IF NOT EXISTS avr_billing_payment_methods (
   customer_id TEXT NOT NULL REFERENCES avr_customers(id) ON DELETE RESTRICT,
   provider TEXT NOT NULL CHECK(provider IN ('paypal','stripe')),
   provider_customer_id TEXT,
-  provider_token_id TEXT NOT NULL,
+  provider_token_ciphertext TEXT NOT NULL,
+  provider_token_fingerprint TEXT NOT NULL,
   source_type TEXT NOT NULL CHECK(source_type IN ('paypal','card','venmo','other')),
   status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','revoked','expired','needs_update')),
   is_default INTEGER NOT NULL DEFAULT 0 CHECK(is_default IN (0,1)),
@@ -55,7 +56,7 @@ CREATE TABLE IF NOT EXISTS avr_billing_payment_methods (
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
   updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
   revoked_at TEXT,
-  UNIQUE(provider,provider_token_id)
+  UNIQUE(provider,provider_token_fingerprint)
 );
 
 CREATE INDEX IF NOT EXISTS idx_billing_payment_methods_customer

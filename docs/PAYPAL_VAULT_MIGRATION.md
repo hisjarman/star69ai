@@ -51,3 +51,13 @@ No production D1 migration, live transaction, charge, refund, subscription or to
 - Initial membership checkout remains fail-closed; the dormant Stripe onboarding helper must not be re-enabled. Legacy Stripe checkout/add-on paths remain blocked.
 - The PayPal webhook verifies signatures and de-duplicates event IDs only. It does not reconcile entitlements, membership activation, renewals, refunds, reversals or minutes.
 - **Conclusion:** the branch has a reachable existing-member top-up foundation, not a full PayPal migration. Remaining blockers are initial membership + $69.69 setup checkout, recurring PayPal Subscriptions, secure vault consent/token handling, webhook lifecycle reconciliation and complete Sandbox tests. Keep all production launch gates closed.
+
+
+## 2026-12-09 billing hardening pass
+
+- Unified the selected PayPal environment so credentials, API base URL and webhook ID come from the same live/sandbox configuration. Invalid mode and mismatched webhook certificate host fail closed.
+- Server-side membership prices/allowances are checked against the approved four-plan map. Minute Vault quote uses $0.33/base minute and awards the floored 10% bonus starting at 600 base minutes. Existing D1 commitment triggers remain the concurrency-safe final cap enforcement.
+- Added focused mocked tests and a PR-only test workflow. Source-level helper and mocked webhook checks passed in the execution harness; the GitHub Actions result and real PayPal Sandbox lifecycle remain unverified.
+- **Still blocked:** monthly membership + setup checkout, PayPal recurring subscription/vault consent, verified entitlement-changing webhook processing, renewals, payment failures/retries, cancellation and refunds. The webhook currently verifies and records only; it does not grant minutes or activate memberships.
+- **Schema incompatibility found:** current catalog/membership DDL requires Stripe identifiers for active/public memberships, while the Apollo PayPal catalog migration inserts a public active row with null Stripe identifiers. Correct this with a reviewed provider-neutral schema/membership path before any new membership checkout. No production D1 migration or setting change was performed.
+- Checkout remains closed; legacy Stripe agreements and reconciliation remain preserved.

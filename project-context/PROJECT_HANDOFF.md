@@ -4350,3 +4350,30 @@ This entry supersedes earlier pricing and billing notes in this handoff where th
 The approved customer-payment integration uses the existing PayPal Live app only. Do not require or create a separate PayPal Sandbox app. Do not place live test orders, captures, subscriptions, vault-token operations or charges. Validate with static/unit tests, mocked PayPal API responses, signed webhook fixtures and read-only Live API checks. Any future provider operation that creates a payment, agreement, vault token, refund or charge requires separate explicit approval. A code path that supports optional Sandbox credentials does not authorize or require Sandbox account setup; it must not become a launch dependency.
 
 This decision supersedes any older implementation note that makes PayPal Sandbox account setup or end-to-end Sandbox transactions a prerequisite. PayPal checkout remains closed until the full payment and entitlement lifecycle is implemented and verified through the approved non-transactional validation path.
+
+
+
+# Post-merge release evidence — 2026-12-09
+
+## GitHub merges and CI
+
+- PR #509 merged to `main` as `bd5cc9355d569628524089bedfb510794454c324`. All nine observed pull-request workflows completed successfully: CodeQL Security Analysis, Cloudflare Pages static-site validation, Admin console validation, legal readability, unified membership billing, customer-journey regression, Retell phone-order workflow, staging isolation and Minute Vault/Call Shield validation.
+- PR #510 merged the canonical four-membership pricing and PayPal-only README/handoff update as `78d282d431bdf1222c5803d0f83b317d8b2f72a2`.
+- PR #511 merged the PayPal Live-only app and non-transactional validation constraint as `c5a29a9a9234e19621b693247cec679b32fd8520`.
+- Current main head at this record: `c5a29a9a9234e19621b693247cec679b32fd8520`.
+
+## Cloudflare Pages production deployment
+
+- Cloudflare Pages project `star69ai-web` is GitHub-connected to `hisjarman/star69ai`, production branch `main`, root directory `/`, with production deployment enabled.
+- The merges above triggered the connected Pages production pipeline automatically.
+- Latest production deployment: `c3f561c7-e839-4b76-8638-d98a30df6f24`, URL `https://c3f561c7.star69ai-web.pages.dev`, created 2026-12-09 22:44:57Z from main commit `c5a29a9a9234e19621b693247cec679b32fd8520`. Its queued, initialize, clone, build and deploy stages all succeeded; deployment aliases include `https://star69ai.com` and `https://www.star69ai.com`.
+- This is a Pages/static-site deployment only. The merged PRs did not modify the Cloudflare Worker, apply D1 migrations, change provider settings/secrets, create PayPal orders/tokens/subscriptions, charge/refund money, or open checkout. No Worker deployment or production D1 mutation is claimed.
+- Future merges to `main` that affect the Pages project can automatically publish to the production site. Treat the Pages deployment as a release side effect of a main merge and inspect the changed paths before merging.
+
+## Payment exception handling
+
+- Pending, failed, denied, disputed, ambiguous or mismatched provider events never activate service or grant minutes.
+- A manual reconciliation exception is allowed only after independent provider-side verification of the exact transaction/capture, payer/customer, exact amount, currency and final status. Record the acting administrator, timestamp, reason and provider reference in an audit trail.
+- Never manually override payment status based only on a customer report, screenshot or unverified dashboard label.
+- This exception process does not replace automated PayPal subscription, capture, renewal, cancellation, refund/reversal and entitlement reconciliation.
+

@@ -1009,6 +1009,7 @@ async function customerEligibleForCustomerControlledBilling(env,customer){
  return !!onboarding;
 }
 async function createCustomerControlledCheckout(user,customer,p,env){
+ rejectNewStripeBilling();
  await assertCustomerNotDeleting(env,customer);
  if(!await customerEligibleForCustomerControlledBilling(env,customer))throw Error("active_customer_account_required");
  if(!customerControlledBillingEnabled(env))throw Error("customer_controlled_billing_not_enabled");

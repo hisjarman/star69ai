@@ -13,7 +13,9 @@ portal = (ROOT / "client/client.js").read_text(encoding="utf-8")
 assert "amountCents=6969" in worker
 assert "expectedSetupFeeCents=Number(customer.setup_fee_paid)===1||onboarding.setup_status===\"paid\"?0:6969" in worker
 assert "setupFeeCents=membership&&Number(customer.setup_fee_paid)!==1?6969:0" in worker
-assert "Number(amount?.value)!==69.69" in worker
+assert "const SETUP_FEE_CENTS=BILLING_CATALOG.setupFeeCents" in worker and "setupFeeCents:6969" in worker
+assert "Math.round(Number(amount?.value)*100)!==SETUP_FEE_CENTS" in worker
+assert 'value:(SETUP_FEE_CENTS/100).toFixed(2)' in worker
 assert "amount_due_cents IN (6900,6969)" in worker  # Historical $69 payments remain valid.
 
 # Historical completed ledger entries survive; stale $69 pending orders are canceled.

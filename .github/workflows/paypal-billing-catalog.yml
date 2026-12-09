@@ -1,0 +1,32 @@
+name: PayPal billing catalog tests
+
+on:
+  pull_request:
+    paths:
+      - "cloudflare/platform-worker.js"
+      - "tests/paypal-billing-catalog.test.mjs"
+      - ".github/workflows/paypal-billing-catalog.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  paypal-billing-catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Worker syntax
+        run: node --input-type=module --check < cloudflare/platform-worker.js
+      - name: Executable catalog, Minute Vault quote and PayPal webhook guard tests (mocked, no network)
+        run: node --test tests/paypal-billing-catalog.test.mjs
+      - name: Related source contracts
+        run: |
+          python3 tests/paypal-webhook-verification.test.py
+          python3 tests/setup-fee-6969.test.py
+          python3 tests/paypal-only-new-billing-gate.test.py

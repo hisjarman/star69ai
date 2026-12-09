@@ -112,4 +112,4 @@ assert "Top-Up Calculator" in portal or "top-up" in portal.lower()
 assert "minute vault" in portal.lower()
 assert "custom_minutes" in portal_js or "membership_growth" in portal_js
 
-print("PASS: three-tier pricing, $0.33 custom Minute Vault, 10% bulk bonus, deferred go-live billing, cancellation freeze, auto-recharge, and admin/client UI contracts.")
+print("PASS: four-tier branded membership pricing, $0.33 custom Minute Vault, 10% bulk bonus, deferred go-live billing, cancellation freeze, auto-recharge, and admin/client UI contracts.")

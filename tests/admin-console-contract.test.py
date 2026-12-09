@@ -84,8 +84,8 @@ assert "data-paid-onboarding-retry" not in admin
 assert "/api/admin/paid-onboardings/" not in admin
 assert "automatic retry is disabled" in admin.lower()
 
-# Three current plans are selectable, and no customer is silently assigned a plan.
-for plan in ["Starter", "Growth", "Scale"]:
+# Four current plans are selectable, and no customer is silently assigned a plan.
+for plan in ["Apollo", "Solaris", "Atlas", "Olympus"]:
     assert plan in html or plan in admin
 assert 'value=""' in html[html.index('id="ws-plan"'):html.index('id="ws-plan"') + 500]
 assert "WHEN ?='starter' THEN 400" in worker
@@ -103,9 +103,9 @@ assert 'else window.location.reload()' in admin
 assert "20261207-go-live-billing" in html
 
 # Demo briefing copy must reflect the approved model and its not-yet-live checkout status.
-for expected in ["$99/month", "$249/month", "$499/month", "$69 via PayPal", "$0.33 per base minute", "600+ minutes receive 10% bonus"]:
+for expected in ["$49/month", "$99/month", "$249/month", "$499/month", "$69.69 via PayPal", "$0.33 per base minute", "more than 600 base minutes receive 10% bonus"]:
     assert expected.lower() in admin.lower(), f"Missing current pricing disclosure: {expected}"
-for retired in ["$149/month", "$399/month", "$495 upfront", "$990 upfront", "never expire"]:
+for retired in ["$149/month", "$399/month", "$495 upfront", "$990 upfront", "expire 12 months after purchase"]:
     assert retired not in admin.lower(), f"Retired demo pricing remains: {retired}"
 
 # Customer operations tools must remain client-side views over the authenticated customer list.

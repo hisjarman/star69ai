@@ -4342,3 +4342,11 @@ This entry supersedes earlier pricing and billing notes in this handoff where th
 - PRs #487 and #505 overlap with the PayPal foundation and require reconciliation against the canonical PayPal-only release design before merging. Do not merge overlapping branches merely to clear the PR queue.
 - Production readiness remains unverified until the complete payment lifecycle, authenticated customer journey, browser/responsive review, and deployment checks pass.
 
+
+
+
+## PayPal Live-only implementation constraint — reaffirmed 2026-12-09
+
+The approved customer-payment integration uses the existing PayPal Live app only. Do not require or create a separate PayPal Sandbox app. Do not place live test orders, captures, subscriptions, vault-token operations or charges. Validate with static/unit tests, mocked PayPal API responses, signed webhook fixtures and read-only Live API checks. Any future provider operation that creates a payment, agreement, vault token, refund or charge requires separate explicit approval. A code path that supports optional Sandbox credentials does not authorize or require Sandbox account setup; it must not become a launch dependency.
+
+This decision supersedes any older implementation note that makes PayPal Sandbox account setup or end-to-end Sandbox transactions a prerequisite. PayPal checkout remains closed until the full payment and entitlement lifecycle is implemented and verified through the approved non-transactional validation path.

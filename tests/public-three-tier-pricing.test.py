@@ -13,7 +13,7 @@ terms = (ROOT / "terms.html").read_text(encoding="utf-8")
 
 # The four monthly plans and their minute allowances/rates must be consistent.
 for page in (pricing, home, start, checkout, faq, fair, terms):
-    for expected in ("Atlas", "Apollo", "Solaris", "Olympus", "$49", "$99", "$249", "$499"):
+    for expected in ("Apollo", "Solaris", "Atlas", "Olympus", "$49", "$99", "$249", "$499"):
         assert expected in page, f"missing {expected} in a public pricing page"
 for expected in ("200", "400", "1,000", "2,000"):
     assert expected in pricing and expected in fair and expected in terms

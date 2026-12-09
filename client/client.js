@@ -290,7 +290,7 @@ function renderCalls(calls,defaultEmail=""){
    $("#cc-disputed-note").hidden=disputedSeconds<=0;
    $("#cc-calls-toggle").textContent=data.callsEnabled?"Pause incoming calls":"Resume incoming calls";
    $("#cc-calls-toggle").disabled=!data.callsEnabled&&(!activeMembership||(availableSeconds+includedAvailableSeconds)<1||disputedSeconds>0);
-   const membershipNames={membership_starter:"Starter",membership_growth:"Growth",membership_scale:"Scale",membership_standard:"Retired legacy membership",membership_prepaid_6:"Retired prepaid plan",membership_prepaid_12:"Retired prepaid plan"};
+   const membershipNames={membership_beginner:"Apollo · Launch",membership_starter:"Solaris · Growth",membership_growth:"Atlas · Scale",membership_scale:"Olympus · Enterprise",membership_standard:"Retired legacy membership",membership_prepaid_6:"Retired prepaid plan",membership_prepaid_12:"Retired prepaid plan"};
    $("#cc-membership-name").textContent=membership?membershipNames[membership.key]||membership.key:"Choose a membership";
    if(customer){$("#plan-name").textContent=membership?membershipNames[membership.key]||"Managed membership":"Managed membership";$("#plan-price").textContent="Membership and purchased minutes are billed separately";$("#subscription-status").textContent=membershipStatus}
    const catalogData=await api("/api/client/billing/customer-controlled/catalog");
@@ -637,7 +637,7 @@ function renderAgentRequests(items){
    $("#eli-widget")?.removeAttribute("hidden");
    renderOnboarding(d.onboarding);
    $("#account-status").textContent=customer.status||"Pending";$("#account-status").className="status "+(customer.status||"pending");
-   const plans={starter:"Starter",growth:"Growth",pro:"Pro",flex:"Flex"};
+   const plans={beginner:"Apollo · Launch",starter:"Solaris · Growth",growth:"Atlas · Scale",pro:"Olympus · Enterprise",flex:"Flex"};
    $("#plan-name").textContent=plans[customer.plan]||"Not selected";
     const offerNote=$("#billing-offer-note");if(offerNote){const prepaid=["six_month","annual"].includes(d.onboarding?.billing_cadence);if(prepaid){offerNote.textContent="Your existing legacy prepaid agreement controls the price, setup fee and discount for this account. The new $99 membership offer does not silently change legacy billing.";}else if(customer.hasPartnerReferral&&customer.partnerOfferMode==="discount"){offerNote.textContent="Your existing legacy partner referral terms apply only to the subscription covered by that agreement. The new $99 membership offer does not inherit a legacy discount.";}else if(customer.hasPartnerReferral){offerNote.textContent="Your partner referral is recorded for attribution under the applicable legacy agreement. New-customer pricing and partner offers are governed by the current written checkout terms.";}else{offerNote.textContent="The AI Challenge is a learning game only. Completing levels earns learning achievements; no subscription discount, coupon code or billing credit is awarded.";}}
    const stripePrice=customer.stripePlanPrice;

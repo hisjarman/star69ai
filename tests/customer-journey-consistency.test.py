@@ -19,7 +19,7 @@ for name, tier, price, minutes in plans:
     assert name in start and price in start and minutes in start
 
 # The public footer must not resurrect the old three-plan catalog.
-footer = start[start.index('<div class="footer-disclaimer">'):]
+footer = start[start.index('<div class="section-wrap footer-disclaimer">'):]
 for stale in ("Starter at $99", "Growth at $249", "Scale at $499"):
     assert stale not in footer
 assert "Apollo · Launch at $49/month for 200 minutes" in footer

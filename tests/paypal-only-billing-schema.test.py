@@ -39,6 +39,9 @@ CREATE INDEX avr_customer_memberships_status_period_idx ON avr_customer_membersh
 INSERT INTO avr_customers VALUES('cust-1');\nINSERT INTO avr_customers VALUES('cust-2');
 INSERT INTO avr_customer_memberships(membership_id,customer_id,membership_key,status,stripe_customer_id,stripe_subscription_id,stripe_price_id,amount_cents,created_at,updated_at)
 VALUES('mem-1','cust-1','membership_starter','active','cus_old','sub_old','price_legacy',9900,'2026-12-01','2026-12-01');
+CREATE TABLE avr_included_minute_periods(period_id TEXT PRIMARY KEY, membership_id TEXT NOT NULL REFERENCES avr_customer_memberships(membership_id) ON DELETE RESTRICT);
+CREATE TABLE avr_included_minute_ledger(event_id TEXT PRIMARY KEY, membership_id TEXT NOT NULL REFERENCES avr_customer_memberships(membership_id) ON DELETE RESTRICT);
+CREATE TABLE avr_prepaid_membership_terms(term_id TEXT PRIMARY KEY,membership_id TEXT NOT NULL UNIQUE REFERENCES avr_customer_memberships(membership_id) ON DELETE RESTRICT);
 CREATE TABLE avr_billing_checkout_intents(
  intent_id TEXT PRIMARY KEY,customer_id TEXT NOT NULL REFERENCES avr_customers(id),
  intent_type TEXT NOT NULL,membership_key TEXT,bundle_key TEXT,bundle_purchase_mode TEXT,
@@ -73,6 +76,11 @@ assert legacy == ("stripe","cus_old","sub_old","price_legacy","active"), legacy
 db.execute("INSERT INTO avr_customer_memberships(membership_id,customer_id,membership_key,status,payment_provider,provider_customer_id,provider_subscription_id,provider_plan_id,amount_cents,created_at,updated_at) VALUES('mem-paypal','cust-2','membership_starter','pending','paypal','payer-1','I-SUB-1','P-PLAN-1',9900,'2026-12-08','2026-12-08')")
 db.execute("UPDATE avr_customer_memberships SET status='active' WHERE membership_id='mem-paypal'")
 assert db.execute("SELECT status,stripe_customer_id,stripe_subscription_id,stripe_price_id FROM avr_customer_memberships WHERE membership_id='mem-paypal'").fetchone() == ("active",None,None,None)
+# Existing child-table foreign keys still resolve to the rebuilt membership table.
+db.execute("INSERT INTO avr_included_minute_periods VALUES('period-1','mem-paypal')")
+db.execute("INSERT INTO avr_included_minute_ledger VALUES('ledger-1','mem-paypal')")
+assert db.execute("PRAGMA foreign_key_check").fetchall() == []
+
 # Keep provider identifiers unique and plan mapping explicit.
 try:
  db.execute("UPDATE avr_customer_memberships SET provider_subscription_id='I-SUB-1' WHERE membership_id='mem-1'")

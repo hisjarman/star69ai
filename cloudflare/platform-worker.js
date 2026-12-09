@@ -476,8 +476,9 @@ async function creditCustomerControlledBundle(env,customerId,catalog,source){
  const checkoutSessionId=source.checkoutSessionId||null,invoiceId=source.invoiceId||null,lineId=source.invoiceLineId||null,subscriptionId=source.subscriptionId||null,subscriptionItemId=source.subscriptionItemId||null,paymentIntentId=source.paymentIntentId||null,eventId=source.eventId||null;
  const idempotencyKey=String(source.idempotencyKey||"");
  if(!idempotencyKey)throw Error("minute_bundle_idempotency_key_required");
- const purchaseType="one_time",sourceType=lineId?"stripe_invoice_line":checkoutSessionId?"stripe_checkout_session":"system",sourceReference=lineId||checkoutSessionId||invoiceId||idempotencyKey;
- const detail=JSON.stringify({catalogKey:catalog.catalog_key,minutesGranted:minutes,baseMinutes:Number(source.baseMinutes||minutes),bonusMinutes:Number(source.bonusMinutes||Math.max(0,minutes-Number(source.baseMinutes||minutes))),sourceType,invoiceId,lineId,checkoutSessionId,paymentIntentId,eventId});
+ const paypalCaptureId=String(source.paypalCaptureId||"")||null;
+ const purchaseType="one_time",sourceType=paypalCaptureId?"paypal_capture":lineId?"stripe_invoice_line":checkoutSessionId?"stripe_checkout_session":"system",sourceReference=paypalCaptureId||lineId||checkoutSessionId||invoiceId||idempotencyKey;
+ const detail=JSON.stringify({catalogKey:catalog.catalog_key,minutesGranted:minutes,baseMinutes:Number(source.baseMinutes||minutes),bonusMinutes:Number(source.bonusMinutes||Math.max(0,minutes-Number(source.baseMinutes||minutes))),sourceType,invoiceId,lineId,checkoutSessionId,paymentIntentId,paypalCaptureId,eventId});
  const results=await env.DB.batch([
   env.DB.prepare("INSERT OR IGNORE INTO avr_minute_balances(customer_id) VALUES(?)").bind(customerId),
   env.DB.prepare("INSERT OR IGNORE INTO avr_minute_bundle_purchases(purchase_id,customer_id,catalog_key,purchase_type,stripe_checkout_session_id,stripe_invoice_id,stripe_invoice_line_id,stripe_subscription_id,stripe_subscription_item_id,stripe_payment_intent_id,source_event_id,idempotency_key,minutes_granted,seconds_granted,amount_cents,currency,status,purchased_at,metadata_json,created_at,updated_at,expires_at,available_seconds,reserved_seconds,consumed_seconds,expired_seconds) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'paid',?,?,?,?,?,?,?,0,0)").bind(purchaseId,customerId,catalog.catalog_key,purchaseType,checkoutSessionId,invoiceId,lineId,subscriptionId,subscriptionItemId,paymentIntentId,eventId,idempotencyKey,minutes,seconds,amountCents,currency,now,detail,now,now,expiresAt,seconds,0),
@@ -659,6 +660,18 @@ async function createPublicStripeSession(env,onboarding,customer,statusToken){
  await env.DB.prepare("INSERT INTO avr_billing_checkout_intents(intent_id,customer_id,intent_type,membership_key,idempotency_key,price_snapshot_json,consent_snapshot_json,terms_version,status,expires_at,created_at,updated_at) VALUES(?,?,'initial_membership',?,?,?,?,?,'pending',?,?,?)").bind(intentId,customer.id,catalog.catalog_key,idempotencyKey,JSON.stringify(priceSnapshot),JSON.stringify(consentSnapshot),termsVersion,expiresAt,now,now).run();
  const successUrl="https://star69ai.com/checkout-complete.html?onboarding_id="+encodeURIComponent(onboarding.id)+"&status_token="+encodeURIComponent(statusToken)+"&session_id={CHECKOUT_SESSION_ID}";
  const cancelUrl="https://star69ai.com/checkout.html?resume=1&onboarding_id="+encodeURIComponent(onboarding.id)+"&status_token="+encodeURIComponent(statusToken);
+ if(membership)throw Error("paypal_monthly_membership_checkout_not_implemented");
+ if(!bundle||!hasControlledMembership)throw Error("paypal_minute_topup_requires_active_membership");
+ const paypalOrder=await paypalRequest(env,"/v2/checkout/orders","POST",{
+  intent:"CAPTURE",
+  purchase_units:[{reference_id:intentId,custom_id:customer.id,invoice_id:"S69TOP-"+intentId.replace(/-/g,"").slice(0,24),description:"Star69AI Minute Vault top-up",amount:{currency_code:"USD",value:(initialDueNowCents/100).toFixed(2)}}],
+  application_context:{brand_name:"Star69AI",user_action:"PAY_NOW",return_url:"https://star69ai.com/client/?cc_minute_topup=1",cancel_url:"https://star69ai.com/client/?cc_minute_topup_cancelled=1"}
+ }, "S69TOP"+intentId.replace(/-/g,"").slice(0,30));
+ const approvalUrl=(paypalOrder.links||[]).find(x=>x.rel==="approve"||x.rel==="payer-action")?.href;
+ if(!paypalOrder.id||!approvalUrl)throw Error("paypal_approval_link_missing");
+ await env.DB.prepare("INSERT INTO avr_billing_payment_attempts(attempt_id,customer_id,provider,purpose,idempotency_key,provider_order_id,amount_cents,currency,status,period_key,base_minutes,bonus_minutes,created_at,updated_at) VALUES(?,?,'paypal','minute_topup',?,?,?,'usd','pending',?,?,?,?,?)")
+  .bind(crypto.randomUUID(),customer.id,"paypal-topup:"+intentId,paypalOrder.id,initialDueNowCents,intentId,baseBundleMinutes,bonusBundleMinutes,now,now).run();
+ return {url:approvalUrl,approvalUrl,orderId:paypalOrder.id,intentId,checkoutMode:"payment",provider:"paypal"};
  // Leave payment_method_types unset so Stripe Checkout uses the merchant's enabled dynamic methods.
  // Stripe's current PayPal eligibility excludes US-based merchants; do not force an unavailable PayPal method.
  const params={mode:"subscription",customer:stripeCustomer,client_reference_id:customer.id,"line_items[0][price]":catalog.stripe_price_id,"line_items[0][quantity]":"1",success_url:successUrl,cancel_url:cancelUrl,billing_address_collection:"auto",allow_promotion_codes:"false","metadata[pricing_model_version]":"customer_controlled_v1","metadata[avr_customer_id]":customer.id,"metadata[billing_intent_id]":intentId,"metadata[membership_key]":catalog.catalog_key,"metadata[avr_paid_onboarding_id]":onboarding.id,"metadata[plan_key]":planKey,"metadata[setup_fee_cents]":String(setupFeeCents),"metadata[deferred_billing_start]":"true","subscription_data[metadata][pricing_model_version]":"customer_controlled_v1","subscription_data[metadata][avr_customer_id]":customer.id,"subscription_data[metadata][billing_intent_id]":intentId,"subscription_data[metadata][membership_key]":catalog.catalog_key,"subscription_data[metadata][avr_paid_onboarding_id]":onboarding.id,"subscription_data[metadata][plan_key]":planKey,"subscription_data[metadata][deferred_billing_start]":"true"};
@@ -1008,7 +1021,6 @@ async function customerEligibleForCustomerControlledBilling(env,customer){
  return !!onboarding;
 }
 async function createCustomerControlledCheckout(user,customer,p,env){
- rejectNewStripeBilling();
  await assertCustomerNotDeleting(env,customer);
  if(!await customerEligibleForCustomerControlledBilling(env,customer))throw Error("active_customer_account_required");
  if(!customerControlledBillingEnabled(env))throw Error("customer_controlled_billing_not_enabled");
@@ -1031,7 +1043,7 @@ async function createCustomerControlledCheckout(user,customer,p,env){
  if(profile?.billing_model==="customer_controlled_v1"&&profile.membership_status&&(!["active","trialing"].includes(profile.membership_status)||profile.service_status!=="active")&&!canceledControlled)throw Error("membership_status_requires_billing_action");
  let bundle=null;
  if(bundleKey){
-  bundle=await env.DB.prepare("SELECT * FROM avr_billing_catalog WHERE catalog_key=? AND item_type='minute_bundle' AND billing_type='one_time' AND status='active' AND is_public=1 AND stripe_price_id IS NOT NULL AND amount_cents IS NOT NULL LIMIT 1").bind(bundleKey).first();
+  bundle=await env.DB.prepare("SELECT * FROM avr_billing_catalog WHERE catalog_key=? AND item_type='minute_bundle' AND billing_type='one_time' AND status='active' AND is_public=1 AND amount_cents IS NOT NULL LIMIT 1").bind(bundleKey).first();
   if(!bundle||bundle.billing_type!==(bundleMode==="recurring"?"recurring":"one_time"))throw Error("minute_bundle_catalog_item_not_available");
  }else if(hasControlledMembership)throw Error("minute_bundle_selection_required");
  if(hasControlledMembership&&bundleMode==="recurring"){
@@ -1046,7 +1058,7 @@ async function createCustomerControlledCheckout(user,customer,p,env){
  }else{
   if(bundleMode!=="one_time")throw Error("initial_membership_requires_one_time_bundle");
   const membershipKey=String(p.membershipKey||"").trim();
-  membership=await env.DB.prepare("SELECT * FROM avr_billing_catalog WHERE catalog_key=? AND item_type='membership' AND billing_type='recurring' AND status='active' AND is_public=1 AND stripe_price_id IS NOT NULL AND amount_cents IS NOT NULL LIMIT 1").bind(membershipKey).first();
+  membership=await env.DB.prepare("SELECT * FROM avr_billing_catalog WHERE catalog_key=? AND item_type='membership' AND billing_type='recurring' AND status='active' AND is_public=1 AND amount_cents IS NOT NULL LIMIT 1").bind(membershipKey).first();
   if(!membership)throw Error("membership_catalog_item_not_available");
   if(!["membership_starter","membership_growth","membership_scale"].includes(membership.catalog_key))throw Error("membership_catalog_key_not_supported");
   intentType=bundle?"membership_and_bundle":"initial_membership";mode="subscription";
@@ -1157,6 +1169,30 @@ async function createCustomerControlledAddonCheckout(user,customer,p,env){
   throw error;
  }
  return {url:session.url,sessionId:session.id,intentId};
+}
+
+async function captureCustomerMinuteTopupPaypalOrder(customer,orderId,env){
+ if(!orderId||orderId.length>128)throw Error("paypal_order_id_required");
+ const attempt=await env.DB.prepare("SELECT * FROM avr_billing_payment_attempts WHERE provider='paypal' AND provider_order_id=? AND customer_id=? AND purpose='minute_topup' LIMIT 1").bind(orderId,customer.id).first();
+ if(!attempt)throw Error("paypal_topup_attempt_not_found");
+ if(attempt.status==="succeeded")return {captured:true,duplicate:true,minutes:Number(attempt.base_minutes||0)+Number(attempt.bonus_minutes||0),amountCents:Number(attempt.amount_cents||0)};
+ const intent=await env.DB.prepare("SELECT * FROM avr_billing_checkout_intents WHERE intent_id=? AND customer_id=? LIMIT 1").bind(attempt.period_key,customer.id).first();
+ if(!intent||intent.status!=="pending")throw Error("paypal_topup_intent_not_pending");
+ let order=await paypalRequest(env,"/v2/checkout/orders/"+encodeURIComponent(orderId),"GET");
+ if(order.status==="APPROVED")order=await paypalRequest(env,"/v2/checkout/orders/"+encodeURIComponent(orderId)+"/capture","POST",{},"S69CAP"+String(attempt.attempt_id).replace(/-/g,"").slice(0,30));
+ const unit=(order.purchase_units||[])[0]||{},capture=unit.payments?.captures?.[0],amount=capture?.amount||unit.amount;
+ if(order.status!=="COMPLETED"||unit.reference_id!==intent.intent_id||unit.custom_id!==customer.id||capture?.status!=="COMPLETED"||amount?.currency_code!=="USD"||Math.round(Number(amount?.value)*100)!==Number(attempt.amount_cents))throw Error("paypal_topup_payment_not_confirmed");
+ const snapshot=JSON.parse(intent.price_snapshot_json||"{}"),bundle=snapshot.bundle;
+ if(!bundle?.catalogKey||Number(bundle.totalMinutes)!==Number(attempt.base_minutes)+Number(attempt.bonus_minutes))throw Error("paypal_topup_snapshot_invalid");
+ const catalog=await env.DB.prepare("SELECT * FROM avr_billing_catalog WHERE catalog_key=? AND item_type='minute_bundle' AND billing_type='one_time' AND status='active' AND is_public=1 LIMIT 1").bind(bundle.catalogKey).first();
+ if(!catalog)throw Error("paypal_topup_catalog_unavailable");
+ await creditCustomerControlledBundle(env,customer.id,{...catalog,minutes_granted:Number(bundle.totalMinutes)},{amountCents:Number(attempt.amount_cents),currency:"usd",baseMinutes:Number(attempt.base_minutes),bonusMinutes:Number(attempt.bonus_minutes),paypalCaptureId:capture.id,idempotencyKey:"paypal-minute-topup:"+capture.id});
+ const now=new Date().toISOString();
+ await env.DB.batch([
+  env.DB.prepare("UPDATE avr_billing_payment_attempts SET status='succeeded',provider_capture_id=?,paid_at=?,updated_at=? WHERE attempt_id=? AND status!='succeeded'").bind(capture.id,now,now,attempt.attempt_id),
+  env.DB.prepare("UPDATE avr_billing_checkout_intents SET status='completed',updated_at=? WHERE intent_id=? AND status='pending'").bind(now,intent.intent_id)
+ ]);
+ return {captured:true,duplicate:false,minutes:Number(bundle.totalMinutes),baseMinutes:Number(bundle.minutesGranted),bonusMinutes:Number(bundle.bonusMinutes),amountCents:Number(attempt.amount_cents)};
 }
 
 async function applyCustomerControlledBundleRefund(env,ev,charge){
@@ -2476,6 +2512,10 @@ async function route(req,env){
   if(path==="/api/client/billing/customer-controlled/checkout"&&req.method==="POST"){
    const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);
    const p=await body(req,6000);return json(await createCustomerControlledCheckout(u,c,p,env),200,origin,env);
+  }
+  if(path==="/api/client/billing/customer-controlled/paypal/capture"&&req.method==="POST"){
+   const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);
+   const p=await body(req,2000);return json(await captureCustomerMinuteTopupPaypalOrder(c,String(p.orderId||""),env),200,origin,env);
   }
   if(path==="/api/client/billing/customer-controlled/setup-payment/start"&&req.method==="POST"){
    const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);

@@ -4325,3 +4325,11 @@ Still blocked / not implemented:
 - Full end-to-end sandbox tests against PayPal and D1; no production migration or deployment has been performed.
 
 Do not remove the existing fail-closed behavior for onboarding or recurring billing until those flows are implemented and verified. Do not merge or deploy without explicit user approval.
+
+
+# Public pricing page readability refit — 2026-12-09 — branch only
+
+- Added `pricing-readability.css` and loaded it as the final stylesheet on `index.html`, `pricing.html`, `get-started.html`, `fair-pricing.html` and `faq.html`.
+- The main four-plan pricing grid is now two balanced columns at desktop/tablet widths and one column on narrow mobile screens. Cards use consistent height/alignment, stronger price hierarchy, readable feature lists, improved spacing and full-width CTAs. Decision-page body copy, headings and form controls have improved minimum sizing and line-height.
+- No prices, plan allowances, setup fee, Minute Vault rules, checkout destinations, forms, navigation, SEO metadata, billing gates, Worker routes, D1 schema or provider behavior were changed.
+- Branch: `billing/paypal-only-completion-2026-12-09`; PR #500. Source-only; not merged or deployed. CI and browser visual review at 360px, 768px and 1280px remain outstanding.

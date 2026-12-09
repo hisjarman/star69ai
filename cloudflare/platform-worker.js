@@ -965,9 +965,10 @@ async function resumePublicCheckout(req,env,origin){
  await assertCustomerNotDeleting(env,customer);
  await assertCurrentCheckoutAcceptance(env,ob,customer);
  if(Number(ob.demo_approved||0)!==1)throw Error("demo_approval_required");
- if(ob.plan_payment_provider==="stripe"&&ob.plan_payment_status!=="paid"){
-  const checkout=await createPublicStripeSession(env,ob,customer,p.statusToken);
-  return checkout.completeUrl?{completeUrl:checkout.completeUrl}:{paymentStep:"subscription",stripeUrl:checkout.stripeUrl};
+ // Never resume an unpaid public onboarding through a legacy Stripe session.
+ // PayPal membership/setup reconciliation must pass its full lifecycle tests first.
+ if(ob.plan_payment_status!=="paid" || (Number(customer.setup_fee_paid)!==1 && ob.setup_status!=="paid")){
+  throw Error("paypal_onboarding_checkout_not_ready");
  }
  return {completeUrl:"https://star69ai.com/client/"};
 }

@@ -8,6 +8,7 @@ on:
       - "tests/test_paypal_billing_cap.py"
       - "tests/test_paypal_catalog_migration.py"
       - "cloudflare/migrations/20261208_customer_minute_balance_cap_5000.sql"
+      - "cloudflare/migrations/20261209_beginner_membership_49_200.sql"
       - ".github/workflows/paypal-billing-hardening.yml"
 
 permissions:

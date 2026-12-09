@@ -172,3 +172,14 @@ Do not mark a check as passed when it was not actually performed. Record browser
 ## 11. Official brand language
 
 All new copy and material revisions must follow [Star69AI Official Brand Language Guide](STAR69AI_BRAND_LANGUAGE_GUIDE.md). The guide defines the approved Crew, Mission Control, Command Center, Navigator, Open Channel, Mission Briefing and Alliance vocabulary, including where plain-language terms must remain for clarity, safety, billing and legal accuracy.
+
+
+## 14. Star69AI editorial voice — British wit, used with restraint
+
+- Write in clear, natural English with a distinctly British touch: dry wit, light puns, familiar idioms and understated confidence.
+- Keep humour warm, intelligent and occasional. It should make the brand memorable, never make the business sound flippant or unserious.
+- Use humour mainly in headlines, section introductions, benefit copy, calls to action and small supporting lines. Examples of the intended register: “Keep your hands on the tools; we’ll handle the talking.” “No crossed wires. No missed messages. No funny business.” “No need to beat about the bush.”
+- Avoid forced jokes, slang-heavy copy, sarcasm aimed at customers, stereotypes, or jokes about missed calls, emergencies, money, privacy, security or compliance.
+- Keep prices, included minutes, payment terms, renewal rules, setup fees, legal disclosures, consent language and technical instructions literal and unambiguous. Never put a pun where it could obscure a material term.
+- Use British idioms naturally rather than changing all spelling to British English where the intended audience or product terminology calls for standard US English. The voice is British in wit, not deliberately difficult to understand.
+- Preserve the Star69AI managed-service positioning: the customer runs the business; Star69AI manages the receptionist.

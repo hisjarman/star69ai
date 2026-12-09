@@ -65,7 +65,7 @@ jobs:
           node --check checkout.js
       - name: Validate additive billing migration and draft catalog
         run: python tests/three-tier-managed-billing-contract.test.py
-      - name: Validate three-tier public checkout and onboarding alignment
+      - name: Validate four-membership public checkout and onboarding alignment
         run: python tests/public-three-tier-pricing.test.py
       - name: Validate combined Stripe setup and first subscription payment
         run: python tests/combined-stripe-setup-checkout.test.py

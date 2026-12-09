@@ -48,4 +48,14 @@ rows=db.execute("SELECT catalog_key,display_name,amount_cents,status,is_public,s
 assert rows[0][2:5]==(33,"active",1)
 assert all(r[1]=="Retired legacy minute bundle" and r[2:5]==(0,"retired",0) and r[5] is None for r in rows if r[0]!="custom_minutes")
 assert '"expiry":"never"' in rows[0][6]
+try:
+ db.execute("UPDATE avr_billing_catalog SET status='active',is_public=1,amount_cents=3300 WHERE catalog_key='minutes_100'")
+ raise AssertionError("retired fixed bundle was reactivated")
+except sqlite3.IntegrityError as exc:
+ assert "retired_minute_bundle_do_not_reactivate" in str(exc)
+try:
+ db.execute("INSERT INTO avr_billing_catalog(catalog_key,item_type,display_name,billing_type,amount_cents,minutes_granted,status,is_public) VALUES('minutes_500','minute_bundle','500-minute top-up','one_time',16500,500,'active',1)")
+ raise AssertionError("new fixed minute bundle was inserted")
+except sqlite3.IntegrityError as exc:
+ assert "fixed_minute_bundles_not_supported" in str(exc)
 print("PASS: one active custom-quantity top-up, $0.33/minute, 600+ bonus, non-expiring purchased credits, and retired fixed bundles.")

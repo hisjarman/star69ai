@@ -1077,12 +1077,7 @@ async function createCustomerControlledCheckout(user,customer,p,env){
  if(membership&&customer.affiliate_partner_id&&customer.affiliate_offer_mode==="discount")throw Error("partner_discount_catalog_not_configured_for_customer_controlled_model");
  const promo=String(p.promoCode||"").trim().toUpperCase();
  if(promo)throw Error("promotion_catalog_not_configured_for_customer_controlled_model");
- let stripeCustomer=customer.stripe_customer_id;
- if(!stripeCustomer){
-  const created=await stripeRequest(env,"customers",{email:user.email,name:customer.business_name,"metadata[avr_customer_id]":customer.id,"metadata[affiliate_partner_id]":customer.affiliate_partner_id||""},"POST","cc-customer-"+customer.id);
-  stripeCustomer=created.id;
-  await env.DB.prepare("UPDATE avr_customers SET stripe_customer_id=?,updated_at=? WHERE id=?").bind(stripeCustomer,new Date().toISOString(),customer.id).run();
- }
+ let stripeCustomer=customer.stripe_customer_id||null;
  const intentId=crypto.randomUUID(),now=new Date().toISOString(),checkoutExpiresAt=new Date(Date.now()+23*60*60*1000).toISOString(),checkoutExpiresEpoch=Math.floor(Date.now()/1000)+23*60*60,termsVersion=String(env.CUSTOMER_CONTROLLED_TERMS_VERSION||"customer-controlled-draft-v1");
  const setupFeeCents=membership&&Number(customer.setup_fee_paid)!==1?6969:0;
  const baseBundleMinutes=bundle?(requestedBundleMinutes||Number(bundle.minutes_granted||0)):0,bonusBundleMinutes=baseBundleMinutes>=600?Math.floor(baseBundleMinutes*0.10):0,totalBundleMinutes=baseBundleMinutes+bonusBundleMinutes,bundleAmountCents=bundle?(requestedBundleMinutes>0?baseBundleMinutes*Number(bundle.amount_cents||0):Number(bundle.amount_cents||0)):0;

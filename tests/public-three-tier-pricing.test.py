@@ -27,7 +27,7 @@ for page in (pricing, home, start, checkout, faq, fair, terms):
 assert "$168.69" in fair and "$318.69" in fair and "$568.69" in fair
 # Any whole-minute quantity is allowed; the calculator applies the one authoritative rate.
 assert 'id="topup-minutes"' in pricing
-assert "mins>=600?mins*0.10:0" in pricing
+assert "mins>=600?Math.floor(mins*0.10):0" in pricing
 assert "$0.33 per base minute" in pricing
 assert "Purchased and bonus minutes never expire" in pricing
 assert "600 + 60 bonus" not in pricing and "$198" not in pricing

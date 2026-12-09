@@ -29,7 +29,35 @@ async function clerkUser(req,env){
 async function requireAdmin(req,env){const u=await clerkUser(req,env),allowed=(env.ADMIN_EMAILS||"").split(",").map(x=>x.trim().toLowerCase());if(!allowed.includes(u.email))throw Error("admin_access_required");return u}
 function fail(e,origin,env){const m=e?.message||"request_failed",status=["legacy_public_subscription_checkout_retired","legacy_plan_checkout_retired","legacy_flex_wallet_retired"].includes(m)?410:m==="admin_access_required"||m==="customer_account_already_linked"||m==="customer_controlled_catalog_admin_disabled"||m==="customer_controlled_stripe_testmode_only"||m==="active_customer_account_required"?403:m==="customer_email_already_exists"||m==="clerk_user_already_linked"||m==="clerk_user_identity_email_mismatch"||m==="customer_email_already_exists"||m==="clerk_user_already_linked"||m==="clerk_user_identity_email_mismatch"||m==="customer_account_match_ambiguous_contact_support"||m==="legacy_billing_migration_required"||m==="membership_status_requires_billing_action"||m==="membership_checkout_already_pending"||m==="recurring_bundle_already_active_or_pending"||m==="addon_already_active_or_pending"||m==="addon_checkout_already_pending"||m==="minute_balance_under_review"||m==="customer_controlled_tax_config_required"||m==="catalog_price_already_exists"||m==="create_stripe_product_first"||m==="catalog_product_and_price_required"||m==="quote_only_catalog_item_has_no_fixed_price"||m==="usage_addon_requires_metered_billing"||m==="catalog_item_not_fixed_price_activatable"||m==="minute_bundle_catalog_item_not_available"||m==="membership_catalog_item_not_available"||m==="existing_billing_agreement_requires_support"||m==="setup_payment_available_in_onboarding"||m==="setup_fee_payment_state_conflict"||m==="paypal_setup_payment_required_before_subscription"?409:m==="customer_controlled_billing_not_enabled"||m==="paypal_membership_billing_not_ready"||m==="clerk_backend_not_configured"||m==="call_email_not_configured_contact_support"||m==="email_sender_not_configured_check_resend"||m==="email_provider_temporarily_unavailable_try_again"?503:m==="email_provider_rate_limited_try_again"?429:m==="email_provider_rejected_request_contact_support"?502:m==="sign_in_required"||m.includes("session")||m.includes("signature")?401:m==="email_verification_required"?403:400;return json({error:m},status,origin,env)}
 async function body(req,max=20000){const t=await req.text();if(t.length>max)throw Error("payload_too_large");try{return JSON.parse(t)}catch{throw Error("invalid_json")}}
-const planInfo={membership_99:{name:"Retired legacy membership",price:99,minutes:400,priceEnv:"STRIPE_PRICE_MEMBERSHIP_MONTHLY"},starter:{name:"Starter",price:99,minutes:400,priceEnv:"STRIPE_PRICE_MEMBERSHIP_MONTHLY"},growth:{name:"Growth",price:249,minutes:1000,priceEnv:"STRIPE_PRICE_MEMBERSHIP_GROWTH"},pro:{name:"Scale",price:499,minutes:2000,priceEnv:"STRIPE_PRICE_MEMBERSHIP_SCALE"}};
+const BILLING_CATALOG={
+ setupFeeCents:6969,
+ minuteVault:{rateCents:33,bonusMinimumBaseMinutes:600,bonusRate:0.10},
+ memberships:{
+  membership_beginner:{planKey:"beginner",priceCents:4900,minutes:200,name:"Apollo",tier:"Launch"},
+  membership_starter:{planKey:"starter",priceCents:9900,minutes:400,name:"Solaris",tier:"Growth"},
+  membership_growth:{planKey:"growth",priceCents:24900,minutes:1000,name:"Atlas",tier:"Scale"},
+  membership_scale:{planKey:"pro",priceCents:49900,minutes:2000,name:"Olympus",tier:"Enterprise"}
+ }
+};
+const SETUP_FEE_CENTS=BILLING_CATALOG.setupFeeCents;
+const MINUTE_VAULT_RATE_CENTS=BILLING_CATALOG.minuteVault.rateCents;
+const MINUTE_VAULT_BONUS_MINIMUM=BILLING_CATALOG.minuteVault.bonusMinimumBaseMinutes;
+const MINUTE_VAULT_BONUS_RATE=BILLING_CATALOG.minuteVault.bonusRate;
+const MEMBERSHIP_CATALOG=BILLING_CATALOG.memberships;
+// priceEnv names the legacy Stripe Price binding for each plan. It is kept so the legacy
+// Stripe webhook can still map existing subscriptions back to a plan; Apollo is PayPal-only.
+const planInfo={
+ beginner:{...MEMBERSHIP_CATALOG.membership_beginner,price:MEMBERSHIP_CATALOG.membership_beginner.priceCents/100,priceEnv:""},
+ starter:{...MEMBERSHIP_CATALOG.membership_starter,price:MEMBERSHIP_CATALOG.membership_starter.priceCents/100,priceEnv:"STRIPE_PRICE_MEMBERSHIP_MONTHLY"},
+ growth:{...MEMBERSHIP_CATALOG.membership_growth,price:MEMBERSHIP_CATALOG.membership_growth.priceCents/100,priceEnv:"STRIPE_PRICE_MEMBERSHIP_GROWTH"},
+ pro:{...MEMBERSHIP_CATALOG.membership_scale,price:MEMBERSHIP_CATALOG.membership_scale.priceCents/100,priceEnv:"STRIPE_PRICE_MEMBERSHIP_SCALE"},
+ membership_99:{name:"Retired legacy membership",price:99,minutes:400,priceEnv:"STRIPE_PRICE_MEMBERSHIP_MONTHLY"}
+};
+function assertCanonicalMembershipCatalog(row){
+ const expected=MEMBERSHIP_CATALOG[String(row?.catalog_key||"")];
+ if(!expected||Number(row.amount_cents)!==expected.priceCents||Number(row.minutes_granted)!==expected.minutes||String(row.currency||"").toLowerCase()!=="usd"||row.interval_unit!=="month"||Number(row.interval_count)!==1)throw Error("membership_catalog_configuration_mismatch");
+ return expected;
+}
 async function clientStripePlanPrice(env,customer){
  if(!customer||isFlexCustomer(customer)||!env.STRIPE_SECRET_KEY)return null;
  let price=null;
@@ -40,7 +68,7 @@ async function clientStripePlanPrice(env,customer){
   }catch(error){console.error("client_stripe_subscription_price_lookup_failed",customer.plan_key,String(error?.message||"stripe_subscription_lookup_failed"))}
  }
  if(!price||!Number.isFinite(Number(price.unit_amount))){
-  const catalogKey=customer.plan_key==="pro"?"membership_scale":customer.plan_key==="growth"?"membership_growth":"membership_starter";
+  const catalogKey=customer.plan_key==="pro"?"membership_scale":customer.plan_key==="growth"?"membership_growth":customer.plan_key==="beginner"?"membership_beginner":"membership_starter";
   const catalog=await env.DB.prepare("SELECT stripe_price_id FROM avr_billing_catalog WHERE catalog_key=? AND item_type='membership' LIMIT 1").bind(catalogKey).first();
   if(catalog?.stripe_price_id){
    try{price=await stripeRequest(env,"prices/"+encodeURIComponent(catalog.stripe_price_id)+"?expand[]=product",{},"GET")}
@@ -551,10 +579,19 @@ async function createCheckout(user,c,plan,env,cadence="monthly",promoCode="",opt
 
 async function sha256Hex(value){const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(String(value)));return Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,"0")).join("")}
 function paypalConfig(env){
- const sandbox=String(env.PAYPAL_MODE||"live").toLowerCase()==="sandbox";
- return sandbox
-  ? {mode:"sandbox",base:"https://api-m.sandbox.paypal.com",clientId:env.PAYPAL_SANDBOX_CLIENT_ID,clientSecret:env.PAYPAL_SANDBOX_CLIENT_SECRET,webhookId:env.PAYPAL_SANDBOX_WEBHOOK_ID}
-  : {mode:"live",base:"https://api-m.paypal.com",clientId:env.PAYPAL_CLIENT_ID,clientSecret:env.PAYPAL_CLIENT_SECRET,webhookId:env.PAYPAL_WEBHOOK_ID};
+ const raw=String(env.PAYPAL_MODE||"live").trim().toLowerCase();
+ if(raw!=="live"&&raw!=="sandbox")throw Error("paypal_mode_invalid");
+ return raw==="sandbox"
+  ? {mode:"sandbox",base:"https://api-m.sandbox.paypal.com",clientId:env.PAYPAL_SANDBOX_CLIENT_ID,clientSecret:env.PAYPAL_SANDBOX_CLIENT_SECRET,webhookId:env.PAYPAL_SANDBOX_WEBHOOK_ID,certHosts:["api.sandbox.paypal.com","api-m.sandbox.paypal.com"]}
+  : {mode:"live",base:"https://api-m.paypal.com",clientId:env.PAYPAL_CLIENT_ID,clientSecret:env.PAYPAL_CLIENT_SECRET,webhookId:env.PAYPAL_WEBHOOK_ID,certHosts:["api.paypal.com","api-m.paypal.com"]};
+}
+function quoteMinuteVaultPurchase(baseMinutes,committedMinutes=0){
+ const base=baseMinutes,committed=committedMinutes;
+ if(typeof base!=="number"||!Number.isSafeInteger(base)||base<1)throw Error("minute_purchase_quantity_must_be_positive_whole_number");
+ if(typeof committed!=="number"||!Number.isSafeInteger(committed)||committed<0)throw Error("minute_commitment_invalid");
+ const bonus=base>=MINUTE_VAULT_BONUS_MINIMUM?Math.floor(base*MINUTE_VAULT_BONUS_RATE):0,total=base+bonus;
+ if(committed+total>5000)throw Error("customer_minute_balance_limit_exceeded");
+ return {baseMinutes:base,bonusMinutes:bonus,totalMinutes:total,amountCents:base*MINUTE_VAULT_RATE_CENTS,currency:"USD",expires:false};
 }
 function paypalBase(env){return paypalConfig(env).base}
 async function paypalAccessToken(env){
@@ -573,7 +610,7 @@ async function createCustomerSetupFeeOrder(env,customer,payment){
  const paymentRef=String(payment.payment_id),now=new Date().toISOString();
  const order=await paypalRequest(env,"/v2/checkout/orders","POST",{
   intent:"CAPTURE",
-  purchase_units:[{reference_id:paymentRef,custom_id:customer.id,invoice_id:"S69SETUP-"+paymentRef.replace(/-/g,"").slice(0,24),description:"Star69AI one-time receptionist setup fee",amount:{currency_code:"USD",value:"69.69"}}],
+  purchase_units:[{reference_id:paymentRef,custom_id:customer.id,invoice_id:"S69SETUP-"+paymentRef.replace(/-/g,"").slice(0,24),description:"Star69AI one-time receptionist setup fee",amount:{currency_code:"USD",value:(SETUP_FEE_CENTS/100).toFixed(2)}}],
   application_context:{brand_name:"Star69AI",user_action:"PAY_NOW",return_url:"https://star69ai.com/client/?cc_setup_payment=1",cancel_url:"https://star69ai.com/client/?cc_setup_payment_cancelled=1"}
  },"S69C"+paymentRef.replace(/-/g,"").slice(0,30));
  const approval=(order.links||[]).find(x=>x.rel==="approve"||x.rel==="payer-action")?.href;
@@ -587,7 +624,7 @@ async function captureCustomerSetupFeeOrder(env,customer,payment,orderId){
  let order=await paypalRequest(env,"/v2/checkout/orders/"+encodeURIComponent(orderId),"GET");
  if(order.status!=="COMPLETED")order=await paypalRequest(env,"/v2/checkout/orders/"+encodeURIComponent(orderId)+"/capture","POST",{},"C"+String(payment.payment_id).replace(/-/g,"").slice(0,31));
  const purchase=(order.purchase_units||[])[0]||{},capture=purchase.payments?.captures?.[0],amount=capture?.amount||purchase.amount;
- if(order.status!=="COMPLETED"||purchase.reference_id!==payment.payment_id||purchase.custom_id!==customer.id||capture?.status!=="COMPLETED"||amount?.currency_code!=="USD"||Number(amount?.value)!==69.69)throw Error("paypal_payment_not_confirmed");
+ if(order.status!=="COMPLETED"||purchase.reference_id!==payment.payment_id||purchase.custom_id!==customer.id||capture?.status!=="COMPLETED"||!capture?.id||amount?.currency_code!=="USD"||Math.round(Number(amount?.value)*100)!==SETUP_FEE_CENTS)throw Error("paypal_payment_not_confirmed");
  const now=new Date().toISOString();
  const changed=await env.DB.prepare("UPDATE avr_customer_setup_fee_payments SET status='paid',paypal_capture_id=?,paid_at=?,updated_at=? WHERE payment_id=? AND status='pending'").bind(capture.id||null,now,now,payment.payment_id).run();
  if(Number(changed.meta?.changes||0)!==1){
@@ -1244,7 +1281,7 @@ async function processCustomerAutoTopup(_env,_customerId,_trigger="balance_low")
  return {attempted:false,reason:"paypal_vault_not_ready"};
 }
 async function paypalWebhook(req,env){
- const webhookId=String(paypalConfig(env).webhookId||"").trim();
+ const config=paypalConfig(env),webhookId=String(config.webhookId||"").trim();
  if(!webhookId)throw Error("paypal_webhook_id_missing");
  const raw=await req.text();
  if(!raw||raw.length>1024*1024)throw Error("paypal_webhook_payload_invalid");
@@ -1260,6 +1297,8 @@ async function paypalWebhook(req,env){
   transmission_time:req.headers.get("PAYPAL-TRANSMISSION-TIME")||""
  };
  if(Object.values(headers).some(value=>!value))throw Error("paypal_webhook_signature_headers_missing");
+ let certHost;try{const u=new URL(headers.cert_url);if(u.protocol!=="https:")throw Error();certHost=u.hostname.toLowerCase()}catch{throw Error("paypal_invalid_webhook_cert_url")}
+ if(!config.certHosts.includes(certHost))throw Error("paypal_invalid_webhook_environment");
  const verification=await paypalRequest(env,"/v1/notifications/verify-webhook-signature","POST",{
   ...headers,webhook_id:webhookId,webhook_event:event
  });

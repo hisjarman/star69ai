@@ -10,7 +10,11 @@ config_end = worker.index("function paypalBase(env){", config_start)
 config = worker[config_start:config_end]
 
 # Sandbox and Live must each select their own credentials and webhook ID.
-assert 'String(env.PAYPAL_MODE||"live").toLowerCase()==="sandbox"' in config
+assert 'String(env.PAYPAL_MODE||"live").trim().toLowerCase()' in config
+# An unrecognised mode must fail closed instead of silently selecting Live.
+assert 'if(raw!=="live"&&raw!=="sandbox")throw Error("paypal_mode_invalid")' in config
+assert 'certHosts:["api.paypal.com","api-m.paypal.com"]' in config
+assert 'certHosts:["api.sandbox.paypal.com","api-m.sandbox.paypal.com"]' in config
 assert 'webhookId:env.PAYPAL_SANDBOX_WEBHOOK_ID' in config
 assert 'webhookId:env.PAYPAL_WEBHOOK_ID' in config
 assert 'clientId:env.PAYPAL_SANDBOX_CLIENT_ID' in config
@@ -23,7 +27,10 @@ end = worker.index("async function stripeWebhook(req,env){", start)
 handler = worker[start:end]
 
 # Missing selected webhook ID and missing signature headers fail closed.
-assert "String(paypalConfig(env).webhookId||\"\").trim()" in handler
+assert "const config=paypalConfig(env),webhookId=String(config.webhookId||\"\").trim()" in handler
+# The certificate URL must belong to the selected PayPal environment before verification.
+assert 'if(!config.certHosts.includes(certHost))throw Error("paypal_invalid_webhook_environment")' in handler
+assert handler.index("config.certHosts.includes(certHost)") < handler.index('"/v1/notifications/verify-webhook-signature"')
 assert 'if(!webhookId)throw Error("paypal_webhook_id_missing")' in handler
 for header in (
     "PAYPAL-AUTH-ALGO",

@@ -11,11 +11,11 @@ portal_js = (ROOT / "client/client.js").read_text(encoding="utf-8")
 admin = (ROOT / "admin/admin.js").read_text(encoding="utf-8")
 admin_html = (ROOT / "admin/index.html").read_text(encoding="utf-8")
 
-# Public four-plan offer and legacy Stripe catalog amounts; Beginner is PayPal-only.
+# Public four-plan offer and legacy Stripe catalog amounts; Atlas is PayPal-only.
 assert "membership_beginner" in beginner_migration and "4900" in beginner_migration and "200" in beginner_migration
 assert "stripe_product_id=NULL" in beginner_migration and "stripe_price_id=NULL" in beginner_migration
 assert '"payment_provider":"paypal"' in beginner_migration
-for expected in ['Beginner', '$49', '200', 'Starter', '$99', '400', 'Growth', '$249', '1,000', 'Scale', '$499', '2,000', '$0.33']:
+for expected in ['Atlas', '$49', '200', 'Apollo', '$99', '400', 'Solaris', '$249', '1,000', 'Olympus', '$499', '2,000', '$0.33']:
     assert expected.lower() in pricing.lower(), f"Public pricing missing {expected}"
 for key, amount, minutes in [
     ('membership_starter', 9900, 400),
@@ -97,7 +97,7 @@ assert "idempotencyKey" in worker
 assert 'id="ws-go-live"' in admin_html
 assert "Mark LIVE" in admin
 assert "/go-live" in admin
-for label in ["Beginner", "Starter", "Growth", "Scale"]:
+for label in ["Atlas", "Apollo", "Solaris", "Olympus"]:
     assert label in admin_html or label in admin
 assert "Top-Up Calculator" in portal or "top-up" in portal.lower()
 assert "minute vault" in portal.lower()

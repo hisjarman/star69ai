@@ -4292,3 +4292,25 @@ PR #424 merged on `2026-12-06` with passing development validation, regression v
 - Published `fix/paypal-only-billing-and-site-cleanup-2026-12-08` to `hisjarman/star69ai` at commit `4ff7bd990bc7dc3e4271e8d8f2f855c717cd025b`, based directly on current `main` commit `b369b5f323eea9a5ba0f20e15b1219d0fed8e7cf`. The branch is one commit ahead of `main`; no pull request was opened, and nothing was merged or deployed.
 - All 22 `tests/*.test.py` files passed with `PYTHONUTF8=1`. `node --check cloudflare/platform-worker.js`, `node --check client/client.js`, `node scripts/check-legal-pages.mjs` and `git diff --check` passed.
 - Browser/responsive review was unavailable. PayPal sandbox checkout, new membership activation, renewals, payment-to-ledger reconciliation and production behavior remain unverified. No provider setting, D1 data, customer transaction or production deployment was changed.
+
+
+## PayPal-only billing implementation update — 2026-12-09
+
+The existing `avr-platform-api` Worker is retained. The PayPal migration is still incomplete and must not be described as production-ready.
+
+Implemented on the open PayPal billing PR:
+- Active customer-controlled memberships can start a one-time PayPal Minute Vault top-up order.
+- The checkout uses the catalog's published one-time bundle amount or the existing custom-minute calculation; the 600+ minute 10% bonus and 5,000-minute capacity checks remain in force.
+- The server records a provider-neutral PayPal payment attempt and binds the order to the customer and checkout intent.
+- The authenticated capture endpoint retrieves/captures the PayPal order and verifies completed order/capture status, customer ID, intent reference, USD currency and exact amount before crediting minutes.
+- Minute credit uses the existing idempotent Minute Vault purchase/ledger helper and records the PayPal capture ID in the ledger detail.
+- Client dashboard return handling calls the authenticated capture endpoint and refreshes the visible billing state.
+- Stripe customer creation was removed from this PayPal top-up path.
+
+Still blocked / not implemented:
+- New monthly membership signup using PayPal Subscriptions, including the first monthly charge and conditional $69.69 setup fee.
+- Recurring add-on subscriptions using PayPal.
+- PayPal subscription lifecycle reconciliation (activation, renewals, failed payments, cancellation, refunds/disputes) and webhook-driven fulfillment.
+- Full end-to-end sandbox tests against PayPal and D1; no production migration or deployment has been performed.
+
+Do not remove the existing fail-closed behavior for onboarding or recurring billing until those flows are implemented and verified. Do not merge or deploy without explicit user approval.

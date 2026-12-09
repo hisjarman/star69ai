@@ -4300,3 +4300,45 @@ PR #424 merged on `2026-12-06` with passing development validation, regression v
 - Published `fix/paypal-only-billing-and-site-cleanup-2026-12-08` to `hisjarman/star69ai` at commit `4ff7bd990bc7dc3e4271e8d8f2f855c717cd025b`, based directly on current `main` commit `b369b5f323eea9a5ba0f20e15b1219d0fed8e7cf`. The branch is one commit ahead of `main`; no pull request was opened, and nothing was merged or deployed.
 - All 22 `tests/*.test.py` files passed with `PYTHONUTF8=1`. `node --check cloudflare/platform-worker.js`, `node --check client/client.js`, `node scripts/check-legal-pages.mjs` and `git diff --check` passed.
 - Browser/responsive review was unavailable. PayPal sandbox checkout, new membership activation, renewals, payment-to-ledger reconciliation and production behavior remain unverified. No provider setting, D1 data, customer transaction or production deployment was changed.
+
+
+
+# Canonical commercial and release truth — 2026-12-09
+
+This entry supersedes earlier pricing and billing notes in this handoff where they conflict. Historical entries are retained for audit history; do not treat them as current implementation instructions.
+
+## Customer-facing offer
+
+- The public source of truth is `pricing.html`; all website, Admin, client portal, Worker and D1 catalog values must reconcile to it.
+- Voyager is the free online demo: 30 demo minutes per month, expiring at monthly reset. It does not provide a business number or production calls.
+- Apollo · Launch: $49/month with 200 included voice minutes.
+- Solaris · Growth: $99/month with 400 included voice minutes.
+- Atlas · Scale: $249/month with 1,000 included voice minutes.
+- Olympus · Enterprise: $499/month with 2,000 included voice minutes.
+- New paid customers pay a one-time $69.69 managed setup fee after demo approval. No prepaid membership offer is active.
+
+## Minute accounting
+
+- Included monthly minutes reset at the paid renewal and do not roll over. Consume included minutes first.
+- Minute Vault accepts any positive whole-minute quantity at $0.33 per base minute; fixed bundles are retired.
+- One single purchase of 600+ base minutes earns 10% bonus minutes, rounded down to a whole minute. Exactly 600 earns 60 bonus minutes.
+- Purchased and bonus Vault minutes never expire. They are preserved but frozen during cancellation and usable again after reactivation. An active membership is required to place new AI calls.
+- The total committed customer balance is capped at 5,000 minutes, including included, purchased, bonus, reserved, disputed and pending commitments. Enforce this limit before payment or credit fulfillment.
+- Automatic top-up is not available until its consent, payment, retry, cap-reservation and webhook lifecycle is fully implemented and verified.
+
+## Payment processor and release boundary
+
+- PayPal is the only approved processor for new customer payments. Do not create a new Stripe checkout or Stripe fallback.
+- Preserve existing Stripe agreements, records and webhook reconciliation for legacy customers; do not silently migrate or delete them.
+- PayPal checkout remains closed. The current PayPal webhook verifies signatures and records/deduplicates events; it does not yet reconcile initial membership activation, setup-fee capture, recurring renewals, failed payments/retries, cancellations, refunds/reversals or Minute Vault entitlements.
+- Do not represent PayPal membership checkout, recurring billing, vault/saved-payment handling, Minute Vault purchases or automatic top-ups as available until the complete lifecycle passes acceptance testing.
+- No production D1 migration, Worker/Pages deployment, provider configuration change, live payment or checkout opening is authorized by a source merge. Each is a separate release action requiring verified evidence and approval.
+
+## Repository reconciliation status
+
+- PR #509 was merged after all nine observed GitHub Actions workflows passed, including CodeQL, Admin console validation, customer-journey regression, membership billing, Minute Vault/Call Shield, Retell phone-order, staging isolation, static-site and legal-readability checks.
+- The merge corrected the onboarding footer to the four paid memberships, fixed plan CTA prefill, aligned Admin-generated demo guidance, and replaced stale PayPal webhook assertions. It did not implement PayPal recurring billing or open checkout.
+- PR #500 remains an incomplete PayPal billing foundation and must not be merged as a finished payment system. Its own acceptance notes identify missing initial membership/setup checkout, recurring subscription and saved-payment consent/token lifecycle, webhook entitlement reconciliation, and end-to-end provider/browser verification.
+- PRs #487 and #505 overlap with the PayPal foundation and require reconciliation against the canonical PayPal-only release design before merging. Do not merge overlapping branches merely to clear the PR queue.
+- Production readiness remains unverified until the complete payment lifecycle, authenticated customer journey, browser/responsive review, and deployment checks pass.
+

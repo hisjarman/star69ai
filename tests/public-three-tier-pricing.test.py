@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Public website contract for Star69AI's founder-approved three-plan pricing."""
+"""Public website contract for Star69AI's founder-approved four-plan pricing."""
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -11,11 +11,11 @@ faq = (ROOT / "faq.html").read_text(encoding="utf-8")
 fair = (ROOT / "fair-pricing.html").read_text(encoding="utf-8")
 terms = (ROOT / "terms.html").read_text(encoding="utf-8")
 
-# The three monthly plans and their minute allowances/rates must be consistent.
+# The four monthly plans and their minute allowances/rates must be consistent.
 for page in (pricing, home, start, checkout, faq, fair, terms):
-    for expected in ("Starter", "Growth", "Scale", "$99", "$249", "$499"):
+    for expected in ("Beginner", "Starter", "Growth", "Scale", "$49", "$99", "$249", "$499"):
         assert expected in page, f"missing {expected} in a public pricing page"
-for expected in ("400", "1,000", "2,000"):
+for expected in ("200", "400", "1,000", "2,000"):
     assert expected in pricing and expected in fair and expected in terms
 
 assert "$0.2475" in pricing and "$0.249" in pricing and "$0.2495" in pricing
@@ -27,7 +27,7 @@ for page in (pricing, home, start, checkout, faq, fair, terms):
 assert "$168.69" in fair and "$318.69" in fair and "$568.69" in fair
 # Any whole-minute quantity is allowed; the calculator applies the one authoritative rate.
 assert 'id="topup-minutes"' in pricing
-assert "mins>=600?Math.floor(mins*0.10):0" in pricing
+assert "mins>600?Math.floor(mins*0.10):0" in pricing
 assert "$0.33 per base minute" in pricing
 assert "Purchased and bonus minutes never expire" in pricing
 assert "600 + 60 bonus" not in pricing and "$198" not in pricing
@@ -67,4 +67,4 @@ assert "automatic recharge is not currently available" in terms.lower()
 assert "cannot be enabled through the client portal" in terms.lower()
 assert "no automatic purchase or charge may be initiated" in terms.lower()
 
-print("PASS: Star69AI three-plan public pricing and Minute Vault website contract")
+print("PASS: Star69AI four-plan public pricing and Minute Vault website contract")

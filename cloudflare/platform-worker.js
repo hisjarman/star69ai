@@ -261,8 +261,12 @@ async function grantCustomerControlledIncludedAllowance(env,profile){
  while(monthIndex>0&&addUtcMonthsClamped(anchorDate,monthIndex).getTime()>now)monthIndex--;
  while(addUtcMonthsClamped(anchorDate,monthIndex+1).getTime()<=now)monthIndex++;
  if(monthIndex<0||monthIndex>=termMonths)return null;
- const catalog=await env.DB.prepare("SELECT minutes_granted FROM avr_billing_catalog WHERE catalog_key=? AND item_type='membership' LIMIT 1").bind(profile.membership_key).first();
- const minutes=Math.max(0,Math.floor(Number(catalog?.minutes_granted||0)));
+ const canonical=MEMBERSHIP_CATALOG[String(profile.membership_key||"")];
+ if(!canonical)throw Error("membership_catalog_item_not_supported");
+ const catalog=await env.DB.prepare("SELECT * FROM avr_billing_catalog WHERE catalog_key=? AND item_type='membership' LIMIT 1").bind(profile.membership_key).first();
+ if(!catalog)throw Error("membership_catalog_item_missing");
+ assertCanonicalMembershipCatalog(catalog);
+ const minutes=canonical.minutes;
  if(!minutes||profile.account_lifecycle_status!=="live"||profile.service_status!=="active"||!["active","trialing"].includes(profile.membership_status))return null;
  let currentGrant=null;
  for(let index=0;index<=monthIndex;index++){
@@ -323,16 +327,31 @@ async function customerMinuteCapacity(env,customerId,additionalMinutes=0,knownBa
  const balance=knownBalance||await customerControlledBalance(env,customerId);
  const profile=await customerControlledBillingProfile(env,customerId);
  const now=new Date().toISOString();
- const [plan,pending,auto]=await Promise.all([
-  profile?.membership_key&&customerControlledMembershipActive(profile)?env.DB.prepare("SELECT minutes_granted FROM avr_billing_catalog WHERE catalog_key=? AND item_type='membership' LIMIT 1").bind(profile.membership_key).first():Promise.resolve(null),
-  env.DB.prepare("SELECT COALESCE(SUM(CAST(json_extract(price_snapshot_json,'$.bundle.totalMinutes') AS INTEGER)),0) AS bundle_minutes,COALESCE(SUM(CASE WHEN json_extract(price_snapshot_json,'$.membership.catalogKey') IS NOT NULL THEN COALESCE((SELECT minutes_granted FROM avr_billing_catalog WHERE catalog_key=json_extract(price_snapshot_json,'$.membership.catalogKey')),0) ELSE 0 END),0) AS membership_minutes FROM avr_billing_checkout_intents WHERE customer_id=? AND status='pending' AND (expires_at IS NULL OR expires_at>?)").bind(customerId,now).first(),
+ const [planRow,pendingRows,auto]=await Promise.all([
+  profile?.membership_key&&customerControlledMembershipActive(profile)?env.DB.prepare("SELECT * FROM avr_billing_catalog WHERE catalog_key=? AND item_type='membership' LIMIT 1").bind(profile.membership_key).first():Promise.resolve(null),
+  env.DB.prepare("SELECT price_snapshot_json FROM avr_billing_checkout_intents WHERE customer_id=? AND status='pending' AND (expires_at IS NULL OR expires_at>?)").bind(customerId,now).all(),
   env.DB.prepare("SELECT COALESCE(SUM(total_minutes),0) AS minutes FROM avr_customer_auto_topup_attempts WHERE customer_id=? AND status IN ('pending','processing','requires_action')").bind(customerId).first()
  ]);
+ const planMinutes=planRow?assertCanonicalMembershipCatalog(planRow).minutes:0;
+ let pendingBundleMinutes=0,pendingMembershipMinutes=0;
+ for(const row of pendingRows.results||[]){
+  let snapshot;try{snapshot=JSON.parse(row.price_snapshot_json||"{}")}catch{throw Error("pending_billing_snapshot_invalid")}
+  if(snapshot.bundle){
+   const base=Number(snapshot.bundle.minutesGranted),quote=quoteMinuteVaultPurchase(base,0);
+   if(Number(snapshot.bundle.totalMinutes)!==quote.totalMinutes||Number(snapshot.bundle.bonusMinutes)!==quote.bonusMinutes||Number(snapshot.bundle.amountCents)!==quote.amountCents)throw Error("pending_minute_quote_mismatch");
+   pendingBundleMinutes+=quote.totalMinutes;
+  }
+  if(snapshot.membership){
+   const spec=MEMBERSHIP_CATALOG[String(snapshot.membership.catalogKey||"")];
+   if(!spec||Number(snapshot.membership.amountCents)!==spec.priceCents)throw Error("pending_membership_quote_mismatch");
+   pendingMembershipMinutes+=spec.minutes;
+  }
+ }
  const vaultSeconds=balance.availableSeconds+balance.reservedSeconds+balance.disputedSeconds;
  const includedSeconds=balance.includedAvailableSeconds+balance.includedReservedSeconds;
- const planSeconds=Math.max(0,Number(plan?.minutes_granted||0))*60;
+ const planSeconds=planMinutes*60;
  const committedSeconds=vaultSeconds+Math.max(includedSeconds,planSeconds)
-  +(Number(pending?.bundle_minutes||0)+Number(pending?.membership_minutes||0)+Number(auto?.minutes||0))*60;
+  +(pendingBundleMinutes+pendingMembershipMinutes+Number(auto?.minutes||0))*60;
  const extra=Math.max(0,Math.ceil(Number(additionalMinutes||0)))*60;
  if(!Number.isSafeInteger(extra)||committedSeconds+extra>MAX_CUSTOMER_SECONDS)throw Error("customer_minute_balance_limit_exceeded");
  return {limitMinutes:MAX_CUSTOMER_MINUTES,committedMinutes:Math.ceil(committedSeconds/60),remainingMinutes:Math.max(0,Math.floor((MAX_CUSTOMER_SECONDS-committedSeconds)/60))};
@@ -490,6 +509,10 @@ async function creditCustomerControlledBundle(env,customerId,catalog,source){
  const idempotencyKey=String(source.idempotencyKey||"");
  if(!idempotencyKey)throw Error("minute_bundle_idempotency_key_required");
  const paypalCaptureId=String(source.paypalCaptureId||"")||null;
+ if(paypalCaptureId){
+  const quote=quoteMinuteVaultPurchase(Number(source.baseMinutes||0),0);
+  if(catalog.catalog_key!=="custom_minutes"||quote.totalMinutes!==minutes||quote.amountCents!==amountCents)throw Error("paypal_minute_credit_quote_mismatch");
+ }
  const purchaseType="one_time",sourceType=paypalCaptureId?"paypal_capture":lineId?"stripe_invoice_line":checkoutSessionId?"stripe_checkout_session":"system",sourceReference=paypalCaptureId||lineId||checkoutSessionId||invoiceId||idempotencyKey;
  const detail=JSON.stringify({catalogKey:catalog.catalog_key,minutesGranted:minutes,baseMinutes:Number(source.baseMinutes||minutes),bonusMinutes:Number(source.bonusMinutes||Math.max(0,minutes-Number(source.baseMinutes||minutes))),sourceType,invoiceId,lineId,checkoutSessionId,paymentIntentId,paypalCaptureId,eventId});
  const results=await env.DB.batch([
@@ -1040,6 +1063,7 @@ async function createCustomerControlledCheckout(user,customer,p,env){
  if(requestedBundleMinutes!==0&&(!Number.isSafeInteger(requestedBundleMinutes)||requestedBundleMinutes<1))throw Error("custom_topup_minutes_must_be_positive_safe_integer");
  const bundleKey=requestedBundleMinutes>0?"custom_minutes":String(p.bundleKey||"").trim(),bundleMode=String(p.bundlePurchaseMode||"one_time").trim();
  if(bundleMode!=="one_time")throw Error("recurring_minute_bundles_not_offered");
+ if(bundleKey&&(bundleKey!=="custom_minutes"||requestedBundleMinutes<1))throw Error("custom_minute_vault_quantity_required");
  const profile=await customerControlledBillingProfile(env,customer.id),hasControlledMembership=profile?.billing_model==="customer_controlled_v1"&&customerControlledMembershipActive(profile),canceledControlled=profile?.billing_model==="customer_controlled_v1"&&profile.service_status==="canceled",deferredBillingStart=!Boolean(profile?.went_live_at||customer.went_live_at),nowIso=new Date().toISOString();
  await env.DB.prepare("UPDATE avr_billing_checkout_intents SET status='expired',updated_at=? WHERE customer_id=? AND status='pending' AND expires_at<=?").bind(nowIso,customer.id,nowIso).run();
  if(!hasControlledMembership){

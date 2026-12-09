@@ -29,13 +29,12 @@
 
 ## Critical route audit — 2026-12-09
 
-- The current public route table explicitly returns HTTP 410 for `POST /api/public/checkout/start`, `POST /api/public/checkout/capture`, `POST /api/public/checkout/resume` and `GET /api/public/checkout/status`. Therefore the public checkout journey is intentionally unavailable.
-- The source contains `startPublicCheckout`, `createPublicPaypalOrder` and `capturePublicSetup` helper functions, but a repository-wide source scan found definitions only and no active route call sites. They are not a functioning PayPal checkout flow.
-- The dormant `startPublicCheckout` helper still requires Stripe credentials, reads and verifies a Stripe catalog price, assigns `paymentProvider="stripe"`, and writes Stripe as the onboarding payment provider. It must not simply be re-enabled or reused as-is.
-- Authenticated customer-controlled checkout and add-on routes call code guarded by `rejectNewStripeBilling()`; that guard correctly blocks new Stripe billing but there is no corresponding PayPal replacement route yet.
-- The PayPal webhook currently verifies the PayPal signature and records event IDs only. It deliberately does not reconcile orders, captures, subscriptions, invoices, memberships or minute credits.
-- **Conclusion:** PR #500 is a useful foundation, not a completed billing migration. The next implementation must add reachable PayPal-specific routes and wire the customer UI to them, using Clerk-derived customer identity for dashboard purchases and the existing signed onboarding token for public onboarding. All provider-returned amounts, currencies, order/capture IDs, customer references, purposes and final statuses must be reconciled server-side before any entitlement change. Keep all production launch gates closed.
-
+- Public checkout endpoints remain retired (HTTP 410); public onboarding cannot yet collect the initial setup fee plus first monthly membership payment.
+- Authenticated customer-controlled checkout is reachable for a narrow case: an existing customer with an active customer-controlled membership can purchase a one-time custom Minute Vault top-up. The Worker creates a PayPal Orders v2 approval and stores a customer-bound payment attempt and checkout intent.
+- The client portal return handler reads the PayPal order token and calls the authenticated capture route. The Worker re-reads the order from PayPal and verifies the authenticated customer, original intent, completed capture, USD currency and exact amount before idempotent ledger credit. This source wiring is not evidence of a real Sandbox end-to-end test.
+- Initial membership checkout remains fail-closed with `paypal_monthly_membership_checkout_not_implemented`; the dormant Stripe onboarding helper must not be re-enabled. Legacy Stripe checkout/add-on paths remain blocked.
+- The PayPal webhook verifies signatures and de-duplicates event IDs only. It does not reconcile memberships, renewals, refunds, reversals or minute credits.
+- **Conclusion:** PR #500 contains a reachable existing-member top-up foundation, not a full PayPal migration. Remaining blockers are initial monthly membership + $69.69 setup checkout, recurring PayPal Subscriptions, secure vault consent/token handling, signed webhook lifecycle reconciliation and complete Sandbox tests. Keep all production launch gates closed.
 ---
 
 # AI assistant acceptance audit — 2026-12-08 — MERGED / PRODUCTION DEPLOYED

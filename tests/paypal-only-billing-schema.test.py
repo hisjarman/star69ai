@@ -93,4 +93,6 @@ assert {"paypal_order_id","paypal_capture_id"} <= {r[1] for r in db.execute("PRA
 assert {"paypal_order_id","paypal_capture_id","paypal_payment_token_id"} <= {r[1] for r in db.execute("PRAGMA table_info(avr_customer_auto_topup_attempts)")}
 assert db.execute("SELECT COUNT(*) FROM avr_paypal_plan_catalog").fetchone()[0] == 0
 assert db.execute("SELECT COUNT(*) FROM avr_paypal_payment_tokens").fetchone()[0] == 0
+assert {"event_id","event_type","status","attempts","processed_at"} <= {r[1] for r in db.execute("PRAGMA table_info(avr_paypal_webhook_events)")}
+
 print("PASS: PayPal provider fields, historical Stripe preservation, active PayPal membership support, plan mapping, and vault-token records.")

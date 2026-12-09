@@ -576,7 +576,7 @@ async function createCustomerSetupFeeOrder(env,customer,payment){
  const paymentRef=String(payment.payment_id),now=new Date().toISOString();
  const order=await paypalRequest(env,"/v2/checkout/orders","POST",{
   intent:"CAPTURE",
-  purchase_units:[{reference_id:paymentRef,custom_id:customer.id,invoice_id:"S69SETUP-"+paymentRef.replace(/-/g,"").slice(0,24),description:"Star69AI one-time receptionist setup fee",amount:{currency_code:"USD",value:"69.00"}}],
+  purchase_units:[{reference_id:paymentRef,custom_id:customer.id,invoice_id:"S69SETUP-"+paymentRef.replace(/-/g,"").slice(0,24),description:"Star69AI one-time receptionist setup fee",amount:{currency_code:"USD",value:"69.69"}}],
   application_context:{brand_name:"Star69AI",user_action:"PAY_NOW",return_url:"https://star69ai.com/client/?cc_setup_payment=1",cancel_url:"https://star69ai.com/client/?cc_setup_payment_cancelled=1"}
  },"S69C"+paymentRef.replace(/-/g,"").slice(0,30));
  const approval=(order.links||[]).find(x=>x.rel==="approve"||x.rel==="payer-action")?.href;

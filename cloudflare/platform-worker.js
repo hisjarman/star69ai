@@ -40,7 +40,7 @@ async function clientStripePlanPrice(env,customer){
   }catch(error){console.error("client_stripe_subscription_price_lookup_failed",customer.plan_key,String(error?.message||"stripe_subscription_lookup_failed"))}
  }
  if(!price||!Number.isFinite(Number(price.unit_amount))){
-  const catalogKey=customer.plan_key==="pro"?"membership_scale":customer.plan_key==="growth"?"membership_growth":"membership_starter";
+  const catalogKey=customer.plan_key==="pro"?"membership_scale":customer.plan_key==="growth"?"membership_growth":customer.plan_key==="beginner"?"membership_beginner":"membership_starter";
   const catalog=await env.DB.prepare("SELECT stripe_price_id FROM avr_billing_catalog WHERE catalog_key=? AND item_type='membership' LIMIT 1").bind(catalogKey).first();
   if(catalog?.stripe_price_id){
    try{price=await stripeRequest(env,"prices/"+encodeURIComponent(catalog.stripe_price_id)+"?expand[]=product",{},"GET")}
@@ -1048,7 +1048,7 @@ async function createCustomerControlledCheckout(user,customer,p,env){
   const membershipKey=String(p.membershipKey||"").trim();
   membership=await env.DB.prepare("SELECT * FROM avr_billing_catalog WHERE catalog_key=? AND item_type='membership' AND billing_type='recurring' AND status='active' AND is_public=1 AND amount_cents IS NOT NULL LIMIT 1").bind(membershipKey).first();
   if(!membership)throw Error("membership_catalog_item_not_available");
-  if(!["membership_starter","membership_growth","membership_scale"].includes(membership.catalog_key))throw Error("membership_catalog_key_not_supported");
+  if(!["membership_beginner","membership_starter","membership_growth","membership_scale"].includes(membership.catalog_key))throw Error("membership_catalog_key_not_supported");
   intentType=bundle?"membership_and_bundle":"initial_membership";mode="subscription";
  }
  if(membership)throw Error("paypal_monthly_membership_checkout_not_implemented");
@@ -1423,7 +1423,7 @@ async function stripeWebhook(req,env){const raw=await req.text(),sig=req.headers
       await env.DB.prepare("INSERT OR IGNORE INTO avr_billing_consent_events(event_id,customer_id,event_type,affirmative_action,terms_version,related_entity_type,related_entity_id,actor_type,request_reference,payload_json) VALUES(?,?,?,?,?,'stripe_subscription',?,'system',?,?)").bind(crypto.randomUUID(),cid,consentType,resumed?"Stripe confirmed membership resumption":"Stripe confirmed membership pause",String(env.CUSTOMER_CONTROLLED_TERMS_VERSION||"customer-controlled-draft-v1"),sid,ev.id,JSON.stringify({previousStatus:priorStatus,newStatus:status})).run();
      }
      await env.DB.prepare("UPDATE avr_customer_billing_profiles SET billing_model='customer_controlled_v1',service_status=?,calls_enabled=CASE WHEN ?='pending' THEN 0 WHEN ? IN ('active','trialing') THEN calls_enabled ELSE 0 END,updated_at=? WHERE customer_id=?").bind(serviceStatus,serviceStatus,status,now,cid).run();
-     await env.DB.prepare("UPDATE avr_customers SET stripe_customer_id=COALESCE(stripe_customer_id,?),stripe_payment_method_id=COALESCE(?,stripe_payment_method_id),subscription_status=?,status=CASE WHEN ? IN ('active','trialing') THEN 'active' WHEN ?='canceled' THEN 'suspended' ELSE status END,plan_key=CASE WHEN ?='membership_scale' THEN 'pro' WHEN ?='membership_growth' THEN 'growth' ELSE 'starter' END,included_minutes=?,updated_at=? WHERE id=?").bind(scid,(typeof o.default_payment_method==="string"?o.default_payment_method:o.default_payment_method?.id)||null,status,status,status,membershipKey,membershipKey,Math.max(0,Number(catalog.minutes_granted||0)),now,cid).run();
+     await env.DB.prepare("UPDATE avr_customers SET stripe_customer_id=COALESCE(stripe_customer_id,?),stripe_payment_method_id=COALESCE(?,stripe_payment_method_id),subscription_status=?,status=CASE WHEN ? IN ('active','trialing') THEN 'active' WHEN ?='canceled' THEN 'suspended' ELSE status END,plan_key=CASE WHEN ?='membership_scale' THEN 'pro' WHEN ?='membership_growth' THEN 'growth' WHEN ?='membership_beginner' THEN 'beginner' ELSE 'starter' END,included_minutes=?,updated_at=? WHERE id=?").bind(scid,(typeof o.default_payment_method==="string"?o.default_payment_method:o.default_payment_method?.id)||null,status,status,status,membershipKey,membershipKey,Math.max(0,Number(catalog.minutes_granted||0)),now,cid).run();
      const priorCatalog=previousMembership?.membership_key?await env.DB.prepare("SELECT minutes_granted FROM avr_billing_catalog WHERE catalog_key=? AND item_type='membership' LIMIT 1").bind(previousMembership.membership_key).first():null;
      const priorMinutes=Math.max(0,Number(priorCatalog?.minutes_granted||0)),nextMinutes=Math.max(0,Number(catalog.minutes_granted||0));
      if(previousMembership&&nextMinutes>priorMinutes&&previousMembership.current_period_start&&membershipPeriodStart&&previousMembership.current_period_start===membershipPeriodStart){
@@ -3075,7 +3075,7 @@ if(path==="/api/admin/customers"&&req.method==="POST"){
     try{updated=await stripeRequest(env,"subscriptions/"+encodeURIComponent(membership.stripe_subscription_id),{trial_end:trialEndEpoch,proration_behavior:"none"},"POST","star69ai-go-live:"+membership.stripe_subscription_id+":"+trialEndEpoch)}
     catch(error){await env.DB.prepare("UPDATE avr_customers SET account_lifecycle_status='onboarding',went_live_at=NULL,updated_at=? WHERE id=? AND went_live_at=?").bind(new Date().toISOString(),id,now).run();throw error;}
     const catalog=await env.DB.prepare("SELECT minutes_granted FROM avr_billing_catalog WHERE catalog_key=? AND item_type='membership' LIMIT 1").bind(membership.membership_key).first();
-    const planKey=membership.membership_key==="membership_scale"?"pro":membership.membership_key==="membership_growth"?"growth":"starter",minutes=Math.max(0,Number(catalog?.minutes_granted||0));
+    const planKey=membership.membership_key==="membership_scale"?"pro":membership.membership_key==="membership_growth"?"growth":membership.membership_key==="membership_beginner"?"beginner":"starter",minutes=Math.max(0,Number(catalog?.minutes_granted||0));
     await env.DB.batch([
      env.DB.prepare("UPDATE avr_customer_memberships SET status=?,current_period_start=?,current_period_end=?,billing_clock_started_at=?,went_live_at=?,updated_at=? WHERE membership_id=?").bind(updated.status||"trialing",now,trialEnd,now,now,now,membership.membership_id),
      env.DB.prepare("UPDATE avr_customers SET account_lifecycle_status='live',went_live_at=?,status='active',subscription_status=?,plan_key=?,included_minutes=?,updated_at=? WHERE id=?").bind(now,updated.status||"trialing",planKey,minutes,now,id),
@@ -3112,7 +3112,7 @@ if(path==="/api/admin/customers"&&req.method==="POST"){
     const contact=p.contactName===undefined?null:String(p.contactName).trim().slice(0,120);
     const phone=p.phone===undefined?null:String(p.phone).trim().slice(0,40);
     const notes=p.adminNotes===undefined?null:String(p.adminNotes).slice(0,2000);
-     await env.DB.prepare("UPDATE avr_customers SET business_name=COALESCE(?,business_name),contact_name=COALESCE(?,contact_name),phone=COALESCE(?,phone),status=COALESCE(?,status),plan_key=CASE WHEN ? IN ('flex','membership_99') THEN NULL WHEN ? IN ('starter','growth','pro') THEN ? ELSE plan_key END,payg_enabled=CASE WHEN ?='flex' THEN 1 WHEN ? IN ('starter','growth','pro','membership_99') THEN 0 ELSE payg_enabled END,included_minutes=CASE WHEN ?='flex' THEN 0 WHEN ?='starter' THEN 400 WHEN ?='growth' THEN 1000 WHEN ?='pro' THEN 2000 WHEN ?='membership_99' THEN 400 ELSE included_minutes END,admin_notes=COALESCE(?,admin_notes),updated_at=? WHERE id=?")
+     await env.DB.prepare("UPDATE avr_customers SET business_name=COALESCE(?,business_name),contact_name=COALESCE(?,contact_name),phone=COALESCE(?,phone),status=COALESCE(?,status),plan_key=CASE WHEN ? IN ('flex','membership_99') THEN NULL WHEN ? IN ('beginner','starter','growth','pro') THEN ? ELSE plan_key END,payg_enabled=CASE WHEN ?='flex' THEN 1 WHEN ? IN ('beginner','starter','growth','pro','membership_99') THEN 0 ELSE payg_enabled END,included_minutes=CASE WHEN ?='flex' THEN 0 WHEN ?='beginner' THEN 200 WHEN ?='starter' THEN 400 WHEN ?='growth' THEN 1000 WHEN ?='pro' THEN 2000 WHEN ?='membership_99' THEN 400 ELSE included_minutes END,admin_notes=COALESCE(?,admin_notes),updated_at=? WHERE id=?")
       .bind(business,contact,phone,status||null,plan||"",plan||"",plan||null,plan||"",plan||"",plan||"",plan||"",plan||"",plan||"",plan||"",notes,new Date().toISOString(),id).run();
     if(p.callEmail&&typeof p.callEmail==="object"){
      const recipients=Array.isArray(p.callEmail.recipients)?[...new Set(p.callEmail.recipients.map(x=>String(x).trim().toLowerCase()).filter(Boolean))]:[];

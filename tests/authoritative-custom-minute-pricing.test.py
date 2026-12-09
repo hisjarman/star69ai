@@ -12,7 +12,7 @@ assert '"bonus_threshold_minutes":600' in sql
 assert '"expiry":"never"' in sql
 assert "MAX_CUSTOMER_MINUTES=5000" in worker
 assert "amountCents=baseMinutes*33" in worker
-assert "baseMinutes>=600?Math.floor(baseMinutes*0.10):0" in worker
+assert "baseMinutes>600?Math.floor(baseMinutes*0.10):0" in worker
 assert "expiresAt=null" in worker
 assert "purchased and bonus Minute Vault credits never expire" in worker
 assert "addTwelveMonthsIso" not in worker

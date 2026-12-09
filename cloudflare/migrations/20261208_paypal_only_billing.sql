@@ -132,3 +132,21 @@ CREATE TABLE IF NOT EXISTS avr_paypal_plan_catalog (
 );
 CREATE INDEX IF NOT EXISTS avr_paypal_plan_catalog_key_status_idx
   ON avr_paypal_plan_catalog(catalog_key,status);
+
+
+-- PayPal webhook deliveries are tracked independently from the legacy event log.
+-- Failed processing remains retryable; only processed events are considered complete.
+CREATE TABLE IF NOT EXISTS avr_paypal_webhook_events (
+  event_id TEXT PRIMARY KEY,
+  event_type TEXT NOT NULL,
+  resource_id TEXT,
+  status TEXT NOT NULL DEFAULT 'received' CHECK(status IN ('received','processing','processed','failed')),
+  attempts INTEGER NOT NULL DEFAULT 0 CHECK(attempts>=0),
+  last_error TEXT,
+  payload_sha256 TEXT,
+  received_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  processed_at TEXT,
+  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+CREATE INDEX IF NOT EXISTS avr_paypal_webhook_events_status_idx
+  ON avr_paypal_webhook_events(status,received_at);

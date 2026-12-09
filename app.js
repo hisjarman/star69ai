@@ -263,9 +263,23 @@ back.addEventListener("click", () => showStep(Math.max(currentStep - 1, 0)));
 
 document.querySelectorAll("[data-plan]").forEach(link => {
   link.addEventListener("click", () => {
-    const plan = link.dataset.plan;
-    const select = document.querySelector("#plan-interest");
-    select.value = plan + (plan === "Starter" ? " — $149/month" : plan === "Growth" ? " — $249/month" : " — $399/month");
+    const selected = String(link.dataset.plan || "").trim().toLowerCase();
+    const planNames = {
+      apollo: "Apollo", launch: "Apollo",
+      solaris: "Solaris", growth: "Solaris",
+      atlas: "Atlas", scale: "Atlas",
+      olympus: "Olympus", enterprise: "Olympus"
+    };
+    const planName = planNames[selected];
+    const select = document.querySelector("#preferred-plan, #plan-interest");
+    if (!planName || !select) return;
+    const option = [...select.options].find(item =>
+      item.value.trim().toLowerCase().startsWith(planName.toLowerCase())
+      || item.textContent.trim().toLowerCase().startsWith(planName.toLowerCase())
+    );
+    if (!option) return;
+    select.value = option.value;
+    select.dispatchEvent(new Event("change", { bubbles: true }));
   });
 });
 

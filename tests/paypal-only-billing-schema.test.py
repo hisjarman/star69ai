@@ -36,7 +36,7 @@ CREATE TABLE avr_customer_memberships(
 CREATE UNIQUE INDEX avr_customer_memberships_one_current_idx ON avr_customer_memberships(customer_id)
  WHERE status IN ('pending','incomplete','active','trialing','past_due','unpaid','paused');
 CREATE INDEX avr_customer_memberships_status_period_idx ON avr_customer_memberships(status,current_period_end);
-INSERT INTO avr_customers VALUES('cust-1');
+INSERT INTO avr_customers VALUES('cust-1');\nINSERT INTO avr_customers VALUES('cust-2');
 INSERT INTO avr_customer_memberships(membership_id,customer_id,membership_key,status,stripe_customer_id,stripe_subscription_id,stripe_price_id,amount_cents,created_at,updated_at)
 VALUES('mem-1','cust-1','membership_starter','active','cus_old','sub_old','price_legacy',9900,'2026-12-01','2026-12-01');
 CREATE TABLE avr_billing_checkout_intents(
@@ -70,7 +70,7 @@ assert {"payment_provider","provider_customer_id","provider_subscription_id","pr
 legacy = db.execute("SELECT payment_provider,provider_customer_id,provider_subscription_id,provider_plan_id,status FROM avr_customer_memberships WHERE membership_id='mem-1'").fetchone()
 assert legacy == ("stripe","cus_old","sub_old","price_legacy","active"), legacy
 # A PayPal membership can activate without fake Stripe identifiers.
-db.execute("INSERT INTO avr_customer_memberships(membership_id,customer_id,membership_key,status,payment_provider,provider_customer_id,provider_subscription_id,provider_plan_id,amount_cents,created_at,updated_at) VALUES('mem-paypal','cust-1','membership_starter','pending','paypal','payer-1','I-SUB-1','P-PLAN-1',9900,'2026-12-08','2026-12-08')")
+db.execute("INSERT INTO avr_customer_memberships(membership_id,customer_id,membership_key,status,payment_provider,provider_customer_id,provider_subscription_id,provider_plan_id,amount_cents,created_at,updated_at) VALUES('mem-paypal','cust-2','membership_starter','pending','paypal','payer-1','I-SUB-1','P-PLAN-1',9900,'2026-12-08','2026-12-08')")
 db.execute("UPDATE avr_customer_memberships SET status='active' WHERE membership_id='mem-paypal'")
 assert db.execute("SELECT status,stripe_customer_id,stripe_subscription_id,stripe_price_id FROM avr_customer_memberships WHERE membership_id='mem-paypal'").fetchone() == ("active",None,None,None)
 # Keep provider identifiers unique and plan mapping explicit.

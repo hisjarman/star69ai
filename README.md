@@ -8,7 +8,7 @@ This section overrides every older price, bundle, expiry rule or processor refer
 - Atlas · Scale: $249/month with 1,000 included minutes.
 - Olympus · Enterprise: $499/month with 2,000 included minutes.
 - Minute Vault: any whole-minute quantity at $0.33 per base minute; no fixed bundle sizes.
-- A single purchase of more than 600 base minutes receives 10% bonus minutes (exactly 600 earns no bonus).
+- A single purchase of 600 or more base minutes receives 10% bonus minutes.
 - Monthly included minutes reset at renewal and do not roll over. Purchased and bonus minutes never expire. Consume included minutes first.
 - Maximum total committed balance: 5,000 minutes per customer, including included, purchased, bonus, reserved and pending minutes. Enforce before payment.
 - PayPal is the only approved customer payment processor. Stripe is not a fallback. Checkout remains closed until PayPal subscriptions, captures, webhooks, renewals, refunds, cancellations and saved-payment flows pass acceptance.
@@ -54,7 +54,7 @@ The approved four-plan offer is:
 
 All four memberships intentionally provide approximately the same $0.25-per-minute economics. The higher plans give businesses with higher normal call volumes more predictable monthly capacity; they are not a high-volume surcharge. Monthly included minutes expire at renewal and do not roll over.
 
-The proposed one-time $69.69 managed setup fee and first monthly membership payment will be presented together if PayPal-only checkout becomes available after verification. Custom one-time Minute Vault purchases cost $0.33 per base minute. A single purchase of more than 600 base minutes receives a 10% bonus (exactly 600 earns no bonus). Purchased and bonus minutes never expire; monthly included minutes are consumed first. No automatic per-minute overage is charged. Automatic top-up is unavailable until PayPal saved-payment authorization and billing are implemented and verified.
+The proposed one-time $69.69 managed setup fee and first monthly membership payment will be presented together if PayPal-only checkout becomes available after verification. Custom one-time Minute Vault purchases cost $0.33 per base minute. A single purchase of 600 or more base minutes receives a 10% bonus. Purchased and bonus minutes never expire; monthly included minutes are consumed first. No automatic per-minute overage is charged. Automatic top-up is unavailable until PayPal saved-payment authorization and billing are implemented and verified.
 
 Customers can request plan changes through Star69AI support as call volume changes. Upgrades take effect immediately after the customer confirms the prorated price difference, with the incremental included-minute allowance added for the current paid period. Downgrades take effect at the next renewal, leaving the current plan in place through the paid period. The customer billing portal handles payment methods, invoices and cancellation; plan changes are support-assisted until provider migration is complete.
 

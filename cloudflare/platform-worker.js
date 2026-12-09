@@ -550,10 +550,17 @@ async function createCheckout(user,c,plan,env,cadence="monthly",promoCode="",opt
 }
 
 async function sha256Hex(value){const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(String(value)));return Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,"0")).join("")}
-function paypalBase(env){return env.PAYPAL_MODE==="sandbox"?"https://api-m.sandbox.paypal.com":"https://api-m.paypal.com"}
+function paypalConfig(env){
+ const sandbox=String(env.PAYPAL_MODE||"live").toLowerCase()==="sandbox";
+ return sandbox
+  ? {mode:"sandbox",base:"https://api-m.sandbox.paypal.com",clientId:env.PAYPAL_SANDBOX_CLIENT_ID,clientSecret:env.PAYPAL_SANDBOX_CLIENT_SECRET,webhookId:env.PAYPAL_SANDBOX_WEBHOOK_ID}
+  : {mode:"live",base:"https://api-m.paypal.com",clientId:env.PAYPAL_CLIENT_ID,clientSecret:env.PAYPAL_CLIENT_SECRET,webhookId:env.PAYPAL_WEBHOOK_ID};
+}
+function paypalBase(env){return paypalConfig(env).base}
 async function paypalAccessToken(env){
- if(!env.PAYPAL_CLIENT_ID||!env.PAYPAL_CLIENT_SECRET)throw Error("paypal_not_configured");
- const r=await fetch(paypalBase(env)+"/v1/oauth2/token",{method:"POST",headers:{Authorization:"Basic "+btoa(env.PAYPAL_CLIENT_ID+":"+env.PAYPAL_CLIENT_SECRET),"Content-Type":"application/x-www-form-urlencoded"},body:"grant_type=client_credentials"});
+ const config=paypalConfig(env);
+ if(!config.clientId||!config.clientSecret)throw Error("paypal_"+config.mode+"_credentials_missing");
+ const r=await fetch(config.base+"/v1/oauth2/token",{method:"POST",headers:{Authorization:"Basic "+btoa(config.clientId+":"+config.clientSecret),"Content-Type":"application/x-www-form-urlencoded"},body:"grant_type=client_credentials"});
  const d=await r.json().catch(()=>({}));if(!r.ok||!d.access_token)throw Error("paypal_authentication_failed");return d.access_token;
 }
 async function paypalRequest(env,path,method="GET",data,requestId){
@@ -1237,7 +1244,7 @@ async function processCustomerAutoTopup(_env,_customerId,_trigger="balance_low")
  return {attempted:false,reason:"paypal_vault_not_ready"};
 }
 async function paypalWebhook(req,env){
- const webhookId=String(env.PAYPAL_WEBHOOK_ID||"").trim();
+ const webhookId=String(paypalConfig(env).webhookId||"").trim();
  if(!webhookId)throw Error("paypal_webhook_id_missing");
  const raw=await req.text();
  if(!raw||raw.length>1024*1024)throw Error("paypal_webhook_payload_invalid");
@@ -2001,7 +2008,7 @@ async function writeCrewTaskEvent(env,taskId,customerId,eventType,actorId,detail
 async function route(req,env){
  const url=new URL(req.url),path=url.pathname,origin=req.headers.get("Origin");
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers:{"Access-Control-Allow-Origin":origin&&origins(env).includes(origin)?origin:"null","Access-Control-Allow-Methods":"GET, POST, PUT, PATCH, DELETE, OPTIONS","Access-Control-Allow-Headers":"Authorization, Content-Type, Accept, Stripe-Signature, X-Retell-Signature","Access-Control-Max-Age":"86400","Vary":"Origin"}});
- if(path==="/health")return json({ok:true,service:"avr-platform-api",version:"1.0.0",stripe:!!env.STRIPE_SECRET_KEY,stripeMode:!env.STRIPE_SECRET_KEY?"unconfigured":/^(sk|rk)_test_/.test(String(env.STRIPE_SECRET_KEY))?"test":"live",customerControlledBilling:customerControlledBillingEnabled(env),paypal:!!env.PAYPAL_CLIENT_ID&&!!env.PAYPAL_CLIENT_SECRET,paypalWebhook:!!env.PAYPAL_WEBHOOK_ID,paypalMode:!env.PAYPAL_CLIENT_ID?"unconfigured":env.PAYPAL_MODE==="sandbox"?"sandbox":"live",retell:!!env.RETELL_API_KEY,flexWalletProtection:env.PAYG_INGRESS_GATE_ENABLED==="true"},200,origin,env);
+ if(path==="/health")return json({ok:true,service:"avr-platform-api",version:"1.0.0",stripe:!!env.STRIPE_SECRET_KEY,stripeMode:!env.STRIPE_SECRET_KEY?"unconfigured":/^(sk|rk)_test_/.test(String(env.STRIPE_SECRET_KEY))?"test":"live",customerControlledBilling:customerControlledBillingEnabled(env),paypal:!!paypalConfig(env).clientId&&!!paypalConfig(env).clientSecret,paypalWebhook:!!paypalConfig(env).webhookId,paypalMode:paypalConfig(env).mode,retell:!!env.RETELL_API_KEY,flexWalletProtection:env.PAYG_INGRESS_GATE_ENABLED==="true"},200,origin,env);
  if(path==="/webhooks/stripe"&&req.method==="POST"){try{return json(await stripeWebhook(req,env),200,origin,env)}catch(e){console.error("stripe_webhook",e.message);await recordSecurityEvent(env,req,e);return json({error:e.message},400,origin,env)}}
  if(path==="/api/paypal/webhook"&&req.method==="POST"){try{return json(await paypalWebhook(req,env),200,origin,env)}catch(e){console.error("paypal_webhook",e.message);await recordSecurityEvent(env,req,e);return json({error:e.message},400,origin,env)}}
  if(path==="/webhooks/retell/inbound"&&req.method==="POST"){try{return json(await retellInboundWebhook(req,env),200,origin,env)}catch(e){console.error("retell_inbound_webhook_fail_closed",e.message);await recordSecurityEvent(env,req,e);return json({call_inbound:{reject:true}},200,origin,env)}}

@@ -1,19 +1,19 @@
-# CURRENT COMMERCIAL SOURCE OF TRUTH — 2026-12-08 — OVERRIDES ALL HISTORICAL NOTES BELOW
+# CURRENT COMMERCIAL SOURCE OF TRUTH — 2026-12-09 — OVERRIDES ALL HISTORICAL NOTES BELOW
 
 **This section is authoritative. Every older price, bundle, expiry rule, processor direction, catalog mapping or payment instruction later in this handoff is historical only and must not be reused as a current requirement.**
 
-- One-time setup fee: **$69.69**, charged once per customer.
+- One-time setup fee: **$69.69**, charged once per new customer.
+- Beginner: **$49/month**, 200 included minutes per monthly billing period.
 - Starter: **$99/month**, 400 included minutes per monthly billing period.
 - Growth: **$249/month**, 1,000 included minutes per monthly billing period.
 - Scale: **$499/month**, 2,000 included minutes per monthly billing period.
 - Minute Vault purchases: **any positive whole-minute quantity**, priced at **$0.33 per base minute**. There are no fixed 100-, 300-, 600- or other minute packages.
-- Bonus: one purchase of **600 or more base minutes** earns **10% additional minutes**. Bonus minutes count toward the cap.
+- Bonus: one purchase of **more than 600 base minutes** earns **10% additional minutes**. Exactly 600 base minutes does not qualify. Bonus minutes count toward the cap.
 - Expiration: included monthly minutes reset at renewal and do not roll over. Purchased and bonus minutes **never expire**. Consume included minutes first, then purchased minutes.
 - Hard ceiling: **5,000 total committed minutes per customer**, counting included, purchased, bonus, reserved, disputed, pending-checkout and pending-auto-top-up minutes. Check capacity before payment; do not partially grant a monthly allowance if the full grant would breach the cap.
 - Payments: **PayPal only**. Stripe is not an approved processor or fallback for new customer payments. PayPal recurring subscriptions, verified webhook reconciliation, one-time captures, cancellation/refund handling and saved-payment authorization must all pass acceptance tests before customer checkout is enabled.
-- Production D1 catalog was reconciled on 2026-12-08: `custom_minutes` is the only active/public minute-purchase catalog item at 33 cents per base minute; every fixed minute-bundle row is renamed as retired legacy, hidden, set to zero price and stripped of Stripe product/price IDs. Database triggers now reject both new fixed-size minute-bundle rows and attempts to reactivate retired rows. The membership rows remain Starter/Growth/Scale at the values above.
-- Current pricing model version: `2026-12-08.1`. Update this section first whenever the founder explicitly changes pricing. Do not derive new pricing requirements from older notes below.
-
+- Production catalog update required: preserve the existing custom-minute catalog at $0.33 per base minute and add a Beginner membership catalog row at $49/month for 200 minutes. Do not restore fixed-size Minute Vault packages. The existing production catalog has not yet been migrated to add Beginner.
+- Current pricing model version: `2026-12-09.1`. Update this section first whenever the founder explicitly changes pricing. Do not derive new pricing requirements from older notes below.
 
 # PayPal-only billing continuation — 2026-12-09 — ACTIVE WORK / NOT LAUNCH READY
 

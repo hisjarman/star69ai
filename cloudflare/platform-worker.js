@@ -338,9 +338,10 @@ async function customerMinuteCapacity(env,customerId,additionalMinutes=0,knownBa
  for(const row of pendingRows.results||[]){
   let snapshot;try{snapshot=JSON.parse(row.price_snapshot_json||"{}")}catch{throw Error("pending_billing_snapshot_invalid")}
   if(snapshot.bundle){
-   const base=Number(snapshot.bundle.minutesGranted),quote=quoteMinuteVaultPurchase(base,0);
-   if(Number(snapshot.bundle.totalMinutes)!==quote.totalMinutes||Number(snapshot.bundle.bonusMinutes)!==quote.bonusMinutes||Number(snapshot.bundle.amountCents)!==quote.amountCents)throw Error("pending_minute_quote_mismatch");
-   pendingBundleMinutes+=quote.totalMinutes;
+   const base=Number(snapshot.bundle.minutesGranted),quote=quoteMinuteVaultPurchase(base,0),storedBonus=Number(snapshot.bundle.bonusMinutes),storedTotal=Number(snapshot.bundle.totalMinutes);
+   const legacySixHundredNoBonus=base===600&&storedBonus===0&&storedTotal===600;
+   if((storedBonus!==quote.bonusMinutes&&!legacySixHundredNoBonus)||storedTotal!==base+storedBonus||Number(snapshot.bundle.amountCents)!==quote.amountCents)throw Error("pending_minute_quote_mismatch");
+   pendingBundleMinutes+=storedTotal;
   }
   if(snapshot.membership){
    const spec=MEMBERSHIP_CATALOG[String(snapshot.membership.catalogKey||"")];

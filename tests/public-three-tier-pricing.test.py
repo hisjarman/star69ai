@@ -21,6 +21,15 @@ for expected in ("200", "400", "1,000", "2,000"):
 assert "$0.2475" in pricing and "$0.249" in pricing and "$0.2495" in pricing
 assert "$0.33 per minute" in pricing and "$0.33 per base minute" in terms
 
+# Membership names must map to the founder's exact functional tier order and prices.
+for phrase in (
+    "Apollo Launch", "Solaris Growth", "Atlas Scale", "Olympus Enterprise",
+    "Apollo Launch at $49", "Solaris Growth at $99", "Atlas Scale at $249",
+    "Olympus Enterprise at $499",
+):
+    assert phrase.lower() in (pricing + home + start + checkout + faq + fair + terms).lower(), f"missing tier mapping: {phrase}"
+assert pricing.index("APOLLO · LAUNCH") < pricing.index("SOLARIS · GROWTH") < pricing.index("ATLAS · SCALE") < pricing.index("OLYMPUS · ENTERPRISE")
+
 # The setup fee is $69.69 for new customers across every public surface.
 for page in (pricing, home, start, checkout, faq, fair, terms):
     assert "$69.69" in page, "setup fee must be $69.69 on every public pricing surface"

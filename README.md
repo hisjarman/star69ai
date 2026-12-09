@@ -1,13 +1,14 @@
-# Star69AI — authoritative pricing and payment rules (2026-12-08)
+# Star69AI — authoritative pricing and payment rules (2026-12-09)
 
 This section overrides every older price, bundle, expiry rule or processor reference elsewhere in this README and the historical project handoff.
 
 - Setup: $69.69 one time.
-- Starter: $99/month with 400 included minutes.
-- Growth: $249/month with 1,000 included minutes.
-- Scale: $499/month with 2,000 included minutes.
+- Apollo · Launch: $49/month with 200 included minutes.
+- Solaris · Growth: $99/month with 400 included minutes.
+- Atlas · Scale: $249/month with 1,000 included minutes.
+- Olympus · Enterprise: $499/month with 2,000 included minutes.
 - Minute Vault: any whole-minute quantity at $0.33 per base minute; no fixed bundle sizes.
-- A single purchase of 600+ base minutes receives 10% bonus minutes.
+- A single purchase of more than 600 base minutes receives 10% bonus minutes (exactly 600 earns no bonus).
 - Monthly included minutes reset at renewal and do not roll over. Purchased and bonus minutes never expire. Consume included minutes first.
 - Maximum total committed balance: 5,000 minutes per customer, including included, purchased, bonus, reserved and pending minutes. Enforce before payment.
 - PayPal is the only approved customer payment processor. Stripe is not a fallback. Checkout remains closed until PayPal subscriptions, captures, webhooks, renewals, refunds, cancellations and saved-payment flows pass acceptance.
@@ -24,7 +25,7 @@ This section overrides every older price, bundle, expiry rule or processor refer
 
 ## Current pricing implementation status
 
-The production offer has three managed monthly memberships: Starter $99/400 minutes, Growth $249/1,000 minutes and Scale $499/2,000 minutes, plus a one-time $69.69 proposed setup fee. PayPal-only checkout is currently unavailable; no payment is collected until the complete PayPal billing flow is verified. Custom Minute Vault purchases cost $0.33 per base minute; a single purchase of 600+ minutes receives a 10% bonus. Monthly included minutes reset at renewal; purchased and bonus minutes never expire. A client's combined committed balance (purchased, included, reserved and pending minutes) may never exceed 5,000 minutes; 10% bonus minutes count toward this ceiling. Existing legacy customer agreements remain in force and must not be silently migrated. See project-context/PROJECT_HANDOFF.md for production release and verification status.
+The approved pricing model has four managed monthly memberships: Apollo Launch $49/200 minutes, Solaris Growth $99/400 minutes, Atlas Scale $249/1,000 minutes and Olympus Enterprise $499/2,000 minutes, plus a one-time $69.69 setup fee. The Minute Vault rate is $0.33 per base minute; the 10% bonus applies only to one-time purchases strictly greater than 600 base minutes (exactly 600 receives no bonus). PayPal is the only approved processor for new customer payments; checkout remains closed because the complete PayPal lifecycle is not implemented and verified. The active Codex continuation is PR #500 on `billing/paypal-only-completion-2026-12-09` (latest handoff/CI follow-up commit `16ef327d915028941eebcd1018ba86a3d0e90775`), building on the existing `avr-platform-api` Worker. It carries forward the provider-neutral billing ledger foundation, fail-closed public onboarding resume, Stripe new-billing guards and the canonical Minute Vault quote/cap helper. The authenticated customer-controlled checkout route now creates a PayPal Orders v2 approval for a one-time custom Minute Vault top-up when the customer already has an active customer-controlled membership; the authenticated capture route verifies the stored attempt, customer, intent, completed USD capture and exact amount before idempotent crediting. The client portal handles the PayPal return and asks the Worker to verify before showing credited minutes. Initial membership + setup-fee checkout remains fail-closed, public onboarding checkout remains HTTP 410, and no recurring subscription, vault-token lifecycle, webhook entitlement reconciliation, renewal, cancellation or refund lifecycle is complete. The customer billing launch gate remains closed. No production D1 migration or Worker deployment was performed by that PR. Custom Minute Vault purchases cost $0.33 per base minute; a single purchase of more than 600 base minutes receives a 10% bonus (exactly 600 earns no bonus). Monthly included minutes reset at renewal; purchased and bonus minutes never expire. A client's combined committed balance may never exceed 5,000 minutes. Existing legacy customer agreements remain in force and must not be silently migrated. See project-context/PROJECT_HANDOFF.md and docs/PAYPAL_VAULT_MIGRATION.md for the current implementation status and next task.
 
 ## What Star69AI provides
 
@@ -42,17 +43,18 @@ Star69AI handles agent configuration, call-flow customization, phone setup, test
 
 ## Current pricing model and release status
 
-The approved three-plan offer is:
+The approved four-plan offer is:
 
 | Membership | Monthly price | Included voice minutes | Approximate rate |
 |---|---:|---:|---:|
-| Starter | $99 | 400 | $0.2475/minute |
-| Growth | $249 | 1,000 | $0.2490/minute |
-| Scale | $499 | 2,000 | $0.2495/minute |
+| Apollo · Launch | $49 | 200 | $0.2450/minute |
+| Solaris · Growth | $99 | 400 | $0.2475/minute |
+| Atlas · Scale | $249 | 1,000 | $0.2490/minute |
+| Olympus · Enterprise | $499 | 2,000 | $0.2495/minute |
 
-All three memberships intentionally provide approximately the same $0.25-per-minute economics. The higher plans give businesses with higher normal call volumes more predictable monthly capacity; they are not a high-volume surcharge. Monthly included minutes expire at renewal and do not roll over.
+All four memberships intentionally provide approximately the same $0.25-per-minute economics. The higher plans give businesses with higher normal call volumes more predictable monthly capacity; they are not a high-volume surcharge. Monthly included minutes expire at renewal and do not roll over.
 
-The proposed one-time $69.69 managed setup fee and first monthly membership payment will be presented together if PayPal-only checkout becomes available after verification. Custom one-time Minute Vault purchases cost $0.33 per base minute. A single purchase of 600 or more base minutes receives a 10% bonus. Purchased and bonus minutes never expire; monthly included minutes are consumed first. No automatic per-minute overage is charged. Automatic top-up is unavailable until PayPal saved-payment authorization and billing are implemented and verified.
+The proposed one-time $69.69 managed setup fee and first monthly membership payment will be presented together if PayPal-only checkout becomes available after verification. Custom one-time Minute Vault purchases cost $0.33 per base minute. A single purchase of more than 600 base minutes receives a 10% bonus (exactly 600 earns no bonus). Purchased and bonus minutes never expire; monthly included minutes are consumed first. No automatic per-minute overage is charged. Automatic top-up is unavailable until PayPal saved-payment authorization and billing are implemented and verified.
 
 Customers can request plan changes through Star69AI support as call volume changes. Upgrades take effect immediately after the customer confirms the prorated price difference, with the incremental included-minute allowance added for the current paid period. Downgrades take effect at the next renewal, leaving the current plan in place through the paid period. The customer billing portal handles payment methods, invoices and cancellation; plan changes are support-assisted until provider migration is complete.
 
@@ -109,6 +111,14 @@ Outgoing transactional email templates use Star69AI branding. API keys, signing 
 
 ## Development and deployment
 
+### Mandatory session continuity
+
+- Before every development session, read `project-context/PROJECT_HANDOFF.md`, this README, and the active task's implementation guide; inspect the current `main` head, active branch/PR, changed files and CI state before editing.
+- Continue from the existing implementation and preserve Codex work. Do not create replacement Workers, duplicate billing systems or parallel migrations when the current platform Worker can be extended.
+- At the end of every meaningful session, update the project handoff, this README's current implementation status and the relevant technical guide with the exact branch/PR/commit, changed files, tests actually run, production/deployment state, unresolved blockers and one next concrete task.
+- Keep launch gates closed until provider lifecycle tests and production evidence pass. Never describe code as deployed or end-to-end verified based only on source changes.
+
+
 1. Work on a feature or fix branch; inspect the current source and project handoff before changing behavior.
 2. Preserve the existing GitHub Pages root layout, custom domain, client login/navigation, Formspree form, Trust Lab and partner workflows.
 3. Use Cloudflare Pages for static hosting and Cloudflare Workers/D1 for backend services. **Do not introduce Render or restore obsolete Manus deployment paths.**
@@ -155,3 +165,9 @@ This repository contains proprietary Star69AI software and original materials. S
 - Private administration: `/partners-admin.html`.
 - First-party referral tracking and commission accounting use Cloudflare Workers/D1 and the recorded payment-provider metadata; Systeme.io is not required.
 - Partner applications, portal and referral/commission workflows have source-code and Worker implementations. Do not infer that a partner payment or payout workflow is production-ready from the presence of code or a portal. Verify the deployed Trust Lab Worker, D1 migrations, attribution on a provider-confirmed subscription payment, the applicable commission tier, validation hold and payout reference before marking a commission payable. Calculate commission from the actual qualifying subscription amount collected after customer discounts; exclude the separately invoiced setup fee and uncollected amounts. See the Founder Operations Playbook and Product Truth & Claims register.
+
+
+## Public pricing page readability refit — 2026-12-09
+
+- Added `pricing-readability.css` and loaded it on the homepage, pricing page, Get Started, Fair Pricing and FAQ pages. The main four-plan pricing grid now uses two balanced columns on desktop/tablet and a single column on narrow mobile screens; cards share consistent spacing, clear price hierarchy, readable feature copy and full-width CTAs. Text sizing/line-height and form-control sizing are improved within these public decision pages.
+- No plan prices, included minutes, setup fee, Minute Vault rules, checkout links, payment behavior, forms, navigation, SEO metadata or billing gates were changed. This is source-only work on `billing/paypal-only-completion-2026-12-09`; not merged or deployed. Browser visual checks at 360/768/1280 and CI remain to be completed.

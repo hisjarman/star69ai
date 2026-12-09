@@ -3,6 +3,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 worker = (ROOT / "cloudflare/platform-worker.js").read_text(encoding="utf-8")
 migration = (ROOT / "cloudflare/migrations/20261207_three_plan_deferred_go_live_billing.sql").read_text(encoding="utf-8")
+beginner_migration = (ROOT / "cloudflare/migrations/20261209_beginner_membership_49_200.sql").read_text(encoding="utf-8")
+brand_migration = (ROOT / "cloudflare/migrations/20261209_membership_brand_names.sql").read_text(encoding="utf-8")
 plan_change_migration = (ROOT / "cloudflare/migrations/20261207_membership_plan_change_catalog.sql").read_text(encoding="utf-8")
 pricing = (ROOT / "pricing.html").read_text(encoding="utf-8")
 portal = (ROOT / "client/index.html").read_text(encoding="utf-8")
@@ -10,9 +12,20 @@ portal_js = (ROOT / "client/client.js").read_text(encoding="utf-8")
 admin = (ROOT / "admin/admin.js").read_text(encoding="utf-8")
 admin_html = (ROOT / "admin/index.html").read_text(encoding="utf-8")
 
-# Public three-plan offer and the verified Stripe catalog amounts.
-for expected in ['Starter', '$99', '400', 'Growth', '$249', '1,000', 'Scale', '$499', '2,000', '$0.33']:
+# Public four-plan offer and legacy Stripe catalog amounts; Apollo Launch is PayPal-only.
+assert "membership_beginner" in beginner_migration and "4900" in beginner_migration and "200" in beginner_migration
+assert "stripe_product_id=NULL" in beginner_migration and "stripe_price_id=NULL" in beginner_migration
+assert '"payment_provider":"paypal"' in beginner_migration
+for expected in ['Apollo', '$49', '200', 'Solaris', '$99', '400', 'Atlas', '$249', '1,000', 'Olympus', '$499', '2,000', '$0.33']:
     assert expected.lower() in pricing.lower(), f"Public pricing missing {expected}"
+for name, key in [("Solaris · Growth", "membership_starter"), ("Atlas · Scale", "membership_growth"), ("Olympus · Enterprise", "membership_scale")]:
+    assert name in brand_migration and key in brand_migration, f"catalog label migration missing {name}"
+assert "Apollo Launch" in beginner_migration
+assert '"plan":"Apollo","tier":"Launch"' in beginner_migration
+assert 'beginner:{name:"Apollo",tier:"Launch",price:49,minutes:200' in worker
+assert 'starter:{name:"Solaris",tier:"Growth",price:99,minutes:400' in worker
+assert 'growth:{name:"Atlas",tier:"Scale",price:249,minutes:1000' in worker
+assert 'pro:{name:"Olympus",tier:"Enterprise",price:499,minutes:2000' in worker
 for key, amount, minutes in [
     ('membership_starter', 9900, 400),
     ('membership_growth', 24900, 1000),
@@ -27,9 +40,9 @@ assert "price_1Uk5YIHY3UnchZwd8EWmArbf" in migration
 assert "price_1Uk5YKHY3UnchZwdnWOzA1nO" in migration
 assert "price_1Uk5Y2HY3UnchZwdvrpdHZI2" in migration
 
-# Per-minute top-up pricing is $0.33, with a 10% bonus only at >=600.
+# Per-minute top-up pricing is $0.33, with a 10% bonus only above 600.
 assert "baseMinutes*33" in worker
-assert "baseMinutes>=600?Math.floor(baseMinutes*0.10):0" in worker
+assert "baseMinutes>600?Math.floor(baseMinutes*0.10):0" in worker
 assert "requestedBundleMinutes>0?baseBundleMinutes*Number(bundle.amount_cents||0)" in worker
 assert "custom_minutes" in migration and '"price_per_minute_cents":33' in migration
 assert "setup_fee_paid" in migration
@@ -93,10 +106,10 @@ assert "idempotencyKey" in worker
 assert 'id="ws-go-live"' in admin_html
 assert "Mark LIVE" in admin
 assert "/go-live" in admin
-for label in ["Starter", "Growth", "Scale"]:
+for label in ["Atlas", "Apollo", "Solaris", "Olympus"]:
     assert label in admin_html or label in admin
 assert "Top-Up Calculator" in portal or "top-up" in portal.lower()
 assert "minute vault" in portal.lower()
 assert "custom_minutes" in portal_js or "membership_growth" in portal_js
 
-print("PASS: three-tier pricing, $0.33 custom Minute Vault, 10% bulk bonus, deferred go-live billing, cancellation freeze, auto-recharge, and admin/client UI contracts.")
+print("PASS: four-tier branded membership pricing, $0.33 custom Minute Vault, 10% bulk bonus, deferred go-live billing, cancellation freeze, auto-recharge, and admin/client UI contracts.")

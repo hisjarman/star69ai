@@ -81,7 +81,7 @@ assert "purchased and bonus minutes never expire" in checkout_html.lower()
 assert "purchased and bonus minute vault minutes never expire" in portal.lower()
 assert "purchased minutes" in terms.lower() and "never expire" in terms.lower()
 assert "any whole-minute quantity at $0.33 per minute" in pricing
-assert "600 or more base minutes" in pricing
+assert "more than 600 base minutes" in pricing
 topup_section = pricing.split('id="minute-bundles"',1)[1].split("</section>",1)[0]
 assert "$39" not in topup_section and "$0.39" not in topup_section
 assert "canceled" in pricing.lower()

@@ -1,19 +1,52 @@
-# CURRENT COMMERCIAL SOURCE OF TRUTH — 2026-12-08 — OVERRIDES ALL HISTORICAL NOTES BELOW
+# CURRENT COMMERCIAL SOURCE OF TRUTH — 2026-12-09 — OVERRIDES ALL HISTORICAL NOTES BELOW
 
 **This section is authoritative. Every older price, bundle, expiry rule, processor direction, catalog mapping or payment instruction later in this handoff is historical only and must not be reused as a current requirement.**
 
-- One-time setup fee: **$69.69**, charged once per customer.
-- Starter: **$99/month**, 400 included minutes per monthly billing period.
-- Growth: **$249/month**, 1,000 included minutes per monthly billing period.
-- Scale: **$499/month**, 2,000 included minutes per monthly billing period.
+- One-time setup fee: **$69.69**, charged once per new customer.
+- Apollo · Launch: **$49/month**, 200 included minutes per monthly billing period.
+- Solaris · Growth: **$99/month**, 400 included minutes per monthly billing period.
+- Atlas · Scale: **$249/month**, 1,000 included minutes per monthly billing period.
+- Olympus · Enterprise: **$499/month**, 2,000 included minutes per monthly billing period.
 - Minute Vault purchases: **any positive whole-minute quantity**, priced at **$0.33 per base minute**. There are no fixed 100-, 300-, 600- or other minute packages.
-- Bonus: one purchase of **600 or more base minutes** earns **10% additional minutes**. Bonus minutes count toward the cap.
+- Bonus: one purchase of **more than 600 base minutes** earns **10% additional minutes**. Exactly 600 base minutes does not qualify. Bonus minutes count toward the cap.
 - Expiration: included monthly minutes reset at renewal and do not roll over. Purchased and bonus minutes **never expire**. Consume included minutes first, then purchased minutes.
 - Hard ceiling: **5,000 total committed minutes per customer**, counting included, purchased, bonus, reserved, disputed, pending-checkout and pending-auto-top-up minutes. Check capacity before payment; do not partially grant a monthly allowance if the full grant would breach the cap.
 - Payments: **PayPal only**. Stripe is not an approved processor or fallback for new customer payments. PayPal recurring subscriptions, verified webhook reconciliation, one-time captures, cancellation/refund handling and saved-payment authorization must all pass acceptance tests before customer checkout is enabled.
-- Production D1 catalog was reconciled on 2026-12-08: `custom_minutes` is the only active/public minute-purchase catalog item at 33 cents per base minute; every fixed minute-bundle row is renamed as retired legacy, hidden, set to zero price and stripped of Stripe product/price IDs. Database triggers now reject both new fixed-size minute-bundle rows and attempts to reactivate retired rows. The membership rows remain Starter/Growth/Scale at the values above.
-- Current pricing model version: `2026-12-08.1`. Update this section first whenever the founder explicitly changes pricing. Do not derive new pricing requirements from older notes below.
+- Production catalog update required: preserve the existing custom-minute catalog at $0.33 per base minute and add the Apollo Launch membership catalog row at $49/month for 200 minutes. Migrations `cloudflare/migrations/20261209_beginner_membership_49_200.sql` and `cloudflare/migrations/20261209_membership_brand_names.sql` have been added to the active PR branch; neither has been applied to production. The second migration labels the existing $99/$249/$499 catalog rows Solaris Growth, Atlas Scale and Olympus Enterprise. Do not restore fixed-size Minute Vault packages.
+- Current pricing model version: `2026-12-09.1`. Update this section first whenever the founder explicitly changes pricing. Do not derive new pricing requirements from older notes below.
 
+# PayPal-only billing continuation — 2026-12-09 — ACTIVE WORK / NOT LAUNCH READY
+
+- Active implementation branch: `billing/paypal-only-completion-2026-12-09`; this is the continuation of Codex's PayPal work on the existing `avr-platform-api` Worker. Do not create a replacement Worker or discard the branch's existing changes.
+- Current PR: #500, “Implement PayPal Minute Vault checkout and capture foundation.” It carries forward the existing Worker billing foundation and now includes public four-tier naming/pricing, customer portal/admin labels, catalog migrations and regression coverage; inspect the PR file list for the exact current diff.
+- Carried-forward implementation: additive provider-neutral D1 ledger schema and append-only consent evidence; public unpaid-onboarding resume now fails closed instead of creating a legacy Stripe Checkout session; authenticated legacy Stripe billing entry points retain `rejectNewStripeBilling()`; canonical Minute Vault quote helper enforces whole-minute quantity, $0.33/base minute, a 10% bonus only above 600 base minutes, and the 5,000-minute commitment ceiling.
+- The existing PayPal webhook verifies provider signatures and de-duplicates event IDs, but does not yet reconcile billing entitlements. Setup-fee PayPal order helpers exist, but are not a complete public membership + setup checkout journey.
+- **Not implemented / launch blockers:** initial customer membership + $69.69 setup-fee checkout; secure vault-token lifecycle and encryption; recurring PayPal Subscriptions; signed webhook-to-order/capture/subscription reconciliation; membership activation and monthly minute grants; renewal/retry/dunning/cancellation; top-up payment and credit fulfillment; refunds/reversals; idempotent recovery and complete lifecycle tests.
+- Safety state: no production D1 migration, Worker deployment, live PayPal order/capture/subscription/token/refund, or customer mutation was performed by PR #500. Keep all customer billing launch gates closed. Do not enable checkout, automatic top-ups or any new Stripe path.
+- Membership brand/tier implementation: Apollo · Launch ($49/200), Solaris · Growth ($99/400), Atlas · Scale ($249/1,000), Olympus · Enterprise ($499/2,000). Public pricing, discovery/checkout selectors, client portal, admin filters/briefing, Worker plan display mapping and two D1 catalog migrations are updated on this branch. The default checkout summary now matches the first Apollo option. Internal catalog keys are preserved; existing customer agreements are not migrated.
+- CI follow-up: the last observed run set on code commit `ec6705d9d42aec223a2b35568ba98614bcc7517c` had three failures: an admin test still expected the old `$69` copy, a Minute Vault test still expected `600 or more`, and a legacy Stripe guard test did not include the customer-controlled helper. The admin disclosure/test, strict `>600` assertion, and fail-closed guard at the legacy helper were corrected in later commits. GitHub returned no new workflow runs for the latest subsequent branch commits when checked; rerun/verify CI before merge. The new branded tier tests were present in the failed run and passed there, but the post-fix suite has not yet been confirmed.
+- Next engineering sequence: (1) inspect existing PayPal routes, onboarding state machine, D1 setup-payment tables and Clerk customer resolver; (2) extend the existing authenticated PayPal Orders and capture foundation to initial membership + setup fee; (3) connect setup and recurring payment attempts to the provider-neutral ledger with idempotency; (4) implement recurring subscription approval and webhook lifecycle; (5) add renewal, cancellation, refund/reversal and minute-credit handling; (6) add mocked/signature-fixture tests for replay, mismatched customer/amount, duplicate capture, failures and cap boundaries; (7) run CI/CodeQL and document what remains unverified. Production migration/deployment requires separate evidence and approval gates.
+- Continuity rule: every development session must begin by reading this handoff, `README.md`, the design/content standards for website work, and the current PayPal migration guide; then inspect `main`, the active PR/branch, changed files and CI before editing. Every meaningful implementation session must update this handoff, README status pointer and PayPal migration guide with exact branch/commit, files, tests, deployment state and the next concrete task. Never mark source code as deployed or end-to-end verified without evidence.
+
+
+## Founder pricing correction — 2026-12-09 — branch implementation, not deployed
+
+- Founder corrected the Minute Vault price: any whole-minute quantity costs **$0.33 per base minute**. There are no fixed-size bundles. The 100/300/600-minute examples are $33/$99/$198 before any bonus.
+- Bonus threshold is strictly **more than 600 base minutes**; exactly 600 receives no bonus. A qualifying single purchase receives 10% bonus minutes, rounded down to a whole minute. The Worker canonical quote helper and all Worker bonus paths now use the strict `>600` threshold.
+- Added Apollo Launch membership at **$49/month for 200 included minutes**. Other tiers are Solaris Growth $99/400, Atlas Scale $249/1,000 and Olympus Enterprise $499/2,000. All new memberships retain the one-time $69.69 setup fee.
+- Updated homepage, pricing cards, discovery and checkout selectors, FAQ, fair-pricing guide, Terms, client portal, admin console, README source of truth, Worker plan mapping, D1 catalog migrations and membership regression tests. The exact brand/tier mapping is Apollo · Launch ($49/200), Solaris · Growth ($99/400), Atlas · Scale ($249/1,000), Olympus · Enterprise ($499/2,000). Corrected old 12-month expiry copy on the affected public surfaces. Added migration `cloudflare/migrations/20261209_beginner_membership_49_200.sql` with a PayPal-only catalog row and no Stripe product/price IDs.
+- Updated quote boundary and pricing regression tests, including exactly 600 vs 601 minutes. These tests have been edited but have **not yet been executed** in this session. Membership naming and tier-order changes are on the active PR branch; CI runs for the latest commit were still in progress at the last check. No production D1 migration, Worker/Pages deployment, live PayPal action or customer mutation was performed.
+- GitHub PR #500 remains open. The latest commit had no associated Actions runs and no combined commit statuses when checked. No merge, production D1 migration, Worker/Pages deployment, live PayPal action or customer mutation was performed.
+- Remaining implementation before launch: execute and fix all affected regression tests; complete PayPal recurring membership signup and webhook lifecycle; verify the Apollo Launch catalog migration in an isolated/test D1 and PayPal Sandbox; then update the full acceptance checklist. Keep billing closed until all lifecycle tests pass.
+
+## Critical route audit — 2026-12-09
+
+- Public checkout endpoints remain retired (HTTP 410); public onboarding cannot yet collect the initial setup fee plus first monthly membership payment.
+- Authenticated customer-controlled checkout is reachable for a narrow case: an existing customer with an active customer-controlled membership can purchase a one-time custom Minute Vault top-up. The Worker creates a PayPal Orders v2 approval and stores a customer-bound payment attempt and checkout intent.
+- The client portal return handler reads the PayPal order token and calls the authenticated capture route. The Worker re-reads the order from PayPal and verifies the authenticated customer, original intent, completed capture, USD currency and exact amount before idempotent ledger credit. This source wiring is not evidence of a real Sandbox end-to-end test.
+- Initial membership checkout remains fail-closed with `paypal_monthly_membership_checkout_not_implemented`; the dormant Stripe onboarding helper must not be re-enabled. Legacy Stripe checkout/add-on paths remain blocked.
+- The PayPal webhook verifies signatures and de-duplicates event IDs only. It does not reconcile memberships, renewals, refunds, reversals or minute credits.
+- **Conclusion:** PR #500 contains a reachable existing-member top-up foundation, not a full PayPal migration. Remaining blockers are initial monthly membership + $69.69 setup checkout, recurring PayPal Subscriptions, secure vault consent/token handling, signed webhook lifecycle reconciliation and complete Sandbox tests. Keep all production launch gates closed.
 ---
 
 # AI assistant acceptance audit — 2026-12-08 — MERGED / PRODUCTION DEPLOYED
@@ -4270,3 +4303,33 @@ PR #424 merged on `2026-12-06` with passing development validation, regression v
 - Published `fix/paypal-only-billing-and-site-cleanup-2026-12-08` to `hisjarman/star69ai` at commit `4ff7bd990bc7dc3e4271e8d8f2f855c717cd025b`, based directly on current `main` commit `b369b5f323eea9a5ba0f20e15b1219d0fed8e7cf`. The branch is one commit ahead of `main`; no pull request was opened, and nothing was merged or deployed.
 - All 22 `tests/*.test.py` files passed with `PYTHONUTF8=1`. `node --check cloudflare/platform-worker.js`, `node --check client/client.js`, `node scripts/check-legal-pages.mjs` and `git diff --check` passed.
 - Browser/responsive review was unavailable. PayPal sandbox checkout, new membership activation, renewals, payment-to-ledger reconciliation and production behavior remain unverified. No provider setting, D1 data, customer transaction or production deployment was changed.
+
+
+## PayPal-only billing implementation update — 2026-12-09
+
+The existing `avr-platform-api` Worker is retained. The PayPal migration is still incomplete and must not be described as production-ready.
+
+Implemented on the open PayPal billing PR:
+- Active customer-controlled memberships can start a one-time PayPal Minute Vault top-up order.
+- The checkout uses the catalog's published one-time bundle amount or the existing custom-minute calculation; the 600+ minute 10% bonus and 5,000-minute capacity checks remain in force.
+- The server records a provider-neutral PayPal payment attempt and binds the order to the customer and checkout intent.
+- The authenticated capture endpoint retrieves/captures the PayPal order and verifies completed order/capture status, customer ID, intent reference, USD currency and exact amount before crediting minutes.
+- Minute credit uses the existing idempotent Minute Vault purchase/ledger helper and records the PayPal capture ID in the ledger detail.
+- Client dashboard return handling calls the authenticated capture endpoint and refreshes the visible billing state.
+- Stripe customer creation was removed from this PayPal top-up path.
+
+Still blocked / not implemented:
+- New monthly membership signup using PayPal Subscriptions, including the first monthly charge and conditional $69.69 setup fee.
+- Recurring add-on subscriptions using PayPal.
+- PayPal subscription lifecycle reconciliation (activation, renewals, failed payments, cancellation, refunds/disputes) and webhook-driven fulfillment.
+- Full end-to-end sandbox tests against PayPal and D1; no production migration or deployment has been performed.
+
+Do not remove the existing fail-closed behavior for onboarding or recurring billing until those flows are implemented and verified. Do not merge or deploy without explicit user approval.
+
+
+# Public pricing page readability refit — 2026-12-09 — branch only
+
+- Added `pricing-readability.css` and loaded it as the final stylesheet on `index.html`, `pricing.html`, `get-started.html`, `fair-pricing.html` and `faq.html`.
+- The main four-plan pricing grid is now two balanced columns at desktop/tablet widths and one column on narrow mobile screens. Cards use consistent height/alignment, stronger price hierarchy, readable feature lists, improved spacing and full-width CTAs. Decision-page body copy, headings and form controls have improved minimum sizing and line-height.
+- No prices, plan allowances, setup fee, Minute Vault rules, checkout destinations, forms, navigation, SEO metadata, billing gates, Worker routes, D1 schema or provider behavior were changed.
+- Branch: `billing/paypal-only-completion-2026-12-09`; PR #500. Source-only; not merged or deployed. CI and browser visual review at 360px, 768px and 1280px remain outstanding.

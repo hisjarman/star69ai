@@ -46,7 +46,7 @@
 - The client portal contains a PayPal return handler and the Worker contains an authenticated capture implementation that re-reads an order and checks customer, intent, completed capture, USD and exact amount before credit. These handlers are not currently reachable through a customer checkout while the fail-closed guard is active, and no real Sandbox end-to-end test is claimed.
 - Initial membership checkout remains fail-closed with `paypal_monthly_membership_checkout_not_implemented`; the dormant Stripe onboarding helper must not be re-enabled. Legacy Stripe checkout/add-on paths remain blocked.
 - The PayPal webhook verifies signatures and de-duplicates event IDs only. It does not reconcile memberships, renewals, refunds, reversals or minute credits.
-- **Conclusion:** PR #500 contains a reachable existing-member top-up foundation, not a full PayPal migration. Remaining blockers are initial monthly membership + $69.69 setup checkout, recurring PayPal Subscriptions, secure vault consent/token handling, signed webhook lifecycle reconciliation and complete Sandbox tests. Keep all production launch gates closed.
+- **Conclusion:** PR #500 contains guarded existing-member top-up source code, not a reachable purchase flow or a full PayPal migration. Remaining blockers are initial monthly membership + $69.69 setup checkout, recurring PayPal Subscriptions, secure vault consent/token handling, signed webhook lifecycle reconciliation and complete Sandbox tests. Keep all production launch gates closed.
 ---
 
 # AI assistant acceptance audit — 2026-12-08 — MERGED / PRODUCTION DEPLOYED

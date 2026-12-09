@@ -567,7 +567,7 @@ function quoteMinuteVaultPurchase(baseMinutes,committedMinutes=0){
  const base=Number(baseMinutes),committed=Number(committedMinutes);
  if(!Number.isSafeInteger(base)||base<1)throw Error("minute_purchase_quantity_must_be_positive_whole_number");
  if(!Number.isSafeInteger(committed)||committed<0)throw Error("minute_commitment_invalid");
- const bonus=base>=600?Math.floor(base*0.10):0,total=base+bonus;
+ const bonus=base>600?Math.floor(base*0.10):0,total=base+bonus;
  if(committed+total>5000)throw Error("customer_minute_balance_limit_exceeded");
  return {baseMinutes:base,bonusMinutes:bonus,totalMinutes:total,amountCents:base*33,currency:"USD",expires:false};
 }
@@ -1068,7 +1068,7 @@ async function createCustomerControlledCheckout(user,customer,p,env){
  let stripeCustomer=customer.stripe_customer_id||null;
  const intentId=crypto.randomUUID(),now=new Date().toISOString(),checkoutExpiresAt=new Date(Date.now()+23*60*60*1000).toISOString(),checkoutExpiresEpoch=Math.floor(Date.now()/1000)+23*60*60,termsVersion=String(env.CUSTOMER_CONTROLLED_TERMS_VERSION||"customer-controlled-draft-v1");
  const setupFeeCents=membership&&Number(customer.setup_fee_paid)!==1?6969:0;
- const baseBundleMinutes=bundle?(requestedBundleMinutes||Number(bundle.minutes_granted||0)):0,bonusBundleMinutes=baseBundleMinutes>=600?Math.floor(baseBundleMinutes*0.10):0,totalBundleMinutes=baseBundleMinutes+bonusBundleMinutes,bundleAmountCents=bundle?(requestedBundleMinutes>0?baseBundleMinutes*Number(bundle.amount_cents||0):Number(bundle.amount_cents||0)):0;
+ const baseBundleMinutes=bundle?(requestedBundleMinutes||Number(bundle.minutes_granted||0)):0,bonusBundleMinutes=baseBundleMinutes>600?Math.floor(baseBundleMinutes*0.10):0,totalBundleMinutes=baseBundleMinutes+bonusBundleMinutes,bundleAmountCents=bundle?(requestedBundleMinutes>0?baseBundleMinutes*Number(bundle.amount_cents||0):Number(bundle.amount_cents||0)):0;
  if(!Number.isSafeInteger(bundleAmountCents))throw Error("minute_purchase_amount_out_of_range");
  await customerMinuteCapacity(env,customer.id,totalBundleMinutes+(membership?Number(membership.minutes_granted||0):0));
  const initialDueNowCents=(membership?Number(membership.amount_cents||0):0)+setupFeeCents+bundleAmountCents;
@@ -1381,7 +1381,7 @@ async function stripeWebhook(req,env){const raw=await req.text(),sig=req.headers
    if(intent.bundle_key&&intent.bundle_purchase_mode==="one_time"){
     const catalog=await env.DB.prepare("SELECT * FROM avr_billing_catalog WHERE catalog_key=? AND item_type='minute_bundle' AND status='active' AND is_public=1 LIMIT 1").bind(intent.bundle_key).first();
     if(!catalog)throw Error("paid_minute_bundle_catalog_item_missing");
-    const baseMinutes=Math.max(1,Number(snapshot.bundle?.minutesGranted||catalog.minutes_granted||0)),bonusMinutes=baseMinutes>=600?Math.floor(baseMinutes*0.10):0;await creditCustomerControlledBundle(env,customerId,{...catalog,minutes_granted:baseMinutes+bonusMinutes},{checkoutSessionId:o.id,paymentIntentId:typeof o.payment_intent==="string"?o.payment_intent:o.payment_intent?.id||null,amountCents:Number(snapshot.bundle?.amountCents||o.amount_total||0),currency:o.currency||"usd",baseMinutes,bonusMinutes,eventId:ev.id,idempotencyKey:"stripe:checkout-session:"+o.id+":bundle-credit"});
+    const baseMinutes=Math.max(1,Number(snapshot.bundle?.minutesGranted||catalog.minutes_granted||0)),bonusMinutes=baseMinutes>600?Math.floor(baseMinutes*0.10):0;await creditCustomerControlledBundle(env,customerId,{...catalog,minutes_granted:baseMinutes+bonusMinutes},{checkoutSessionId:o.id,paymentIntentId:typeof o.payment_intent==="string"?o.payment_intent:o.payment_intent?.id||null,amountCents:Number(snapshot.bundle?.amountCents||o.amount_total||0),currency:o.currency||"usd",baseMinutes,bonusMinutes,eventId:ev.id,idempotencyKey:"stripe:checkout-session:"+o.id+":bundle-credit"});
    }
   }else if(paymentConfirmed){
    const selectedPlan=o.metadata?.plan_key||null;
@@ -2620,7 +2620,7 @@ async function route(req,env){
    const savedCard=await stripeRequest(env,"payment_methods/"+encodeURIComponent(savedPaymentMethod),{},"GET");
    if(savedCard.type!=="card")throw Error("saved_default_card_required_use_billing_portal");
    const monthKey=now.slice(0,7),existing=await env.DB.prepare("SELECT customer_id FROM avr_customer_auto_topup_settings WHERE customer_id=? LIMIT 1").bind(c.id).first();
-   const consentVersion="star69ai-auto-topup-2026-12-07-v1",payload={enabled:true,catalogKey,baseMinutes,priceCents:amountCents,bonusPercent:baseMinutes>=600?10:0,thresholdMinutes:threshold,monthlyLimitCents:cap,monthlyLimitDisplay:"USD cents",expiresAfterMonths:12,acceptedAt:now,consentText:"I authorize Star69AI to charge my saved default card for the selected minute package when my available balance reaches my chosen threshold, up to my monthly automatic spending cap. A purchase of 600 or more base minutes receives 10% bonus minutes. Purchased and bonus minutes expire 12 months after purchase. I can disable future automatic purchases at any time; a payment already submitted to Stripe may still complete."};
+   const consentVersion="star69ai-auto-topup-2026-12-07-v1",payload={enabled:true,catalogKey,baseMinutes,priceCents:amountCents,bonusPercent:baseMinutes>600?10:0,thresholdMinutes:threshold,monthlyLimitCents:cap,monthlyLimitDisplay:"USD cents",expiresAfterMonths:12,acceptedAt:now,consentText:"I authorize Star69AI to charge my saved default card for the selected minute package when my available balance reaches my chosen threshold, up to my monthly automatic spending cap. A purchase of 600 or more base minutes receives 10% bonus minutes. Purchased and bonus minutes expire 12 months after purchase. I can disable future automatic purchases at any time; a payment already submitted to Stripe may still complete."};
    if(existing){
     await env.DB.prepare("UPDATE avr_customer_auto_topup_settings SET enabled=1,catalog_key=?,threshold_minutes=?,monthly_limit_cents=?,current_month_key=CASE WHEN current_month_key=? THEN current_month_key ELSE ? END,current_month_spent_cents=CASE WHEN current_month_key=? THEN current_month_spent_cents ELSE 0 END,bonus_percent=10,consent_version=?,consented_at=?,updated_at=? WHERE customer_id=?").bind(catalogKey,threshold,cap,monthKey,monthKey,monthKey,consentVersion,now,now,c.id).run();
    }else{

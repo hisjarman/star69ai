@@ -29,14 +29,21 @@ async function clerkUser(req,env){
 async function requireAdmin(req,env){const u=await clerkUser(req,env),allowed=(env.ADMIN_EMAILS||"").split(",").map(x=>x.trim().toLowerCase());if(!allowed.includes(u.email))throw Error("admin_access_required");return u}
 function fail(e,origin,env){const m=e?.message||"request_failed",status=["legacy_public_subscription_checkout_retired","legacy_plan_checkout_retired","legacy_flex_wallet_retired"].includes(m)?410:m==="admin_access_required"||m==="customer_account_already_linked"||m==="customer_controlled_catalog_admin_disabled"||m==="customer_controlled_stripe_testmode_only"||m==="active_customer_account_required"?403:m==="customer_email_already_exists"||m==="clerk_user_already_linked"||m==="clerk_user_identity_email_mismatch"||m==="customer_email_already_exists"||m==="clerk_user_already_linked"||m==="clerk_user_identity_email_mismatch"||m==="customer_account_match_ambiguous_contact_support"||m==="legacy_billing_migration_required"||m==="membership_status_requires_billing_action"||m==="membership_checkout_already_pending"||m==="recurring_bundle_already_active_or_pending"||m==="addon_already_active_or_pending"||m==="addon_checkout_already_pending"||m==="minute_balance_under_review"||m==="customer_controlled_tax_config_required"||m==="catalog_price_already_exists"||m==="create_stripe_product_first"||m==="catalog_product_and_price_required"||m==="quote_only_catalog_item_has_no_fixed_price"||m==="usage_addon_requires_metered_billing"||m==="catalog_item_not_fixed_price_activatable"||m==="minute_bundle_catalog_item_not_available"||m==="membership_catalog_item_not_available"||m==="existing_billing_agreement_requires_support"||m==="setup_payment_available_in_onboarding"||m==="setup_fee_payment_state_conflict"||m==="paypal_setup_payment_required_before_subscription"?409:m==="customer_controlled_billing_not_enabled"||m==="paypal_membership_billing_not_ready"||m==="clerk_backend_not_configured"||m==="call_email_not_configured_contact_support"||m==="email_sender_not_configured_check_resend"||m==="email_provider_temporarily_unavailable_try_again"?503:m==="email_provider_rate_limited_try_again"?429:m==="email_provider_rejected_request_contact_support"?502:m==="sign_in_required"||m.includes("session")||m.includes("signature")?401:m==="email_verification_required"?403:400;return json({error:m},status,origin,env)}
 async function body(req,max=20000){const t=await req.text();if(t.length>max)throw Error("payload_too_large");try{return JSON.parse(t)}catch{throw Error("invalid_json")}}
-const SETUP_FEE_CENTS=6969;
-const MINUTE_VAULT_RATE_CENTS=33;
-const MEMBERSHIP_CATALOG={
- membership_beginner:{planKey:"beginner",priceCents:4900,minutes:200,name:"Apollo",tier:"Launch"},
- membership_starter:{planKey:"starter",priceCents:9900,minutes:400,name:"Solaris",tier:"Growth"},
- membership_growth:{planKey:"growth",priceCents:24900,minutes:1000,name:"Atlas",tier:"Scale"},
- membership_scale:{planKey:"pro",priceCents:49900,minutes:2000,name:"Olympus",tier:"Enterprise"}
+const BILLING_CATALOG={
+ setupFeeCents:6969,
+ minuteVault:{rateCents:33,bonusMinimumBaseMinutes:600,bonusRate:0.10},
+ memberships:{
+  membership_beginner:{planKey:"beginner",priceCents:4900,minutes:200,name:"Apollo",tier:"Launch"},
+  membership_starter:{planKey:"starter",priceCents:9900,minutes:400,name:"Solaris",tier:"Growth"},
+  membership_growth:{planKey:"growth",priceCents:24900,minutes:1000,name:"Atlas",tier:"Scale"},
+  membership_scale:{planKey:"pro",priceCents:49900,minutes:2000,name:"Olympus",tier:"Enterprise"}
+ }
 };
+const SETUP_FEE_CENTS=BILLING_CATALOG.setupFeeCents;
+const MINUTE_VAULT_RATE_CENTS=BILLING_CATALOG.minuteVault.rateCents;
+const MINUTE_VAULT_BONUS_MINIMUM=BILLING_CATALOG.minuteVault.bonusMinimumBaseMinutes;
+const MINUTE_VAULT_BONUS_RATE=BILLING_CATALOG.minuteVault.bonusRate;
+const MEMBERSHIP_CATALOG=BILLING_CATALOG.memberships;
 const planInfo={
  beginner:{...MEMBERSHIP_CATALOG.membership_beginner,price:MEMBERSHIP_CATALOG.membership_beginner.priceCents/100,priceEnv:""},
  starter:{...MEMBERSHIP_CATALOG.membership_starter,price:MEMBERSHIP_CATALOG.membership_starter.priceCents/100,priceEnv:""},
@@ -620,7 +627,7 @@ function quoteMinuteVaultPurchase(baseMinutes,committedMinutes=0){
  const base=Number(baseMinutes),committed=Number(committedMinutes);
  if(!Number.isSafeInteger(base)||base<1)throw Error("minute_purchase_quantity_must_be_positive_whole_number");
  if(!Number.isSafeInteger(committed)||committed<0)throw Error("minute_commitment_invalid");
- const bonus=base>=600?Math.floor(base*0.10):0,total=base+bonus;
+ const bonus=base>=MINUTE_VAULT_BONUS_MINIMUM?Math.floor(base*MINUTE_VAULT_BONUS_RATE):0,total=base+bonus;
  if(committed+total>5000)throw Error("customer_minute_balance_limit_exceeded");
  return {baseMinutes:base,bonusMinutes:bonus,totalMinutes:total,amountCents:base*MINUTE_VAULT_RATE_CENTS,currency:"USD",expires:false};
 }
@@ -3373,4 +3380,4 @@ export default {
 };
 
 // Named exports support focused source-level unit tests without invoking Worker routes.
-export {planInfo,SETUP_FEE_CENTS,MINUTE_VAULT_RATE_CENTS,MEMBERSHIP_CATALOG,assertCanonicalMembershipCatalog,quoteMinuteVaultPurchase,paypalConfig,paypalAccessToken,paypalWebhook};
+export {BILLING_CATALOG,planInfo,SETUP_FEE_CENTS,MINUTE_VAULT_RATE_CENTS,MEMBERSHIP_CATALOG,assertCanonicalMembershipCatalog,quoteMinuteVaultPurchase,paypalConfig,paypalAccessToken,paypalWebhook};

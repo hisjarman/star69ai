@@ -24,7 +24,7 @@ No production D1 migration, live transaction, charge, refund, subscription or to
 - Existing authenticated customer-controlled checkout and add-on entry points retain their explicit `rejectNewStripeBilling()` guard. The underlying Stripe webhook and historical identifiers are retained for reconciliation of legacy records only.
 - The PayPal webhook still performs signature verification and event de-duplication only. It does **not** activate memberships or grant minutes. This is intentional until amount/customer/intent reconciliation, renewal handling, refunds/reversals and minute-cap enforcement are implemented and tested.
 - PayPal setup-order helper code exists, but the full customer-facing setup + membership flow is not yet wired end-to-end. Do not treat helper presence as launch readiness.
-- Approved commercial rules: $69.69 one-time setup; Apollo $99/400 minutes, Solaris $249/1,000, Olympus $499/2,000; custom Minute Vault quantity at $0.33/base minute, +10% for 600+ base minutes; purchased minutes never expire; monthly included minutes reset; 5,000-minute total commitment ceiling.
+- Approved commercial rules: $69.69 one-time setup; Apollo Launch $49/200 minutes, Solaris Growth $99/400, Atlas Scale $249/1,000, Olympus Enterprise $499/2,000; custom Minute Vault quantity at $0.33/base minute, +10% for 600+ base minutes; purchased minutes never expire; monthly included minutes reset; 5,000-minute total commitment ceiling.
 - No production D1 migration, Worker deployment, PayPal transaction or live customer payment was performed in this continuation.
 
 ## 2026-12-09 continuation — canonical Minute Vault quote helper

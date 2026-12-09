@@ -17,3 +17,12 @@ The merged Worker already exposes `POST /api/paypal/webhook`, verifies PayPal tr
 6. Validate complete lifecycle and operational recovery before enabling production checkout.
 
 No production D1 migration, live transaction, charge, refund, subscription or token operation is performed by this source-only foundation.
+
+## 2026-12-09 continuation — public checkout remains fail-closed
+
+- The public onboarding resume handler no longer invokes the legacy Stripe Checkout session path. If setup or membership payment is still outstanding, it returns `paypal_onboarding_checkout_not_ready`; it does not create a Stripe session or mark the onboarding paid.
+- Existing authenticated customer-controlled checkout and add-on entry points retain their explicit `rejectNewStripeBilling()` guard. The underlying Stripe webhook and historical identifiers are retained for reconciliation of legacy records only.
+- The PayPal webhook still performs signature verification and event de-duplication only. It does **not** activate memberships or grant minutes. This is intentional until amount/customer/intent reconciliation, renewal handling, refunds/reversals and minute-cap enforcement are implemented and tested.
+- PayPal setup-order helper code exists, but the full customer-facing setup + membership flow is not yet wired end-to-end. Do not treat helper presence as launch readiness.
+- Approved commercial rules: $69.69 one-time setup; Starter $99/400 minutes, Growth $249/1,000, Scale $499/2,000; custom Minute Vault quantity at $0.33/base minute, +10% for 600+ base minutes; purchased minutes never expire; monthly included minutes reset; 5,000-minute total commitment ceiling.
+- No production D1 migration, Worker deployment, PayPal transaction or live customer payment was performed in this continuation.

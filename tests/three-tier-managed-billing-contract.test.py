@@ -43,7 +43,7 @@ assert "bundleMinutes" in worker and "custom_topup_minutes_must_be_positive_safe
 assert "expireCustomerControlledIncludedPeriods" in worker
 assert "grantCustomerControlledIncludedAllowance" in worker
 assert "includedAvailableSeconds" in worker
-assert "monthly minutes reset at each renewal and do not roll over" in pricing.lower()
+assert "monthly minutes reset at renewal; no rollover" in pricing.lower()
 assert "purchased and bonus minutes never expire" in pricing.lower()
 
 # Managed onboarding: first billing period is deferred until the admin marks LIVE.

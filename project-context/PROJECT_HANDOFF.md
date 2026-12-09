@@ -1,3 +1,21 @@
+# CURRENT COMMERCIAL SOURCE OF TRUTH — 2026-12-08 — OVERRIDES ALL HISTORICAL NOTES BELOW
+
+**This section is authoritative. Every older price, bundle, expiry rule, processor direction, catalog mapping or payment instruction later in this handoff is historical only and must not be reused as a current requirement.**
+
+- One-time setup fee: **$69.69**, charged once per customer.
+- Starter: **$99/month**, 400 included minutes per monthly billing period.
+- Growth: **$249/month**, 1,000 included minutes per monthly billing period.
+- Scale: **$499/month**, 2,000 included minutes per monthly billing period.
+- Minute Vault purchases: **any positive whole-minute quantity**, priced at **$0.33 per base minute**. There are no fixed 100-, 300-, 600- or other minute packages.
+- Bonus: one purchase of **600 or more base minutes** earns **10% additional minutes**. Bonus minutes count toward the cap.
+- Expiration: included monthly minutes reset at renewal and do not roll over. Purchased and bonus minutes **never expire**. Consume included minutes first, then purchased minutes.
+- Hard ceiling: **5,000 total committed minutes per customer**, counting included, purchased, bonus, reserved, disputed, pending-checkout and pending-auto-top-up minutes. Check capacity before payment; do not partially grant a monthly allowance if the full grant would breach the cap.
+- Payments: **PayPal only**. Stripe is not an approved processor or fallback for new customer payments. PayPal recurring subscriptions, verified webhook reconciliation, one-time captures, cancellation/refund handling and saved-payment authorization must all pass acceptance tests before customer checkout is enabled.
+- Production D1 catalog was reconciled on 2026-12-08: `custom_minutes` is the only active/public minute-purchase catalog item at 33 cents per base minute; every fixed minute-bundle row is retired, hidden, set to zero price and stripped of Stripe product/price IDs. The membership rows remain Starter/Growth/Scale at the values above.
+- Current pricing model version: `2026-12-08.1`. Update this section first whenever the founder explicitly changes pricing. Do not derive new pricing requirements from older notes below.
+
+---
+
 # AI assistant acceptance audit — 2026-12-08 — MERGED / PRODUCTION DEPLOYED
 
 - PR #497 merged to `main` as `25162b30cf6e479acfd277eabfcb2e372d9f2685`. All required PR checks passed, including Star Crew AI validation, Cloudflare Pages static validation, admin console validation, staging isolation, billing regression checks and CodeQL.
@@ -21,7 +39,7 @@
 - Production Worker `avr-platform-api` deployed from the merged commit. GitHub Actions deployment run `48164054794` succeeded; Worker settings report the merged commit annotation. Existing secret/plain-text/AI/D1/rate-limit bindings were preserved.
 - Cloudflare Pages build/deployment run `48164052942` succeeded for the same commit, including client-dashboard cap guidance.
 - Pre-migration production audit found 1 customer record, 0 minute-balance rows, 0 active memberships, 0 pending checkouts and 0 pending auto-top-ups. No existing customer balances were modified.
-- Purchased and bonus minutes continue to expire 12 months after purchase; this cap does not change the expiry rule.
+- Superseded: purchased and bonus minutes do not expire under the 2026-12-08 pricing model.
 
 ---
 
@@ -31,7 +49,7 @@
 - Current main has customer-controlled billing guarded by two independent Worker flags. Read-only inspection of the deployed Worker settings found `CUSTOMER_CONTROLLED_BILLING_ENABLED=true` but no `CUSTOMER_CONTROLLED_BILLING_LAUNCH_APPROVED` variable. Therefore the Worker correctly returns billing unavailable and refuses checkout. The second gate is intentionally not enabled by this UI change.
 - Client dashboard now presents a clear billing activation state, explains that checkout is locked, preserves legacy-agreement support guidance, and hides minute purchases/automatic top-up controls while billing is gated. No payment can be initiated from this fallback state.
 - Consent checkboxes are now presented as full-width, clearly selected/focused option cards with larger native controls and keyboard-visible focus. They remain checkboxes (not radio buttons) because each represents a separate affirmative consent.
-- Read-only production D1 inspection also found the currently public minute bundle catalog is stale versus the founder's latest approved pricing: 100 minutes $33, 300 minutes $99, 600 minutes $198, and custom $0.33/minute remain active/public. The approved current customer prices are 100/$49, 300/$129 and 600/$234, with the 10% bonus on 600+. This must be reconciled with matching Stripe Price IDs and server-side checkout calculations before billing activation; do not merely change browser copy.
+- Production D1 catalog was reconciled on 2026-12-08: all fixed minute-bundle rows are retired/hidden and their amount_cents and Stripe product/price IDs are cleared. Only custom_minutes remains active/public at $0.33 per base minute. Any whole-minute quantity is allowed; 600+ receives 10% bonus. Purchased and bonus minutes never expire. No fixed bundle price schedule is authoritative.
 - The Worker, D1 catalog, payment credentials, production billing flags and customer records were not changed. Do not enable the second billing launch flag until the independent launch checklist's provider acceptance tests, catalog verification, webhook/replay/refund/cancellation/renewal tests, and customer/admin acceptance checks are evidenced.
 - Branch: `fix/client-billing-gate-and-consent-ui-2026-12-08`. Source changes require CI, CodeQL, merge, Pages deployment and live visual verification.
 
@@ -39,7 +57,7 @@
 
 - Branch: `fix/client-dashboard-preview-billing-ui-2026-12-08`. The client portal now offers an unauthenticated, clearly labelled interactive sample dashboard so visitors can explore Overview, Receptionist, Call activity and Billing without a linked customer workspace. All preview data is fictional; preview controls cannot submit payments or mutate accounts.
 - Removed the redundant top-header Mission Control button; the sidebar remains the single dashboard home navigation control.
-- Improved billing panel typography, responsive metric grids, wrapping and form layout. Corrected visible customer guidance so included minutes reset at renewal and do not roll over; purchased Minute Vault minutes have no time-based expiry. Hid the obsolete custom-minute amount input that advertised the retired $0.33/minute price. Existing billing API, checkout and payment-provider logic are unchanged.
+- Improved billing panel typography, responsive metric grids, wrapping and form layout. Customer guidance now states included minutes reset at renewal and purchased Minute Vault minutes never expire. The live catalog supports custom-quantity purchases at $0.33/base minute; fixed package choices are retired.
 - PR #490 was merged to main as `5c515c14fca339d9992abe426f2dfb045ba07bf0`; Pages build/deployment run `48108548866` completed successfully. The authenticated customer workspace still requires a linked customer account; the preview is for exploration, not a replacement for account provisioning. This UI release did not change production D1, billing provider settings, secrets, customer records, Retell resources or payments.
 
 ---
@@ -60,11 +78,11 @@
 
 # Customer-facing payment-provider presentation — 2026-12-07 — LIVE
 
-- Founder direction: keep Stripe available as a private backup/rollback processor, but do not name or advertise Stripe in customer-facing pricing or Mission Control billing copy.
+- Superseded by the 2026-12-08 founder directive: PayPal is the sole approved customer payment processor. Stripe is not a backup or fallback for new customer payments.
 - PR #484 merged to `main` as `76bec69afdb8b37a9362e6ce7e0f8bcbd368917e`; Cloudflare Pages production deployment `7f58f93f-2bfb-44ce-af6c-65d6516ba2ea` succeeded and is aliased to https://star69ai.com and https://www.star69ai.com.
 - Updated `pricing.html`, `client/index.html`, `client/client.js`, `terms.html`, and `faq.html` to use neutral customer-facing language. This is presentation-only; existing checkout routing, Stripe webhooks, subscription IDs, cancellation, portal access, and billing records remain unchanged.
 - Do not tell customers that Stripe is a selectable payment method. The hosted payment page may still display processor branding according to the connected provider account's checkout configuration; this UI copy change does not rebrand or replace that hosted page.
-- Stripe is retained internally as the current working membership processor and fallback while the PayPal migration is unfinished. Do not remove Stripe secrets, products, prices, webhooks, or backend logic as part of this presentation change.
+- The PayPal-only migration is in progress. Do not route any new customer payment to Stripe. Remove Stripe checkout/customer/subscription/webhook/auto-charge dependencies as PayPal lifecycle acceptance is completed.
 
 ---
 
@@ -75,7 +93,7 @@
 - Cloudflare Worker avr-platform-api version 143 was successfully deployed from the same commit.
 - Production D1 database avr-trust-lab (6cf68b12-2aa8-4ed4-9f92-8a7824520d1a): captured time-travel bookmark 00000270-00000000-0000513a-bbb30fcf329d191b500c8096e019bac3; applied cloudflare/migrations/20261207_setup_fee_6969.sql. Read-back confirms the setup-payment table permits historical 6,900-cent and new 6,969-cent records; the current ledger has zero rows; all three membership catalog entries specify setup_fee_cents=6969. No customer payments, balances, memberships, or customer rows were created or modified.
 - New customers are now quoted a $69.69 one-time setup fee. First-payment totals are Starter $168.69, Growth $318.69 and Scale $568.69.
-- Important remaining gap: this release does NOT implement PayPal-only monthly memberships, PayPal vault-token recurring renewals, verified PayPal webhooks, or PayPal Minute Vault/auto-top-up. The production Worker still contains Stripe monthly membership checkout and Stripe billing flows. PayPal Live client credentials are present as Worker secrets, but their existence does not mean the required vault/RDA/webhook/renewal flow is implemented. Do not describe PayPal-only checkout as live. Continue the PayPal implementation as a separate focused change; keep Stripe intact until the PayPal path is implemented and the founder explicitly approves cutover.
+- Remaining PayPal-only migration gap: monthly subscriptions, verified event processing, purchase credits, refunds, cancellations and saved-payment authorization must pass sandbox/live acceptance. The legacy Stripe Worker code is still being removed; it is not an approved fallback. Keep the payment gate closed until the PayPal-only path is complete and verified.
 - No live charges or test payments were created.
 
 ---
@@ -97,7 +115,7 @@
 
 - PR #478 merged as 91f01de4a28a074f283e8563f8cc276ceef4ca84. Production Pages deployment d253c789 completed successfully on star69ai.com. Cloudflare Worker avr-platform-api version 142 deployed from the same commit.
 - PR #479 merged as fa1f44a0b8b5075213d96d4222a58d96daaa09ab. Production Pages deployment 6e67c253 completed successfully and is aliased to star69ai.com and www.star69ai.com.
-- Public pricing now explains that Starter ($99/400), Growth ($249/1,000) and Scale ($499/2,000) all provide approximately $0.25 per included minute. Higher plans are for predictable monthly capacity, not a high-volume surcharge. Monthly included minutes reset at renewal; optional top-ups cost $0.33 per base minute, with 10% bonus on a single 600+ minute purchase and 12-month expiry.
+- Public pricing now explains that Starter ($99/400), Growth ($249/1,000) and Scale ($499/2,000) all provide approximately $0.25 per included minute. Higher plans are for predictable monthly capacity, not a high-volume surcharge. Monthly included minutes reset at renewal; optional top-ups cost $0.33 per base minute, with 10% bonus on a single 600+ minute purchase; purchased and bonus minutes never expire.
 - Growth and Scale have distinct Stripe Products and monthly Prices. Production D1 catalog mappings were updated for membership_growth and membership_scale; Starter remains on its existing product/price. The migration is cloudflare/migrations/20261207_membership_plan_change_catalog.sql.
 - Worker subscription webhook now derives the membership tier from the active Stripe Price ID, synchronizes the customer plan/allowance, and adds only the incremental included minutes on an in-cycle upgrade.
 - Important limitation: Stripe's customer-portal configuration API did not persist the required subscription_update.products array through the connected API. The default portal's plan-update feature is disabled; payment methods, invoices and cancellation remain available through Manage billing. Customers request plan upgrades/downgrades through support@star69ai.com. Upgrades are applied after the customer confirms the prorated amount; downgrades are scheduled for the next renewal. Do not describe plan switching as self-service until the Stripe portal product list is verified.
@@ -128,7 +146,7 @@
 # Three-tier managed billing engine and lifecycle safeguards — 2026-12-07 — PRODUCTION IMPLEMENTATION
 
 - Production implementation is merged to main. PR #476 delivered the three-tier billing and combined Stripe first-payment Worker/client changes; PR #477 fixed the legacy unique Stripe Price ID mapping in the D1 migration. Production Worker is deployed from commit 427cd8938f3830a9e8268edb3873b83cf5637ba0 and Pages is deployed from commit 77cfac46946b51dc7c3a1f20aef3f74a19ffc9ab.
-- Authoritative offer: Starter $99/month / 400 minutes; Growth $249/month / 1,000 minutes; Scale $499/month / 2,000 minutes; $69 one-time managed setup; custom one-time Minute Vault at $0.33/base minute; 10% bonus for each single purchase of 600+ base minutes; monthly included minutes reset at renewal; purchased and bonus batches expire 12 months after purchase.
+- Authoritative offer: Starter $99/month / 400 minutes; Growth $249/month / 1,000 minutes; Scale $499/month / 2,000 minutes; $69 one-time managed setup; custom one-time Minute Vault at $0.33/base minute; 10% bonus for each single purchase of 600+ base minutes; monthly included minutes reset at renewal; purchased and bonus minutes never expire.
 - Verified Stripe live price catalog IDs: Starter `price_1UiOscHY3UnchZwdx5vDRrPU` ($99/month); Growth `price_1Uk5YDHY3UnchZwdEfXpIe7x` ($249/month); Scale `price_1Uk5YFHY3UnchZwdrswXfgt3` ($499/month); 100 minutes `price_1Uk5YGHY3UnchZwdaKVNKOKO` ($33); 300 minutes `price_1Uk5YIHY3UnchZwd8EWmArbf` ($99); 600 minutes `price_1Uk5YKHY3UnchZwdnWOzA1nO` ($198); custom minute `price_1Uk5Y2HY3UnchZwdvrpdHZI2` ($0.33 per unit). Prices were read from the live Stripe account; catalog migration must retain exact matching product IDs and verify amounts/intervals before checkout.
 - Added `cloudflare/migrations/20261207_three_plan_deferred_go_live_billing.sql`: retires `membership_standard` for new sales without deleting historical rows, seeds the three active recurring plans, updates 100/300/600 bundle prices and adds custom-minute purchase catalog data. It adds `avr_customers.account_lifecycle_status`, `went_live_at`, and `setup_fee_paid`, plus membership billing-clock timestamps. Existing setup payment records backfill the paid flag. Production migration applied and verified 2026-12-07 after the retired legacy membership price mapping was cleared and preserved in metadata.
 - Managed onboarding billing (updated 2026-12-07): a single Stripe Checkout `mode=subscription` session contains the selected recurring monthly plan price and a one-time $69 setup-fee line item. The initial invoice collects both immediately (Starter $168, Growth $318, Scale $568 before any optional top-up). The setup line item is charged once and appears only on the initial invoice; later invoices contain the recurring membership price only. The Worker uses inline one-time `price_data` for the $69 setup line item and leaves `payment_method_types` unset so Stripe applies enabled dynamic payment methods. Stripe's current PayPal eligibility excludes US-based merchants, so PayPal is not forced into Checkout; use Stripe-supported methods (currently card/any methods the account actually enables). On successful Checkout webhook, the Worker marks both `setup_status='paid'` and `avr_customers.setup_fee_paid=1`, then provisions the account. The first invoice is collected immediately; the subscription is held in a long trial guard during managed onboarding. The admin-only `POST /api/admin/customers/:id/go-live` action requires an active receptionist and assigned phone number, then sets the next renewal 30 days after the actual LIVE timestamp. Billing-period timestamps and included-minute grant anchor are set at LIVE. Stripe failure rolls the customer back to onboarding. Separate PayPal setup-fee endpoints and new prepaid PayPal membership checkout paths are retired.

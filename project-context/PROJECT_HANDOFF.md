@@ -11,7 +11,7 @@
 - Expiration: included monthly minutes reset at renewal and do not roll over. Purchased and bonus minutes **never expire**. Consume included minutes first, then purchased minutes.
 - Hard ceiling: **5,000 total committed minutes per customer**, counting included, purchased, bonus, reserved, disputed, pending-checkout and pending-auto-top-up minutes. Check capacity before payment; do not partially grant a monthly allowance if the full grant would breach the cap.
 - Payments: **PayPal only**. Stripe is not an approved processor or fallback for new customer payments. PayPal recurring subscriptions, verified webhook reconciliation, one-time captures, cancellation/refund handling and saved-payment authorization must all pass acceptance tests before customer checkout is enabled.
-- Production D1 catalog was reconciled on 2026-12-08: `custom_minutes` is the only active/public minute-purchase catalog item at 33 cents per base minute; every fixed minute-bundle row is retired, hidden, set to zero price and stripped of Stripe product/price IDs. The membership rows remain Starter/Growth/Scale at the values above.
+- Production D1 catalog was reconciled on 2026-12-08: `custom_minutes` is the only active/public minute-purchase catalog item at 33 cents per base minute; every fixed minute-bundle row is renamed as retired legacy, hidden, set to zero price and stripped of Stripe product/price IDs. Database triggers now reject both new fixed-size minute-bundle rows and attempts to reactivate retired rows. The membership rows remain Starter/Growth/Scale at the values above.
 - Current pricing model version: `2026-12-08.1`. Update this section first whenever the founder explicitly changes pricing. Do not derive new pricing requirements from older notes below.
 
 ---

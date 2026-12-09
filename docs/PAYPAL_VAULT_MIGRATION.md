@@ -29,7 +29,7 @@ No production D1 migration, live transaction, charge, refund, subscription or to
 
 ## 2026-12-09 continuation — canonical Minute Vault quote helper
 
-- Added `quoteMinuteVaultPurchase(baseMinutes, committedMinutes)` to the existing Worker. It accepts any positive whole-minute quantity, prices at 33 cents per base minute, awards a floored 10% bonus only when base minutes are strictly greater than 600, and rejects a purchase if base + bonus would exceed the 5,000-minute customer commitment ceiling.
+- Added `quoteMinuteVaultPurchase(baseMinutes, committedMinutes)` to the existing Worker. It accepts any positive whole-minute quantity, prices at 33 cents per base minute, awards a floored 10% bonus when base minutes are 600 or more, and rejects a purchase if base + bonus would exceed the 5,000-minute customer commitment ceiling.
 - This is a calculation/validation primitive only. It is not yet connected to a customer checkout route, does not create PayPal orders, and does not credit minutes. The production billing gate remains closed.
 - The existing customer-authenticated PayPal Orders flow now supports one-time custom Minute Vault top-ups for active customer-controlled memberships, with customer/intent, completed capture, USD and exact-amount verification before idempotent credit. The next required work is initial membership + setup-fee checkout, recurring PayPal Subscriptions, vault consent/token handling and verified webhook reconciliation.
 

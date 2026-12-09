@@ -621,8 +621,8 @@ All older handoff entries below this activation record are historical snapshots.
 - Historical single-membership and prepaid offers are superseded. Current offer is Starter $99/400, Growth $249/1,000, Scale $499/2,000 and $69.69 one-time setup; no prepaid membership offer.
   - 50 minutes/$25: product `prod_Vk4IYjeQswzvF2`, price `price_1Uia9tHY3UnchZwdzJOQBPeg`.
 - Historical fixed-minute bundle prices and Stripe Price IDs have been retired; do not reuse any historical package schedule. Current pricing is custom quantity at $0.33/base minute with a 10% bonus at 600+.
-  - 300 minutes/$110: product `prod_Vk4ImEVYChZvWn`, price `price_1Uia9xHY3UnchZwdefscf16X`.
-  - 600 minutes/$160: product `prod_Vk4INZ5KLGzp6P`, price `price_1Uia9zHY3UnchZwdqDIsZwOh`.
+  - Historical fixed-bundle catalog ID retained for audit only; retired and must not be reused.
+  - Historical fixed-bundle catalog ID retained for audit only; retired and must not be reused.
   - 1,200 minutes/$250: product `prod_Vk4IkdbcOPERgv`, price `price_1UiaA0HY3UnchZwdIw4GZRk9`.
 - Updated existing LIVE Stripe webhook `we_1UXkHiHY3UnchZwdkwxWfqQe` at the existing production Worker URL, preserving its event list and adding `charge.refunded`, `charge.dispute.created`, and `charge.dispute.closed`. Endpoint remains enabled.
 - No live price/product/customer/subscription/payment was created or changed. No test price IDs were written into production D1. No checkout feature flag was enabled and no Worker deployment/merge occurred.

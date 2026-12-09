@@ -4263,3 +4263,10 @@ PR #424 merged on `2026-12-06` with passing development validation, regression v
 - PayPal checkout is not represented as available. The current signed webhook receiver records verified events; new membership activation, renewal and Minute Vault credit reconciliation still require end-to-end implementation and acceptance.
 - The local review branch is rebased on the latest GitHub `main`; it is not yet pushed. No PR, merge, deployment, provider call, D1 write or customer transaction was made.
 - Verification after reconciliation is recorded in the branch review result. Browser/responsive, PayPal sandbox, payment journey and production checks remain outstanding.
+
+
+# GitHub review branch publication — 2026-12-08
+
+- Published `fix/paypal-only-billing-and-site-cleanup-2026-12-08` to `hisjarman/star69ai` at commit `4ff7bd990bc7dc3e4271e8d8f2f855c717cd025b`, based directly on current `main` commit `b369b5f323eea9a5ba0f20e15b1219d0fed8e7cf`. The branch is one commit ahead of `main`; no pull request was opened, and nothing was merged or deployed.
+- All 22 `tests/*.test.py` files passed with `PYTHONUTF8=1`. `node --check cloudflare/platform-worker.js`, `node --check client/client.js`, `node scripts/check-legal-pages.mjs` and `git diff --check` passed.
+- Browser/responsive review was unavailable. PayPal sandbox checkout, new membership activation, renewals, payment-to-ledger reconciliation and production behavior remain unverified. No provider setting, D1 data, customer transaction or production deployment was changed.

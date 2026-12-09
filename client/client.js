@@ -59,7 +59,15 @@ document.addEventListener("click",e=>{const link=e.target.closest(".knowledge-ca
   try{const d=await api(path,{method:"POST",body:"{}"});if(d.approvalUrl)location.assign(d.approvalUrl);else if(d.stripeUrl)location.assign(d.stripeUrl);else if(d.completeUrl)location.assign(d.completeUrl);else{note(successMessage||"Updated.");await load()}}
   catch(e){note(e.message,true);button.disabled=false;button.textContent=original}
  }
- async function captureSetupReturn(){
+   async function captureCustomerMinuteTopupReturn(){
+   const q=new URLSearchParams(location.search);
+   if(q.get("cc_minute_topup_cancelled")==="1"){history.replaceState(null,"",location.pathname+"#billing");note("Minute Vault purchase cancelled. No minutes were added.");return}
+   if(q.get("cc_minute_topup")!=="1"||!q.get("token"))return;
+   note("PayPal approved your Minute Vault purchase. Verifying payment before crediting minutes…");
+   try{const d=await api("/api/client/billing/customer-controlled/paypal/capture",{method:"POST",body:JSON.stringify({orderId:q.get("token")})});history.replaceState(null,"",location.pathname+"#billing");note("PayPal verified. "+Number(d.minutes||0).toLocaleString()+" minutes have been added to your Minute Vault.");}
+   catch(e){note("PayPal verification did not complete: "+e.message,true)}
+  }
+async function captureSetupReturn(){
   const q=new URLSearchParams(location.search);
   if(q.has("cc_setup_payment")||q.has("cc_setup_payment_cancelled")||q.has("setup_payment")||q.has("setup_payment_cancelled")){
    history.replaceState(null,"",location.pathname+"#overview");
@@ -619,7 +627,7 @@ function renderAgentRequests(items){
  async function load(){await loadCallShield();
   if(loading)return;loading=true;$("#refresh-dashboard").disabled=true;
   try{
-   await captureSetupReturn();await captureWalletTopupReturn();const d=await api("/api/client/dashboard");customer=d.customer;
+   await captureSetupReturn();await captureWalletTopupReturn();await captureCustomerMinuteTopupReturn();const d=await api("/api/client/dashboard");customer=d.customer;
    $("#auth").classList.add("hidden");$("#app").classList.remove("hidden");$("#session-pill").textContent="Signed in";
    if(!customer){$("#no-account").classList.remove("hidden");$("#workspace").classList.add("hidden");return}
    $("#no-account").classList.add("hidden");$("#workspace").classList.remove("hidden");

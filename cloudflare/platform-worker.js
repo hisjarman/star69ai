@@ -286,12 +286,6 @@ async function expireCustomerControlledIncludedPeriods(env,customerId){
  await env.DB.prepare("UPDATE avr_included_minute_periods SET status='expired',updated_at=? WHERE customer_id=? AND status='active' AND ends_at<=? AND available_seconds=0").bind(now,customerId,now).run();
  return expiredSeconds;
 }
-function addTwelveMonthsIso(value){
- const d=new Date(value),day=d.getUTCDate();
- d.setUTCDate(1);d.setUTCFullYear(d.getUTCFullYear()+1);
- const last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();
- d.setUTCDate(Math.min(day,last));return d.toISOString();
-}
 async function expireCustomerControlledBundles(_env,_customerId){
  // Founder-approved 2026-12-08 rule: purchased and bonus Minute Vault credits never expire.
  // Keep this compatibility hook as a no-op for older callers; monthly included minutes

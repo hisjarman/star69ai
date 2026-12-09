@@ -24,21 +24,21 @@ No production D1 migration, live transaction, charge, refund, subscription or to
 - Existing authenticated customer-controlled checkout and add-on entry points retain their explicit `rejectNewStripeBilling()` guard. The underlying Stripe webhook and historical identifiers are retained for reconciliation of legacy records only.
 - The PayPal webhook still performs signature verification and event de-duplication only. It does **not** activate memberships or grant minutes. This is intentional until amount/customer/intent reconciliation, renewal handling, refunds/reversals and minute-cap enforcement are implemented and tested.
 - PayPal setup-order helper code exists, but the full customer-facing setup + membership flow is not yet wired end-to-end. Do not treat helper presence as launch readiness.
-- Approved commercial rules: $69.69 one-time setup; Apollo Launch $49/200 minutes, Solaris Growth $99/400, Atlas Scale $249/1,000, Olympus Enterprise $499/2,000; custom Minute Vault quantity at $0.33/base minute, +10% for 600+ base minutes; purchased minutes never expire; monthly included minutes reset; 5,000-minute total commitment ceiling.
+- Approved commercial rules: $69.69 one-time setup; Apollo Launch $49/200 minutes, Solaris Growth $99/400, Atlas Scale $249/1,000, Olympus Enterprise $499/2,000; custom Minute Vault quantity at $0.33/base minute, +10% only for purchases strictly greater than 600 base minutes (exactly 600 earns no bonus); purchased minutes never expire; monthly included minutes reset; 5,000-minute total commitment ceiling.
 - No production D1 migration, Worker deployment, PayPal transaction or live customer payment was performed in this continuation.
 
 ## 2026-12-09 continuation — canonical Minute Vault quote helper
 
-- Added `quoteMinuteVaultPurchase(baseMinutes, committedMinutes)` to the existing Worker. It accepts any positive whole-minute quantity, prices at 33 cents per base minute, awards a floored 10% bonus at 600+ base minutes, and rejects a purchase if base + bonus would exceed the 5,000-minute customer commitment ceiling.
+- Added `quoteMinuteVaultPurchase(baseMinutes, committedMinutes)` to the existing Worker. It accepts any positive whole-minute quantity, prices at 33 cents per base minute, awards a floored 10% bonus only when base minutes are strictly greater than 600, and rejects a purchase if base + bonus would exceed the 5,000-minute customer commitment ceiling.
 - This is a calculation/validation primitive only. It is not yet connected to a customer checkout route, does not create PayPal orders, and does not credit minutes. The production billing gate remains closed.
-- The next required work is wiring this quote to a customer-authenticated PayPal Orders flow and provider-neutral payment attempt, then completing monthly PayPal Subscriptions and verified webhook reconciliation.
+- The existing customer-authenticated PayPal Orders flow now supports one-time custom Minute Vault top-ups for active customer-controlled memberships, with customer/intent, completed capture, USD and exact-amount verification before idempotent credit. The next required work is initial membership + setup-fee checkout, recurring PayPal Subscriptions, vault consent/token handling and verified webhook reconciliation.
 
 
 ## 2026-12-09 session continuity update — PR #500
 
 - Active branch: `billing/paypal-only-completion-2026-12-09`; this branch is the existing-Worker continuation, not a replacement Worker.
 - README and `project-context/PROJECT_HANDOFF.md` have now been updated on this branch to identify PR #500, the exact completed foundation, the remaining lifecycle blockers, the closed launch-gate state and the required session-start/session-end documentation discipline.
-- Current source state remains incomplete: no authenticated customer PayPal Orders flow, provider-neutral payment attempt integration, secure vault-token lifecycle, recurring PayPal Subscriptions, entitlement-changing webhook reconciliation, renewals, refunds/reversals or full acceptance suite.
+- Current source state remains incomplete: initial membership + setup-fee checkout, secure vault-token lifecycle, recurring PayPal Subscriptions, entitlement-changing webhook reconciliation, renewals, refunds/reversals and full PayPal Sandbox/D1 acceptance suite.
 - Next implementation target: connect a customer-authenticated PayPal Orders flow to the existing billing intent/ledger model without routing any new payment to Stripe. Keep production checkout closed while building and testing this path.
 - Documentation changes do not change production D1, Worker settings, secrets, payment records or deployment state.
 

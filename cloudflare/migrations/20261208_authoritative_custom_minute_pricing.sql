@@ -37,3 +37,27 @@ WHERE catalog_key IN ('membership_starter','membership_growth','membership_scale
 UPDATE avr_minute_bundle_purchases
 SET expires_at=NULL,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')
 WHERE status='paid' AND expires_at IS NOT NULL;
+
+
+-- Permanently prohibit new fixed-size minute bundles and reactivation of retired rows.
+CREATE TRIGGER IF NOT EXISTS avr_billing_catalog_no_fixed_minute_bundle_insert
+BEFORE INSERT ON avr_billing_catalog
+WHEN NEW.item_type='minute_bundle' AND NEW.catalog_key<>'custom_minutes'
+BEGIN
+  SELECT RAISE(ABORT,'fixed_minute_bundles_not_supported');
+END;
+
+CREATE TRIGGER IF NOT EXISTS avr_billing_catalog_no_fixed_minute_bundle_reactivation
+BEFORE UPDATE OF catalog_key,item_type,status,is_public,amount_cents ON avr_billing_catalog
+WHEN OLD.item_type='minute_bundle'
+ AND OLD.catalog_key<>'custom_minutes'
+ AND (
+   NEW.item_type<>'minute_bundle'
+   OR NEW.catalog_key<>OLD.catalog_key
+   OR NEW.status<>'retired'
+   OR NEW.is_public<>0
+   OR NEW.amount_cents<>0
+ )
+BEGIN
+  SELECT RAISE(ABORT,'retired_minute_bundle_do_not_reactivate');
+END;

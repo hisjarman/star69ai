@@ -47,7 +47,7 @@ jobs:
         run: python tests/three-tier-managed-billing-contract.test.py
       - name: Verify Call Shield fails closed
         run: python tests/call-shield-fail-closed.test.py
-      - name: Verify three-tier public pricing and onboarding contract
+      - name: Verify four-membership public pricing and onboarding contract
         run: python tests/public-three-tier-pricing.test.py
       - name: Verify authoritative custom-minute pricing and catalog migration
         run: python tests/authoritative-custom-minute-pricing.test.py

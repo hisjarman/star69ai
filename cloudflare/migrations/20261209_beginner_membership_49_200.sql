@@ -1,4 +1,4 @@
--- Add the founder-approved Atlas membership without changing existing customer agreements.
+-- Add the founder-approved Apollo Launch membership without changing existing customer agreements.
 -- PayPal is the only approved processor for new customer payments. Stripe identifiers
 -- are intentionally NULL; the PayPal subscription lifecycle must be completed before checkout opens.
 
@@ -7,8 +7,8 @@ INSERT INTO avr_billing_catalog
  interval_unit,interval_count,minutes_granted,stripe_product_id,stripe_price_id,status,
  is_public,commissionable,sort_order,version,metadata_json)
 VALUES
-('membership_beginner','membership','Atlas','Managed AI receptionist service with 200 included minutes each monthly billing period. Monthly included minutes reset at renewal and do not roll over.','recurring',4900,'usd','month',1,200,NULL,NULL,'active',1,1,5,1,
- '{"plan":"Atlas","included_minutes":200,"monthly_minutes_expire_at_renewal":true,"setup_fee_cents":6969,"pricing_model_version":"2026-12-09.1","payment_provider":"paypal"}')
+('membership_beginner','membership','Apollo Launch','Managed AI receptionist service with 200 included minutes each monthly billing period. Monthly included minutes reset at renewal and do not roll over.','recurring',4900,'usd','month',1,200,NULL,NULL,'active',1,1,5,1,
+ '{"plan":"Apollo","tier":"Launch","included_minutes":200,"monthly_minutes_expire_at_renewal":true,"setup_fee_cents":6969,"pricing_model_version":"2026-12-09.1","payment_provider":"paypal"}')
 ON CONFLICT(catalog_key) DO UPDATE SET
  display_name=excluded.display_name,
  description=excluded.description,

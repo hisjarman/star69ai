@@ -938,14 +938,13 @@ async function startPublicCheckout(req,env,origin){
   if(referral){affiliateId=referral.id;offerMode=referral.offer_mode==="discount"?"discount":"standard"}
  }
  const promoCode="";
- const prepaidCents=0,setupCents=6969;
- if(!env.STRIPE_SECRET_KEY||!env.STRIPE_WEBHOOK_SECRET)throw Error("stripe_monthly_billing_not_fully_configured");
+ const prepaidCents=0,setupCents=SETUP_FEE_CENTS;
  const catalogKey=plan==="pro"?"membership_scale":"membership_"+plan;
- const monthlyCatalog=await env.DB.prepare("SELECT * FROM avr_billing_catalog WHERE catalog_key=? AND item_type='membership' AND billing_type='recurring' AND status='active' AND is_public=1 LIMIT 1").bind(catalogKey).first();
- if(!monthlyCatalog)throw Error("stripe_monthly_catalog_item_missing_"+plan);
- await verifyCustomerControlledStripePrice(env,monthlyCatalog);
+ const selectedPlan=planInfo[plan];if(!selectedPlan)throw Error("invalid_plan");
+ const monthlyCatalog=await env.DB.prepare("SELECT * FROM avr_billing_catalog WHERE catalog_key=? AND item_type='membership' LIMIT 1").bind(catalogKey).first();
+ if(monthlyCatalog)assertCanonicalMembershipCatalog(monthlyCatalog);
  if(affiliateId&&offerMode==="discount")throw Error("partner_discount_not_offered_in_current_membership_catalog");
- const paymentProvider="stripe",orderPurpose="setup_fee";
+ const paymentProvider="paypal",orderPurpose="setup_fee";
  const now=new Date().toISOString(),customerId=crypto.randomUUID(),leadId=crypto.randomUUID(),onboardingId=crypto.randomUUID(),statusToken=crypto.randomUUID()+crypto.randomUUID();
  const discovery={website:String(p.website||"").slice(0,500),serviceArea:String(p.serviceArea||"").slice(0,1200),services:String(p.services||"").slice(0,4000),callVolume:String(p.callVolume||"").slice(0,120),hours:String(p.hours||"").slice(0,1000),callTasks:String(p.callTasks||"").slice(0,4000),faqs:String(p.faqs||"").slice(0,4000),recordingPreference:String(p.recordingPreference||"").slice(0,500),additionalNeeds:Array.isArray(p.additionalNeeds)?p.additionalNeeds.slice(0,20).map(x=>String(x).slice(0,180)):[],outboundAiCalls:String(p.outboundAiCalls||"").slice(0,500),automatedSms:String(p.automatedSms||"").slice(0,500),humanEscalation:String(p.humanEscalation||"").slice(0,1000),phoneSetup:String(p.phoneSetup||"").slice(0,300),planInterest:plan,billingPreference:cadence,notes:String(p.notes||"").slice(0,4000),privacyNoticeAcknowledged:p.privacyAccepted===true,submittedAt:now};
  await env.DB.prepare("INSERT INTO avr_customers(id,business_name,contact_name,email,phone,status,plan_key,affiliate_partner_id,affiliate_offer_mode,billing_cadence,promo_code,admin_notes,created_at,updated_at) VALUES(?,?,?,?,?,'pending',NULL,?,?,?,?,?,?,?)").bind(customerId,business,contact,email,phone,affiliateId,offerMode,cadence,promoCode||null,"Demo requested. No live phone number or production routing is active until the customer approves the demo, required payment is verified and managed setup is complete.",now,now).run();

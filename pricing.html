@@ -198,7 +198,7 @@
  const update=()=>{
   const mins=Math.max(1,Math.floor(Number(input.value)||1));
   const price=mins*0.33;
-  const bonus=mins>=600?mins*0.10:0;
+  const bonus=mins>=600?Math.floor(mins*0.10):0;
   const credited=mins+bonus;
   document.getElementById("topup-bonus-badge").hidden=mins<600;
   document.getElementById("topup-total-price").innerHTML="<strong>Total: "+money(price)+"</strong>";

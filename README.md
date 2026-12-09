@@ -1,3 +1,17 @@
+# Star69AI — authoritative pricing and payment rules (2026-12-08)
+
+This section overrides every older price, bundle, expiry rule or processor reference elsewhere in this README and the historical project handoff.
+
+- Setup: $69.69 one time.
+- Starter: $99/month with 400 included minutes.
+- Growth: $249/month with 1,000 included minutes.
+- Scale: $499/month with 2,000 included minutes.
+- Minute Vault: any whole-minute quantity at $0.33 per base minute; no fixed bundle sizes.
+- A single purchase of 600+ base minutes receives 10% bonus minutes.
+- Monthly included minutes reset at renewal and do not roll over. Purchased and bonus minutes never expire. Consume included minutes first.
+- Maximum total committed balance: 5,000 minutes per customer, including included, purchased, bonus, reserved and pending minutes. Enforce before payment.
+- PayPal is the only approved customer payment processor. Stripe is not a fallback. Checkout remains closed until PayPal subscriptions, captures, webhooks, renewals, refunds, cancellations and saved-payment flows pass acceptance.
+
 # Star69AI
 
 **Star69AI** is a managed AI receptionist service for local service businesses. We configure, customize, test and maintain AI phone receptionists so business owners do not have to learn another software platform or build call flows themselves.

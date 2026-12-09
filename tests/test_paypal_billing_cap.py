@@ -56,6 +56,12 @@ class MinuteCommitmentCapTests(unittest.TestCase):
         with self.assertRaisesRegex(sqlite3.IntegrityError, "customer_minute_balance_limit_exceeded"):
             self.add_pending_bundle("customer-a", 1)
 
+    def test_one_customers_pending_minutes_do_not_consume_another_customers_capacity(self):
+        self.add_pending_bundle("customer-a", 5000)
+        self.add_pending_bundle("customer-b", 5000)
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "customer_minute_balance_limit_exceeded"):
+            self.add_pending_bundle("customer-a", 1)
+
     def test_balance_exactly_at_cap_is_allowed_and_over_cap_update_rejected(self):
         self.db.execute(
             "INSERT INTO avr_minute_balances(customer_id,available_seconds,reserved_seconds,disputed_seconds) VALUES('customer-b',299940,60,0)"

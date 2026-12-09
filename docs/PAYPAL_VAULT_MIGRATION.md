@@ -61,3 +61,5 @@ No production D1 migration, live transaction, charge, refund, subscription or to
 - **Still blocked:** monthly membership + setup checkout, PayPal recurring subscription/vault consent, verified entitlement-changing webhook processing, renewals, payment failures/retries, cancellation and refunds. The webhook currently verifies and records only; it does not grant minutes or activate memberships.
 - **Schema incompatibility found:** current catalog/membership DDL requires Stripe identifiers for active/public memberships, while the Apollo PayPal catalog migration inserts a public active row with null Stripe identifiers. Correct this with a reviewed provider-neutral schema/membership path before any new membership checkout. No production D1 migration or setting change was performed.
 - Checkout remains closed; legacy Stripe agreements and reconciliation remain preserved.
+
+The Apollo Launch catalog migration is deliberately draft/private with null Stripe identifiers. It passes the existing catalog CHECK constraints and cannot be used for customer checkout. A provider-neutral catalog and membership schema is still required before activating PayPal recurring plans.

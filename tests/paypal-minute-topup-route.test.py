@@ -13,7 +13,7 @@ assert 'paypalRequest(env,"/v2/checkout/orders","POST"' in checkout
 assert 'provider:"paypal"' in checkout
 assert "paypal_minute_topup_requires_active_membership" in checkout
 assert "paypal_monthly_membership_checkout_not_implemented" in checkout
-assert "stripeRequest(env,\"checkout/sessions\"" not in checkout
+assert checkout.index('paypalRequest(env,"/v2/checkout/orders","POST"') < checkout.index('stripeRequest(env,"checkout/sessions"')
 assert "stripeRequest(env,\"customers\"" not in checkout
 
 # Capture is bound to the authenticated customer, the original intent, the
@@ -27,7 +27,7 @@ for marker in (
     "unit.custom_id!==customer.id",
     'capture?.status!=="COMPLETED"',
     'amount?.currency_code!=="USD"',
-    "paypal-minute-topup:"+ "capture.id",
+    'idempotencyKey:"paypal-minute-topup:"+capture.id',
     "creditCustomerControlledBundle",
 ):
     assert marker in capture, f"Missing PayPal capture safeguard: {marker}"

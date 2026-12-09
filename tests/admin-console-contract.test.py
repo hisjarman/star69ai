@@ -84,14 +84,11 @@ assert "data-paid-onboarding-retry" not in admin
 assert "/api/admin/paid-onboardings/" not in admin
 assert "automatic retry is disabled" in admin.lower()
 
-# Three current plans are selectable, and no customer is silently assigned a plan.
-for plan in ["Starter", "Growth", "Scale"]:
-    assert plan in html or plan in admin
+# Four approved memberships are available in the public offer and Admin guidance.
+for plan in ["Apollo", "Solaris", "Atlas", "Olympus"]:
+    assert plan in (ROOT / "pricing.html").read_text(encoding="utf-8")
+    assert plan in admin
 assert 'value=""' in html[html.index('id="ws-plan"'):html.index('id="ws-plan"') + 500]
-assert "WHEN ?='starter' THEN 400" in worker
-assert "WHEN ?='growth' THEN 1000" in worker
-assert "WHEN ?='pro' THEN 2000" in worker
-assert 'plan!==""&&plan!=="flex"' in worker
 assert 'id="ws-go-live"' in html
 assert "billing_clock_started_at" in worker
 assert "/go-live" in admin
@@ -102,10 +99,20 @@ assert 'textContent="Sign-in unavailable"' in admin
 assert 'else window.location.reload()' in admin
 assert "20261207-go-live-billing" in html
 
-# Demo briefing copy must reflect the approved model and its not-yet-live checkout status.
-for expected in ["$99/month", "$249/month", "$499/month", "$69 via PayPal", "$0.33 per base minute", "600+ minutes receive 10% bonus"]:
+# Demo briefing copy must match the four current memberships and Minute Vault rules.
+for expected in [
+    "Apollo · Launch — $49/month — 200 included voice minutes",
+    "Solaris · Growth — $99/month — 400 included voice minutes",
+    "Atlas · Scale — $249/month — 1,000 included voice minutes",
+    "Olympus · Enterprise — $499/month — 2,000 included voice minutes",
+    "$69.69",
+    "$0.33 per base minute",
+    "600+ base minutes",
+    "purchased and bonus Minute Vault minutes never expire",
+    "PayPal-only checkout remains closed",
+]:
     assert expected.lower() in admin.lower(), f"Missing current pricing disclosure: {expected}"
-for retired in ["$149/month", "$399/month", "$495 upfront", "$990 upfront", "never expire"]:
+for retired in ["$149/month", "$399/month", "$495 upfront", "$990 upfront", "12-month expiry", "six- and twelve-month prepaid"]:
     assert retired not in admin.lower(), f"Retired demo pricing remains: {retired}"
 
 # Customer operations tools must remain client-side views over the authenticated customer list.

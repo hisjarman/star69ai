@@ -7,8 +7,8 @@ ROOT=Path(__file__).resolve().parents[1]
 sql=(ROOT/"cloudflare/migrations/20261208_authoritative_custom_minute_pricing.sql").read_text(encoding="utf-8")
 worker=(ROOT/"cloudflare/platform-worker.js").read_text(encoding="utf-8")
 pricing=(ROOT/"pricing.html").read_text(encoding="utf-8")
-assert "price_per_minute_cents":33" in sql
-assert "bonus_threshold_minutes":600" in sql
+assert '"price_per_minute_cents":33' in sql
+assert '"bonus_threshold_minutes":600' in sql
 assert '"expiry":"never"' in sql
 assert "MAX_CUSTOMER_MINUTES=5000" in worker
 assert "amountCents=baseMinutes*33" in worker

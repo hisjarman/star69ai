@@ -11,7 +11,7 @@ migration = (ROOT / "cloudflare/migrations/20261208_customer_minute_balance_cap_
 assert "const MAX_CUSTOMER_MINUTES=5000;" in worker
 assert "const MAX_CUSTOMER_SECONDS=MAX_CUSTOMER_MINUTES*60;" in worker
 assert "customerMinuteCapacity(env,customer.id,totalBundleMinutes+(membership?Number(membership.minutes_granted||0):0))" in worker
-assert "customerMinuteCapacity(env,customerId,totalMinutes)" in worker
+assert 'return {attempted:false,reason:"paypal_vault_not_ready"};' in worker
 assert "minuteBalanceLimit:MAX_CUSTOMER_MINUTES" in worker
 assert "requestedBundleMinutes>10000" not in worker
 assert "customer_minute_balance_limit_exceeded" in migration

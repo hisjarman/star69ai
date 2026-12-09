@@ -20,6 +20,8 @@ on:
       - "tests/call-shield-fail-closed.test.py"
       - "tests/public-three-tier-pricing.test.py"
       - "tests/combined-stripe-setup-checkout.test.py"
+      - "tests/authoritative-custom-minute-pricing.test.py"
+      - "tests/minute-vault-permanent-carryforward.test.py"
       - ".github/workflows/minute-vault-call-shield-validation.yml"
 
 permissions:
@@ -41,11 +43,15 @@ jobs:
           node --check cloudflare/platform-worker.js
           node --check checkout.js
           node --check client/client.js
-      - name: Verify 12-month Minute Vault expiry contract
+      - name: Verify permanent purchased Minute Vault contract
         run: python tests/three-tier-managed-billing-contract.test.py
       - name: Verify Call Shield fails closed
         run: python tests/call-shield-fail-closed.test.py
       - name: Verify three-tier public pricing and onboarding contract
         run: python tests/public-three-tier-pricing.test.py
+      - name: Verify authoritative custom-minute pricing and catalog migration
+        run: python tests/authoritative-custom-minute-pricing.test.py
+      - name: Verify permanent Minute Vault purchased-credit contract
+        run: python tests/minute-vault-permanent-carryforward.test.py
       - name: Verify combined Stripe setup and first subscription payment
         run: python tests/combined-stripe-setup-checkout.test.py

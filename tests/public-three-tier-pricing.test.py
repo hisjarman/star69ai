@@ -25,17 +25,18 @@ assert "$0.33 per minute" in pricing and "$0.33 per base minute" in terms
 for page in (pricing, home, start, checkout, faq, fair, terms):
     assert "$69.69" in page, "setup fee must be $69.69 on every public pricing surface"
 assert "$168.69" in fair and "$318.69" in fair and "$568.69" in fair
-assert "600 + 60 bonus" in pricing
-assert "$198" in pricing and "$0.30 effective rate" in pricing
+# Any whole-minute quantity is allowed; the calculator applies the one authoritative rate.
 assert 'id="topup-minutes"' in pricing
-assert "mins>=600?mins*0.10:0" in pricing
+assert "mins>=600?Math.floor(mins*0.10):0" in pricing
+assert "$0.33 per base minute" in pricing
+assert "Purchased and bonus minutes never expire" in pricing
+assert "600 + 60 bonus" not in pricing and "$198" not in pricing
+assert "100 minutes</h3>" not in pricing and "300 minutes</h3>" not in pricing
 
-# Monthly minutes expire at renewal; purchased batches expire after 12 months.
+# Monthly included minutes reset; purchased and bonus minutes never expire.
 for page in (pricing, start, checkout, faq, fair, terms):
-    assert "12 months" in page.lower() or "12-month" in page.lower()
-assert "do not roll over" in pricing.lower()
-assert "earliest-expiry order" in start.lower()
-assert "earliest expiration date" in pricing.lower()
+    assert "never expire" in page.lower()
+    assert "do not roll over" in page.lower() or "does not roll over" in page.lower()
 assert "frozen" in terms.lower() and "reactivated" in terms.lower()
 
 # Discovery and demo forms express plan preference without charging the visitor.
@@ -47,7 +48,7 @@ assert "does not authorize a purchase or automatic charge" in start.lower()
 # The public explanation must make the fair membership economics understandable.
 for phrase in ("approximately $0.25", "no high-volume penalty", "top-ups cost more", "upgrade", "downgrade"):
     assert phrase in pricing.lower() or phrase in fair.lower(), f"missing public pricing explanation: {phrase}"
-assert "600 minutes costs $198" in pricing.lower() or "600 minutes costs $198" in faq.lower()
+assert "600 minutes costs $198" not in pricing.lower() and "600 minutes costs $198" not in faq.lower()
 assert "prorated price difference" in faq.lower()
 assert "next renewal" in faq.lower()
 assert "mailto:support@star69ai.com?subject=Membership%20plan%20change" in pricing

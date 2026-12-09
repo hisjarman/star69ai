@@ -14,11 +14,11 @@ assert "/api/demo-requests" in checkout_js
 assert "/api/public/checkout/start" not in checkout_js
 assert "400 included voice minutes" in checkout_html
 assert "unused included minutes expire at the end of each paid billing period" in checkout_html.lower()
-assert "purchased minute vault credits expire 12 months after purchase" in checkout_html.lower()
+assert "purchased and bonus minutes never expire" in checkout_html.lower()
 assert "$99/month" in checkout_html
 assert "$69 one-time setup" in checkout_html
 assert "$495" not in checkout_html and "$990" not in checkout_html
-assert "100/$39" in checkout_html and "300/$117" in checkout_html and "600/$234" in checkout_html
+assert "100/$39" not in checkout_html and "300/$117" not in checkout_html and "600/$234" not in checkout_html
 assert "discoveryComplete=true" in checkout_js
 assert 'p.privacyConsent=data.get("privacyAccepted")==="on"' in checkout_js
 assert "legacy_public_checkout_disabled_use_demo_request" in worker
@@ -34,8 +34,8 @@ assert "$69 setup fee" in get_started
 assert "$495 upfront" not in get_started and "$990 upfront" not in get_started
 assert "400 voice minutes" in get_started
 assert "unused included minutes expire at the end of each paid monthly period" in get_started.lower()
-assert "purchased minute vault credits expire 12 months after purchase" in get_started.lower()
-assert "100 minutes $39" in get_started and "300 minutes $117" in get_started and "600 minutes $234" in get_started
+assert "purchased and bonus minutes never expire" in get_started.lower()
+assert "100 minutes $39" not in get_started and "300 minutes $117" not in get_started and "600 minutes $234" not in get_started
 
 print("Unified public checkout and guided onboarding assertions passed.")
 # All membership customers are minute-bundle only; no automatic overage capacity or invoice path.
@@ -318,11 +318,11 @@ assert 'finalNoticeSent' in worker
 assert "notificationAddress:status===" in worker
 assert "Send the final notice manually to" in admin_script
 
-# Manual minute bundles are one-time purchases. Optional automatic top-up remains
-# off by default and is not exposed until its Stripe lifecycle is implemented.
+# Manual custom-quantity purchases are one-time. Automatic top-up remains unavailable
+# until PayPal Vault authorization and verified off-session processing are implemented.
 assert "No automatic overages or surprise usage charges" in dashboard
 assert "Unused monthly included minutes expire at the end of each paid billing period" in dashboard
-assert "Purchased Minute Vault credits expire 12 months after purchase" in dashboard
+assert "Purchased Minute Vault minutes never expire" in dashboard
 assert "I authorize Star69AI to charge my saved card automatically" not in dashboard
 assert "Add card for automatic overage" not in dashboard
 assert "Automatic minute-bundle renewal is not offered" in dashboard
@@ -341,7 +341,7 @@ checkout_script = (ROOT / "checkout.js").read_text(encoding="utf-8")
 assert "400 included voice minutes each paid month" in checkout_script
 assert "$69 one-time setup applies" in checkout_script
 assert "unused included minutes expire at the end of each paid billing period" in checkout_script.lower()
-assert "purchased minute vault credits expire 12 months after purchase" in checkout_script.lower()
+assert "purchased and bonus minute vault credits never expire" in checkout_script.lower()
 assert "200 included" not in checkout_script.lower()
 assert "carry forward without a cap or expiration" not in checkout_script.lower()
 
@@ -354,7 +354,7 @@ assert "2026-12-07.1" in terms_html
 assert "2026-12-04.1" in privacy_html
 assert "content.includes(CHECKOUT_TERMS_VERSION)" in worker
 pricing_html = (ROOT / "pricing.html").read_text(encoding="utf-8")
-assert "Purchased Minute Vault credits expire 12 months after purchase" in pricing_html
+assert "Purchased and bonus minutes never expire" in pricing_html
 assert "six months: $495" not in pricing_html.lower()
 assert "12 months: $990" not in pricing_html.lower()
 assert "six_month" not in checkout_html and "annual" not in checkout_html

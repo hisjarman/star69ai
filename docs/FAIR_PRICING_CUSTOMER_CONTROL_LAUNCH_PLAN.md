@@ -1,3 +1,5 @@
+> **Historical implementation record — not a pricing source of truth.** This document records retired billing implementations for audit history only. The authoritative commercial source is the top section of `project-context/PROJECT_HANDOFF.md` dated 2026-12-08: $69.69 setup; Starter $99/400, Growth $249/1,000, Scale $499/2,000; custom minute purchases of any whole-minute quantity at $0.33/base minute; 10% bonus at 600+; purchased and bonus minutes never expire; 5,000-minute combined cap; PayPal only. Every older price, fixed bundle and expiry rule in this document is superseded.
+
 # Star69AI Fair Pricing & Customer Control — Launch Plan
 
 **Status:** Planning / founder pricing approval required  

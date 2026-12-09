@@ -286,26 +286,11 @@ async function expireCustomerControlledIncludedPeriods(env,customerId){
  await env.DB.prepare("UPDATE avr_included_minute_periods SET status='expired',updated_at=? WHERE customer_id=? AND status='active' AND ends_at<=? AND available_seconds=0").bind(now,customerId,now).run();
  return expiredSeconds;
 }
-function addTwelveMonthsIso(value){
- const d=new Date(value),day=d.getUTCDate();
- d.setUTCDate(1);d.setUTCFullYear(d.getUTCFullYear()+1);
- const last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();
- d.setUTCDate(Math.min(day,last));return d.toISOString();
-}
-async function expireCustomerControlledBundles(env,customerId){
- const now=new Date().toISOString();
- const rows=await env.DB.prepare("SELECT purchase_id,available_seconds FROM avr_minute_bundle_purchases WHERE customer_id=? AND status='paid' AND expires_at<=? AND available_seconds>0 ORDER BY expires_at,purchased_at,created_at").bind(customerId,now).all();
- let expiredSeconds=0;
- for(const row of rows.results||[]){
-  const seconds=Math.max(0,Number(row.available_seconds||0));if(!seconds)continue;
-  const result=await env.DB.batch([
-   env.DB.prepare("UPDATE avr_minute_bundle_purchases SET available_seconds=0,expired_seconds=expired_seconds+?,updated_at=? WHERE purchase_id=? AND status='paid' AND expires_at<=? AND available_seconds=?").bind(seconds,now,row.purchase_id,now,seconds),
-   env.DB.prepare("UPDATE avr_minute_balances SET available_seconds=MAX(0,available_seconds-?),updated_at=? WHERE customer_id=? AND changes()=1").bind(seconds,now,customerId),
-   env.DB.prepare("INSERT OR IGNORE INTO avr_minute_ledger(event_id,customer_id,event_type,delta_seconds,source_type,source_reference,idempotency_key,available_after_seconds,reserved_after_seconds,disputed_after_seconds,actor_type,actor_id,detail_json) SELECT ?,?,'promotional_expiry',?,'system',?,?,available_seconds,reserved_seconds,disputed_seconds,'system',NULL,? FROM avr_minute_balances WHERE customer_id=? AND changes()=1").bind(crypto.randomUUID(),customerId,-seconds,row.purchase_id,"bundle-expiry:"+row.purchase_id,JSON.stringify({reason:"minute_vault_12_month_expiry",purchaseId:row.purchase_id,expiredSeconds:seconds,expiredAt:now}),customerId)
-  ]);
-  if(Number(result?.[0]?.meta?.changes||0)===1)expiredSeconds+=seconds;
- }
- return expiredSeconds;
+async function expireCustomerControlledBundles(_env,_customerId){
+ // Founder-approved 2026-12-08 rule: purchased and bonus Minute Vault credits never expire.
+ // Keep this compatibility hook as a no-op for older callers; monthly included minutes
+ // continue to expire independently at each membership renewal.
+ return 0;
 }
 async function customerControlledBalance(env,customerId){
  const profile=await customerControlledBillingProfile(env,customerId);let nextGrantAt=null;
@@ -352,7 +337,7 @@ async function releaseCustomerControlledReservation(env,callId,status="released"
  const statements=[env.DB.prepare("UPDATE avr_minute_reservations SET status=?,updated_at=? WHERE call_id=? AND status='reserved'").bind(status,now,callId)];
  if(included>0)statements.push(env.DB.prepare("UPDATE avr_included_minute_periods SET available_seconds=CASE WHEN status='active' AND ends_at>? THEN available_seconds+? ELSE available_seconds END,reserved_seconds=MAX(0,reserved_seconds-?),updated_at=? WHERE period_id=? AND changes()=1").bind(now,included,included,now,row.included_period_id));
  for(const a of allocations){
-  const seconds=Math.max(0,Number(a.reserved_seconds||0)),valid=String(a.expires_at||"")>now;
+  const seconds=Math.max(0,Number(a.reserved_seconds||0)),valid=!a.expires_at||String(a.expires_at)>now;
   if(valid)restoredBundle+=seconds;
   statements.push(valid
    ?env.DB.prepare("UPDATE avr_minute_bundle_purchases SET available_seconds=available_seconds+?,reserved_seconds=MAX(0,reserved_seconds-?),updated_at=? WHERE purchase_id=? AND reserved_seconds>=? AND changes()=1").bind(seconds,seconds,now,a.purchase_id,seconds)
@@ -391,7 +376,7 @@ async function reserveCustomerControlledCall(env,customerId,callId,maxDurationMs
  // under Retell's 60-second minimum, the company buffer may complete that minimum.
  if(requested<1)return 0;
  const includedReserved=Math.min(balance.includedAvailableSeconds,requested),bundleReserved=requested-includedReserved;
- const bundleLots=bundleReserved>0?(await env.DB.prepare("SELECT purchase_id,available_seconds FROM avr_minute_bundle_purchases WHERE customer_id=? AND status='paid' AND expires_at>? AND available_seconds>0 ORDER BY expires_at,purchased_at,created_at,purchase_id").bind(customerId,new Date().toISOString()).all()).results||[]:[];
+ const bundleLots=bundleReserved>0?(await env.DB.prepare("SELECT purchase_id,available_seconds FROM avr_minute_bundle_purchases WHERE customer_id=? AND status='paid' AND (expires_at IS NULL OR expires_at>?) AND available_seconds>0 ORDER BY expires_at,purchased_at,created_at,purchase_id").bind(customerId,new Date().toISOString()).all()).results||[]:[];
  const bundleAllocations=[];let bundleToAllocate=bundleReserved;
  for(const lot of bundleLots){if(bundleToAllocate<=0)break;const take=Math.min(bundleToAllocate,Math.max(0,Number(lot.available_seconds||0)));if(take>0){bundleAllocations.push({purchaseId:lot.purchase_id,seconds:take});bundleToAllocate-=take}}
  if(bundleToAllocate>0)return 0;
@@ -420,7 +405,7 @@ async function reserveCustomerControlledCall(env,customerId,callId,maxDurationMs
  statements.push(env.DB.prepare("UPDATE avr_minute_balances SET available_seconds=available_seconds-?,reserved_seconds=reserved_seconds+?,updated_at=? WHERE customer_id=? AND changes()=1 AND available_seconds>=? AND disputed_seconds=0").bind(bundleReserved,bundleReserved,now,customerId,bundleReserved));
  const allocationStart=statements.length;
  for(const a of bundleAllocations){
-  statements.push(env.DB.prepare("UPDATE avr_minute_bundle_purchases SET available_seconds=available_seconds-?,reserved_seconds=reserved_seconds+?,updated_at=? WHERE purchase_id=? AND customer_id=? AND status='paid' AND expires_at>? AND available_seconds>=? AND changes()=1").bind(a.seconds,a.seconds,now,a.purchaseId,customerId,now,a.seconds));
+  statements.push(env.DB.prepare("UPDATE avr_minute_bundle_purchases SET available_seconds=available_seconds-?,reserved_seconds=reserved_seconds+?,updated_at=? WHERE purchase_id=? AND customer_id=? AND status='paid' AND (expires_at IS NULL OR expires_at>?) AND available_seconds>=? AND changes()=1").bind(a.seconds,a.seconds,now,a.purchaseId,customerId,now,a.seconds));
   statements.push(env.DB.prepare("INSERT INTO avr_minute_bundle_reservations(call_id,purchase_id,customer_id,reserved_seconds,status,created_at,updated_at) SELECT ?,?,?,?,'reserved',?,? WHERE changes()=1").bind(callId,a.purchaseId,customerId,a.seconds,now,now));
  }
  const results=await env.DB.batch(statements);
@@ -465,7 +450,7 @@ async function settleCustomerControlledCall(env,customerId,callId,durationMs,pro
  const statements=[env.DB.prepare("UPDATE avr_minute_reservations SET status='settled',settled_seconds=?,provider_event_id=?,updated_at=? WHERE call_id=? AND status='reserved'").bind(charged,providerEventId||null,now,callId)];
  if(includedReserved>0)statements.push(env.DB.prepare("UPDATE avr_included_minute_periods SET available_seconds=CASE WHEN status='active' AND ends_at>? THEN available_seconds+? ELSE available_seconds END,reserved_seconds=MAX(0,reserved_seconds-?),consumed_seconds=consumed_seconds+?,updated_at=? WHERE period_id=? AND changes()=1").bind(now,releaseIncluded,includedReserved,chargedIncluded,now,reservation.included_period_id));
  for(const a of allocations){
-  const seconds=Math.max(0,Number(a.reserved_seconds||0)),charge=Math.min(seconds,chargedRemaining),release=seconds-charge,valid=String(a.expires_at||"")>now;
+  const seconds=Math.max(0,Number(a.reserved_seconds||0)),charge=Math.min(seconds,chargedRemaining),release=seconds-charge,valid=!a.expires_at||String(a.expires_at)>now;
   chargedRemaining-=charge;if(valid)restoredBundle+=release;
   statements.push(env.DB.prepare("UPDATE avr_minute_bundle_purchases SET reserved_seconds=MAX(0,reserved_seconds-?),consumed_seconds=consumed_seconds+?,available_seconds=available_seconds+?,expired_seconds=expired_seconds+?,updated_at=? WHERE purchase_id=? AND reserved_seconds>=? AND changes()=1").bind(seconds,charge,valid?release:0,valid?0:release,now,a.purchase_id,seconds));
   statements.push(env.DB.prepare("UPDATE avr_minute_bundle_reservations SET status='settled',updated_at=? WHERE call_id=? AND purchase_id=? AND status='reserved' AND changes()=1").bind(now,callId,a.purchase_id));
@@ -487,7 +472,7 @@ async function settleCustomerControlledCall(env,customerId,callId,durationMs,pro
 async function creditCustomerControlledBundle(env,customerId,catalog,source){
  const minutes=Math.floor(Number(catalog?.minutes_granted||0));
  if(!customerId||catalog?.item_type!=="minute_bundle"||catalog?.billing_type!=="one_time"||catalog?.status!=="active"||Number(catalog?.is_public)!==1||minutes<1)throw Error("minute_bundle_catalog_item_invalid");
- const seconds=minutes*60,now=new Date().toISOString(),expiresAt=addTwelveMonthsIso(now),purchaseId=crypto.randomUUID(),amountCents=Math.max(0,Math.round(Number(source.amountCents||0))),currency=String(source.currency||"usd").toLowerCase();
+ const seconds=minutes*60,now=new Date().toISOString(),expiresAt=null,purchaseId=crypto.randomUUID(),amountCents=Math.max(0,Math.round(Number(source.amountCents||0))),currency=String(source.currency||"usd").toLowerCase();
  const checkoutSessionId=source.checkoutSessionId||null,invoiceId=source.invoiceId||null,lineId=source.invoiceLineId||null,subscriptionId=source.subscriptionId||null,subscriptionItemId=source.subscriptionItemId||null,paymentIntentId=source.paymentIntentId||null,eventId=source.eventId||null;
  const idempotencyKey=String(source.idempotencyKey||"");
  if(!idempotencyKey)throw Error("minute_bundle_idempotency_key_required");
@@ -576,7 +561,7 @@ async function createCustomerSetupFeeOrder(env,customer,payment){
  const paymentRef=String(payment.payment_id),now=new Date().toISOString();
  const order=await paypalRequest(env,"/v2/checkout/orders","POST",{
   intent:"CAPTURE",
-  purchase_units:[{reference_id:paymentRef,custom_id:customer.id,invoice_id:"S69SETUP-"+paymentRef.replace(/-/g,"").slice(0,24),description:"Star69AI one-time receptionist setup fee",amount:{currency_code:"USD",value:"69.00"}}],
+  purchase_units:[{reference_id:paymentRef,custom_id:customer.id,invoice_id:"S69SETUP-"+paymentRef.replace(/-/g,"").slice(0,24),description:"Star69AI one-time receptionist setup fee",amount:{currency_code:"USD",value:"69.69"}}],
   application_context:{brand_name:"Star69AI",user_action:"PAY_NOW",return_url:"https://star69ai.com/client/?cc_setup_payment=1",cancel_url:"https://star69ai.com/client/?cc_setup_payment_cancelled=1"}
  },"S69C"+paymentRef.replace(/-/g,"").slice(0,30));
  const approval=(order.links||[]).find(x=>x.rel==="approve"||x.rel==="payer-action")?.href;
@@ -1237,81 +1222,12 @@ async function handleStripeDisputeEvent(env,ev,dispute){
  return {handled:false,reason:"unsupported_dispute_event"};
 }
 
-async function processCustomerAutoTopup(env,customerId,trigger="balance_low"){
- if(!customerControlledBillingEnabled(env))return {attempted:false,reason:"billing_disabled"};
- const settings=await env.DB.prepare("SELECT * FROM avr_customer_auto_topup_settings WHERE customer_id=? AND enabled=1 LIMIT 1").bind(customerId).first();
- if(!settings)return {attempted:false,reason:"disabled"};
- const profile=await customerControlledBillingProfile(env,customerId);
- if(!profile||profile.billing_model!=="customer_controlled_v1"||!customerControlledMembershipActive(profile)||profile.service_status!=="active")return {attempted:false,reason:"membership_inactive"};
- const balance=await customerControlledBalance(env,customerId);
- if(balance.disputedSeconds>0)return {attempted:false,reason:"balance_under_review"};
- const thresholdSeconds=Math.max(1,Number(settings.threshold_minutes||50))*60;
- if(balance.availableSeconds+balance.includedAvailableSeconds>thresholdSeconds)return {attempted:false,reason:"above_threshold"};
- const catalog=await env.DB.prepare("SELECT * FROM avr_billing_catalog WHERE catalog_key=? AND item_type='minute_bundle' AND billing_type='one_time' AND status='active' AND is_public=1 LIMIT 1").bind(settings.catalog_key).first();
- if(!catalog)return {attempted:false,reason:"topup_package_unavailable"};
- const baseMinutes=Math.floor(Number(catalog.minutes_granted||0));
- if(![100,300,600].includes(baseMinutes))return {attempted:false,reason:"topup_package_invalid"};
- const bonusMinutes=baseMinutes>=600?Math.floor(baseMinutes*0.10):0,totalMinutes=baseMinutes+bonusMinutes,amountCents=baseMinutes*33;
- try{await customerMinuteCapacity(env,customerId,totalMinutes)}catch(error){if(error?.message==="customer_minute_balance_limit_exceeded")return {attempted:false,reason:"minute_balance_limit_reached"};throw error;}
- const monthKey=new Date().toISOString().slice(0,7),monthlyLimit=Math.max(0,Number(settings.monthly_limit_cents||0));
- const currentSpent=settings.current_month_key===monthKey?Number(settings.current_month_spent_cents||0):0;
- if(currentSpent+amountCents>monthlyLimit)return {attempted:false,reason:"monthly_limit_reached"};
- const now=new Date().toISOString(),cooldown=new Date(Date.now()-10*60*1000).toISOString();
- const lock=await env.DB.prepare("UPDATE avr_customer_auto_topup_settings SET current_month_key=?,current_month_spent_cents=CASE WHEN current_month_key=? THEN current_month_spent_cents+? ELSE ? END,last_attempt_at=?,updated_at=? WHERE customer_id=? AND enabled=1 AND (last_attempt_at IS NULL OR last_attempt_at<?)").bind(monthKey,monthKey,amountCents,amountCents,now,now,customerId,cooldown).run();
- if(Number(lock?.meta?.changes||0)!==1)return {attempted:false,reason:"another_attempt_or_cooldown"};
- const customer=await env.DB.prepare("SELECT stripe_customer_id FROM avr_customers WHERE id=? LIMIT 1").bind(customerId).first();
- const attemptId=crypto.randomUUID(),idempotencyKey="star69ai-auto-topup-"+attemptId;
- await env.DB.prepare("INSERT INTO avr_customer_auto_topup_attempts(attempt_id,customer_id,catalog_key,idempotency_key,base_minutes,bonus_minutes,total_minutes,amount_cents,period_key,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,'pending',?,?)").bind(attemptId,customerId,catalog.catalog_key,idempotencyKey,baseMinutes,bonusMinutes,totalMinutes,amountCents,monthKey,now,now).run();
- let paymentRequestStarted=false;
- try{
-  if(!customer?.stripe_customer_id)throw Error("stripe_customer_not_found");
-  const stripeCustomer=await stripeRequest(env,"customers/"+encodeURIComponent(customer.stripe_customer_id),{},"GET");
-  const rawPaymentMethod=stripeCustomer.invoice_settings?.default_payment_method;
-  let paymentMethodId=typeof rawPaymentMethod==="string"?rawPaymentMethod:rawPaymentMethod?.id||null;
-  if(!paymentMethodId&&profile.stripe_subscription_id){
-   const subscription=await stripeRequest(env,"subscriptions/"+encodeURIComponent(profile.stripe_subscription_id),{},"GET");
-   const subscriptionPm=subscription.default_payment_method;
-   paymentMethodId=typeof subscriptionPm==="string"?subscriptionPm:subscriptionPm?.id||null;
-  }
-  if(!paymentMethodId)throw Error("saved_default_payment_method_required");
-  const paymentMethod=await stripeRequest(env,"payment_methods/"+encodeURIComponent(paymentMethodId),{},"GET");
-  if(paymentMethod.type!=="card")throw Error("saved_default_card_required");
-  paymentRequestStarted=true;
-  const intent=await stripeRequest(env,"payment_intents",{
-   amount:amountCents,currency:"usd",customer:customer.stripe_customer_id,payment_method:paymentMethodId,"payment_method_types[0]":"card",
-   confirm:"true",off_session:"true",description:"Star69AI automatic minute top-up",...(stripeCustomer.email?{receipt_email:stripeCustomer.email}:{}),
-   "metadata[pricing_model_version]":"customer_controlled_v1","metadata[avr_customer_id]":customerId,
-   "metadata[auto_topup_attempt_id]":attemptId,"metadata[catalog_key]":catalog.catalog_key,
-   "metadata[base_minutes]":baseMinutes,"metadata[bonus_minutes]":bonusMinutes,"metadata[total_minutes]":totalMinutes
-  },"POST",idempotencyKey);
-  if(intent.status==="succeeded"){
-   await env.DB.prepare("UPDATE avr_customer_auto_topup_attempts SET stripe_payment_intent_id=?,status='processing',updated_at=? WHERE attempt_id=? AND status='pending'").bind(intent.id, new Date().toISOString(),attemptId).run();
-   return {attempted:true,status:"processing",attemptId};
-  }
-  if(intent.status==="processing"){
-   await env.DB.prepare("UPDATE avr_customer_auto_topup_attempts SET stripe_payment_intent_id=?,status='processing',updated_at=? WHERE attempt_id=?").bind(intent.id,new Date().toISOString(),attemptId).run();
-   return {attempted:true,status:"processing",attemptId};
-  }
-  const requiresAction=intent.status==="requires_action";
-  const failedAt=new Date().toISOString();
-  await env.DB.batch([
-   env.DB.prepare("UPDATE avr_customer_auto_topup_attempts SET stripe_payment_intent_id=?,status=?,failure_code=?,failure_message=?,updated_at=? WHERE attempt_id=? AND status='pending'").bind(intent.id,requiresAction?"requires_action":"failed",intent.status||"payment_not_completed",requiresAction?"Your card requires additional authentication. Update your payment method and re-enable automatic top-up.":"The saved payment method did not complete the automatic purchase.",failedAt,attemptId),
-   env.DB.prepare("UPDATE avr_customer_auto_topup_settings SET enabled=0,current_month_spent_cents=MAX(0,current_month_spent_cents-?),updated_at=? WHERE customer_id=? AND changes()=1").bind(amountCents,failedAt,customerId)
-  ]);
-  return {attempted:true,status:requiresAction?"requires_action":"failed",attemptId};
- }catch(error){
-  const message=String(error?.message||"automatic_topup_failed").slice(0,240),nowFail=new Date().toISOString();
-  const attemptStatus=paymentRequestStarted?"processing":"failed";
-  const attemptUpdate=await env.DB.prepare("UPDATE avr_customer_auto_topup_attempts SET status=?,failure_code=?,failure_message=?,updated_at=? WHERE attempt_id=? AND status IN ('pending','processing')").bind(attemptStatus,paymentRequestStarted?"payment_result_unknown":message.includes("saved_default")||message.includes("default_card")?"payment_method_missing":"payment_failed",paymentRequestStarted?"Stripe payment result is pending webhook reconciliation: "+message:message,nowFail,attemptId).run();
-  if(Number(attemptUpdate?.meta?.changes||0)===1){
-   if(paymentRequestStarted)await env.DB.prepare("UPDATE avr_customer_auto_topup_settings SET enabled=0,updated_at=? WHERE customer_id=?").bind(nowFail,customerId).run();
-   else await env.DB.prepare("UPDATE avr_customer_auto_topup_settings SET enabled=0,current_month_spent_cents=MAX(0,current_month_spent_cents-?),updated_at=? WHERE customer_id=?").bind(amountCents,nowFail,customerId).run();
-  }
-  console.error("customer_auto_topup_failed",customerId,attemptId,message);
-  return {attempted:true,status:"failed",attemptId};
- }
+async function processCustomerAutoTopup(_env,_customerId,_trigger="balance_low"){
+ // Automatic saved-payment purchases stay disabled until a provider-neutral,
+ // customer-consented PayPal Vault flow has passed end-to-end verification.
+ // Never fall back to legacy Stripe off-session charges.
+ return {attempted:false,reason:"paypal_vault_not_ready"};
 }
-
 async function paypalWebhook(req,env){
  const webhookId=String(env.PAYPAL_WEBHOOK_ID||"").trim();
  if(!webhookId)throw Error("paypal_webhook_id_missing");
@@ -3326,7 +3242,7 @@ if(path==="/api/admin/customers"&&req.method==="POST"){
 async function runDailyBillingExpiry(env){
  const now=new Date().toISOString();let processed=0,expiredCustomers=0;
  for(let page=0;page<100;page++){
-  const rows=await env.DB.prepare("SELECT customer_id FROM avr_minute_bundle_purchases WHERE status='paid' AND expires_at<=? AND available_seconds>0 UNION SELECT customer_id FROM avr_included_minute_periods WHERE status='active' AND ends_at<=? AND available_seconds>0 LIMIT 500").bind(now,now).all();
+  const rows=await env.DB.prepare("SELECT customer_id FROM avr_included_minute_periods WHERE status='active' AND ends_at<=? AND available_seconds>0 LIMIT 500").bind(now,now).all();
   const ids=[...new Set((rows.results||[]).map(row=>String(row.customer_id||"")).filter(Boolean))];
   if(!ids.length)break;
   for(const customerId of ids){

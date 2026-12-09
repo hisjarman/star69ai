@@ -14,10 +14,12 @@ on:
       - "cloudflare/migrations/20261207_minute_vault_12_month_expiry.sql"
       - "cloudflare/migrations/20261207_customer_auto_topup_enablement.sql"
       - "cloudflare/migrations/20261207_minute_bundle_flat_039_bonus.sql"
+      - "cloudflare/migrations/20261208_authoritative_custom_minute_pricing.sql"
       - "cloudflare/migrations/20261207_setup_fee_6969.sql"
       - "tests/setup-fee-6969.test.py"
       - "cloudflare/schema.sql"
       - "tests/customer-auto-topup-contract.test.py"
+      - "tests/authoritative-custom-minute-pricing.test.py"
       - "docs/UNIFIED_99_MEMBERSHIP_BILLING_IMPLEMENTATION.md"
       - "tests/three-tier-managed-billing-contract.test.py"
       - "tests/public-three-tier-pricing.test.py"
@@ -71,5 +73,7 @@ jobs:
         run: python tests/setup-fee-6969.test.py
       - name: Validate privacy-first call content handling
         run: python tests/call-data-privacy.test.py
-      - name: Validate customer-controlled automatic minute top-up
+      - name: Validate customer-controlled automatic minute top-up fails closed until PayPal Vault is ready
         run: python tests/customer-auto-topup-contract.test.py
+      - name: Validate Dec 8 authoritative pricing migration
+        run: python tests/authoritative-custom-minute-pricing.test.py

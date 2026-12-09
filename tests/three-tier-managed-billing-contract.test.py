@@ -44,7 +44,7 @@ assert "expireCustomerControlledIncludedPeriods" in worker
 assert "grantCustomerControlledIncludedAllowance" in worker
 assert "includedAvailableSeconds" in worker
 assert "monthly minutes reset at each renewal and do not roll over" in pricing.lower()
-assert "12 months after purchase" in pricing.lower()
+assert "purchased and bonus minutes never expire" in pricing.lower()
 
 # Managed onboarding: first billing period is deferred until the admin marks LIVE.
 for column in ["account_lifecycle_status", "went_live_at", "billing_clock_started_at"]:

@@ -1230,6 +1230,9 @@ async function handleStripeDisputeEvent(env,ev,dispute){
 
 async function processCustomerAutoTopup(env,customerId,trigger="balance_low"){
  if(!customerControlledBillingEnabled(env))return {attempted:false,reason:"billing_disabled"};
+ // PayPal Vault and recurring saved-payment verification are not yet implemented.
+ // Fail closed: never fall back to the retired Stripe off-session charge path.
+ return {attempted:false,reason:"paypal_vault_not_ready"};
  const settings=await env.DB.prepare("SELECT * FROM avr_customer_auto_topup_settings WHERE customer_id=? AND enabled=1 LIMIT 1").bind(customerId).first();
  if(!settings)return {attempted:false,reason:"disabled"};
  const profile=await customerControlledBillingProfile(env,customerId);

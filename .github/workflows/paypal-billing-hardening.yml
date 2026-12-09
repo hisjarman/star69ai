@@ -6,6 +6,7 @@ on:
       - "cloudflare/platform-worker.js"
       - "tests/paypal-billing-hardening.test.mjs"
       - "tests/test_paypal_billing_cap.py"
+      - "tests/test_paypal_catalog_migration.py"
       - "cloudflare/migrations/20261208_customer_minute_balance_cap_5000.sql"
       - ".github/workflows/paypal-billing-hardening.yml"
 
@@ -27,3 +28,5 @@ jobs:
         run: node --experimental-default-type=module --test tests/paypal-billing-hardening.test.mjs
       - name: Run 5,000-minute D1 commitment trigger tests
         run: python tests/test_paypal_billing_cap.py
+      - name: Verify PayPal-only catalog migration constraints
+        run: python tests/test_paypal_catalog_migration.py

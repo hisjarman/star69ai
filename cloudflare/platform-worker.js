@@ -1063,7 +1063,7 @@ async function createCustomerControlledCheckout(user,customer,p,env){
   if(!["membership_starter","membership_growth","membership_scale"].includes(membership.catalog_key))throw Error("membership_catalog_key_not_supported");
   intentType=bundle?"membership_and_bundle":"initial_membership";mode="subscription";
  }
- if(membership)await verifyCustomerControlledStripePrice(env,membership);
+ if(membership)throw Error("paypal_monthly_membership_checkout_not_implemented");
   if(membership){
    if(!["membership_starter","membership_growth","membership_scale"].includes(membership.catalog_key)||membership.interval_unit!=="month"||Number(membership.interval_count)!==1)throw Error("initial_membership_must_use_monthly_catalog");
    const onboardingId=String(p.onboardingId||"").trim();
@@ -1073,7 +1073,7 @@ async function createCustomerControlledCheckout(user,customer,p,env){
     if(onboarding.plan_payment_status==="paid")throw Error("subscription_already_paid");
    }
   }
- if(bundle)await verifyCustomerControlledStripePrice(env,bundle);
+ 
  if(membership&&customer.affiliate_partner_id&&customer.affiliate_offer_mode==="discount")throw Error("partner_discount_catalog_not_configured_for_customer_controlled_model");
  const promo=String(p.promoCode||"").trim().toUpperCase();
  if(promo)throw Error("promotion_catalog_not_configured_for_customer_controlled_model");

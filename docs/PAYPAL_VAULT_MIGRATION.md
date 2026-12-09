@@ -26,3 +26,9 @@ No production D1 migration, live transaction, charge, refund, subscription or to
 - PayPal setup-order helper code exists, but the full customer-facing setup + membership flow is not yet wired end-to-end. Do not treat helper presence as launch readiness.
 - Approved commercial rules: $69.69 one-time setup; Starter $99/400 minutes, Growth $249/1,000, Scale $499/2,000; custom Minute Vault quantity at $0.33/base minute, +10% for 600+ base minutes; purchased minutes never expire; monthly included minutes reset; 5,000-minute total commitment ceiling.
 - No production D1 migration, Worker deployment, PayPal transaction or live customer payment was performed in this continuation.
+
+## 2026-12-09 continuation — canonical Minute Vault quote helper
+
+- Added `quoteMinuteVaultPurchase(baseMinutes, committedMinutes)` to the existing Worker. It accepts any positive whole-minute quantity, prices at 33 cents per base minute, awards a floored 10% bonus at 600+ base minutes, and rejects a purchase if base + bonus would exceed the 5,000-minute customer commitment ceiling.
+- This is a calculation/validation primitive only. It is not yet connected to a customer checkout route, does not create PayPal orders, and does not credit minutes. The production billing gate remains closed.
+- The next required work is wiring this quote to a customer-authenticated PayPal Orders flow and provider-neutral payment attempt, then completing monthly PayPal Subscriptions and verified webhook reconciliation.

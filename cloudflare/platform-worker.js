@@ -3366,4 +3366,4 @@ export default {
 };
 
 // Named exports support focused source-level unit tests without invoking Worker routes.
-export {planInfo,SETUP_FEE_CENTS,MINUTE_VAULT_RATE_CENTS,MEMBERSHIP_CATALOG,assertCanonicalMembershipCatalog,quoteMinuteVaultPurchase,paypalConfig,paypalWebhook};
+export {planInfo,SETUP_FEE_CENTS,MINUTE_VAULT_RATE_CENTS,MEMBERSHIP_CATALOG,assertCanonicalMembershipCatalog,quoteMinuteVaultPurchase,paypalConfig,paypalAccessToken,paypalWebhook};

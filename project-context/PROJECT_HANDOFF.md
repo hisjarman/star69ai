@@ -1,19 +1,21 @@
-# CURRENT COMMERCIAL SOURCE OF TRUTH — 2026-12-08 — OVERRIDES ALL HISTORICAL NOTES BELOW
+# CURRENT COMMERCIAL SOURCE OF TRUTH — 2026-12-09 — OVERRIDES ALL HISTORICAL NOTES BELOW
 
-**This section is authoritative. Every older price, bundle, expiry rule, processor direction, catalog mapping or payment instruction later in this handoff is historical only and must not be reused as a current requirement.**
+**This section is authoritative. Every older price, plan name, bundle, expiry rule, processor direction, catalog mapping or payment instruction later in this handoff is historical only and must not be reused as a current requirement.**
 
-- One-time setup fee: **$69.69**, charged once per customer.
-- Starter: **$99/month**, 400 included minutes per monthly billing period.
-- Growth: **$249/month**, 1,000 included minutes per monthly billing period.
-- Scale: **$499/month**, 2,000 included minutes per monthly billing period.
-- Minute Vault purchases: **any positive whole-minute quantity**, priced at **$0.33 per base minute**. There are no fixed 100-, 300-, 600- or other minute packages.
+- One-time setup fee: **$69.69**, charged once per new customer.
+- Apollo · Launch: **$49/month**, 200 included voice minutes per monthly billing period. Built for solo operators and new businesses.
+- Solaris · Growth: **$99/month**, 400 included voice minutes per monthly billing period. Designed for steady, expanding teams.
+- Atlas · Scale: **$249/month**, 1,000 included voice minutes per monthly billing period. Engineered for high-volume operations and busy crews.
+- Olympus · Enterprise: **$499/month**, 2,000 included voice minutes per monthly billing period. Tailored for multi-location businesses, custom workflows and priority support.
+- The **only new price point** introduced on 2026-12-09 is Apollo · Launch at $49/month for 200 minutes. The existing $99/400, $249/1,000 and $499/2,000 offers remain at their current prices and allowances under the new names above.
+- Minute Vault purchases: **any positive whole-minute quantity**, priced at **$0.33 per base minute**. No fixed minute packages.
 - Bonus: one purchase of **600 or more base minutes** earns **10% additional minutes**. Bonus minutes count toward the cap.
 - Expiration: included monthly minutes reset at renewal and do not roll over. Purchased and bonus minutes **never expire**. Consume included minutes first, then purchased minutes.
 - Hard ceiling: **5,000 total committed minutes per customer**, counting included, purchased, bonus, reserved, disputed, pending-checkout and pending-auto-top-up minutes. Check capacity before payment; do not partially grant a monthly allowance if the full grant would breach the cap.
 - Payments: **PayPal only**. Stripe is not an approved processor or fallback for new customer payments. PayPal recurring subscriptions, verified webhook reconciliation, one-time captures, cancellation/refund handling and saved-payment authorization must all pass acceptance tests before customer checkout is enabled.
-- Production D1 catalog was reconciled on 2026-12-08: `custom_minutes` is the only active/public minute-purchase catalog item at 33 cents per base minute; every fixed minute-bundle row is renamed as retired legacy, hidden, set to zero price and stripped of Stripe product/price IDs. Database triggers now reject both new fixed-size minute-bundle rows and attempts to reactivate retired rows. The membership rows remain Starter/Growth/Scale at the values above.
-- Current pricing model version: `2026-12-08.1`. Update this section first whenever the founder explicitly changes pricing. Do not derive new pricing requirements from older notes below.
-
+- Production D1 catalog was reconciled on 2026-12-08 for the prior three-plan model. The new Apollo catalog entry and all renamed plan-to-price/entitlement mappings still require backend reconciliation and acceptance testing. Do not enable checkout or claim billing readiness until production D1, Worker mappings, PayPal subscription plans and webhook reconciliation match these four memberships.
+- Public-page changes must not be mistaken for a completed billing migration. Checkout remains closed until all PayPal lifecycle and catalog acceptance tests pass.
+- Current pricing model version: `2026-12-09.1`. Update this section first whenever the founder explicitly changes pricing. Do not derive new pricing requirements from older notes below.
 ---
 
 # AI assistant acceptance audit — 2026-12-08 — MERGED / PRODUCTION DEPLOYED

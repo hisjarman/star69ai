@@ -1,0 +1,25 @@
+name: PayPal billing hardening tests
+
+on:
+  pull_request:
+    paths:
+      - "cloudflare/platform-worker.js"
+      - "tests/paypal-billing-hardening.test.mjs"
+      - ".github/workflows/paypal-billing-hardening.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  paypal-billing-hardening:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run PayPal billing hardening tests
+        run: node --experimental-default-type=module --test tests/paypal-billing-hardening.test.mjs

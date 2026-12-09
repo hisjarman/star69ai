@@ -4,6 +4,7 @@
 -- The 5,000-minute combined customer cap is enforced before payment.
 UPDATE avr_billing_catalog
 SET amount_cents=0,
+    display_name='Retired legacy minute bundle',
     status='retired',
     is_public=0,
     stripe_product_id=NULL,

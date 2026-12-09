@@ -589,7 +589,7 @@ async function captureCustomerSetupFeeOrder(env,customer,payment,orderId){
  let order=await paypalRequest(env,"/v2/checkout/orders/"+encodeURIComponent(orderId),"GET");
  if(order.status!=="COMPLETED")order=await paypalRequest(env,"/v2/checkout/orders/"+encodeURIComponent(orderId)+"/capture","POST",{},"C"+String(payment.payment_id).replace(/-/g,"").slice(0,31));
  const purchase=(order.purchase_units||[])[0]||{},capture=purchase.payments?.captures?.[0],amount=capture?.amount||purchase.amount;
- if(order.status!=="COMPLETED"||purchase.reference_id!==payment.payment_id||purchase.custom_id!==customer.id||capture?.status!=="COMPLETED"||amount?.currency_code!=="USD"||Number(amount?.value)!==69.69)throw Error("paypal_payment_not_confirmed");
+ if(order.status!=="COMPLETED"||purchase.reference_id!==payment.payment_id||purchase.custom_id!==customer.id||capture?.status!=="COMPLETED"||!capture?.id||amount?.currency_code!=="USD"||Number(amount?.value)!==69.69)throw Error("paypal_payment_not_confirmed");
  const now=new Date().toISOString();
  const changed=await env.DB.prepare("UPDATE avr_customer_setup_fee_payments SET status='paid',paypal_capture_id=?,paid_at=?,updated_at=? WHERE payment_id=? AND status='pending'").bind(capture.id||null,now,now,payment.payment_id).run();
  if(Number(changed.meta?.changes||0)!==1){

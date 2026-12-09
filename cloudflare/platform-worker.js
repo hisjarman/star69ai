@@ -562,6 +562,14 @@ async function paypalRequest(env,path,method="GET",data,requestId){
  const r=await fetch(paypalBase(env)+path,{method,headers,body:data===undefined?undefined:JSON.stringify(data)});
  const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.message||d.name||"paypal_request_failed");return d;
 }
+function quoteMinuteVaultPurchase(baseMinutes,committedMinutes=0){
+ const base=Number(baseMinutes),committed=Number(committedMinutes);
+ if(!Number.isSafeInteger(base)||base<1)throw Error("minute_purchase_quantity_must_be_positive_whole_number");
+ if(!Number.isSafeInteger(committed)||committed<0)throw Error("minute_commitment_invalid");
+ const bonus=base>=600?Math.floor(base*0.10):0,total=base+bonus;
+ if(committed+total>5000)throw Error("customer_minute_balance_limit_exceeded");
+ return {baseMinutes:base,bonusMinutes:bonus,totalMinutes:total,amountCents:base*33,currency:"USD",expires:false};
+}
 async function createCustomerSetupFeeOrder(env,customer,payment){
  const paymentRef=String(payment.payment_id),now=new Date().toISOString();
  const order=await paypalRequest(env,"/v2/checkout/orders","POST",{

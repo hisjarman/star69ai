@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import {
   planInfo, SETUP_FEE_CENTS, MINUTE_VAULT_RATE_CENTS, MEMBERSHIP_CATALOG,
-  assertCanonicalMembershipCatalog, quoteMinuteVaultPurchase, paypalConfig, paypalWebhook
+  assertCanonicalMembershipCatalog, quoteMinuteVaultPurchase, paypalConfig, paypalAccessToken, paypalWebhook
 } from "../cloudflare/platform-worker.js";
 
 test("four published memberships and setup fee match the server catalog", () => {
@@ -122,6 +122,21 @@ function signedRequest({ id = "evt-1", type = "PAYMENT.CAPTURE.COMPLETED", certH
     body: JSON.stringify({ id, event_type: type, resource: { id: "resource-1" } })
   });
 }
+
+test("PayPal token retrieval fails closed when selected-environment credentials are absent", async () => {
+  const original = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => { calls++; return new Response("{}", { status: 200 }); };
+  try {
+    await assert.rejects(
+      paypalAccessToken({ PAYPAL_MODE: "sandbox", PAYPAL_CLIENT_ID: "live-id", PAYPAL_CLIENT_SECRET: "live-secret" }),
+      /paypal_sandbox_credentials_missing/
+    );
+    assert.equal(calls, 0);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
 
 test("PayPal webhook fails closed for missing webhook ID and wrong-environment certificate", async () => {
   const missing = webhookEnv();

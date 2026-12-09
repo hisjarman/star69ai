@@ -24,7 +24,7 @@ This section overrides every older price, bundle, expiry rule or processor refer
 
 ## Current pricing implementation status
 
-The production offer has three managed monthly memberships: Starter $99/400 minutes, Growth $249/1,000 minutes and Scale $499/2,000 minutes, plus a one-time $69.69 proposed setup fee. PayPal-only checkout is currently unavailable; no payment is collected until the complete PayPal billing flow is verified. Custom Minute Vault purchases cost $0.33 per base minute; a single purchase of 600+ minutes receives a 10% bonus. Monthly included minutes reset at renewal; purchased and bonus minutes never expire. A client's combined committed balance (purchased, included, reserved and pending minutes) may never exceed 5,000 minutes; 10% bonus minutes count toward this ceiling. Existing legacy customer agreements remain in force and must not be silently migrated. See project-context/PROJECT_HANDOFF.md for production release and verification status.
+The approved production offer has three managed monthly memberships: Starter $99/400 minutes, Growth $249/1,000 minutes and Scale $499/2,000 minutes, plus a one-time $69.69 setup fee. PayPal is the only approved processor for new customer payments; checkout remains closed because the complete PayPal lifecycle is not implemented and verified. The active Codex continuation is PR #500 on `billing/paypal-only-completion-2026-12-09`, building on the existing `avr-platform-api` Worker. It carries forward the provider-neutral billing ledger foundation, fail-closed public onboarding resume, Stripe new-billing guards and the canonical Minute Vault quote/cap helper. It does not yet provide the complete authenticated PayPal checkout, vault, recurring subscription, webhook entitlement, renewal, cancellation, refund or minute-credit lifecycle. No production D1 migration or Worker deployment was performed by that PR. Custom Minute Vault purchases cost $0.33 per base minute; a single purchase of 600+ minutes receives a 10% bonus. Monthly included minutes reset at renewal; purchased and bonus minutes never expire. A client's combined committed balance may never exceed 5,000 minutes. Existing legacy customer agreements remain in force and must not be silently migrated. See project-context/PROJECT_HANDOFF.md and docs/PAYPAL_VAULT_MIGRATION.md for the current implementation status and next task.
 
 ## What Star69AI provides
 
@@ -108,6 +108,14 @@ https://formspree.io/f/mrppjqdb
 Outgoing transactional email templates use Star69AI branding. API keys, signing secrets and other credentials must remain in provider secret stores and must never be committed to this repository.
 
 ## Development and deployment
+
+### Mandatory session continuity
+
+- Before every development session, read `project-context/PROJECT_HANDOFF.md`, this README, and the active task's implementation guide; inspect the current `main` head, active branch/PR, changed files and CI state before editing.
+- Continue from the existing implementation and preserve Codex work. Do not create replacement Workers, duplicate billing systems or parallel migrations when the current platform Worker can be extended.
+- At the end of every meaningful session, update the project handoff, this README's current implementation status and the relevant technical guide with the exact branch/PR/commit, changed files, tests actually run, production/deployment state, unresolved blockers and one next concrete task.
+- Keep launch gates closed until provider lifecycle tests and production evidence pass. Never describe code as deployed or end-to-end verified based only on source changes.
+
 
 1. Work on a feature or fix branch; inspect the current source and project handoff before changing behavior.
 2. Preserve the existing GitHub Pages root layout, custom domain, client login/navigation, Formspree form, Trust Lab and partner workflows.

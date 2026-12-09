@@ -331,9 +331,9 @@ If the gate is disabled or wallet state is unclear, stop new Flex activation and
 The **Setup payments** tab is read-only and displays SIMIAPP CLOUD setup-payment eligibility/status plus historical manual invoice records.
 
 - Refresh to load current status.
-- For monthly onboarding, the approved setup amount is $69 one time and payment is confirmed through verified PayPal checkout.
-- Six- and twelve-month prepaid memberships, if/when those offers are approved and available, waive the setup fee. Confirm the customer's accepted offer and current checkout state.
-- Never mark a payment paid based on a screenshot, email claim or browser success page. Confirm PayPal capture and the matching server-side Star69AI record.
+- For monthly onboarding, the current public setup amount is $69.69 one time and is collected with the first monthly plan payment through the configured checkout after demo approval.
+- The current public pricing page lists monthly plans only. Do not assume a prepaid exception; verify any separately approved offer in the latest handoff and accepted order.
+- Never mark a payment paid based on a screenshot, email claim or browser success page. Confirm provider capture and the matching server-side Star69AI record.
 - The console intentionally does not create new setup invoices or manually mark setup payments sent/paid. Do not recreate old manual invoice workflows.
 
 ## 14. Account lifecycle
@@ -406,7 +406,7 @@ It can display catalog items and their current gates, and its source defines the
 
 Before using any catalog action, confirm the correct Stripe account/mode, approved commercial price, product/price IDs, D1 catalog state, checkout launch approval and customer-facing disclosures. Do not assume that the UI's test-mode wording proves which Stripe account or environment is currently connected. Do not activate draft prepaid offers or optional add-ons without separate founder approval and end-to-end tests. Hiding a price is not a refund or subscription cancellation.
 
-The current documented commercial baseline is $99/month with 200 included minutes, $69 one-time monthly setup, and the six approved minute bundles: 50/$24.50, 100/$45, 300/$110, 600/$160, 1,200/$250 and 2,500/$475. The catalog page's current live state and customer checkout acceptance must be checked independently before any customer quote or sale. The six- and twelve-month prepaid options remain separate approval/gating items. Do not display taxes as an added checkout line contrary to the founder's current product direction; tax obligations still require appropriate business/legal review.
+The current public commercial baseline is defined by [`pricing.html`](../../pricing.html): Starter $99/month for 400 minutes, Growth $249/month for 1,000 minutes, Scale $499/month for 2,000 minutes, and a $69.69 one-time setup fee. Minute Vault top-ups are $0.33 per base minute, with a 10% bonus on a single purchase of at least 600 base minutes. The catalog's live state and checkout acceptance must be checked independently before any customer quote or sale. If catalog amounts or checkout calculations do not match the public pricing page, keep checkout gated until they are reconciled. Do not display taxes as an added checkout line contrary to the founder's current product direction; tax obligations still require appropriate business/legal review.
 
 ## 18. Tasks not performed by this console
 

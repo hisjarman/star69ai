@@ -1,15 +1,14 @@
 # Star69AI Security Monitoring & Traffic Filtering Runbook
 
-**Status:** Monitoring-first implementation; production enforcement not activated.  
-**Working branch:** `feature/security-traffic-monitoring-admin-2026-11-19`.
+**Status:** Historical monitoring runbook. Current production zone, WAF and enforcement settings require a fresh Cloudflare account check before action.
 
 ## Current architecture and verified limitation
 
-- Public website hosting: GitHub Pages.
+- Public website hosting: Cloudflare Pages.
 - Backend: Cloudflare Worker `avr-platform-api`, with existing D1 database `avr-trust-lab`.
-- The connected Cloudflare account was inspected on 2026-11-19. A zone lookup for `star69ai.com` returned no matching zone.
-- Therefore Cloudflare zone-level WAF/firewall rules cannot currently be applied to the public GitHub Pages site from this account. Do not claim that GitHub Pages traffic is protected by Cloudflare WAF.
-- The Worker can observe requests that reach its own `workers.dev` endpoint. It cannot see requests blocked at Cloudflare's edge before reaching the Worker, or ordinary static GitHub Pages requests.
+- A zone lookup on 2026-11-19 returned no matching `star69ai.com` zone in the then-connected account. That is a historical observation and does not establish current zone access or WAF status.
+- Verify current Cloudflare zone, DNS proxy and WAF configuration before making any claim about edge protection or enabling rules. A Cloudflare Pages deployment alone does not prove that a particular WAF policy is configured.
+- The Worker can observe requests that reach its own `workers.dev` endpoint. It cannot observe ordinary static-page requests unless they are routed through that Worker.
 
 ## Admin monitoring panel
 

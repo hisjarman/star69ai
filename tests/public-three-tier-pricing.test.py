@@ -54,7 +54,7 @@ assert "next renewal" in faq.lower()
 assert "mailto:support@star69ai.com?subject=Membership%20plan%20change" in pricing
 assert "mailto:support@star69ai.com?subject=Membership%20plan%20change" in fair
 assert "mailto:support@star69ai.com?subject=Membership%20plan%20change" in faq
-assert "plan changes are support-assisted" in (ROOT / "README.md").read_text(encoding="utf-8").lower()
+assert "customers can request plan changes through star69ai support" in (ROOT / "README.md").read_text(encoding="utf-8").lower()
 
 # Mission Control must explain all three plans and expose the plan-change entry point.
 portal = (ROOT / "client" / "index.html").read_text(encoding="utf-8")
@@ -62,9 +62,9 @@ assert all(name in portal for name in ("Starter", "Growth", "Scale"))
 assert "Manage subscription" in portal
 assert "downgrades take effect at your next renewal" in portal.lower()
 
-# Customer-controlled automatic recharge is opt-in and capped.
-assert "off by default" in terms.lower()
-assert "monthly spending cap" in terms.lower()
-assert "disable automatic recharge" in terms.lower()
+# Automatic recharge stays unavailable until the PayPal-only billing flow is ready.
+assert "automatic recharge is not currently available" in terms.lower()
+assert "cannot be enabled through the client portal" in terms.lower()
+assert "no automatic purchase or charge may be initiated" in terms.lower()
 
 print("PASS: Star69AI three-plan public pricing and Minute Vault website contract")

@@ -17,7 +17,7 @@ Sell the managed outcome: fewer unanswered calls, consistent intake, useful call
 4. **Review.** Check service fit, unsupported requirements, safety-sensitive workflows, integrations and likely plan fit.
 5. **Create demo.** Use approved facts only. Label simulations and unconnected integrations. A demo must not buy a number, start a subscription or activate production routing.
 6. **Test demo.** Run industry QA scenarios and critical safety tests. Record failures and corrections.
-7. **Present.** Explain what is configured, simulated and unconnected; plan costs, setup fee, included usage, overage and third-party costs.
+7. **Present.** Explain what is configured, simulated and unconnected; plan costs, setup fee, included usage, optional top-ups and third-party costs.
 8. **Obtain approval and order.** Keep demo acceptance, commercial order, recurring-payment authorization and overage authorization distinct and explicit.
 9. **Collect payment.** Verify with the payment provider and matching server-side record. A browser success screen alone is not proof.
 10. **Mission Briefing.** Confirm business knowledge, phone authority, routing, notifications, recording/transcription settings, retention, fallback and escalation.
@@ -94,12 +94,12 @@ Never estimate recovered revenue without customer-provided assumptions and an ex
 ## 6. Billing and partner operations
 
 - Use the accepted order and provider-confirmed transaction as the financial record.
-- Keep the $99 setup fee separate from subscription discounts and partner commission calculations.
+- Keep the one-time setup fee separate from subscription discounts and partner commission calculations; use the current price in `pricing.html` and the accepted order.
 - Calculate partner commission only from qualifying subscription amounts actually collected after customer discounts, under the approved tier and agreement. Exclude setup fees and uncollected amounts.
 - Do not mark commission paid until validation hold has passed, payout minimum is met and payout reference is recorded.
 - Reconcile Stripe invoices, PayPal transactions, customer records and partner ledger regularly.
 - Do not manually edit balances or ledger rows without an auditable correction procedure.
-- The 75% overage cap is a hard service limit. If billing authorization or payment status is uncertain, fail safely by limiting new calls.
+- Do not apply the retired 75% overage policy. Additional usage follows the current Minute Vault and 5,000-minute committed-balance rules; if billing authorization or payment status is uncertain, fail safely by limiting new calls.
 
 ## 7. Support and incident response
 

@@ -19,7 +19,7 @@ Three layers apply:
 - Client ranges: attempts 3–20; window 1–60 minutes; cooldown 1–120 minutes; maximum AI call duration 1–30 minutes.
 - Client APIs are tenant-scoped and validate values server-side. Admin GET/PUT routes are administrator-only; actor labels are stored with setting changes.
 - Retell inbound screening occurs before agent connection. Subscription and Flex paths cap max_call_duration_ms using the configured duration and any lower limit imposed by minute/balance reservations.
-- Existing 75% overage hard-stop and Minute Vault/plan checks remain in force.
+- The 5,000-minute committed-balance ceiling and current Minute Vault/plan checks remain in force.
 - Client settings cannot disable screening, bypass authorization, raise the overage ceiling or automatically create a permanent denylist.
 - Caller fingerprints are scoped to customer plus dialed business number and use HMAC keyed by the existing Retell API secret. Raw caller numbers are not written to Call Shield tables.
 - Retell call IDs are deduplicated. The original baseline allowed eight same-caller attempts in a fixed ten-minute burst window, rejected the ninth and later attempts for a 15-minute cooldown. Customer-configurable settings now control the bounded threshold/window/cooldown; do not assume the original defaults remain effective for every account.
@@ -44,7 +44,7 @@ Three layers apply:
 - Do not make Strict the default for every business; legitimate callers may retry because of anxiety, poor reception or missing information.
 - Before reducing attempts or extending cooldown, assess the risk of rejecting legitimate callers.
 - Treat maximum call duration as an upper bound, not guaranteed talk time.
-- Never use an override to bypass the 75% overage hard-stop, entitlements or provider safety controls.
+- Never use an override to bypass the balance ceiling, entitlements or provider safety controls.
 - Global bounds, HMAC strategy, retention, fail-open/fail-closed behavior and permanent-block policy require explicit product/security review and regression tests.
 
 ## Suspicious caller review and permanent blocks
@@ -86,9 +86,9 @@ The project handoff records the following remaining rollout tests. Do not mark c
 - [ ] Privacy-safe event history; no raw caller numbers.
 - [ ] Subscription call-duration cap.
 - [ ] Flex call-duration cap and wallet reservation behavior.
-- [ ] Existing 75% overage hard-stop remains effective.
+- [ ] The 5,000-minute committed-balance ceiling and fail-closed billing checks remain effective.
 - [ ] Retell inbound webhook routing verified for every production number in scope.
-- [ ] GitHub Pages client/admin assets verified after publication.
+- [ ] Cloudflare Pages client/admin assets verified after deployment.
 - [ ] Failure-path behavior and logs reviewed.
 
 ## Escalation

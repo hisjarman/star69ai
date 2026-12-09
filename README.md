@@ -24,7 +24,7 @@ This section overrides every older price, bundle, expiry rule or processor refer
 
 ## Current pricing implementation status
 
-The production offer has three managed monthly memberships: Starter $99/400 minutes, Growth $249/1,000 minutes and Scale $499/2,000 minutes, plus a one-time $69.69 setup fee collected with the first monthly payment in one secure checkout session after demo approval. Custom Minute Vault purchases cost $0.33 per base minute; a single purchase of 600+ minutes receives a 10% bonus. Monthly included minutes reset at renewal; purchased and bonus minutes never expire. A client's combined committed balance (purchased, included, reserved and pending minutes) may never exceed 5,000 minutes; 10% bonus minutes count toward this ceiling. Existing legacy customer agreements remain in force and must not be silently migrated. See project-context/PROJECT_HANDOFF.md for production release and verification status.
+The production offer has three managed monthly memberships: Starter $99/400 minutes, Growth $249/1,000 minutes and Scale $499/2,000 minutes, plus a one-time $69.69 proposed setup fee. PayPal-only checkout is currently unavailable; no payment is collected until the complete PayPal billing flow is verified. Custom Minute Vault purchases cost $0.33 per base minute; a single purchase of 600+ minutes receives a 10% bonus. Monthly included minutes reset at renewal; purchased and bonus minutes never expire. A client's combined committed balance (purchased, included, reserved and pending minutes) may never exceed 5,000 minutes; 10% bonus minutes count toward this ceiling. Existing legacy customer agreements remain in force and must not be silently migrated. See project-context/PROJECT_HANDOFF.md for production release and verification status.
 
 ## What Star69AI provides
 
@@ -52,11 +52,11 @@ The approved three-plan offer is:
 
 All three memberships intentionally provide approximately the same $0.25-per-minute economics. The higher plans give businesses with higher normal call volumes more predictable monthly capacity; they are not a high-volume surcharge. Monthly included minutes expire at renewal and do not roll over.
 
-New monthly members pay a one-time $69.69 managed setup fee with the first monthly membership payment in a single secure checkout session after demo approval. Custom one-time Minute Vault purchases cost $0.33 per base minute. A single purchase of 600 or more base minutes receives a 10% bonus. Purchased and bonus minutes never expire; monthly included minutes are consumed first. No automatic per-minute overage is charged. Automatic top-up is optional, off by default and requires explicit customer authorization and a monthly spending cap.
+The proposed one-time $69.69 managed setup fee and first monthly membership payment will be presented together if PayPal-only checkout becomes available after verification. Custom one-time Minute Vault purchases cost $0.33 per base minute. A single purchase of 600 or more base minutes receives a 10% bonus. Purchased and bonus minutes never expire; monthly included minutes are consumed first. No automatic per-minute overage is charged. Automatic top-up is unavailable until PayPal saved-payment authorization and billing are implemented and verified.
 
 Customers can request plan changes through Star69AI support as call volume changes. Upgrades take effect immediately after the customer confirms the prorated price difference, with the incremental included-minute allowance added for the current paid period. Downgrades take effect at the next renewal, leaving the current plan in place through the paid period. The customer billing portal handles payment methods, invoices and cancellation; plan changes are support-assisted until provider migration is complete.
 
-**Release status:** The three-plan Stripe/D1 catalog, combined first-payment checkout and Cloudflare production deployment are recorded in project-context/PROJECT_HANDOFF.md. No test charge should be created to simulate a first customer payment; end-to-end payment/webhook activation is verified with the first real customer transaction. Existing legacy customer agreements remain governed by their accepted terms and must not be silently migrated.
+**Release status:** The legacy Stripe/D1 integration remains for existing agreements. New Stripe checkout is blocked; PayPal-only checkout is not yet implemented. No test charge should be created to simulate a first customer payment; end-to-end payment/webhook activation is verified with the first real customer transaction. Existing legacy customer agreements remain governed by their accepted terms and must not be silently migrated.
 
 The AI Challenge is a learning game only and does not provide billing discounts or credits.
 
@@ -82,7 +82,7 @@ The public website is a static site published from the repository root through C
 | Cloudflare D1 | Stores application, customer, call, support and Trust Lab data |
 | Clerk | Customer and administrator authentication; authorization is also enforced server-side |
 | Voice AI provider | Configured voice agents, phone numbers, call events and call analysis |
-| Stripe | Subscription checkout, customer billing portal and webhook-driven subscription state |
+| Stripe | Legacy agreements, historical billing records and webhook reconciliation; new Stripe checkout is blocked |
 | Formspree | Receives the public demo/discovery form |
 | Resend | Sends branded transactional emails from the verified Star69AI domain |
 
@@ -123,14 +123,14 @@ Before onboarding paying customers, verify:
 - Clerk frontend keys and Worker issuer refer to the same production Clerk instance.
 - Worker secrets and allowed origins are configured in Cloudflare.
 - Admin access and customer-to-customer data isolation are enforced server-side.
-- Stripe products, price IDs, customer portal settings and signed webhooks are configured and tested.
+- Existing Stripe products, price IDs, customer portal settings and signed webhooks remain for legacy agreements; new Stripe checkout is blocked.
 - Voice-provider webhooks validate signatures, deduplicate events and associate calls with the correct customer.
 - D1 migrations required by the deployed Worker have been applied.
 - Recording consent, access, retention, deletion and applicable privacy obligations are addressed.
 - Automatic usage/overage billing is not enabled or advertised as automatic until the metering implementation is complete and tested.
 - The Formspree demo form is tested with a real submission and the request is received by the intended inbox.
 
-See [project context and handoff](project-context/PROJECT_HANDOFF.md) for the latest implementation notes and open work. The approved first-month promotions, prepaid prices, unit-economics assumptions and Stripe activation checklist are documented in [Promotion & Prepaid Unit Economics](docs/PROMOTION_AND_PREPAID_UNIT_ECONOMICS.md). All new pages and substantial edits must also follow [Star69AI Design, Readability & Content Standards](docs/STAR69AI_DESIGN_CONTENT_STANDARDS.md) and the [Official Star69AI Brand Language Guide](docs/STAR69AI_BRAND_LANGUAGE_GUIDE.md). The [Industry Agent Configuration & QA Playbooks](docs/INDUSTRY_AGENT_CONFIGURATION_PLAYBOOKS.md) define the reusable client setup, safety boundaries, test suite and launch approval gates. The five public legal documents share `legal.css` for consistent, high-contrast presentation.
+See [project context and handoff](project-context/PROJECT_HANDOFF.md) for the latest implementation notes and open work. The historical promotion, prepaid-price and Stripe activation records are documented in [Promotion & Prepaid Unit Economics](docs/PROMOTION_AND_PREPAID_UNIT_ECONOMICS.md). All new pages and substantial edits must also follow [Star69AI Design, Readability & Content Standards](docs/STAR69AI_DESIGN_CONTENT_STANDARDS.md) and the [Official Star69AI Brand Language Guide](docs/STAR69AI_BRAND_LANGUAGE_GUIDE.md). The [Industry Agent Configuration & QA Playbooks](docs/INDUSTRY_AGENT_CONFIGURATION_PLAYBOOKS.md) define the reusable client setup, safety boundaries, test suite and launch approval gates. The five public legal documents share `legal.css` for consistent, high-contrast presentation.
 
 ## Star69AI knowledge and learning system
 
@@ -153,5 +153,5 @@ This repository contains proprietary Star69AI software and original materials. S
 - Public applications: [Star69AI Partner Program](https://star69ai.com/partners/).
 - Partner self-service: [Partner Center](https://star69ai.com/partner-portal/).
 - Private administration: `/partners-admin.html`.
-- First-party referral tracking and commission accounting use Cloudflare Workers/D1 and Stripe; Systeme.io is not required.
+- First-party referral tracking and commission accounting use Cloudflare Workers/D1 and the recorded payment-provider metadata; Systeme.io is not required.
 - Partner applications, portal and referral/commission workflows have source-code and Worker implementations. Do not infer that a partner payment or payout workflow is production-ready from the presence of code or a portal. Verify the deployed Trust Lab Worker, D1 migrations, attribution on a provider-confirmed subscription payment, the applicable commission tier, validation hold and payout reference before marking a commission payable. Calculate commission from the actual qualifying subscription amount collected after customer discounts; exclude the separately invoiced setup fee and uncollected amounts. See the Founder Operations Playbook and Product Truth & Claims register.

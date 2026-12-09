@@ -1,7 +1,7 @@
 # Star69AI QA & Release Checklist
 
 **Audience:** Developers, operators and AI coding assistants.  
-**Review date:** 2026-11-18.
+**Review date:** 2026-12-08.
 
 ## A. Before changing code
 
@@ -66,14 +66,17 @@
 
 ## F. Billing, payments and partners
 
-- [ ] Stripe checkout and signed webhooks tested in test mode.
-- [ ] PayPal setup and prepaid payments verified against provider transaction records.
+- [ ] New billing uses PayPal only; no new Stripe checkout route can create a payment session.
+- [ ] PayPal vault consent, recurring memberships and renewal timing, signed webhooks, Minute Vault credits, reversals/refunds and retry/idempotency are tested in sandbox before enabling billing.
+- [ ] Existing Stripe agreements continue to reconcile and customers can manage/cancel them until an approved migration is completed.
+- [ ] Current payment-provider flow matches the latest project handoff and is verified against provider transaction records.
 - [ ] Customer entitlement matches paid order.
 - [ ] Discounts, dates, eligibility and exclusions enforced server-side.
 - [ ] Secret Mission coupon secret and Stripe coupon verified before reward is advertised.
-- [ ] Minute Vault matches 50% bank, FIFO use and cancellation rules.
-- [ ] 75% overage ceiling cannot be bypassed, including concurrent calls.
-- [ ] Overage authorization, invoice creation, payment failure and call-stop behavior tested.
+- [ ] Public pricing, provider catalog and server-side checkout amounts match `pricing.html`.
+- [ ] Included-minute renewal and purchased-batch expiry match current customer terms.
+- [ ] The 10% bonus threshold and 5,000-minute committed-balance ceiling cannot be bypassed, including concurrent reservations and pending purchases.
+- [ ] Automatic top-up is off unless explicitly authorized with a monthly cap; no automatic per-minute overage is charged.
 - [ ] Partner attribution persists through checkout and qualifying payment.
 - [ ] Commission uses actual collected eligible subscription amount after customer discount.
 - [ ] Setup fee and uncollected amounts excluded.

@@ -25,7 +25,7 @@ Turn real call intelligence into a proposed improvement to a customer-specific R
 ## Deployment
 1. Apply `cloudflare/migrations/20261118_agent_prompt_optimization.sql` to the production D1 database after the Receptionist Intelligence migration.
 2. Deploy the updated `cloudflare/platform-worker.js`.
-3. Publish `admin/index.html` and `admin/admin.js` to GitHub Pages.
+3. Verify the `admin/index.html` and `admin/admin.js` changes on Cloudflare Pages after publication.
 4. Sign in to the admin Command Center, open **Agents & numbers**, and use the **AI prompt optimization workbench**.
 5. Test on a non-critical agent before enabling the process for customer production agents.
 

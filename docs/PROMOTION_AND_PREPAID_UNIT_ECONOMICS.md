@@ -2,6 +2,8 @@
 
 Prepared 2026-11-14 for the approved offer structure. This is a planning model, not an accounting statement or a substitute for actual Retell/Stripe invoices.
 
+> **Historical pricing model.** Its plan prices, setup amount and promotion assumptions are superseded. Use [`pricing.html`](../pricing.html) for current public prices and the latest project handoff for implementation and release state. Do not use this model to quote customers or configure checkout.
+
 ## Assumptions
 
 - Published monthly plan prices: Starter $149 (300 minutes), Growth $249 (600 minutes), Pro $399 (1,000 minutes).

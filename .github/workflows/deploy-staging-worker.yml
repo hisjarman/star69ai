@@ -27,7 +27,7 @@ jobs:
           test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::Add CLOUDFLARE_ACCOUNT_ID to GitHub Actions secrets."; exit 1; }
       - name: Verify isolated D1 target and deployment safety flags
         run: |
-          grep -q 'database_id = "8d360443-2052-459c-b12c-62e5998ba51f"' wrangler.staging.toml
+          grep -q 'database_id = "cf4d4c73-9ca8-4db5-8374-0ad954be0e2b"' wrangler.staging.toml
           grep -q 'PAYPAL_MODE = "sandbox"' wrangler.staging.toml
           grep -q 'CUSTOMER_CONTROLLED_BILLING_LAUNCH_APPROVED = "false"' wrangler.staging.toml
           node --input-type=module --check < cloudflare/platform-worker.js

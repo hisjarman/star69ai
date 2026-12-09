@@ -31,12 +31,18 @@ function fail(e,origin,env){const m=e?.message||"request_failed",status=["legacy
 async function body(req,max=20000){const t=await req.text();if(t.length>max)throw Error("payload_too_large");try{return JSON.parse(t)}catch{throw Error("invalid_json")}}
 const SETUP_FEE_CENTS=6969;
 const MINUTE_VAULT_RATE_CENTS=33;
-const planInfo={beginner:{name:"Apollo",tier:"Launch",price:49,minutes:200,priceEnv:""},membership_99:{name:"Retired legacy membership",price:99,minutes:400,priceEnv:"STRIPE_PRICE_MEMBERSHIP_MONTHLY"},starter:{name:"Solaris",tier:"Growth",price:99,minutes:400,priceEnv:"STRIPE_PRICE_MEMBERSHIP_MONTHLY"},growth:{name:"Atlas",tier:"Scale",price:249,minutes:1000,priceEnv:"STRIPE_PRICE_MEMBERSHIP_GROWTH"},pro:{name:"Olympus",tier:"Enterprise",price:499,minutes:2000,priceEnv:"STRIPE_PRICE_MEMBERSHIP_SCALE"}};
 const MEMBERSHIP_CATALOG={
  membership_beginner:{planKey:"beginner",priceCents:4900,minutes:200,name:"Apollo",tier:"Launch"},
  membership_starter:{planKey:"starter",priceCents:9900,minutes:400,name:"Solaris",tier:"Growth"},
  membership_growth:{planKey:"growth",priceCents:24900,minutes:1000,name:"Atlas",tier:"Scale"},
  membership_scale:{planKey:"pro",priceCents:49900,minutes:2000,name:"Olympus",tier:"Enterprise"}
+};
+const planInfo={
+ beginner:{...MEMBERSHIP_CATALOG.membership_beginner,price:MEMBERSHIP_CATALOG.membership_beginner.priceCents/100,priceEnv:""},
+ starter:{...MEMBERSHIP_CATALOG.membership_starter,price:MEMBERSHIP_CATALOG.membership_starter.priceCents/100,priceEnv:""},
+ growth:{...MEMBERSHIP_CATALOG.membership_growth,price:MEMBERSHIP_CATALOG.membership_growth.priceCents/100,priceEnv:""},
+ pro:{...MEMBERSHIP_CATALOG.membership_scale,price:MEMBERSHIP_CATALOG.membership_scale.priceCents/100,priceEnv:""},
+ membership_99:{name:"Retired legacy membership",price:99,minutes:400,priceEnv:"STRIPE_PRICE_MEMBERSHIP_MONTHLY"}
 };
 function assertCanonicalMembershipCatalog(row){
  const expected=MEMBERSHIP_CATALOG[String(row?.catalog_key||"")];

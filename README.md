@@ -3,10 +3,10 @@
 This section overrides every older price, bundle, expiry rule or processor reference elsewhere in this README and the historical project handoff.
 
 - Setup: $69.69 one time.
-- Atlas: $49/month with 200 included minutes.
-- Apollo: $99/month with 400 included minutes.
-- Solaris: $249/month with 1,000 included minutes.
-- Olympus: $499/month with 2,000 included minutes.
+- Apollo · Launch: $49/month with 200 included minutes.
+- Solaris · Growth: $99/month with 400 included minutes.
+- Atlas · Scale: $249/month with 1,000 included minutes.
+- Olympus · Enterprise: $499/month with 2,000 included minutes.
 - Minute Vault: any whole-minute quantity at $0.33 per base minute; no fixed bundle sizes.
 - A single purchase of more than 600 base minutes receives 10% bonus minutes (exactly 600 earns no bonus).
 - Monthly included minutes reset at renewal and do not roll over. Purchased and bonus minutes never expire. Consume included minutes first.
@@ -25,7 +25,7 @@ This section overrides every older price, bundle, expiry rule or processor refer
 
 ## Current pricing implementation status
 
-The approved pricing model has four managed monthly memberships: Atlas $49/200 minutes, Apollo $99/400 minutes, Solaris $249/1,000 minutes and Olympus $499/2,000 minutes, plus a one-time $69.69 setup fee. The Minute Vault rate is $0.33 per base minute; the 10% bonus applies only to one-time purchases strictly greater than 600 base minutes (exactly 600 receives no bonus). PayPal is the only approved processor for new customer payments; checkout remains closed because the complete PayPal lifecycle is not implemented and verified. The active Codex continuation is PR #500 on `billing/paypal-only-completion-2026-12-09` (latest pricing correction commit `45150923751cf0bc0e2e710a05570eb28bfb9ef7`), building on the existing `avr-platform-api` Worker. It carries forward the provider-neutral billing ledger foundation, fail-closed public onboarding resume, Stripe new-billing guards and the canonical Minute Vault quote/cap helper. The authenticated customer-controlled checkout route now creates a PayPal Orders v2 approval for a one-time custom Minute Vault top-up when the customer already has an active customer-controlled membership; the authenticated capture route verifies the stored attempt, customer, intent, completed USD capture and exact amount before idempotent crediting. The client portal handles the PayPal return and asks the Worker to verify before showing credited minutes. Initial membership + setup-fee checkout remains fail-closed, public onboarding checkout remains HTTP 410, and no recurring subscription, vault-token lifecycle, webhook entitlement reconciliation, renewal, cancellation or refund lifecycle is complete. The customer billing launch gate remains closed. No production D1 migration or Worker deployment was performed by that PR. Custom Minute Vault purchases cost $0.33 per base minute; a single purchase of more than 600 base minutes receives a 10% bonus (exactly 600 earns no bonus). Monthly included minutes reset at renewal; purchased and bonus minutes never expire. A client's combined committed balance may never exceed 5,000 minutes. Existing legacy customer agreements remain in force and must not be silently migrated. See project-context/PROJECT_HANDOFF.md and docs/PAYPAL_VAULT_MIGRATION.md for the current implementation status and next task.
+The approved pricing model has four managed monthly memberships: Apollo Launch $49/200 minutes, Solaris Growth $99/400 minutes, Atlas Scale $249/1,000 minutes and Olympus Enterprise $499/2,000 minutes, plus a one-time $69.69 setup fee. The Minute Vault rate is $0.33 per base minute; the 10% bonus applies only to one-time purchases strictly greater than 600 base minutes (exactly 600 receives no bonus). PayPal is the only approved processor for new customer payments; checkout remains closed because the complete PayPal lifecycle is not implemented and verified. The active Codex continuation is PR #500 on `billing/paypal-only-completion-2026-12-09` (latest pricing correction commit `45150923751cf0bc0e2e710a05570eb28bfb9ef7`), building on the existing `avr-platform-api` Worker. It carries forward the provider-neutral billing ledger foundation, fail-closed public onboarding resume, Stripe new-billing guards and the canonical Minute Vault quote/cap helper. The authenticated customer-controlled checkout route now creates a PayPal Orders v2 approval for a one-time custom Minute Vault top-up when the customer already has an active customer-controlled membership; the authenticated capture route verifies the stored attempt, customer, intent, completed USD capture and exact amount before idempotent crediting. The client portal handles the PayPal return and asks the Worker to verify before showing credited minutes. Initial membership + setup-fee checkout remains fail-closed, public onboarding checkout remains HTTP 410, and no recurring subscription, vault-token lifecycle, webhook entitlement reconciliation, renewal, cancellation or refund lifecycle is complete. The customer billing launch gate remains closed. No production D1 migration or Worker deployment was performed by that PR. Custom Minute Vault purchases cost $0.33 per base minute; a single purchase of more than 600 base minutes receives a 10% bonus (exactly 600 earns no bonus). Monthly included minutes reset at renewal; purchased and bonus minutes never expire. A client's combined committed balance may never exceed 5,000 minutes. Existing legacy customer agreements remain in force and must not be silently migrated. See project-context/PROJECT_HANDOFF.md and docs/PAYPAL_VAULT_MIGRATION.md for the current implementation status and next task.
 
 ## What Star69AI provides
 
@@ -47,10 +47,10 @@ The approved four-plan offer is:
 
 | Membership | Monthly price | Included voice minutes | Approximate rate |
 |---|---:|---:|---:|
-| Atlas | $49 | 200 | $0.2450/minute |
-| Apollo | $99 | 400 | $0.2475/minute |
-| Solaris | $249 | 1,000 | $0.2490/minute |
-| Olympus | $499 | 2,000 | $0.2495/minute |
+| Apollo · Launch | $49 | 200 | $0.2450/minute |
+| Solaris · Growth | $99 | 400 | $0.2475/minute |
+| Atlas · Scale | $249 | 1,000 | $0.2490/minute |
+| Olympus · Enterprise | $499 | 2,000 | $0.2495/minute |
 
 All three memberships intentionally provide approximately the same $0.25-per-minute economics. The higher plans give businesses with higher normal call volumes more predictable monthly capacity; they are not a high-volume surcharge. Monthly included minutes expire at renewal and do not roll over.
 

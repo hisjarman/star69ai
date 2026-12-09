@@ -1,3 +1,16 @@
+# Isolated PayPal Sandbox staging — 2026-12-09 — Worker deployed
+
+- Deployed current `main` Worker source to the isolated Cloudflare Worker `avr-platform-api-staging` at `https://avr-platform-api-staging.hisjarman.workers.dev`.
+- Created fresh D1 database `star69ai-staging-paypal-20261209` (`cf4d4c73-9ca8-4db5-8374-0ad954be0e2b`) and loaded the 83-object staging schema snapshot. The prior `star69ai-staging` D1 database (`8d360443-2052-459c-b12c-62e5998ba51f`) was preserved; it contains six legacy catalog rows and was not modified.
+- Worker bindings are isolated: `STAR69AI_ENV=staging`, `PAYPAL_MODE=sandbox`, only the new staging D1 binding, allowed origin `https://star69ai-staging.pages.dev`; customer billing gates, Stripe checkout, and live Retell are disabled. No production credentials, production D1, or live payment bindings were copied.
+- Cloudflare confirms Worker deployment `8b82720c-f409-4141-814a-bbbffbbe6b5a`, active version `24acdbf5-46f0-4491-aa3c-e58f850ba817`, 100% traffic.
+- PayPal Sandbox secrets are not readable from the production Worker and have not been copied. Add `PAYPAL_SANDBOX_CLIENT_ID`, `PAYPAL_SANDBOX_CLIENT_SECRET`, and `PAYPAL_SANDBOX_WEBHOOK_ID` to the staging Worker only. Add isolated Clerk development issuer/secret and test publishable key before frontend auth testing. Do not copy production Clerk or PayPal Live credentials.
+- The Pages project `star69ai-staging` currently has preview deployments disabled (`preview_deployment_setting=none`) and no `staging` Git branch exists. Its latest deployment was skipped, not published. Configure the staging build command and isolated Clerk test environment before enabling the staging branch deployment.
+- The schema snapshot remains a compatibility schema with legacy Stripe-named columns/check constraints. No membership catalog rows were seeded, and no billing checkout was enabled. Replace/reconcile those schema constraints as part of PayPal recurring billing implementation before attempting payment lifecycle tests.
+- No production Worker, production D1, production Pages project, customer payment, phone number, Retell agent, or live routing was modified.
+
+---
+
 # CURRENT COMMERCIAL SOURCE OF TRUTH — 2026-12-09 — OVERRIDES ALL HISTORICAL NOTES BELOW
 
 **This section is authoritative. Every older price, plan name, bundle, expiry rule, processor direction, catalog mapping or payment instruction later in this handoff is historical only and must not be reused as a current requirement.**

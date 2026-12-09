@@ -12,7 +12,7 @@
 - Expiration: included monthly minutes reset at renewal and do not roll over. Purchased and bonus minutes **never expire**. Consume included minutes first, then purchased minutes.
 - Hard ceiling: **5,000 total committed minutes per customer**, counting included, purchased, bonus, reserved, disputed, pending-checkout and pending-auto-top-up minutes. Check capacity before payment; do not partially grant a monthly allowance if the full grant would breach the cap.
 - Payments: **PayPal only**. Stripe is not an approved processor or fallback for new customer payments. PayPal recurring subscriptions, verified webhook reconciliation, one-time captures, cancellation/refund handling and saved-payment authorization must all pass acceptance tests before customer checkout is enabled.
-- Production catalog update required: preserve the existing custom-minute catalog at $0.33 per base minute and add a Beginner membership catalog row at $49/month for 200 minutes. Do not restore fixed-size Minute Vault packages. The existing production catalog has not yet been migrated to add Beginner.
+- Production catalog update required: preserve the existing custom-minute catalog at $0.33 per base minute and add a Beginner membership catalog row at $49/month for 200 minutes. Migration file `cloudflare/migrations/20261209_beginner_membership_49_200.sql` has been added to the active PR branch; it has NOT been applied to production. Do not restore fixed-size Minute Vault packages.
 - Current pricing model version: `2026-12-09.1`. Update this section first whenever the founder explicitly changes pricing. Do not derive new pricing requirements from older notes below.
 
 # PayPal-only billing continuation — 2026-12-09 — ACTIVE WORK / NOT LAUNCH READY
@@ -26,6 +26,16 @@
 - Next engineering sequence: (1) inspect existing PayPal routes, onboarding state machine, D1 setup-payment tables and Clerk customer resolver; (2) implement authenticated PayPal order creation and return/capture reconciliation against server-side amount, currency, customer, purpose and status; (3) connect payment attempts to the provider-neutral ledger with idempotency; (4) implement recurring subscription approval and webhook lifecycle; (5) add renewal, cancellation, refund/reversal and minute-credit handling; (6) add mocked/signature-fixture tests for replay, mismatched customer/amount, duplicate capture, failures and cap boundaries; (7) run CI/CodeQL and document what remains unverified. Production migration/deployment requires separate evidence and approval gates.
 - Continuity rule: every development session must begin by reading this handoff, `README.md`, the design/content standards for website work, and the current PayPal migration guide; then inspect `main`, the active PR/branch, changed files and CI before editing. Every meaningful implementation session must update this handoff, README status pointer and PayPal migration guide with exact branch/commit, files, tests, deployment state and the next concrete task. Never mark source code as deployed or end-to-end verified without evidence.
 
+
+## Founder pricing correction — 2026-12-09 — branch implementation, not deployed
+
+- Founder corrected the Minute Vault price: any whole-minute quantity costs **$0.33 per base minute**. There are no fixed-size bundles. The 100/300/600-minute examples are $33/$99/$198 before any bonus.
+- Bonus threshold is strictly **more than 600 base minutes**; exactly 600 receives no bonus. A qualifying single purchase receives 10% bonus minutes, rounded down to a whole minute. The Worker canonical quote helper and all Worker bonus paths now use the strict `>600` threshold.
+- Added Beginner membership at **$49/month for 200 included minutes**. Existing plans remain Starter $99/400, Growth $249/1,000 and Scale $499/2,000. All new memberships retain the one-time $69.69 setup fee.
+- Updated public pricing page, client billing guide, README source of truth, Worker plan mapping and membership catalog validation. Added migration `cloudflare/migrations/20261209_beginner_membership_49_200.sql` with a PayPal-only catalog row and no Stripe product/price IDs.
+- Updated quote boundary and pricing regression tests, including exactly 600 vs 601 minutes. These tests have been edited but have **not yet been executed** in this session. Latest branch commit before this handoff update: `10625e215e4372e84db1bd8609e0982dafa10233`.
+- GitHub PR #500 remains open. The latest commit had no associated Actions runs and no combined commit statuses when checked. No merge, production D1 migration, Worker/Pages deployment, live PayPal action or customer mutation was performed.
+- Remaining implementation before launch: execute and fix all affected regression tests; complete PayPal recurring membership signup and webhook lifecycle; verify the Beginner catalog migration in an isolated/test D1 and PayPal Sandbox; then update the full acceptance checklist. Keep billing closed until all lifecycle tests pass.
 
 ## Critical route audit — 2026-12-09
 

@@ -70,29 +70,29 @@ assert "included-expired-release:" in release_fn
 assert "included-settlement-expiry:" in settle_fn
 assert "includedNextGrantAt" in worker and "includedNextResetAt" not in worker
 
-# Customer-facing copy distinguishes the expiring membership allowance from
-# purchased Minute Vault credits, which expire 12 months after successful purchase.
+# Customer-facing copy distinguishes monthly included minutes from purchased credits,
+# which never expire under the December 8, 2026 approved model.
 for text in (pricing, portal, terms, checkout_html, get_started, fair_pricing):
     assert "unused included minutes carry forward" not in text.lower()
     assert "unused included minutes expire" in text.lower()
-assert "purchased minute vault credits expire 12 months after purchase" in pricing.lower()
-assert "purchased minute vault credits expire 12 months after purchase" in checkout_html.lower()
-assert "purchased minute vault credits expire 12 months after purchase" in portal.lower()
-assert "purchased minutes" in terms.lower() and "expire 12 months after the successful purchase timestamp" in terms.lower()
+assert "purchased and bonus minutes never expire" in pricing.lower()
+assert "purchased and bonus minutes never expire" in checkout_html.lower()
+assert "purchased minute vault minutes never expire" in portal.lower()
+assert "purchased minutes" in terms.lower() and "never expire" in terms.lower()
 assert "100 minutes" in pricing and "$39" in pricing and "$0.39 per minute" in pricing
 assert "including after membership cancellation" in pricing.lower()
 assert "async function expireCustomerControlledBundles" in worker
 assert "minute_bundle_reservations" in worker
 assert "minute_bundle_reservation_allocation_missing" in worker
-assert "addTwelveMonthsIso" in worker
+assert "addTwelveMonthsIso" not in worker
 assert "ORDER BY expires_at,purchased_at,created_at" in worker
 assert "await expireCustomerControlledBundles(env,customerId);" in worker
 assert "includedNextGrantAt" in portal_js
 assert "unused included minutes expire" in portal.lower()
 assert "unused included minutes expire" in terms.lower()
-assert "100/$39" in checkout_html and "300/$117" in checkout_html and "600/$234" in checkout_html
-assert "100 minutes $39" in get_started and "300 minutes $117" in get_started and "600 minutes $234" in get_started
-assert "100 minutes" in fair_pricing and "$39" in fair_pricing and "300 minutes" in fair_pricing and "$117" in fair_pricing and "600 minutes" in fair_pricing and "$234" in fair_pricing
+assert "100/$39" not in checkout_html and "300/$117" not in checkout_html and "600/$234" not in checkout_html
+assert "100 minutes $39" not in get_started and "300 minutes $117" not in get_started and "600 minutes $234" not in get_started
+assert "100 minutes" not in fair_pricing and "300 minutes" not in fair_pricing and "600 minutes" not in fair_pricing
 assert "tax" not in pricing.lower() and "tax" not in fair_pricing.lower()
 
-print("Minute Vault 12-month purchased-credit expiry and Call Shield fail-closed contract checks passed.")
+print("Minute Vault permanent purchased-credit balance and Call Shield fail-closed contract checks passed.")

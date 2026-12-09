@@ -165,3 +165,9 @@ This repository contains proprietary Star69AI software and original materials. S
 - Private administration: `/partners-admin.html`.
 - First-party referral tracking and commission accounting use Cloudflare Workers/D1 and the recorded payment-provider metadata; Systeme.io is not required.
 - Partner applications, portal and referral/commission workflows have source-code and Worker implementations. Do not infer that a partner payment or payout workflow is production-ready from the presence of code or a portal. Verify the deployed Trust Lab Worker, D1 migrations, attribution on a provider-confirmed subscription payment, the applicable commission tier, validation hold and payout reference before marking a commission payable. Calculate commission from the actual qualifying subscription amount collected after customer discounts; exclude the separately invoiced setup fee and uncollected amounts. See the Founder Operations Playbook and Product Truth & Claims register.
+
+
+## Public pricing page readability refit — 2026-12-09
+
+- Added `pricing-readability.css` and loaded it on the homepage, pricing page, Get Started, Fair Pricing and FAQ pages. The main four-plan pricing grid now uses two balanced columns on desktop/tablet and a single column on narrow mobile screens; cards share consistent spacing, clear price hierarchy, readable feature copy and full-width CTAs. Text sizing/line-height and form-control sizing are improved within these public decision pages.
+- No plan prices, included minutes, setup fee, Minute Vault rules, checkout links, payment behavior, forms, navigation, SEO metadata or billing gates were changed. This is source-only work on `billing/paypal-only-completion-2026-12-09`; not merged or deployed. Browser visual checks at 360/768/1280 and CI remain to be completed.

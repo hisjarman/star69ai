@@ -4,7 +4,7 @@ on:
   pull_request:
     paths:
       - "cloudflare/platform-worker.js"
-      - "tests/paypal-billing-hardening.test.mjs"
+      - "tests/paypal-billing-hardening.test.mjs"\n      - "tests/test_paypal_billing_cap.py"\n      - "cloudflare/migrations/20261208_customer_minute_balance_cap_5000.sql"
       - ".github/workflows/paypal-billing-hardening.yml"
 
 permissions:

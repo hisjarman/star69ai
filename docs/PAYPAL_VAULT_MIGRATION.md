@@ -46,11 +46,11 @@ No production D1 migration, live transaction, charge, refund, subscription or to
 ## Critical route audit — 2026-12-09
 
 - Public onboarding checkout endpoints remain retired (HTTP 410); the public journey cannot yet collect the initial setup fee plus first monthly membership payment.
-- Authenticated customer-controlled checkout is reachable for an existing active customer-controlled membership purchasing a one-time custom Minute Vault top-up. The Worker creates a PayPal Orders v2 approval and stores a customer-bound payment attempt and checkout intent.
-- The client portal return handler calls the authenticated capture route. The Worker re-reads the order from PayPal and verifies customer, intent, completed capture, USD currency and exact amount before idempotent ledger credit. This source wiring is not evidence of a real Sandbox end-to-end test.
+- The Worker contains PayPal Orders/capture source code for an existing-member Minute Vault top-up, but `createCustomerControlledCheckout()` starts with an unconditional `rejectNewStripeBilling()` guard and a customer-controlled billing feature gate. No customer checkout route is currently reachable and no order is created; this is not a usable purchase flow.
+- The client portal contains a PayPal return handler and the Worker contains authenticated capture code that checks customer, intent, completed capture, USD and exact amount before credit. Those handlers are currently unreachable from checkout; no real Sandbox end-to-end test is claimed.
 - Initial membership checkout remains fail-closed; the dormant Stripe onboarding helper must not be re-enabled. Legacy Stripe checkout/add-on paths remain blocked.
 - The PayPal webhook verifies signatures and de-duplicates event IDs only. It does not reconcile entitlements, membership activation, renewals, refunds, reversals or minutes.
-- **Conclusion:** the branch has a reachable existing-member top-up foundation, not a full PayPal migration. Remaining blockers are initial membership + $69.69 setup checkout, recurring PayPal Subscriptions, secure vault consent/token handling, webhook lifecycle reconciliation and complete Sandbox tests. Keep all production launch gates closed.
+- **Conclusion:** the branch has guarded PayPal top-up source code, not a reachable purchase flow or a full PayPal migration. Remaining blockers are initial membership + $69.69 setup checkout, recurring PayPal Subscriptions, secure vault consent/token handling, webhook lifecycle reconciliation and complete Sandbox tests. Keep all production launch gates closed.
 
 
 ## 2026-12-09 billing hardening pass

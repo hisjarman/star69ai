@@ -2,12 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import {
-  planInfo, SETUP_FEE_CENTS, MINUTE_VAULT_RATE_CENTS, MEMBERSHIP_CATALOG,
+  BILLING_CATALOG, planInfo, SETUP_FEE_CENTS, MINUTE_VAULT_RATE_CENTS, MEMBERSHIP_CATALOG,
   assertCanonicalMembershipCatalog, quoteMinuteVaultPurchase, paypalConfig, paypalAccessToken, paypalWebhook
 } from "../cloudflare/platform-worker.js";
 
 test("four published memberships and setup fee match the server catalog", () => {
-  assert.equal(SETUP_FEE_CENTS, 6969);
+  assert.equal(SETUP_FEE_CENTS, 6969);\n  assert.equal(BILLING_CATALOG.minuteVault.rateCents, 33);\n  assert.equal(BILLING_CATALOG.minuteVault.bonusMinimumBaseMinutes, 600);\n  assert.equal(BILLING_CATALOG.minuteVault.bonusRate, 0.10);
   assert.deepEqual(
     Object.fromEntries(Object.entries(MEMBERSHIP_CATALOG).map(([key, v]) => [key, [v.name, v.priceCents, v.minutes]])),
     {

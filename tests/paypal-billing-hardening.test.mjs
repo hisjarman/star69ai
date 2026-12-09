@@ -7,7 +7,10 @@ import {
 } from "../cloudflare/platform-worker.js";
 
 test("four published memberships and setup fee match the server catalog", () => {
-  assert.equal(SETUP_FEE_CENTS, 6969);\n  assert.equal(BILLING_CATALOG.minuteVault.rateCents, 33);\n  assert.equal(BILLING_CATALOG.minuteVault.bonusMinimumBaseMinutes, 600);\n  assert.equal(BILLING_CATALOG.minuteVault.bonusRate, 0.10);
+  assert.equal(SETUP_FEE_CENTS, 6969);
+  assert.equal(BILLING_CATALOG.minuteVault.rateCents, 33);
+  assert.equal(BILLING_CATALOG.minuteVault.bonusMinimumBaseMinutes, 600);
+  assert.equal(BILLING_CATALOG.minuteVault.bonusRate, 0.10);
   assert.deepEqual(
     Object.fromEntries(Object.entries(MEMBERSHIP_CATALOG).map(([key, v]) => [key, [v.name, v.priceCents, v.minutes]])),
     {

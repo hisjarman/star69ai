@@ -642,7 +642,7 @@ async function captureCustomerSetupFeeOrder(env,customer,payment,orderId){
   const current=await env.DB.prepare("SELECT status FROM avr_customer_setup_fee_payments WHERE payment_id=?").bind(payment.payment_id).first();
   if(current?.status!=="paid")throw Error("setup_fee_payment_state_conflict");
  }
- await env.DB.prepare("INSERT OR IGNORE INTO avr_setup_invoices(id,customer_id,base_amount_cents,discount_amount_cents,amount_due_cents,discount_reason,status,created_by,created_at,updated_at,sent_at,paid_at,admin_note) VALUES(?,?,?,?,?,?,'paid','customer_billing',?,?,?,?,?)").bind(payment.payment_id,customer.id,6969,0,6969,"none",now,now,now,now,"PayPal order "+orderId+"; capture "+String(capture.id||"")).run();
+ await env.DB.prepare("INSERT OR IGNORE INTO avr_setup_invoices(id,customer_id,base_amount_cents,discount_amount_cents,amount_due_cents,discount_reason,status,created_by,created_at,updated_at,sent_at,paid_at,admin_note) VALUES(?,?,?,?,?,?,'paid','customer_billing',?,?,?,?,?)") .bind(payment.payment_id,customer.id,SETUP_FEE_CENTS,0,SETUP_FEE_CENTS,"none",now,now,now,now,"PayPal order "+orderId+"; capture "+String(capture.id||"")).run();
  await env.DB.prepare("UPDATE avr_customers SET setup_fee_paid=1,updated_at=? WHERE id=?").bind(now,customer.id).run();
  return {captured:true,setupFeePaid:true};
 }

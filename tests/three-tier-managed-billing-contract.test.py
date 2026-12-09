@@ -3,6 +3,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 worker = (ROOT / "cloudflare/platform-worker.js").read_text(encoding="utf-8")
 migration = (ROOT / "cloudflare/migrations/20261207_three_plan_deferred_go_live_billing.sql").read_text(encoding="utf-8")
+beginner_migration = (ROOT / "cloudflare/migrations/20261209_beginner_membership_49_200.sql").read_text(encoding="utf-8")
 plan_change_migration = (ROOT / "cloudflare/migrations/20261207_membership_plan_change_catalog.sql").read_text(encoding="utf-8")
 pricing = (ROOT / "pricing.html").read_text(encoding="utf-8")
 portal = (ROOT / "client/index.html").read_text(encoding="utf-8")
@@ -11,6 +12,9 @@ admin = (ROOT / "admin/admin.js").read_text(encoding="utf-8")
 admin_html = (ROOT / "admin/index.html").read_text(encoding="utf-8")
 
 # Public four-plan offer and legacy Stripe catalog amounts; Beginner is PayPal-only.
+assert "membership_beginner" in beginner_migration and "4900" in beginner_migration and "200" in beginner_migration
+assert "stripe_product_id=NULL" in beginner_migration and "stripe_price_id=NULL" in beginner_migration
+assert '"payment_provider":"paypal"' in beginner_migration
 for expected in ['Beginner', '$49', '200', 'Starter', '$99', '400', 'Growth', '$249', '1,000', 'Scale', '$499', '2,000', '$0.33']:
     assert expected.lower() in pricing.lower(), f"Public pricing missing {expected}"
 for key, amount, minutes in [

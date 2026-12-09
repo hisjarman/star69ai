@@ -20,8 +20,6 @@ SET display_name='Custom Minute Top-Up',
     minutes_granted=1,
     status='active',
     is_public=1,
-    stripe_product_id=NULL,
-    stripe_price_id=NULL,
     metadata_json='{"pricing_model_version":"2026-12-08.1","source_of_truth":"2026-12-08 founder-approved pricing","purchase_type":"one_time","price_per_minute_cents":33,"bonus_percent":10,"bonus_threshold_minutes":600,"expiry":"never","custom_quantity":true,"maximum_customer_balance_minutes":5000,"enforce_capacity_before_capture":true}',
     updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')
 WHERE catalog_key='custom_minutes' AND item_type='minute_bundle';

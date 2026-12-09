@@ -1,3 +1,14 @@
+# Staging Pages deployment and credential gate — 2026-12-09
+
+- Cloudflare Pages project `star69ai-staging` is now configured with build command `node scripts/build-staging-site.mjs`, output `dist`, preview branch allowlist `staging`, and production deployments disabled. Preview builds use only `https://avr-platform-api-staging.hisjarman.workers.dev` for the API.
+- Created Git branch `staging` from the current merged main commit `8fe214c9627e4d3a1c04e07c7ff10a364299eeef`; Pages received preview deployment `2e348ec2-e52b-4864-872d-630103c55ce0` and correctly blocked publication at the build guard because `STAGING_CLERK_FRONTEND_API` is not configured. No unisolated frontend was published.
+- Copied the non-secret Sandbox PayPal Client ID and Sandbox Webhook ID from the production Worker's Sandbox bindings to `avr-platform-api-staging`. The Sandbox Client Secret cannot be read back from Cloudflare and must be entered directly as a Worker secret. No PayPal Live credentials were copied.
+- Remaining credentials to add directly in Cloudflare: Worker secrets `PAYPAL_SANDBOX_CLIENT_SECRET`, `CLERK_SECRET_KEY`; Worker plain-text variable `CLERK_ISSUER` set to the Clerk development issuer host; Pages Preview variables `STAGING_CLERK_FRONTEND_API` (the isolated Clerk `*.clerk.accounts.dev` frontend host) and `STAGING_CLERK_PUBLISHABLE_KEY` (`pk_test_...`). Do not use production Clerk credentials.
+- After those values are configured, retry the staging Pages build and test Clerk sign-in, PayPal Sandbox OAuth, webhook signature verification, and tenant isolation. Membership checkout remains disabled because recurring PayPal subscription lifecycle implementation and schema reconciliation are not yet complete.
+- Staging D1 `star69ai-staging-paypal-20261209` is isolated and has 83 schema objects loaded. It is a compatibility snapshot containing legacy Stripe-named columns/check constraints; do not treat it as the final PayPal-native billing schema or seed active catalog rows until that migration is completed.
+
+---
+
 # Isolated PayPal Sandbox staging — 2026-12-09 — Worker deployed
 
 - Deployed current `main` Worker source to the isolated Cloudflare Worker `avr-platform-api-staging` at `https://avr-platform-api-staging.hisjarman.workers.dev`.

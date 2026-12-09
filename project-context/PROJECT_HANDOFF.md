@@ -26,6 +26,16 @@
 - Next engineering sequence: (1) inspect existing PayPal routes, onboarding state machine, D1 setup-payment tables and Clerk customer resolver; (2) implement authenticated PayPal order creation and return/capture reconciliation against server-side amount, currency, customer, purpose and status; (3) connect payment attempts to the provider-neutral ledger with idempotency; (4) implement recurring subscription approval and webhook lifecycle; (5) add renewal, cancellation, refund/reversal and minute-credit handling; (6) add mocked/signature-fixture tests for replay, mismatched customer/amount, duplicate capture, failures and cap boundaries; (7) run CI/CodeQL and document what remains unverified. Production migration/deployment requires separate evidence and approval gates.
 - Continuity rule: every development session must begin by reading this handoff, `README.md`, the design/content standards for website work, and the current PayPal migration guide; then inspect `main`, the active PR/branch, changed files and CI before editing. Every meaningful implementation session must update this handoff, README status pointer and PayPal migration guide with exact branch/commit, files, tests, deployment state and the next concrete task. Never mark source code as deployed or end-to-end verified without evidence.
 
+
+## Critical route audit — 2026-12-09
+
+- The current public route table explicitly returns HTTP 410 for `POST /api/public/checkout/start`, `POST /api/public/checkout/capture`, `POST /api/public/checkout/resume` and `GET /api/public/checkout/status`. Therefore the public checkout journey is intentionally unavailable.
+- The source contains `startPublicCheckout`, `createPublicPaypalOrder` and `capturePublicSetup` helper functions, but a repository-wide source scan found definitions only and no active route call sites. They are not a functioning PayPal checkout flow.
+- The dormant `startPublicCheckout` helper still requires Stripe credentials, reads and verifies a Stripe catalog price, assigns `paymentProvider="stripe"`, and writes Stripe as the onboarding payment provider. It must not simply be re-enabled or reused as-is.
+- Authenticated customer-controlled checkout and add-on routes call code guarded by `rejectNewStripeBilling()`; that guard correctly blocks new Stripe billing but there is no corresponding PayPal replacement route yet.
+- The PayPal webhook currently verifies the PayPal signature and records event IDs only. It deliberately does not reconcile orders, captures, subscriptions, invoices, memberships or minute credits.
+- **Conclusion:** PR #500 is a useful foundation, not a completed billing migration. The next implementation must add reachable PayPal-specific routes and wire the customer UI to them, using Clerk-derived customer identity for dashboard purchases and the existing signed onboarding token for public onboarding. All provider-returned amounts, currencies, order/capture IDs, customer references, purposes and final statuses must be reconciled server-side before any entitlement change. Keep all production launch gates closed.
+
 ---
 
 # AI assistant acceptance audit — 2026-12-08 — MERGED / PRODUCTION DEPLOYED

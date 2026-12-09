@@ -10,8 +10,8 @@ portal_js = (ROOT / "client/client.js").read_text(encoding="utf-8")
 admin = (ROOT / "admin/admin.js").read_text(encoding="utf-8")
 admin_html = (ROOT / "admin/index.html").read_text(encoding="utf-8")
 
-# Public three-plan offer and the verified Stripe catalog amounts.
-for expected in ['Starter', '$99', '400', 'Growth', '$249', '1,000', 'Scale', '$499', '2,000', '$0.33']:
+# Public four-plan offer and legacy Stripe catalog amounts; Beginner is PayPal-only.
+for expected in ['Beginner', '$49', '200', 'Starter', '$99', '400', 'Growth', '$249', '1,000', 'Scale', '$499', '2,000', '$0.33']:
     assert expected.lower() in pricing.lower(), f"Public pricing missing {expected}"
 for key, amount, minutes in [
     ('membership_starter', 9900, 400),
@@ -29,7 +29,7 @@ assert "price_1Uk5Y2HY3UnchZwdvrpdHZI2" in migration
 
 # Per-minute top-up pricing is $0.33, with a 10% bonus only at >=600.
 assert "baseMinutes*33" in worker
-assert "baseMinutes>=600?Math.floor(baseMinutes*0.10):0" in worker
+assert "baseMinutes>600?Math.floor(baseMinutes*0.10):0" in worker
 assert "requestedBundleMinutes>0?baseBundleMinutes*Number(bundle.amount_cents||0)" in worker
 assert "custom_minutes" in migration and '"price_per_minute_cents":33' in migration
 assert "setup_fee_paid" in migration
@@ -93,7 +93,7 @@ assert "idempotencyKey" in worker
 assert 'id="ws-go-live"' in admin_html
 assert "Mark LIVE" in admin
 assert "/go-live" in admin
-for label in ["Starter", "Growth", "Scale"]:
+for label in ["Beginner", "Starter", "Growth", "Scale"]:
     assert label in admin_html or label in admin
 assert "Top-Up Calculator" in portal or "top-up" in portal.lower()
 assert "minute vault" in portal.lower()

@@ -262,11 +262,12 @@ async function grantCustomerControlledIncludedAllowance(env,profile){
  while(addUtcMonthsClamped(anchorDate,monthIndex+1).getTime()<=now)monthIndex++;
  if(monthIndex<0||monthIndex>=termMonths)return null;
  const canonical=MEMBERSHIP_CATALOG[String(profile.membership_key||"")];
- if(!canonical)throw Error("membership_catalog_item_not_supported");
  const catalog=await env.DB.prepare("SELECT * FROM avr_billing_catalog WHERE catalog_key=? AND item_type='membership' LIMIT 1").bind(profile.membership_key).first();
  if(!catalog)throw Error("membership_catalog_item_missing");
- assertCanonicalMembershipCatalog(catalog);
- const minutes=canonical.minutes;
+ let minutes;
+ if(canonical){assertCanonicalMembershipCatalog(catalog);minutes=canonical.minutes;}
+ else if(/^membership_prepaid_(6|12)$/.test(String(profile.membership_key||""))){minutes=Math.max(0,Math.floor(Number(catalog.minutes_granted||0)));}
+ else throw Error("membership_catalog_item_not_supported");
  if(!minutes||profile.account_lifecycle_status!=="live"||profile.service_status!=="active"||!["active","trialing"].includes(profile.membership_status))return null;
  let currentGrant=null;
  for(let index=0;index<=monthIndex;index++){
@@ -332,7 +333,7 @@ async function customerMinuteCapacity(env,customerId,additionalMinutes=0,knownBa
   env.DB.prepare("SELECT price_snapshot_json FROM avr_billing_checkout_intents WHERE customer_id=? AND status='pending' AND (expires_at IS NULL OR expires_at>?)").bind(customerId,now).all(),
   env.DB.prepare("SELECT COALESCE(SUM(total_minutes),0) AS minutes FROM avr_customer_auto_topup_attempts WHERE customer_id=? AND status IN ('pending','processing','requires_action')").bind(customerId).first()
  ]);
- const planMinutes=planRow?assertCanonicalMembershipCatalog(planRow).minutes:0;
+ const planMinutes=planRow?(MEMBERSHIP_CATALOG[String(planRow.catalog_key||"")]?assertCanonicalMembershipCatalog(planRow).minutes:/^membership_prepaid_(6|12)$/.test(String(planRow.catalog_key||""))?Math.max(0,Number(planRow.minutes_granted||0)):(()=>{throw Error("membership_catalog_item_not_supported")})()):0;
  let pendingBundleMinutes=0,pendingMembershipMinutes=0;
  for(const row of pendingRows.results||[]){
   let snapshot;try{snapshot=JSON.parse(row.price_snapshot_json||"{}")}catch{throw Error("pending_billing_snapshot_invalid")}

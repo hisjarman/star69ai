@@ -456,7 +456,7 @@ async function settleCustomerControlledCall(env,customerId,callId,durationMs,pro
  const statements=[env.DB.prepare("UPDATE avr_minute_reservations SET status='settled',settled_seconds=?,provider_event_id=?,updated_at=? WHERE call_id=? AND status='reserved'").bind(charged,providerEventId||null,now,callId)];
  if(includedReserved>0)statements.push(env.DB.prepare("UPDATE avr_included_minute_periods SET available_seconds=CASE WHEN status='active' AND ends_at>? THEN available_seconds+? ELSE available_seconds END,reserved_seconds=MAX(0,reserved_seconds-?),consumed_seconds=consumed_seconds+?,updated_at=? WHERE period_id=? AND changes()=1").bind(now,releaseIncluded,includedReserved,chargedIncluded,now,reservation.included_period_id));
  for(const a of allocations){
-  const seconds=Math.max(0,Number(a.reserved_seconds||0)),charge=Math.min(seconds,chargedRemaining),release=seconds-charge,valid=String(a.expires_at||"")>now;
+  const seconds=Math.max(0,Number(a.reserved_seconds||0)),charge=Math.min(seconds,chargedRemaining),release=seconds-charge,valid=!a.expires_at||String(a.expires_at)>now;
   chargedRemaining-=charge;if(valid)restoredBundle+=release;
   statements.push(env.DB.prepare("UPDATE avr_minute_bundle_purchases SET reserved_seconds=MAX(0,reserved_seconds-?),consumed_seconds=consumed_seconds+?,available_seconds=available_seconds+?,expired_seconds=expired_seconds+?,updated_at=? WHERE purchase_id=? AND reserved_seconds>=? AND changes()=1").bind(seconds,charge,valid?release:0,valid?0:release,now,a.purchase_id,seconds));
   statements.push(env.DB.prepare("UPDATE avr_minute_bundle_reservations SET status='settled',updated_at=? WHERE call_id=? AND purchase_id=? AND status='reserved' AND changes()=1").bind(now,callId,a.purchase_id));

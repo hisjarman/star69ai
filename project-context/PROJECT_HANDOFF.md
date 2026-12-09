@@ -3,16 +3,16 @@
 **This section is authoritative. Every older price, bundle, expiry rule, processor direction, catalog mapping or payment instruction later in this handoff is historical only and must not be reused as a current requirement.**
 
 - One-time setup fee: **$69.69**, charged once per new customer.
-- Atlas: **$49/month**, 200 included minutes per monthly billing period.
-- Apollo: **$99/month**, 400 included minutes per monthly billing period.
-- Solaris: **$249/month**, 1,000 included minutes per monthly billing period.
-- Olympus: **$499/month**, 2,000 included minutes per monthly billing period.
+- Apollo · Launch: **$49/month**, 200 included minutes per monthly billing period.
+- Solaris · Growth: **$99/month**, 400 included minutes per monthly billing period.
+- Atlas · Scale: **$249/month**, 1,000 included minutes per monthly billing period.
+- Olympus · Enterprise: **$499/month**, 2,000 included minutes per monthly billing period.
 - Minute Vault purchases: **any positive whole-minute quantity**, priced at **$0.33 per base minute**. There are no fixed 100-, 300-, 600- or other minute packages.
 - Bonus: one purchase of **more than 600 base minutes** earns **10% additional minutes**. Exactly 600 base minutes does not qualify. Bonus minutes count toward the cap.
 - Expiration: included monthly minutes reset at renewal and do not roll over. Purchased and bonus minutes **never expire**. Consume included minutes first, then purchased minutes.
 - Hard ceiling: **5,000 total committed minutes per customer**, counting included, purchased, bonus, reserved, disputed, pending-checkout and pending-auto-top-up minutes. Check capacity before payment; do not partially grant a monthly allowance if the full grant would breach the cap.
 - Payments: **PayPal only**. Stripe is not an approved processor or fallback for new customer payments. PayPal recurring subscriptions, verified webhook reconciliation, one-time captures, cancellation/refund handling and saved-payment authorization must all pass acceptance tests before customer checkout is enabled.
-- Production catalog update required: preserve the existing custom-minute catalog at $0.33 per base minute and add the Atlas membership catalog row at $49/month for 200 minutes. Migration file `cloudflare/migrations/20261209_beginner_membership_49_200.sql` has been added to the active PR branch; it has NOT been applied to production. Do not restore fixed-size Minute Vault packages.
+- Production catalog update required: preserve the existing custom-minute catalog at $0.33 per base minute and add the Apollo Launch membership catalog row at $49/month for 200 minutes. Migration file `cloudflare/migrations/20261209_beginner_membership_49_200.sql` has been added to the active PR branch; it has NOT been applied to production. Do not restore fixed-size Minute Vault packages.
 - Current pricing model version: `2026-12-09.1`. Update this section first whenever the founder explicitly changes pricing. Do not derive new pricing requirements from older notes below.
 
 # PayPal-only billing continuation — 2026-12-09 — ACTIVE WORK / NOT LAUNCH READY
@@ -31,11 +31,11 @@
 
 - Founder corrected the Minute Vault price: any whole-minute quantity costs **$0.33 per base minute**. There are no fixed-size bundles. The 100/300/600-minute examples are $33/$99/$198 before any bonus.
 - Bonus threshold is strictly **more than 600 base minutes**; exactly 600 receives no bonus. A qualifying single purchase receives 10% bonus minutes, rounded down to a whole minute. The Worker canonical quote helper and all Worker bonus paths now use the strict `>600` threshold.
-- Added Atlas membership at **$49/month for 200 included minutes**. Existing plans are now named Apollo $99/400, Solaris $249/1,000 and Olympus $499/2,000. All new memberships retain the one-time $69.69 setup fee.
+- Added Apollo Launch membership at **$49/month for 200 included minutes**. Other tiers are Solaris Growth $99/400, Atlas Scale $249/1,000 and Olympus Enterprise $499/2,000. All new memberships retain the one-time $69.69 setup fee.
 - Updated homepage, public pricing page, discovery and checkout selectors, FAQ, fair-pricing guide, Terms, client billing guide, README source of truth, Worker plan mapping and membership catalog validation. Corrected old 12-month expiry copy on the affected public surfaces. Added migration `cloudflare/migrations/20261209_beginner_membership_49_200.sql` with a PayPal-only catalog row and no Stripe product/price IDs.
 - Updated quote boundary and pricing regression tests, including exactly 600 vs 601 minutes. These tests have been edited but have **not yet been executed** in this session. Latest branch commit before this handoff update: `45150923751cf0bc0e2e710a05570eb28bfb9ef7`.
 - GitHub PR #500 remains open. The latest commit had no associated Actions runs and no combined commit statuses when checked. No merge, production D1 migration, Worker/Pages deployment, live PayPal action or customer mutation was performed.
-- Remaining implementation before launch: execute and fix all affected regression tests; complete PayPal recurring membership signup and webhook lifecycle; verify the Atlas catalog migration in an isolated/test D1 and PayPal Sandbox; then update the full acceptance checklist. Keep billing closed until all lifecycle tests pass.
+- Remaining implementation before launch: execute and fix all affected regression tests; complete PayPal recurring membership signup and webhook lifecycle; verify the Apollo Launch catalog migration in an isolated/test D1 and PayPal Sandbox; then update the full acceptance checklist. Keep billing closed until all lifecycle tests pass.
 
 ## Critical route audit — 2026-12-09
 

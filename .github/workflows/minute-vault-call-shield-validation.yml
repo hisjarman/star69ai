@@ -21,6 +21,7 @@ on:
       - "tests/public-three-tier-pricing.test.py"
       - "tests/combined-stripe-setup-checkout.test.py"
       - "tests/authoritative-custom-minute-pricing.test.py"
+      - "tests/minute-vault-permanent-carryforward.test.py"
       - ".github/workflows/minute-vault-call-shield-validation.yml"
 
 permissions:
@@ -50,5 +51,7 @@ jobs:
         run: python tests/public-three-tier-pricing.test.py
       - name: Verify authoritative custom-minute pricing and catalog migration
         run: python tests/authoritative-custom-minute-pricing.test.py
+      - name: Verify permanent Minute Vault purchased-credit contract
+        run: python tests/minute-vault-permanent-carryforward.test.py
       - name: Verify combined Stripe setup and first subscription payment
         run: python tests/combined-stripe-setup-checkout.test.py

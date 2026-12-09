@@ -16,7 +16,7 @@ assert "baseMinutes>=600?Math.floor(baseMinutes*0.10):0" in worker
 assert "expiresAt=null" in worker
 assert "purchased and bonus Minute Vault credits never expire" in worker
 assert "addTwelveMonthsIso" not in worker
-assert "Top up any amount at $0.33 per base minute" in pricing
+assert "any whole-minute quantity at $0.33 per minute" in pricing
 assert "Purchased and bonus minutes never expire" in pricing
 assert "600 + 60 bonus" not in pricing
 assert "100 minutes</h3>" not in pricing and "300 minutes</h3>" not in pricing

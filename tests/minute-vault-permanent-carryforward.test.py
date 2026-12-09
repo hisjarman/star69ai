@@ -92,8 +92,8 @@ assert "addTwelveMonthsIso" not in worker
 assert "ORDER BY expires_at,purchased_at,created_at" in worker
 assert "await expireCustomerControlledBundles(env,customerId);" in worker
 assert "includedNextGrantAt" in portal_js
-assert "unused included minutes expire" in portal.lower()
-assert "unused included minutes expire" in terms.lower()
+assert "monthly included minutes reset" in portal.lower()
+assert "monthly included minutes reset" in terms.lower()
 assert "100/$39" not in checkout_html and "300/$117" not in checkout_html and "600/$234" not in checkout_html
 assert "100 minutes $39" not in get_started and "300 minutes $117" not in get_started and "600 minutes $234" not in get_started
 assert "100 minutes" not in fair_pricing and "300 minutes" not in fair_pricing and "600 minutes" not in fair_pricing

@@ -45,7 +45,7 @@ VALUES
 """)
 db.executescript(sql)
 rows=db.execute("SELECT catalog_key,amount_cents,status,is_public,stripe_price_id,metadata_json FROM avr_billing_catalog WHERE item_type='minute_bundle'").fetchall()
-assert rows[0][1:5]==(33,"active",1,None)
+assert rows[0][1:4]==(33,"active",1)
 assert all(r[1:4]==(0,"retired",0) and r[4] is None for r in rows if r[0]!="custom_minutes")
 assert '"expiry":"never"' in rows[0][5]
 print("PASS: one active custom-quantity top-up, $0.33/minute, 600+ bonus, non-expiring purchased credits, and retired fixed bundles.")

@@ -32,3 +32,12 @@ No production D1 migration, live transaction, charge, refund, subscription or to
 - Added `quoteMinuteVaultPurchase(baseMinutes, committedMinutes)` to the existing Worker. It accepts any positive whole-minute quantity, prices at 33 cents per base minute, awards a floored 10% bonus at 600+ base minutes, and rejects a purchase if base + bonus would exceed the 5,000-minute customer commitment ceiling.
 - This is a calculation/validation primitive only. It is not yet connected to a customer checkout route, does not create PayPal orders, and does not credit minutes. The production billing gate remains closed.
 - The next required work is wiring this quote to a customer-authenticated PayPal Orders flow and provider-neutral payment attempt, then completing monthly PayPal Subscriptions and verified webhook reconciliation.
+
+
+## 2026-12-09 session continuity update — PR #500
+
+- Active branch: `billing/paypal-only-completion-2026-12-09`; this branch is the existing-Worker continuation, not a replacement Worker.
+- README and `project-context/PROJECT_HANDOFF.md` have now been updated on this branch to identify PR #500, the exact completed foundation, the remaining lifecycle blockers, the closed launch-gate state and the required session-start/session-end documentation discipline.
+- Current source state remains incomplete: no authenticated customer PayPal Orders flow, provider-neutral payment attempt integration, secure vault-token lifecycle, recurring PayPal Subscriptions, entitlement-changing webhook reconciliation, renewals, refunds/reversals or full acceptance suite.
+- Next implementation target: connect a customer-authenticated PayPal Orders flow to the existing billing intent/ledger model without routing any new payment to Stripe. Keep production checkout closed while building and testing this path.
+- Documentation changes do not change production D1, Worker settings, secrets, payment records or deployment state.

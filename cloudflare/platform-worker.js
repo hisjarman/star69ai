@@ -649,7 +649,7 @@ async function captureCustomerSetupFeeOrder(env,customer,payment,orderId){
 async function createPublicPaypalOrder(env,onboarding,customer,statusToken){
  const purpose=onboarding.paypal_order_purpose||"setup_fee";
  if(purpose!=="setup_fee")throw Error("prepaid_membership_checkout_retired");
- let amountCents=6969;
+ let amountCents=SETUP_FEE_CENTS;
  if(purpose==="setup_fee"){
   if(Number(onboarding.setup_amount_cents)!==amountCents){
    const changed=await env.DB.prepare("UPDATE avr_paid_onboardings SET setup_amount_cents=?,updated_at=? WHERE id=? AND setup_status='pending'").bind(amountCents,new Date().toISOString(),onboarding.id).run();
@@ -672,7 +672,7 @@ async function createPublicPaypalOrder(env,onboarding,customer,statusToken){
 }
 async function createPublicStripeSession(env,onboarding,customer,statusToken){
  rejectNewStripeBilling();
- const expectedSetupFeeCents=Number(customer.setup_fee_paid)===1||onboarding.setup_status==="paid"?0:6969;
+ const expectedSetupFeeCents=Number(customer.setup_fee_paid)===1||onboarding.setup_status==="paid"?0:SETUP_FEE_CENTS;
  if(onboarding.stripe_session_id){
   let prior=null;
   try{prior=await stripeRequest(env,"checkout/sessions/"+encodeURIComponent(onboarding.stripe_session_id),{},"GET")}catch{throw Error("existing_checkout_status_unavailable_try_again")}
@@ -970,7 +970,7 @@ async function capturePublicSetup(req,env,origin){
  const p=await body(req,5000),ob=await publicOnboardingAuth(env,p.onboardingId,p.statusToken);
  const purpose=ob.paypal_order_purpose||"setup_fee";if(purpose==="setup_fee"&&Number(ob.demo_approved||0)!==1)throw Error("demo_approval_required");
  if(purpose==="setup_fee"&&ob.setup_status==="pending"){
-  const expectedSetupCents=6969;
+  const expectedSetupCents=SETUP_FEE_CENTS;
   if(Number(ob.setup_amount_cents)!==expectedSetupCents){
    await env.DB.prepare("UPDATE avr_paid_onboardings SET setup_amount_cents=?,paypal_order_id=NULL,updated_at=? WHERE id=? AND setup_status='pending'").bind(expectedSetupCents,new Date().toISOString(),ob.id).run();
    throw Error("setup_offer_updated_please_resume_checkout");
@@ -989,7 +989,7 @@ async function capturePublicSetup(req,env,origin){
   if(purpose==="setup_fee"){
    await env.DB.prepare("UPDATE avr_paid_onboardings SET setup_status='paid',paypal_capture_id=?,status='awaiting_subscription',updated_at=? WHERE id=? AND setup_status='pending'").bind(capture.id||null,now,ob.id).run();
    await env.DB.prepare("UPDATE avr_customers SET setup_fee_paid=1,updated_at=? WHERE id=?").bind(now,ob.customer_id).run();
-   const base=6969,discount=0,reason="none";
+   const base=SETUP_FEE_CENTS,discount=0,reason="none";
    await env.DB.prepare("INSERT OR IGNORE INTO avr_setup_invoices(id,customer_id,base_amount_cents,discount_amount_cents,amount_due_cents,discount_reason,status,created_by,created_at,updated_at,sent_at,paid_at,admin_note) VALUES(?,?,?,?,?,?,'paid','public_checkout',?,?,?,?,?)").bind(crypto.randomUUID(),ob.customer_id,base,discount,Number(ob.setup_amount_cents),reason,now,now,now,now,"PayPal order "+orderId+"; capture "+String(capture.id||"")).run();
    const latest=await env.DB.prepare("SELECT * FROM avr_paid_onboardings WHERE id=?").bind(ob.id).first();
    if(latest?.plan_payment_status==="paid")await env.DB.prepare("UPDATE avr_customers SET status='active',updated_at=? WHERE id=?").bind(now,ob.customer_id).run();
@@ -2244,7 +2244,7 @@ async function route(req,env){
    if(!ob||Number(ob.demo_approved||0)!==1)throw Error("demo_approval_required");
    await assertCurrentCheckoutAcceptance(env,ob,c);
    if(ob.setup_status!=="pending"||Number(ob.setup_amount_cents||0)<1)throw Error("setup_payment_not_required");
-   if(ob.setup_status!=="pending"||Number(ob.setup_amount_cents||0)!==6969)throw Error("setup_payment_not_required");
+   if(ob.setup_status!=="pending"||Number(ob.setup_amount_cents||0)!==SETUP_FEE_CENTS)throw Error("setup_payment_not_required");
    const statusToken=crypto.randomUUID()+crypto.randomUUID();
    await env.DB.prepare("UPDATE avr_paid_onboardings SET public_token_hash=?,updated_at=? WHERE id=?").bind(await sha256Hex(statusToken),new Date().toISOString(),ob.id).run();
    const fresh=await env.DB.prepare("SELECT * FROM avr_paid_onboardings WHERE id=?").bind(ob.id).first();

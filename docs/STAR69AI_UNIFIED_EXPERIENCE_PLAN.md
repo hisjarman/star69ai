@@ -1,6 +1,6 @@
 # Star69AI Unified Experience 1.0
 
-**Status:** Phase 1 design-token foundation merged to main in PR #128 (2026-11-13). Phase 2 shared-component consolidation is in progress on design/unified-experience-2-2026-11-13; this phase is not merged or deployed.
+**Status:** Historical design plan. Its phase/branch status is from 2026-11-13; use current source, the project handoff and the engineering operating architecture for present implementation and release state.
 
 ## Objective
 Create one readable, coherent Star69AI experience across the public site, discovery flow, legal pages, Insights, partner pages, challenge, client portal and admin console without breaking the current managed-service journey or integrations.
@@ -14,12 +14,12 @@ Create one readable, coherent Star69AI experience across the public site, discov
 
 ## Product and integration guardrails
 - Star69AI remains a managed, done-for-you AI receptionist service, not a DIY platform.
-- Preserve GitHub Pages root publishing, CNAME, navigation, Client Login, SEO and current routes.
+- Preserve Cloudflare Pages root publishing, CNAME, navigation, Client Login, SEO and current routes.
 - Keep the discovery form on Formspree https://formspree.io/f/mrppjqdb. Do not replace its native POST with a JavaScript fetch or switch it to Resend.
 - Discovery submission is inquiry/demo follow-up only; it must not create an account, activate a subscription or authorize phone-number changes.
 - Any personalized preview must distinguish proposed configuration from tested/approved/live functionality. Do not imply that an agent has been created, published or activated until provider-side confirmation exists.
 - Preserve separate Trust Lab workflows, partner flows, Clerk authorization boundaries, Stripe billing safeguards and Retell integration. No secrets in source.
-- GitHub Pages remains the static host; Cloudflare Workers/D1 remain backend infrastructure. Do not introduce Render or obsolete Manus paths.
+- Cloudflare Pages is the static host; Cloudflare Workers/D1 remain backend infrastructure. Do not introduce Render or obsolete Manus paths.
 
 ## Delivery sequence
 1. Establish canonical design tokens and reconcile conflicting brand documentation.
@@ -45,7 +45,7 @@ Create one readable, coherent Star69AI experience across the public site, discov
 - Discovery form currently provides generic confirmation copy; a personalized, evidence-based preview is not yet implemented in the production submission path.
 
 ## Release gates
-- No merge to main or GitHub Pages deployment without Solomon's explicit approval.
+- Follow the current autonomous development agent operating architecture for eligible PR review/merge and Pages deployment. Production data/provider actions and other excluded operations still require founder approval.
 - No Worker deployment, D1 migration or provider setting change as part of a static visual pass.
 - Verify no horizontal overflow, clipped text, broken navigation, hidden Client Login, form destination changes, SEO regressions or portal regressions.
 - Report what was actually tested and what still requires browser/provider verification.

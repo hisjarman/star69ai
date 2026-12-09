@@ -1,7 +1,7 @@
 # Star69AI AI Assistant Working Context
 
 **Audience:** ChatGPT, coding agents, future AI assistants, contractors and developers.  
-**Review date:** 2026-11-18.  
+**Review date:** 2026-12-08.
 **Owner:** Founder / operator.
 
 ## Mission and business model
@@ -13,19 +13,20 @@ Brand: **Star69AI**. Tagline: **Communications, Evolved.** Founder: Solomon Jarm
 ## Architecture — preserve it
 
 - Repository: hisjarman/star69ai.
-- Public website and portal frontends: GitHub Pages, repository root.
+- Public website and portal frontends: Cloudflare Pages, repository root.
 - Backend: Cloudflare Workers.
 - Database: Cloudflare D1.
 - Authentication: Clerk, with authorization enforced by backend APIs.
 - Voice agent and telephony: Retell integration.
-- Subscription checkout and customer billing: Stripe.
-- Setup-fee and prepaid payment flows: PayPal.
+- New customer billing direction: PayPal only. New Stripe checkout creation is blocked while PayPal recurring membership, renewal, webhook reconciliation and Minute Vault flows are unfinished.
+- Existing Stripe agreements, records, webhook reconciliation and customer support controls remain for those existing agreements; do not create a new Stripe checkout or silently migrate a customer.
+- PayPal setup/prepaid routes are legacy flows and do not implement the current public monthly offer. Do not use them for new billing.
 - Transactional email: Resend where configured.
 - Public discovery form: existing Formspree endpoint, https://formspree.io/f/mrppjqdb, with Worker-first processing and manual-review fallback as implemented.
 - Production Workers inspected: avr-platform-api, avr-trust-lab-api, star69ai-concierge.
-- Main platform Worker uses a D1 binding and Workers AI binding named AI. Default Intelligence model in source is @cf/zai-org/glm-4.7-flash, overridable with INTELLIGENCE_MODEL.
+- Main platform Worker uses a D1 binding and Workers AI binding named AI. The latest handoff records `@cf/ibm-granite/granite-4.0-h-micro` as the tested default Crew model and `@cf/meta/llama-3.3-70b-instruct-fp8-fast` as the inference fallback; verify the deployed Worker and handoff before relying on model state.
 
-Do not introduce Render, Manus or obsolete deployment paths. Do not replace Clerk, Retell, Stripe, GitHub Pages or Cloudflare without demonstrated technical need and explicit approval.
+Do not introduce Render, Manus or obsolete deployment paths. Preserve Stripe only for existing agreements and historical reconciliation; PayPal is the only intended processor for new billing. Do not replace Clerk, Retell, Cloudflare Pages or Cloudflare Workers without demonstrated technical need and explicit approval.
 
 ## Non-negotiable development workflow
 
@@ -38,7 +39,7 @@ Do not introduce Render, Manus or obsolete deployment paths. Do not replace Cler
 7. Test syntax, affected flows and mobile/desktop layouts where relevant.
 8. Update handoff and knowledge base when decisions or verified behavior change.
 9. Open a PR with scope, evidence, risks and deployment/manual steps.
-10. **Never merge into main without the founder's explicit approval.**
+10. Follow `docs/AUTONOMOUS_DEVELOPMENT_AGENT_OPERATING_ARCHITECTURE.md` for eligible PR review and merge authority. Founder approval remains required for excluded production, provider, financial, data and workflow/permission actions.
 11. Never claim a deployment, payment, booking, email, call or AI analysis succeeded unless actually verified.
 
 ## Product rules that must not drift
@@ -57,13 +58,10 @@ Do not introduce Render, Manus or obsolete deployment paths. Do not replace Cler
 
 ## Current product baseline — verify before changing
 
-- Monthly plans in current source/docs: Starter $149 / 300 minutes; Growth $249 / 600 minutes; Pro $399 / 1,200 minutes.
-- Advertised monthly overage rates: Starter $0.55/minute; Growth $0.45/minute; Pro $0.36/minute.
-- Monthly setup fee: $99, separately invoiced by SIMIAPP CLOUD through PayPal. Setup is waived on six- and twelve-month prepaid plans.
-- Prepaid terms in current public copy: six months 25% savings; twelve months 35% savings.
-- Flex: no monthly fee or included minutes; prepaid PayPal wallet credit; $0.65 per started AI voice minute. New calls should be blocked when credit cannot cover the next minute. Verify production behavior before promising availability.
-- Minute Vault: current Worker source banks 50% of unused included minutes from finalized billing periods; current month's allowance is used first; vault lots are consumed oldest-first; no cash value; cancellation forfeits the balance.
-- Overage: fixed 75% cap of included plan minutes (Starter 225; Growth 450; Pro 900). Vault minutes do not increase the cap.
+- Current public pricing source: [`pricing.html`](../../pricing.html). The managed monthly plans are Starter $99/400 minutes, Growth $249/1,000 minutes and Scale $499/2,000 minutes. A $69.69 one-time setup fee is shown with the first monthly plan payment after demo approval.
+- Public Minute Vault pricing is $0.33 per base minute. A single purchase of 600 or more minutes receives a 10% bonus (600 base minutes costs $198 and credits 660). Purchased batches expire after 12 months; monthly included minutes expire at renewal and do not roll over. The combined committed customer balance is capped at 5,000 minutes.
+- No automatic per-minute overage is charged. Automatic top-up is optional, off by default and requires explicit customer authorization and a monthly spending cap.
+- Checkout remains subject to the current billing launch gate. Before representing an amount as purchasable, reconcile the provider catalog and server-side checkout calculation with the public pricing page and verify release status in the latest project handoff.
 - Partner commissions: calculate only from qualifying subscription amounts actually collected after customer discounts, excluding setup fees and uncollected amounts. Confirm current approved tiers and deployed calculation before quoting.
 - Secret Mission reward: source expects STAR15MISSION and a Stripe coupon supplied by STRIPE_COUPON_SECRET_MISSION15. The Worker validates 15% off for 12 months on eligible monthly subscriptions. If secret/coupon is not configured and tested, do not tell visitors the reward is redeemable.
 - Temporary promotions have expiry dates and server-side eligibility. Inspect current checkout and Worker configuration before publishing or promising them.

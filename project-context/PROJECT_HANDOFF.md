@@ -4234,3 +4234,39 @@ PR #424 merged on `2026-12-06` with passing development validation, regression v
 - Updated the homepage sitemap last-modified date to 2026-12-08. No pricing, billing, Worker, D1, customer or production settings were changed.
 - Validation still required before release: run the repository SEO/sitemap integrity workflow, inspect the complete diff, and verify the deployed sitemap and robots directives after Cloudflare Pages publishes the approved main-branch change. Google re-crawling and deindexing are not immediate or guaranteed.
 - Release rule: do not merge to `main` without explicit founder approval. Cloudflare Pages deploys automatically from approved main updates.
+
+
+# Documentation reconciliation — 2026-12-08 — pricing and hosting references
+
+- Working branch: `docs/reconcile-current-pricing-and-hosting`.
+- Per founder direction, `pricing.html` is the source of truth for public prices. Updated the current README, AI assistant context, product-truth register, admin manual, QA checklist and industry blueprint to use the page's Starter $99/400-minute, Growth $249/1,000-minute and Scale $499/2,000-minute plans; $69.69 setup; $0.33/base-minute top-ups with a 10% bonus at 600+; 12-month purchased-batch expiry; monthly included-minute reset; and 5,000-minute balance cap.
+- Marked older pricing plans and implementation specifications as historical, corrected current operating docs that still described retired prices, PayPal setup/prepaid flows, GitHub Pages hosting or the 75% overage policy, and retained dated handoff history.
+- Billing remains gated until the provider catalog and server-side checkout amounts reconcile with the public price schedule and all required acceptance checks pass. No Worker, D1, provider configuration, customer data, prices or production settings were changed.
+- Verification: source comparison against `pricing.html`; `git diff --check`; focused documentation-reference searches; and these checks passed: `python tests/public-three-tier-pricing.test.py`, `python tests/three-tier-managed-billing-contract.test.py`, `python tests/combined-stripe-setup-checkout.test.py`, `python tests/setup-fee-6969.test.py`. Browser, payment, provider and production checks were not performed. No runtime code changed.
+
+
+# PayPal-only new billing and site cleanup — 2026-12-08
+
+- Working branch: `fix/paypal-only-billing-and-site-cleanup-2026-12-08` in the local `star69ai/star69ai` checkout. No commit, PR, merge, deployment, D1 write, provider call or customer transaction was made.
+- `pricing.html` remains the source of truth for Star69AI's current public prices. Reconciled the pricing, demo request, fair-pricing, FAQ, Terms and client-portal copy with the $99/$249/$499 plans, $69.69 setup, $0.33/minute top-ups, 10% bonus at 600+, 12-month purchased-batch expiry, monthly allowance expiry and 5,000-minute balance cap. New PayPal checkout is not represented as available.
+- New Stripe checkout creation now fails closed for memberships, setup-plus-membership sessions, Minute Vault purchases and add-ons. New Stripe automatic top-up charges and attempts to enable automatic top-up also fail closed; customers can still disable it. Existing Stripe webhook reconciliation and customer agreement records remain for existing agreements. No new PayPal recurring or Minute Vault flow was implemented: the signed PayPal webhook still records verified events only, so new payment/activation must remain unavailable until the complete PayPal path is built and accepted.
+- Removed `hero-earth-background-fix.css` and `hero-assistant-fix.css` after confirming no references in the repository. Removed duplicate inline legal-page style blocks; the five legal pages use shared `legal.css`. Kept `styles.css` because 35 HTML pages reference it.
+- Updated stale regression assertions and retired the unreferenced `tests/unified-99-public-checkout.test.py` file. Verification passed: all 21 `tests/*.test.py` files (`PYTHONUTF8=1`), `node --check cloudflare/platform-worker.js`, `node --check client/client.js`, `node scripts/check-legal-pages.mjs`, and `git diff --check`.
+- Not verified: visual/responsive browser check (the browser access host was unavailable), live PayPal sandbox/provider behavior, membership renewal, webhook-to-ledger activation, payment/refund/reversal flows, production state or deployment. No production configuration changed.
+
+
+# Latest GitHub pricing reconciliation — 2026-12-08
+
+- Rebased the review work onto GitHub `main` commit `b369b5f323eea9a5ba0f20e15b1219d0fed8e7cf`, which supersedes the earlier 12-month purchased-credit policy.
+- Current Minute Vault rules now match `pricing.html` and the migration: any whole-minute quantity at $0.33/base minute, a 10% bonus at 600+ base minutes, purchased and bonus minutes never expire, monthly included minutes reset at renewal, and the combined committed balance is capped at 5,000 minutes.
+- Preserved the latest custom-quantity billing migration and retired fixed-bundle catalog. Updated stale portal preview and credit-history copy. New Stripe checkout creation fails closed; customer-facing new-purchase and automatic top-up controls stay hidden until PayPal billing is ready. Existing agreements, Stripe records and webhook reconciliation remain intact.
+- PayPal checkout is not represented as available. The current signed webhook receiver records verified events; new membership activation, renewal and Minute Vault credit reconciliation still require end-to-end implementation and acceptance.
+- The local review branch is rebased on the latest GitHub `main`; it is not yet pushed. No PR, merge, deployment, provider call, D1 write or customer transaction was made.
+- Verification after reconciliation is recorded in the branch review result. Browser/responsive, PayPal sandbox, payment journey and production checks remain outstanding.
+
+
+# GitHub review branch publication — 2026-12-08
+
+- Published `fix/paypal-only-billing-and-site-cleanup-2026-12-08` to `hisjarman/star69ai` at commit `4ff7bd990bc7dc3e4271e8d8f2f855c717cd025b`, based directly on current `main` commit `b369b5f323eea9a5ba0f20e15b1219d0fed8e7cf`. The branch is one commit ahead of `main`; no pull request was opened, and nothing was merged or deployed.
+- All 22 `tests/*.test.py` files passed with `PYTHONUTF8=1`. `node --check cloudflare/platform-worker.js`, `node --check client/client.js`, `node scripts/check-legal-pages.mjs` and `git diff --check` passed.
+- Browser/responsive review was unavailable. PayPal sandbox checkout, new membership activation, renewals, payment-to-ledger reconciliation and production behavior remain unverified. No provider setting, D1 data, customer transaction or production deployment was changed.

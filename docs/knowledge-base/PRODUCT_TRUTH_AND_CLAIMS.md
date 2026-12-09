@@ -1,7 +1,7 @@
 # Star69AI Product Truth & Claims Register
 
 **Audience:** Founder, sales, marketing, support, AI assistants and developers.  
-**Review date:** 2026-11-18.  
+**Review date:** 2026-12-08.
 **Rule:** A marketing statement must never be stronger than verified product behavior and the customer's accepted order.
 
 ## 1. Positioning
@@ -14,43 +14,34 @@ Avoid absolute claims such as “guaranteed leads,” “guaranteed bookings,”
 
 ## 2. Published plan baseline
 
-| Plan | Monthly price | Included AI voice minutes | Advertised overage rate | Maximum 75% overage |
-|---|---:|---:|---:|---:|
-| Starter | $149 | 300 | $0.55/min | 225 min |
-| Growth | $249 | 600 | $0.45/min | 450 min |
-| Pro | $399 | 1,200 | $0.36/min | 900 min |
+| Plan | Monthly price | Included AI voice minutes | Approximate rate |
+|---|---:|---:|---:|
+| Starter | $99 | 400 | $0.2475/min |
+| Growth | $249 | 1,000 | $0.2490/min |
+| Scale | $499 | 2,000 | $0.2495/min |
 
-These are the current source/public-copy baseline, not proof that a specific customer has that plan. Confirm checkout and accepted order for actual entitlement.
+`pricing.html` is the source of truth for current public prices. These amounts do not prove a specific customer's plan or that checkout is open; confirm the accepted order and current release gate before quoting or charging.
 
-## 3. Setup, prepaid and Flex
+## 3. Setup and Minute Vault pricing
 
-- Monthly customers: $99 one-time setup fee, separately invoiced by SIMIAPP CLOUD through PayPal.
-- Six-month prepaid: 25% subscription savings and setup fee waived, per current public offer.
-- Twelve-month prepaid: 35% subscription savings and setup fee waived, per current public offer.
-- Flex: no monthly fee and no included minutes; prepaid PayPal wallet credit; advertised rate $0.65 per started AI voice minute. Star69AI must assign and test the receptionist and phone number before live calls.
-- Do not stack prepaid pricing with partner or challenge discounts unless a current server-validated offer expressly permits it.
-- A demo request, account creation or website visit is not recurring-payment authorization.
+- New monthly members see a $69.69 one-time setup fee with the first monthly plan payment after demo approval.
+- Minute Vault purchases cost $0.33 per base minute. Purchases of at least 600 base minutes in one transaction receive a 10% bonus; for example, 600 base minutes costs $198 and credits 660 minutes.
+- Purchased batches expire 12 months after purchase. Monthly included minutes expire at renewal and do not roll over. The combined committed customer balance is capped at 5,000 minutes, including reserved and pending amounts and bonus minutes.
+- A demo request, account creation or website visit is not payment or recurring-payment authorization.
+- Checkout status and provider catalog alignment are separate from the published price schedule. Check the latest project handoff before saying a price is currently purchasable.
+- PayPal is the only intended processor for new billing. The complete recurring membership, renewal, webhook reconciliation and Minute Vault flows are not ready; new payment checkout is blocked. Existing Stripe agreements remain supported and are not automatically migrated.
 
 ## 4. Minute Vault
 
-Current platform Worker source implements:
-- 50% of unused included minutes from a finalized month are banked.
-- Current-period included minutes are used first.
-- Vault lots are consumed oldest-first.
-- Vault minutes have no cash value, cannot be transferred or refunded, and are forfeited on cancellation.
-- Plan changes preserve existing Vault lots; future grants follow the then-current plan.
-- Flex does not receive a Minute Vault.
+The public offer uses a monthly included allowance and separately purchased Minute Vault batches. Monthly included minutes expire at renewal; purchased batches expire 12 months after purchase. Check the current Worker and accepted customer agreement for account-specific balance, consumption, cancellation and refund behavior before making claims beyond these published terms.
 
 Explain the Vault as service-use minutes, not cash, credit or refund. Confirm account-level balances in Mission Control.
 
-## 5. Overage
+## 5. Additional usage and balance limits
 
-- Hard ceiling is 75% of included plan minutes per billing period: Starter 225, Growth 450, Pro 900.
-- Available Vault minutes do not increase the 75% cap.
-- Advertised rates are not proof a charge was made.
-- Automatic overage collection requires separate customer authorization and a saved payment method. Current implementation describes Stripe invoice items rather than a Stripe metered subscription price.
-- If payment authorization or collection is unavailable, new calls should be limited to included and available Vault minutes.
-- Never promise a customer they can exceed the 75% ceiling.
+- No automatic per-minute overage is charged. Additional capacity is purchased as a one-time Minute Vault top-up.
+- The combined committed customer balance is capped at 5,000 minutes. The cap includes purchased, bonus, included, reserved, disputed and pending minutes as enforced by the current implementation.
+- Automatic top-up is optional, off by default and requires explicit customer authorization and a monthly spending cap. Do not represent it as enabled for an account without verifying its setting.
 
 ## 6. Promotions
 
@@ -62,7 +53,7 @@ Promotions are time-limited and server-validated. Before mentioning one, verify 
 
 ## 7. Partner commissions
 
-The approved business rule is commission on qualifying subscription amounts actually collected after customer discounts—not list price, unpaid amounts or the separate $99 setup fee. The remembered commercial tiers are 20% for 1–4 active referrals, 25% for 5–14 and 30% for 15+, but confirm the currently approved partner agreement and deployed commission calculation before quoting or paying a rate. Verify hold and payout rules.
+The approved business rule is commission on qualifying subscription amounts actually collected after customer discounts—not list price, unpaid amounts or the separate setup fee. Confirm the currently approved partner agreement and deployed commission calculation before quoting or paying a rate. Verify hold and payout rules.
 
 ## 8. Intelligence and lead reporting
 

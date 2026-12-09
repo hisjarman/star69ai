@@ -15,7 +15,7 @@
 1. Apply `cloudflare/migrations/20261118_receptionist_intelligence.sql` to the production D1 database before deploying the Worker.
 2. In Cloudflare Dashboard, open **Workers & Pages → avr-platform-api → Settings → Bindings → Add → Workers AI**. Set the variable name to **AI**, save, and redeploy the Worker. If the Worker is deployed from a Wrangler configuration instead, add `"ai": {"binding":"AI"}` to that configuration.
 3. Do not configure `OPENAI_API_KEY`; this implementation does not use OpenAI. Optional model override: `INTELLIGENCE_MODEL`, default `@cf/zai-org/glm-4.7-flash`.
-4. Deploy `cloudflare/platform-worker.js` and publish the GitHub Pages changes.
+4. Deploy `cloudflare/platform-worker.js` and verify the Cloudflare Pages publication.
 5. Verify a real Retell `call_analyzed` event creates one intelligence row and only the matching client can read it. If the AI binding is absent or quota/model execution fails, the webhook logs the analysis failure and the call record itself remains stored.
 
 ## Safety boundary / next phase

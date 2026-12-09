@@ -27,7 +27,7 @@ async function clerkUser(req,env){
  return {id:c.sub,email:String(em.email_address).toLowerCase(),name:[u.first_name,u.last_name].filter(Boolean).join(" ")};
 }
 async function requireAdmin(req,env){const u=await clerkUser(req,env),allowed=(env.ADMIN_EMAILS||"").split(",").map(x=>x.trim().toLowerCase());if(!allowed.includes(u.email))throw Error("admin_access_required");return u}
-function fail(e,origin,env){const m=e?.message||"request_failed",status=["legacy_public_subscription_checkout_retired","legacy_plan_checkout_retired","legacy_flex_wallet_retired"].includes(m)?410:m==="admin_access_required"||m==="customer_account_already_linked"||m==="customer_controlled_catalog_admin_disabled"||m==="customer_controlled_stripe_testmode_only"||m==="active_customer_account_required"?403:m==="customer_email_already_exists"||m==="clerk_user_already_linked"||m==="clerk_user_identity_email_mismatch"||m==="customer_email_already_exists"||m==="clerk_user_already_linked"||m==="clerk_user_identity_email_mismatch"||m==="customer_account_match_ambiguous_contact_support"||m==="legacy_billing_migration_required"||m==="membership_status_requires_billing_action"||m==="membership_checkout_already_pending"||m==="recurring_bundle_already_active_or_pending"||m==="addon_already_active_or_pending"||m==="addon_checkout_already_pending"||m==="minute_balance_under_review"||m==="customer_controlled_tax_config_required"||m==="catalog_price_already_exists"||m==="create_stripe_product_first"||m==="catalog_product_and_price_required"||m==="quote_only_catalog_item_has_no_fixed_price"||m==="usage_addon_requires_metered_billing"||m==="catalog_item_not_fixed_price_activatable"||m==="minute_bundle_catalog_item_not_available"||m==="membership_catalog_item_not_available"||m==="existing_billing_agreement_requires_support"||m==="setup_payment_available_in_onboarding"||m==="setup_fee_payment_state_conflict"||m==="paypal_setup_payment_required_before_subscription"?409:m==="customer_controlled_billing_not_enabled"||m==="clerk_backend_not_configured"||m==="call_email_not_configured_contact_support"||m==="email_sender_not_configured_check_resend"||m==="email_provider_temporarily_unavailable_try_again"?503:m==="email_provider_rate_limited_try_again"?429:m==="email_provider_rejected_request_contact_support"?502:m==="sign_in_required"||m.includes("session")||m.includes("signature")?401:m==="email_verification_required"?403:400;return json({error:m},status,origin,env)}
+function fail(e,origin,env){const m=e?.message||"request_failed",status=["legacy_public_subscription_checkout_retired","legacy_plan_checkout_retired","legacy_flex_wallet_retired"].includes(m)?410:m==="admin_access_required"||m==="customer_account_already_linked"||m==="customer_controlled_catalog_admin_disabled"||m==="customer_controlled_stripe_testmode_only"||m==="active_customer_account_required"?403:m==="customer_email_already_exists"||m==="clerk_user_already_linked"||m==="clerk_user_identity_email_mismatch"||m==="customer_email_already_exists"||m==="clerk_user_already_linked"||m==="clerk_user_identity_email_mismatch"||m==="customer_account_match_ambiguous_contact_support"||m==="legacy_billing_migration_required"||m==="membership_status_requires_billing_action"||m==="membership_checkout_already_pending"||m==="recurring_bundle_already_active_or_pending"||m==="addon_already_active_or_pending"||m==="addon_checkout_already_pending"||m==="minute_balance_under_review"||m==="customer_controlled_tax_config_required"||m==="catalog_price_already_exists"||m==="create_stripe_product_first"||m==="catalog_product_and_price_required"||m==="quote_only_catalog_item_has_no_fixed_price"||m==="usage_addon_requires_metered_billing"||m==="catalog_item_not_fixed_price_activatable"||m==="minute_bundle_catalog_item_not_available"||m==="membership_catalog_item_not_available"||m==="existing_billing_agreement_requires_support"||m==="setup_payment_available_in_onboarding"||m==="setup_fee_payment_state_conflict"||m==="paypal_setup_payment_required_before_subscription"?409:m==="customer_controlled_billing_not_enabled"||m==="paypal_membership_billing_not_ready"||m==="clerk_backend_not_configured"||m==="call_email_not_configured_contact_support"||m==="email_sender_not_configured_check_resend"||m==="email_provider_temporarily_unavailable_try_again"?503:m==="email_provider_rate_limited_try_again"?429:m==="email_provider_rejected_request_contact_support"?502:m==="sign_in_required"||m.includes("session")||m.includes("signature")?401:m==="email_verification_required"?403:400;return json({error:m},status,origin,env)}
 async function body(req,max=20000){const t=await req.text();if(t.length>max)throw Error("payload_too_large");try{return JSON.parse(t)}catch{throw Error("invalid_json")}}
 const planInfo={membership_99:{name:"Retired legacy membership",price:99,minutes:400,priceEnv:"STRIPE_PRICE_MEMBERSHIP_MONTHLY"},starter:{name:"Starter",price:99,minutes:400,priceEnv:"STRIPE_PRICE_MEMBERSHIP_MONTHLY"},growth:{name:"Growth",price:249,minutes:1000,priceEnv:"STRIPE_PRICE_MEMBERSHIP_GROWTH"},pro:{name:"Scale",price:499,minutes:2000,priceEnv:"STRIPE_PRICE_MEMBERSHIP_SCALE"}};
 async function clientStripePlanPrice(env,customer){
@@ -522,11 +522,16 @@ async function recordSecurityEvent(env,req,error){try{const classification=secur
 
 async function stripeRequest(env,path,params={},method="POST",idempotencyKey=null){if(!env.STRIPE_SECRET_KEY)throw Error("stripe_not_configured");const form=new URLSearchParams();for(const [k,v] of Object.entries(params))if(v!==undefined&&v!==null)form.set(k,String(v));const headers={Authorization:"Bearer "+env.STRIPE_SECRET_KEY,"Content-Type":"application/x-www-form-urlencoded"};if(idempotencyKey)headers["Idempotency-Key"]=String(idempotencyKey).slice(0,255);const r=await fetch("https://api.stripe.com/v1/"+path,{method,headers,body:method==="GET"?undefined:form.toString()});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error?.message||"stripe_request_failed");return d}
 
+// New customer billing is PayPal-only by founder direction. PayPal billing is
+// not ready yet, so new Stripe checkout creation fails closed.
+function rejectNewStripeBilling(){throw Error("paypal_membership_billing_not_ready")}
+
 async function assertCustomerNotDeleting(env,customer){
  const pending=await env.DB.prepare("SELECT request_id FROM avr_account_lifecycle_requests WHERE customer_id=? AND request_type='account_deletion' AND status IN ('pending','processing','needs_review') LIMIT 1").bind(customer.id).first();
  if(pending)throw Error("account_deletion_pending");
 }
 async function createCheckout(user,c,plan,env,cadence="monthly",promoCode="",options={}){
+ rejectNewStripeBilling();
  await assertCustomerNotDeleting(env,c);
  const p=planInfo[plan];if(!p)throw Error("invalid_plan");
  if(!["monthly","six_month","annual"].includes(cadence))throw Error("invalid_billing_cadence");const selected=cadence;if(selected!=="monthly")throw Error("prepaid_terms_are_paid_in_full_through_paypal_not_stripe");
@@ -611,6 +616,7 @@ async function createPublicPaypalOrder(env,onboarding,customer,statusToken){
  return {approvalUrl:approval,orderId:order.id};
 }
 async function createPublicStripeSession(env,onboarding,customer,statusToken){
+ rejectNewStripeBilling();
  const expectedSetupFeeCents=Number(customer.setup_fee_paid)===1||onboarding.setup_status==="paid"?0:6969;
  if(onboarding.stripe_session_id){
   let prior=null;
@@ -993,6 +999,7 @@ async function customerEligibleForCustomerControlledBilling(env,customer){
  return !!onboarding;
 }
 async function createCustomerControlledCheckout(user,customer,p,env){
+ rejectNewStripeBilling();
  await assertCustomerNotDeleting(env,customer);
  if(!await customerEligibleForCustomerControlledBilling(env,customer))throw Error("active_customer_account_required");
  if(!customerControlledBillingEnabled(env))throw Error("customer_controlled_billing_not_enabled");
@@ -1097,6 +1104,7 @@ async function createCustomerControlledCheckout(user,customer,p,env){
 }
 
 async function createCustomerControlledAddonCheckout(user,customer,p,env){
+ rejectNewStripeBilling();
  await assertCustomerNotDeleting(env,customer);
  if(customer.status!=="active")throw Error("active_customer_account_required");
  if(!customerControlledBillingEnabled(env))throw Error("customer_controlled_billing_not_enabled");
@@ -2541,6 +2549,7 @@ async function route(req,env){
     ]);
     return json({saved:true,enabled:false},200,origin,env);
    }
+   if(p.enabled===true)rejectNewStripeBilling();
    if(!customerControlledBillingEnabled(env))throw Error("customer_controlled_billing_not_enabled");
    if(p.enabled!==true)throw Error("auto_topup_enabled_boolean_required");
    if(!profile||profile.billing_model!=="customer_controlled_v1"||!customerControlledMembershipActive(profile)||profile.service_status!=="active")throw Error("active_membership_required_for_auto_topup");

@@ -7,6 +7,8 @@
 **Scope:** Public pricing, checkout, Stripe billing, minute accounting, client dashboard, phone-number and agent controls, customer terms, SEO  
 **Production status:** No production code, Stripe products, Cloudflare Worker, D1 data, phone numbers, subscriptions, or customer records changed by this planning document.
 
+> **Historical pricing plan.** The proposed single-membership and minute-bundle prices in this document were superseded. Use [`pricing.html`](../pricing.html) for current public prices and the latest project handoff for implementation and release state. Do not treat the proposals below as approved prices or checkout instructions.
+
 ## Executive recommendation
 
 Move Star69AI from bundled subscription plans to a transparent two-part model:

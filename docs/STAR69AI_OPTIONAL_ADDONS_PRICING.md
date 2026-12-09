@@ -1,11 +1,10 @@
 # Star69AI Optional Products & Services — Pricing and Release Specification
 
-**Status:** Catalog copy may be published for discovery; add-on prices remain unpublished and checkout disabled  
-**Payment rule:** PayPal is exclusively for the $69 one-time setup fee and six-/twelve-month prepaid memberships. Stripe handles monthly membership, minute bundles, every recurring add-on, and every fixed-price one-time service when that checkout is implemented.
+**Status:** Add-on prices remain unpublished and checkout disabled. The base membership/payment assumptions in this proposal are historical. Use [`pricing.html`](../pricing.html) for the current public membership and setup prices, and the project handoff for current provider/release state.
 
 ## Pricing principles
 
-1. The $99/month managed membership includes ordinary receptionist operation: call answering, standard call handling and routing, standard supported voices/languages, business knowledge/FAQ management, call recordings/transcripts/summaries where enabled and consented, standard reporting, routine configuration and maintenance.
+1. The current managed membership tiers include the ordinary receptionist scope stated in `pricing.html`: call answering, standard call handling and routing, supported voices/languages, business knowledge/FAQ management, standard reporting, routine configuration and maintenance. Recording, transcription and summaries remain subject to consent and configuration.
 2. Do not charge separately for ordinary Retell features merely because Retell exposes a technical toggle.
 3. Price extra capacity and ongoing managed services competitively against published competitor offers, but protect contribution margin. Provider usage that is variable or not yet metered must not be represented as an unlimited fixed-price inclusion.
 4. Existing user direction is to absorb third-party incidental charges of $2/month or less and disclose/pass through verified provider costs above $2 when those costs are outside the included membership. Obtain affirmative approval first.
@@ -63,7 +62,7 @@ These are public list-price snapshots, not guaranteed quotes or a claim that com
 
 ## Checkout sequence
 
-- Monthly customer: PayPal captures the $69 setup fee first; only after server-side verification does the account unlock Stripe checkout for the $99/month membership.
+- Monthly setup and membership payment must follow the current configured checkout and latest handoff. Do not use the superseded PayPal setup-first / $99 single-membership flow described by this historical proposal.
 - Prepaid customer: PayPal collects $495 for six months or $990 for twelve months; setup is waived.
 - Minute bundles and all add-ons: Stripe.
 - No PayPal links for add-ons, monthly membership or minute bundles.

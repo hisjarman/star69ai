@@ -11,7 +11,7 @@ Live financial/provider operations, production D1 writes/migrations, production 
 **Owner:** Founder / Operator  
 **Product model:** White-glove managed AI receptionist; AI-managed with a human in the loop  
 **Initial scope:** US business customers; inbound communications; non-healthcare use cases  
-**Last reviewed:** 2026-12-05
+**Last reviewed:** 2026-12-08
 
 This document defines what Star69AI must deliver as a professional managed voice-AI receptionist service. It is a target standard, not a claim that every capability is already implemented or enabled. The current implementation must be assessed against it with evidence.
 
@@ -161,8 +161,8 @@ Keep the existing architecture unless an evidence-backed audit proves a replacem
 - Cloudflare D1: customer/workspace, configuration, call metadata, billing ledger, audit and operational records.
 - Clerk: authentication and identity.
 - Retell AI: voice agent and telephony infrastructure.
-- Stripe: membership and approved add-on/minute purchases.
-- PayPal: approved one-time setup and prepaid flows.
+- PayPal: only intended processor for new customer billing. Membership renewals, signed-event reconciliation and current Minute Vault flows are unfinished; new checkout remains unavailable until acceptance is complete.
+- Stripe: preserve existing agreements, historical records, webhooks and support controls. Do not create new Stripe checkouts or silently migrate existing customers.
 - Resend: transactional email.
 - Google Calendar: scheduling integration when connected and tested.
 
@@ -178,13 +178,11 @@ Trust boundaries:
 ## 5. Commercial and billing invariants
 
 The approved current commercial baseline must remain consistent across website, checkout, API, admin and customer portal:
-- $69 one-time setup.
-- $99/month membership.
-- 200 included minutes.
-- Minute Vault: unused included and purchased minutes carry forward without expiration.
-- Approved minute bundles: 50/$24.50; 100/$45; 300/$110; 600/$160; 1,200/$250; 2,500/$475.
-- Flex: $0.49 per started minute, prepaid only, only where its ingress controls and acceptance tests have been explicitly enabled.
-- No automatic wallet reload and no postpaid Flex billing.
+- Public prices and included capacity follow `pricing.html`: Starter $99/month for 400 minutes, Growth $249/month for 1,000 minutes and Scale $499/month for 2,000 minutes.
+- New monthly members see a one-time $69.69 setup fee with the first monthly plan payment after demo approval.
+- Minute Vault top-ups cost $0.33 per base minute; one-time purchases of at least 600 base minutes receive a 10% bonus. Purchased batches expire after 12 months; monthly included minutes expire at renewal.
+- The combined committed customer balance is capped at 5,000 minutes. No automatic per-minute overage is charged; automatic top-up is optional, off by default and requires explicit customer authorization and a monthly cap.
+- Keep checkout closed until provider catalog, checkout calculations, entitlements and required launch acceptance match the public price schedule. The accepted order controls a specific customer's terms.
 - No taxes displayed/collected in the product configuration per founder direction; this does not eliminate legal tax obligations.
 
 Controls: server-side price and amount validation, verified provider webhooks, idempotency, duplicate-credit protection, clear payment states, usage reservations, accurate ledger entries, reconciliation, refund/dispute handling and customer-visible disclosures. Provider cost and margin must be measured against actual invoices; do not claim unit economics are validated without evidence.

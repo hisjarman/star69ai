@@ -52,7 +52,7 @@ The approved four-plan offer is:
 | Atlas · Scale | $249 | 1,000 | $0.2490/minute |
 | Olympus · Enterprise | $499 | 2,000 | $0.2495/minute |
 
-All three memberships intentionally provide approximately the same $0.25-per-minute economics. The higher plans give businesses with higher normal call volumes more predictable monthly capacity; they are not a high-volume surcharge. Monthly included minutes expire at renewal and do not roll over.
+All four memberships intentionally provide approximately the same $0.25-per-minute economics. The higher plans give businesses with higher normal call volumes more predictable monthly capacity; they are not a high-volume surcharge. Monthly included minutes expire at renewal and do not roll over.
 
 The proposed one-time $69.69 managed setup fee and first monthly membership payment will be presented together if PayPal-only checkout becomes available after verification. Custom one-time Minute Vault purchases cost $0.33 per base minute. A single purchase of more than 600 base minutes receives a 10% bonus (exactly 600 earns no bonus). Purchased and bonus minutes never expire; monthly included minutes are consumed first. No automatic per-minute overage is charged. Automatic top-up is unavailable until PayPal saved-payment authorization and billing are implemented and verified.
 

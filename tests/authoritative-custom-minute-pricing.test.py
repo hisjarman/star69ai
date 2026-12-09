@@ -44,8 +44,8 @@ VALUES
  ('membership_scale','membership','Scale','recurring',49900,2000,NULL,NULL,'active',1);
 """)
 db.executescript(sql)
-rows=db.execute("SELECT catalog_key,amount_cents,status,is_public,stripe_price_id,metadata_json FROM avr_billing_catalog WHERE item_type='minute_bundle'").fetchall()
-assert rows[0][1:4]==(33,"active",1)
-assert all(r[1:4]==(0,"retired",0) and r[4] is None for r in rows if r[0]!="custom_minutes")
-assert '"expiry":"never"' in rows[0][5]
+rows=db.execute("SELECT catalog_key,display_name,amount_cents,status,is_public,stripe_price_id,metadata_json FROM avr_billing_catalog WHERE item_type='minute_bundle'").fetchall()
+assert rows[0][2:5]==(33,"active",1)
+assert all(r[1]=="Retired legacy minute bundle" and r[2:5]==(0,"retired",0) and r[5] is None for r in rows if r[0]!="custom_minutes")
+assert '"expiry":"never"' in rows[0][6]
 print("PASS: one active custom-quantity top-up, $0.33/minute, 600+ bonus, non-expiring purchased credits, and retired fixed bundles.")

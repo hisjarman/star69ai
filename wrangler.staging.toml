@@ -16,5 +16,5 @@ RETELL_STAGING_TEST_ACCOUNT = "false"
 
 [[d1_databases]]
 binding = "DB"
-database_name = "star69ai-staging"
-database_id = "8d360443-2052-459c-b12c-62e5998ba51f"
+database_name = "star69ai-staging-paypal-20261209"
+database_id = "cf4d4c73-9ca8-4db5-8374-0ad954be0e2b"

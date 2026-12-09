@@ -34,7 +34,7 @@ jobs:
           ! grep -R -n -E 'https://(api|trust|clerk|concierge)\.star69ai\.com|pk_live_' dist
       - name: Verify staging Worker targets and safety flags
         run: |
-          grep -q 'database_id = "8d360443-2052-459c-b12c-62e5998ba51f"' wrangler.staging.toml
+          grep -q 'database_id = "cf4d4c73-9ca8-4db5-8374-0ad954be0e2b"' wrangler.staging.toml
           grep -q 'PAYPAL_MODE = "sandbox"' wrangler.staging.toml
           grep -q 'CUSTOMER_CONTROLLED_BILLING_LAUNCH_APPROVED = "false"' wrangler.staging.toml
           ! grep -Eq 'STRIPE_SECRET_KEY|CLERK_SECRET_KEY|RETELL_API_KEY|PAYPAL_CLIENT_SECRET' wrangler.staging.toml

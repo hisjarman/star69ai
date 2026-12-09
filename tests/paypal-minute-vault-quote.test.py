@@ -14,9 +14,9 @@ assert(q.amountCents === 33 && q.totalMinutes === 1 && q.bonusMinutes === 0, "on
 q = quoteMinuteVaultPurchase(599, 0);
 assert(q.amountCents === 599 * 33 && q.totalMinutes === 599 && q.bonusMinutes === 0, "599-minute threshold");
 q = quoteMinuteVaultPurchase(600, 0);
-assert(q.amountCents === 19800 && q.bonusMinutes === 60 && q.totalMinutes === 660, "600-minute bonus");
+assert(q.amountCents === 19800 && q.bonusMinutes === 0 && q.totalMinutes === 600, "exactly 600 does not qualify");
 q = quoteMinuteVaultPurchase(601, 0);
-assert(q.bonusMinutes === 60 && q.totalMinutes === 661, "bonus floors to whole minutes");
+assert(q.bonusMinutes === 60 && q.totalMinutes === 661, "more than 600 earns 10%, floored to whole minutes");
 q = quoteMinuteVaultPurchase(100, 4900);
 assert(q.totalMinutes === 100, "exact cap is allowed");
 for (const [minutes, committed, expected] of [
@@ -31,6 +31,6 @@ for (const [minutes, committed, expected] of [
   try { quoteMinuteVaultPurchase(minutes, committed); } catch (e) { actual = e.message; }
   assert(actual === expected, "expected " + expected + ", received " + actual);
 }
-console.log("PASS: Worker Minute Vault quote pricing, whole-minute validation, 600+ bonus and 5,000-minute cap.");
+console.log("PASS: Worker Minute Vault quote pricing, whole-minute validation, more-than-600 bonus and 5,000-minute cap.");
 """
 subprocess.run(["node", "-e", js], check=True)

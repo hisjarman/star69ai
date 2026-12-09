@@ -13,11 +13,12 @@ assert 'function rejectNewStripeBilling(){throw Error("paypal_membership_billing
 for signature in (
     "async function createCheckout(",
     "async function createPublicStripeSession(",
-    "async function createCustomerControlledCheckout(",
     "async function createCustomerControlledAddonCheckout(",
 ):
     section = worker[worker.index(signature):]
     assert "rejectNewStripeBilling();" in section[:section.index("\n}")], signature
+customer_checkout = worker[worker.index("async function createCustomerControlledCheckout("):worker.index("async function createCustomerControlledAddonCheckout(")]
+assert "paypal" in customer_checkout.lower() and "stripe" not in customer_checkout.lower()
 assert "async function stripeWebhook(" in worker
 assert 'path==="/webhooks/stripe"' in worker
 assert "paypal-only checkout is currently unavailable" in terms

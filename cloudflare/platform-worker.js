@@ -551,10 +551,19 @@ async function createCheckout(user,c,plan,env,cadence="monthly",promoCode="",opt
 }
 
 async function sha256Hex(value){const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(String(value)));return Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,"0")).join("")}
-function paypalBase(env){return env.PAYPAL_MODE==="sandbox"?"https://api-m.sandbox.paypal.com":"https://api-m.paypal.com"}
+function paypalConfig(env){
+ const raw=String(env.PAYPAL_MODE||"live").trim().toLowerCase();
+ if(raw!=="live"&&raw!=="sandbox")throw Error("paypal_mode_invalid");
+ const sandbox=raw==="sandbox";
+ return sandbox
+  ? {mode:"sandbox",base:"https://api-m.sandbox.paypal.com",clientId:env.PAYPAL_SANDBOX_CLIENT_ID,clientSecret:env.PAYPAL_SANDBOX_CLIENT_SECRET,webhookId:env.PAYPAL_SANDBOX_WEBHOOK_ID,certHost:"api.sandbox.paypal.com"}
+  : {mode:"live",base:"https://api-m.paypal.com",clientId:env.PAYPAL_CLIENT_ID,clientSecret:env.PAYPAL_CLIENT_SECRET,webhookId:env.PAYPAL_WEBHOOK_ID,certHost:"api.paypal.com"};
+}
+function paypalBase(env){return paypalConfig(env).base}
 async function paypalAccessToken(env){
- if(!env.PAYPAL_CLIENT_ID||!env.PAYPAL_CLIENT_SECRET)throw Error("paypal_not_configured");
- const r=await fetch(paypalBase(env)+"/v1/oauth2/token",{method:"POST",headers:{Authorization:"Basic "+btoa(env.PAYPAL_CLIENT_ID+":"+env.PAYPAL_CLIENT_SECRET),"Content-Type":"application/x-www-form-urlencoded"},body:"grant_type=client_credentials"});
+ const config=paypalConfig(env);
+ if(!config.clientId||!config.clientSecret)throw Error("paypal_"+config.mode+"_credentials_missing");
+ const r=await fetch(config.base+"/v1/oauth2/token",{method:"POST",headers:{Authorization:"Basic "+btoa(config.clientId+":"+config.clientSecret),"Content-Type":"application/x-www-form-urlencoded"},body:"grant_type=client_credentials"});
  const d=await r.json().catch(()=>({}));if(!r.ok||!d.access_token)throw Error("paypal_authentication_failed");return d.access_token;
 }
 async function paypalRequest(env,path,method="GET",data,requestId){
@@ -567,7 +576,7 @@ function quoteMinuteVaultPurchase(baseMinutes,committedMinutes=0){
  const base=Number(baseMinutes),committed=Number(committedMinutes);
  if(!Number.isSafeInteger(base)||base<1)throw Error("minute_purchase_quantity_must_be_positive_whole_number");
  if(!Number.isSafeInteger(committed)||committed<0)throw Error("minute_commitment_invalid");
- const bonus=base>600?Math.floor(base*0.10):0,total=base+bonus;
+ const bonus=base>=600?Math.floor(base*0.10):0,total=base+bonus;
  if(committed+total>5000)throw Error("customer_minute_balance_limit_exceeded");
  return {baseMinutes:base,bonusMinutes:bonus,totalMinutes:total,amountCents:base*33,currency:"USD",expires:false};
 }
@@ -1278,7 +1287,7 @@ async function processCustomerAutoTopup(_env,_customerId,_trigger="balance_low")
  return {attempted:false,reason:"paypal_vault_not_ready"};
 }
 async function paypalWebhook(req,env){
- const webhookId=String(env.PAYPAL_WEBHOOK_ID||"").trim();
+ const config=paypalConfig(env),webhookId=String(config.webhookId||"").trim();
  if(!webhookId)throw Error("paypal_webhook_id_missing");
  const raw=await req.text();
  if(!raw||raw.length>1024*1024)throw Error("paypal_webhook_payload_invalid");
@@ -1294,6 +1303,8 @@ async function paypalWebhook(req,env){
   transmission_time:req.headers.get("PAYPAL-TRANSMISSION-TIME")||""
  };
  if(Object.values(headers).some(value=>!value))throw Error("paypal_webhook_signature_headers_missing");
+ let certHost;try{certHost=new URL(headers.cert_url).hostname.toLowerCase()}catch{throw Error("paypal_webhook_cert_url_invalid")}
+ if(certHost!==config.certHost)throw Error("paypal_webhook_environment_mismatch");
  const verification=await paypalRequest(env,"/v1/notifications/verify-webhook-signature","POST",{
   ...headers,webhook_id:webhookId,webhook_event:event
  });
@@ -3313,3 +3324,6 @@ export default {
  async fetch(request,env){try{if(env.STAR69AI_ENV==="staging"){const issuer=String(env.CLERK_ISSUER||"");if((env.RETELL_API_KEY&&env.RETELL_STAGING_TEST_ACCOUNT!=="confirmed")||env.PAYPAL_MODE!=="sandbox"||(env.STRIPE_SECRET_KEY&&!env.STRIPE_SECRET_KEY.startsWith("sk_test_"))||(issuer&&!/^https:\/\/[a-zA-Z0-9-]+\.clerk\.accounts\.dev\/?$/.test(issuer))){return json({error:"staging_configuration_unsafe"},503,request.headers.get("Origin"),env)}}return await route(request,env)}catch(e){return json({error:"internal_error"},500,request.headers.get("Origin"),env)}},
  async scheduled(_controller,env,ctx){ctx.waitUntil(runDailyBillingExpiry(env).catch(error=>console.error("daily_billing_expiry_failed",String(error?.message||error))))}
 };
+
+// Named exports support focused source-level unit tests without invoking Worker routes.
+export {planInfo,quoteMinuteVaultPurchase,paypalConfig,paypalWebhook};

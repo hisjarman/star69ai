@@ -395,7 +395,6 @@ function renderCalls(calls,defaultEmail=""){
     if(autoEnabled)autoEnabled.checked=Number(auto.enabled)===1;
     if(autoConsent)autoConsent.checked=Number(auto.enabled)===1;
     if($("#cc-auto-topup-threshold"))$("#cc-auto-topup-threshold").value=String(auto.threshold_minutes||50);
-    if($("#cc-auto-topup-package"))$("#cc-auto-topup-package").value=auto.catalog_key||"minutes_600";
     if($("#cc-auto-topup-cap"))$("#cc-auto-topup-cap").value=String(auto.monthly_limit_cents||50000);
     const cap=Number(auto.monthly_limit_cents||50000),spent=Number(auto.current_month_spent_cents||0);
     if($("#cc-auto-topup-spend"))$("#cc-auto-topup-spend").textContent=money(spent/100)+" of "+money(cap/100);

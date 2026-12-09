@@ -660,18 +660,6 @@ async function createPublicStripeSession(env,onboarding,customer,statusToken){
  await env.DB.prepare("INSERT INTO avr_billing_checkout_intents(intent_id,customer_id,intent_type,membership_key,idempotency_key,price_snapshot_json,consent_snapshot_json,terms_version,status,expires_at,created_at,updated_at) VALUES(?,?,'initial_membership',?,?,?,?,?,'pending',?,?,?)").bind(intentId,customer.id,catalog.catalog_key,idempotencyKey,JSON.stringify(priceSnapshot),JSON.stringify(consentSnapshot),termsVersion,expiresAt,now,now).run();
  const successUrl="https://star69ai.com/checkout-complete.html?onboarding_id="+encodeURIComponent(onboarding.id)+"&status_token="+encodeURIComponent(statusToken)+"&session_id={CHECKOUT_SESSION_ID}";
  const cancelUrl="https://star69ai.com/checkout.html?resume=1&onboarding_id="+encodeURIComponent(onboarding.id)+"&status_token="+encodeURIComponent(statusToken);
- if(membership)throw Error("paypal_monthly_membership_checkout_not_implemented");
- if(!bundle||!hasControlledMembership)throw Error("paypal_minute_topup_requires_active_membership");
- const paypalOrder=await paypalRequest(env,"/v2/checkout/orders","POST",{
-  intent:"CAPTURE",
-  purchase_units:[{reference_id:intentId,custom_id:customer.id,invoice_id:"S69TOP-"+intentId.replace(/-/g,"").slice(0,24),description:"Star69AI Minute Vault top-up",amount:{currency_code:"USD",value:(initialDueNowCents/100).toFixed(2)}}],
-  application_context:{brand_name:"Star69AI",user_action:"PAY_NOW",return_url:"https://star69ai.com/client/?cc_minute_topup=1",cancel_url:"https://star69ai.com/client/?cc_minute_topup_cancelled=1"}
- }, "S69TOP"+intentId.replace(/-/g,"").slice(0,30));
- const approvalUrl=(paypalOrder.links||[]).find(x=>x.rel==="approve"||x.rel==="payer-action")?.href;
- if(!paypalOrder.id||!approvalUrl)throw Error("paypal_approval_link_missing");
- await env.DB.prepare("INSERT INTO avr_billing_payment_attempts(attempt_id,customer_id,provider,purpose,idempotency_key,provider_order_id,amount_cents,currency,status,period_key,base_minutes,bonus_minutes,created_at,updated_at) VALUES(?,?,'paypal','minute_topup',?,?,?,'usd','pending',?,?,?,?,?)")
-  .bind(crypto.randomUUID(),customer.id,"paypal-topup:"+intentId,paypalOrder.id,initialDueNowCents,intentId,baseBundleMinutes,bonusBundleMinutes,now,now).run();
- return {url:approvalUrl,approvalUrl,orderId:paypalOrder.id,intentId,checkoutMode:"payment",provider:"paypal"};
  // Leave payment_method_types unset so Stripe Checkout uses the merchant's enabled dynamic methods.
  // Stripe's current PayPal eligibility excludes US-based merchants; do not force an unavailable PayPal method.
  const params={mode:"subscription",customer:stripeCustomer,client_reference_id:customer.id,"line_items[0][price]":catalog.stripe_price_id,"line_items[0][quantity]":"1",success_url:successUrl,cancel_url:cancelUrl,billing_address_collection:"auto",allow_promotion_codes:"false","metadata[pricing_model_version]":"customer_controlled_v1","metadata[avr_customer_id]":customer.id,"metadata[billing_intent_id]":intentId,"metadata[membership_key]":catalog.catalog_key,"metadata[avr_paid_onboarding_id]":onboarding.id,"metadata[plan_key]":planKey,"metadata[setup_fee_cents]":String(setupFeeCents),"metadata[deferred_billing_start]":"true","subscription_data[metadata][pricing_model_version]":"customer_controlled_v1","subscription_data[metadata][avr_customer_id]":customer.id,"subscription_data[metadata][billing_intent_id]":intentId,"subscription_data[metadata][membership_key]":catalog.catalog_key,"subscription_data[metadata][avr_paid_onboarding_id]":onboarding.id,"subscription_data[metadata][plan_key]":planKey,"subscription_data[metadata][deferred_billing_start]":"true"};
@@ -1099,6 +1087,18 @@ async function createCustomerControlledCheckout(user,customer,p,env){
  if(bundle&&bundleMode==="recurring"){
   await env.DB.prepare("INSERT INTO avr_billing_consent_events(event_id,customer_id,event_type,affirmative_action,terms_version,price_snapshot_json,related_entity_type,related_entity_id,actor_type,actor_id,request_reference,payload_json) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),customer.id,"recurring_bundle_opt_in","Customer explicitly opted into monthly recurring minute-bundle renewal",termsVersion,JSON.stringify(bundleSnapshot),"billing_checkout_intent",intentId,"customer",user.id,idempotencyKey,JSON.stringify({recurringBundleAccepted:true})).run();
  }
+ if(membership)throw Error("paypal_monthly_membership_checkout_not_implemented");
+ if(!bundle||!hasControlledMembership)throw Error("paypal_minute_topup_requires_active_membership");
+ const paypalOrder=await paypalRequest(env,"/v2/checkout/orders","POST",{
+  intent:"CAPTURE",
+  purchase_units:[{reference_id:intentId,custom_id:customer.id,invoice_id:"S69TOP-"+intentId.replace(/-/g,"").slice(0,24),description:"Star69AI Minute Vault top-up",amount:{currency_code:"USD",value:(initialDueNowCents/100).toFixed(2)}}],
+  application_context:{brand_name:"Star69AI",user_action:"PAY_NOW",return_url:"https://star69ai.com/client/?cc_minute_topup=1",cancel_url:"https://star69ai.com/client/?cc_minute_topup_cancelled=1"}
+ }, "S69TOP"+intentId.replace(/-/g,"").slice(0,30));
+ const approvalUrl=(paypalOrder.links||[]).find(x=>x.rel==="approve"||x.rel==="payer-action")?.href;
+ if(!paypalOrder.id||!approvalUrl)throw Error("paypal_approval_link_missing");
+ await env.DB.prepare("INSERT INTO avr_billing_payment_attempts(attempt_id,customer_id,provider,purpose,idempotency_key,provider_order_id,amount_cents,currency,status,period_key,base_minutes,bonus_minutes,created_at,updated_at) VALUES(?,?,'paypal','minute_topup',?,?,?,'usd','pending',?,?,?,?,?)")
+  .bind(crypto.randomUUID(),customer.id,"paypal-topup:"+intentId,paypalOrder.id,initialDueNowCents,intentId,baseBundleMinutes,bonusBundleMinutes,now,now).run();
+ return {url:approvalUrl,approvalUrl,orderId:paypalOrder.id,intentId,checkoutMode:"payment",provider:"paypal"};
  // Leave payment_method_types unset so Stripe Checkout uses the merchant's enabled dynamic methods.
  // Stripe's current PayPal eligibility excludes US-based merchants; do not force an unavailable PayPal method.
  const params={mode,customer:stripeCustomer,client_reference_id:customer.id,expires_at:checkoutExpiresEpoch,success_url:"https://star69ai.com/client/?billing=customer-controlled-success&session_id={CHECKOUT_SESSION_ID}",cancel_url:"https://star69ai.com/client/?billing=customer-controlled-cancelled&intent_id="+encodeURIComponent(intentId),"billing_address_collection":"auto","allow_promotion_codes":"false","metadata[pricing_model_version]":"customer_controlled_v1","metadata[avr_customer_id]":customer.id,"metadata[billing_intent_id]":intentId,"metadata[affiliate_partner_id]":customer.affiliate_partner_id||"","metadata[bundle_key]":bundle?.catalog_key||"","metadata[bundle_purchase_mode]":bundle?bundleMode:"","metadata[setup_fee_cents]":String(setupFeeCents),"metadata[avr_paid_onboarding_id]":String(p.onboardingId||"")};

@@ -3,9 +3,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 source = (ROOT / "cloudflare/platform-worker.js").read_text(encoding="utf-8")
-match = re.search(r"function quoteMinuteVaultPurchase\\(baseMinutes,committedMinutes=0\\)\\{.*?\\n\\}", source, re.S)
-assert match, "canonical Worker quote helper is missing"
-js = match.group(0) + r"""
+start = source.find("function quoteMinuteVaultPurchase(")
+assert start >= 0, "canonical Worker quote helper is missing"
+end = source.find("\\n}", start)
+assert end >= 0, "canonical Worker quote helper is incomplete"
+js = source[start:end + 2] + r"""
 const assert = (condition, message) => { if (!condition) throw new Error(message); };
 let q = quoteMinuteVaultPurchase(1, 0);
 assert(q.amountCents === 33 && q.totalMinutes === 1 && q.bonusMinutes === 0, "one-minute quote");

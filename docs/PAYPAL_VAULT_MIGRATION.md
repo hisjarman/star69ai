@@ -41,3 +41,13 @@ No production D1 migration, live transaction, charge, refund, subscription or to
 - Current source state remains incomplete: no authenticated customer PayPal Orders flow, provider-neutral payment attempt integration, secure vault-token lifecycle, recurring PayPal Subscriptions, entitlement-changing webhook reconciliation, renewals, refunds/reversals or full acceptance suite.
 - Next implementation target: connect a customer-authenticated PayPal Orders flow to the existing billing intent/ledger model without routing any new payment to Stripe. Keep production checkout closed while building and testing this path.
 - Documentation changes do not change production D1, Worker settings, secrets, payment records or deployment state.
+
+
+## Critical route audit — 2026-12-09
+
+- The current public route table explicitly returns HTTP 410 for `POST /api/public/checkout/start`, `POST /api/public/checkout/capture`, `POST /api/public/checkout/resume` and `GET /api/public/checkout/status`. Therefore the public checkout journey is intentionally unavailable.
+- The source contains `startPublicCheckout`, `createPublicPaypalOrder` and `capturePublicSetup` helper functions, but a repository-wide source scan found definitions only and no active route call sites. They are not a functioning PayPal checkout flow.
+- The dormant `startPublicCheckout` helper still requires Stripe credentials, reads and verifies a Stripe catalog price, assigns `paymentProvider="stripe"`, and writes Stripe as the onboarding payment provider. It must not simply be re-enabled or reused as-is.
+- Authenticated customer-controlled checkout and add-on routes call code guarded by `rejectNewStripeBilling()`; that guard correctly blocks new Stripe billing but there is no corresponding PayPal replacement route yet.
+- The PayPal webhook currently verifies the PayPal signature and records event IDs only. It deliberately does not reconcile orders, captures, subscriptions, invoices, memberships or minute credits.
+- **Conclusion:** PR #500 is a useful foundation, not a completed billing migration. The next implementation must add reachable PayPal-specific routes and wire the customer UI to them, using Clerk-derived customer identity for dashboard purchases and the existing signed onboarding token for public onboarding. All provider-returned amounts, currencies, order/capture IDs, customer references, purposes and final statuses must be reconciled server-side before any entitlement change. Keep all production launch gates closed.

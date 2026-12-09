@@ -1053,7 +1053,7 @@ async function createCustomerControlledCheckout(user,customer,p,env){
  }
  if(membership)throw Error("paypal_monthly_membership_checkout_not_implemented");
   if(membership){
-   if(!["membership_starter","membership_growth","membership_scale"].includes(membership.catalog_key)||membership.interval_unit!=="month"||Number(membership.interval_count)!==1)throw Error("initial_membership_must_use_monthly_catalog");
+   if(!["membership_beginner","membership_starter","membership_growth","membership_scale"].includes(membership.catalog_key)||membership.interval_unit!=="month"||Number(membership.interval_count)!==1)throw Error("initial_membership_must_use_monthly_catalog");
    const onboardingId=String(p.onboardingId||"").trim();
    if(onboardingId){
     const onboarding=await env.DB.prepare("SELECT id,demo_approved,setup_status,plan_payment_status,plan_payment_provider,billing_cadence FROM avr_paid_onboardings WHERE id=? AND customer_id=? LIMIT 1").bind(onboardingId,customer.id).first();
@@ -2620,7 +2620,7 @@ async function route(req,env){
    const savedCard=await stripeRequest(env,"payment_methods/"+encodeURIComponent(savedPaymentMethod),{},"GET");
    if(savedCard.type!=="card")throw Error("saved_default_card_required_use_billing_portal");
    const monthKey=now.slice(0,7),existing=await env.DB.prepare("SELECT customer_id FROM avr_customer_auto_topup_settings WHERE customer_id=? LIMIT 1").bind(c.id).first();
-   const consentVersion="star69ai-auto-topup-2026-12-07-v1",payload={enabled:true,catalogKey,baseMinutes,priceCents:amountCents,bonusPercent:baseMinutes>600?10:0,thresholdMinutes:threshold,monthlyLimitCents:cap,monthlyLimitDisplay:"USD cents",expiresAfterMonths:12,acceptedAt:now,consentText:"I authorize Star69AI to charge my saved default card for the selected minute package when my available balance reaches my chosen threshold, up to my monthly automatic spending cap. A purchase of 600 or more base minutes receives 10% bonus minutes. Purchased and bonus minutes expire 12 months after purchase. I can disable future automatic purchases at any time; a payment already submitted to Stripe may still complete."};
+   const consentVersion="star69ai-auto-topup-2026-12-07-v1",payload={enabled:true,catalogKey,baseMinutes,priceCents:amountCents,bonusPercent:baseMinutes>600?10:0,thresholdMinutes:threshold,monthlyLimitCents:cap,monthlyLimitDisplay:"USD cents",expiresAfterMonths:12,acceptedAt:now,consentText:"I authorize Star69AI to charge my saved default card for the selected minute package when my available balance reaches my chosen threshold, up to my monthly automatic spending cap. A purchase of more than 600 base minutes receives 10% bonus minutes; exactly 600 does not qualify. Purchased and bonus minutes expire 12 months after purchase. I can disable future automatic purchases at any time; a payment already submitted to Stripe may still complete."};
    if(existing){
     await env.DB.prepare("UPDATE avr_customer_auto_topup_settings SET enabled=1,catalog_key=?,threshold_minutes=?,monthly_limit_cents=?,current_month_key=CASE WHEN current_month_key=? THEN current_month_key ELSE ? END,current_month_spent_cents=CASE WHEN current_month_key=? THEN current_month_spent_cents ELSE 0 END,bonus_percent=10,consent_version=?,consented_at=?,updated_at=? WHERE customer_id=?").bind(catalogKey,threshold,cap,monthKey,monthKey,monthKey,consentVersion,now,now,c.id).run();
    }else{

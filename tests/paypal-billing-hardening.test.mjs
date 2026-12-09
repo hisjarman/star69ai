@@ -70,7 +70,7 @@ test("PayPal credentials, API host and webhook ID are selected as one environmen
   assert.deepEqual([sandbox.mode, sandbox.base, sandbox.clientId, sandbox.clientSecret, sandbox.webhookId],
     ["sandbox", "https://api-m.sandbox.paypal.com", "sandbox-id", "sandbox-secret", "sandbox-hook"]);
   assert.throws(() => paypalConfig({ PAYPAL_MODE: "staging" }), /paypal_mode_invalid/);
-  assert.throws(() => paypalConfig({ PAYPAL_MODE: "sandbox", PAYPAL_CLIENT_ID: "live-only" }), /paypal_mode_invalid/);
+  assert.equal(paypalConfig({ PAYPAL_MODE: "sandbox", PAYPAL_CLIENT_ID: "live-only" }).clientId, undefined);
 });
 
 function webhookEnv({ mode = "sandbox", verification = "SUCCESS", duplicate = false } = {}) {

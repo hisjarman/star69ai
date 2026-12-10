@@ -21,11 +21,13 @@ assert "ALTER TABLE avr_customer_setup_fee_payments RENAME TO avr_customer_setup
 assert "CASE WHEN status='pending' AND amount_cents=6900 THEN 'canceled' ELSE status END" in migration
 assert "setup_fee_updated_to_69_69" in migration
 
-# Public price surfaces and the dashboard show the same fee and first-payment totals.
+# Public pricing surfaces show the setup fee and clearly distinguish setup payment from the later activation charge.
 for page in (pricing, fair):
     assert "$69.69" in page
-for total in ("$168.69", "$318.69", "$568.69"):
+for total in ("$118.69", "$168.69", "$318.69", "$568.69"):
     assert total in fair
+assert "These are totals across two different stages, not a single combined checkout charge" in fair
+assert "first monthly membership payment is due only when the receptionist and assigned number are activated and ready" in fair
 assert "$69.69" in portal
 
 print("PASS: new setup charges are $69.69; historical $69 payments are preserved.")

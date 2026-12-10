@@ -1,3 +1,61 @@
+# CURRENT COMMERCIAL SOURCE OF TRUTH — 2026-12-10 — FOUNDER CONFIRMED
+**This section supersedes every older conflicting price, setup-fee, processor, number-inclusion, overage, margin, and invoice instruction below. Do not revive historical PayPal-only or setup-fee requirements.**
+
+## Memberships
+- Apollo · Launch: **$49/month**, includes **200 voice minutes**.
+- Solaris · Growth: **$99/month**, includes **400 voice minutes**.
+- Atlas · Scale: **$249/month**, includes **1,000 voice minutes**.
+- Olympus · Enterprise: **$499/month**, includes **2,000 voice minutes**.
+- **No setup fee.** Onboarding and standard initial configuration are included. Begin bespoke configuration only after the first membership payment is successful.
+- **One standard business phone number is included** with every paid membership. The first standard number is not billed as a separate customer telecom line item. Record its real provider cost internally and include it in membership profitability. Additional numbers and premium/ported-number fees require disclosure and customer approval; bill eligible additional-number provider cost plus 15%.
+- Included monthly minutes reset at each paid membership renewal and do not roll over. Purchased Minute Vault minutes do not expire. Consume current-period included minutes first, then purchased minutes.
+- Minute Vault remains custom quantity at **$0.33 per base minute**; any positive whole-minute quantity. A single purchase of 600 or more base minutes receives a 10% bonus. Count bonus minutes toward the 5,000-minute total commitment ceiling. Confirm catalog and checkout implementation before publishing or enabling sales.
+
+## Telecommunications billing and customer consent
+- Star69AI records provider costs per customer, call, and assigned phone number. Cost categories include Retell voice infrastructure/platform, model usage, telephony/carrier charges, number rental, and other attributable provider fees.
+- Apply a **15% markup** to eligible telecommunications provider costs that are separately billable. Formula: `customer charge = verified provider cost × 1.15`. This is a 15% markup, not a 15% gross margin.
+- Provider estimates are not final billable actuals. Reconcile provider-confirmed costs before creating the final usage invoice item. Preserve source event IDs, cost evidence, calculation, and Stripe invoice references for audit.
+- Costs associated with the one included standard number and included minutes are covered by the membership and must never be charged a second time. They remain visible in internal profitability reporting.
+- **Manual top-up is the default.** If included and purchased minutes are exhausted, do not authorize additional metered calls unless the customer has opted into automatic overage. Use the customer's configured fallback (forwarding/voicemail/other approved route).
+- Automatic overage is optional and requires affirmative, recorded consent plus a customer-set monthly spending cap. Bill eligible post-allowance actual provider costs plus 15%, never exceed the authorized cap, and stop/switch to fallback at the cap.
+- Stripe is the approved customer billing processor. The invoice must clearly separate **Managed AI Receptionist Service** from **Voice & Telecommunications**. Any component split of the four fixed membership prices must sum exactly to the advertised membership total and be based on founder-approved allocations; do not invent component amounts or claim a component is actual provider cost.
+- No checkout, overage, or usage invoicing launch gate may be enabled until staging acceptance tests prove subscription lifecycle, invoice itemization, call cost reconciliation, duplicate-event protection, consent/cap enforcement, number assignment, fallback, refunds/credits, and tenant isolation.
+- Billing is customer-initiated/authorized only. No live charges, production D1 migrations, or production billing gate changes are included in this feature branch.
+
+## Managed service scope by membership
+- Apollo: one configured receptionist, knowledge base, caller/lead capture, summaries/transcripts, email lead notifications, business-hours handling, basic analytics, launch testing, routine health monitoring, human review of flagged issues, standard support.
+- Solaris: Apollo plus one CRM integration, one calendar integration, appointment booking, lead qualification, up to two custom workflows, enhanced reporting, quarterly human optimization, priority support.
+- Atlas: Solaris plus up to three integrations total, two receptionist configurations, up to five workflows, multi-location/department routing, advanced qualification, supported API/webhook workflows, weekly summaries, monthly optimization, priority implementation/support.
+- Olympus: Atlas plus up to six integrations total, five receptionist configurations, custom CRM synchronization, custom API-connected workflows subject to technical assessment, advanced orchestration, tailored KPI reporting, dedicated implementation planning, monthly strategy, named account contact, priority incident handling.
+- Human-in-the-loop means Star69AI configures approved call flows, tests representative conversations before launch, monitors available health signals, reviews reported/flagged exceptions, and applies agreed improvements within scope. It does not mean a live human answers every call or that a 24/7 staffed desk is included.
+- Do not publish guaranteed response times or uptime until monitoring, staffing, escalation, incident tracking, and service-credit processes are implemented and verified.
+
+## Implementation status
+- Branch: `billing/retell-cost-reconciliation-runtime-2026-12-10` (based on merged production commit `fc1cab263d42fd77b6b92ac2d8b24d9447033415`).
+- Additive D1 migration `cloudflare/migrations/20261210_telecom_cost_ledger_and_consent.sql` creates per-customer phone-number inventory, append-only provider-cost events, overage consent/spending caps, and auditable Stripe telecom invoice batches.
+- This branch adds Retell `call_ended` cost ingestion: it retrieves the canonical call through `GET /v2/get-call/{call_id}`, reads `call_cost.combined_cost` in cents, and writes one idempotent append-only ledger event. It stores operational cost metadata only (no transcript/recording content). Missing final costs return a retryable 503. All ingested call costs remain internal/non-billable (`customer_billable=0`) until allowance, paid-bundle, and consent allocation logic is implemented and tested.
+- Added `cloudflare/migrations/20261210_phone_number_included_allocation.sql` and `20261210_phone_number_customer_price.sql`. The admin number-order flow identifies the first standard local number as included, records its verified Retell monthly cost internally, and calculates each additional or toll-free number at provider cost + 15%. The approved customer price is frozen in number inventory before activation; the customer portal displays the final price, not internal provider cost.
+- Added Stripe `invoice.created` handling for active customer-controlled subscriptions. On a draft renewal invoice, the Worker records every active Retell number's monthly provider cost; the included standard number is internal/non-billable, while additional numbers receive a separate Stripe invoice item at the frozen, customer-approved provider-cost-plus-15% price, beginning on the next full membership billing cycle after activation (no partial-cycle rental charge). Invoice batches are idempotent and marked paid/void from later Stripe events. Stripe webhook processing errors return retryable 503 responses.
+- The telecom ledger migration, phone-number-order base migration, included-number allocation migration, and approved customer-price migration have been applied only to isolated staging D1 `star69ai-staging-paypal-20261209`. No production D1 migration was applied.
+- Remaining: Retell's public create/list phone-number API responses do not expose a monthly rental price. Retell's public pricing page currently lists Retell-provisioned phone numbers at $2.00/month; the admin form pre-fills 200 cents for US Retell numbers, but the admin must verify that amount against the account's actual Retell billing before activation. Once verified and customer-approved, the recurring additional-number invoice item is automated at $2.30/month (provider cost + 15%) for the standard $2.00 rate. Imported/custom numbers and other regions require their own verified rate. Staging has no `RETELL_API_KEY`, `STRIPE_SECRET_KEY`, or `STRIPE_WEBHOOK_SECRET`, so real signed provider/Stripe end-to-end tests are still blocked. Call-level provider costs are captured internally but not yet allocated to post-allowance overage; customer-billable call allocation, automatic overage/spending-cap enforcement, and the split of the base membership subscription into managed-service and telecom recurring line items are not implemented. Production billing gates remain disabled and no live charge is created by this branch.
+- Membership component price allocations remain unapproved. The earlier illustrative split ($22/$27, $47/$52, $122/$127, $247/$252) is not approved and must not be implemented as fact.
+- Staging Clerk credentials were previously missing; verify current staging secrets before attempting end-to-end checkout tests. Keep both billing launch gates disabled until tests pass.
+
+Pricing model version: `2026-12-10.1`.
+
+---
+
+# Staging Pages deployment and credential gate — 2026-12-09
+
+- Cloudflare Pages project `star69ai-staging` is now configured with build command `node scripts/build-staging-site.mjs`, output `dist`, preview branch allowlist `staging`, and production deployments disabled. Preview builds use only `https://avr-platform-api-staging.hisjarman.workers.dev` for the API.
+- Created Git branch `staging` from the current merged main commit `8fe214c9627e4d3a1c04e07c7ff10a364299eeef`; Pages received preview deployment `2e348ec2-e52b-4864-872d-630103c55ce0` and correctly blocked publication at the build guard because `STAGING_CLERK_FRONTEND_API` is not configured. No unisolated frontend was published.
+- Copied the non-secret Sandbox PayPal Client ID and Sandbox Webhook ID from the production Worker's Sandbox bindings to `avr-platform-api-staging`. The Sandbox Client Secret cannot be read back from Cloudflare and must be entered directly as a Worker secret. No PayPal Live credentials were copied.
+- Remaining credentials to add directly in Cloudflare: Worker secrets `PAYPAL_SANDBOX_CLIENT_SECRET`, `CLERK_SECRET_KEY`; Worker plain-text variable `CLERK_ISSUER` set to the Clerk development issuer host; Pages Preview variables `STAGING_CLERK_FRONTEND_API` (the isolated Clerk `*.clerk.accounts.dev` frontend host) and `STAGING_CLERK_PUBLISHABLE_KEY` (`pk_test_...`). Do not use production Clerk credentials.
+- After those values are configured, retry the staging Pages build and test Clerk sign-in, PayPal Sandbox OAuth, webhook signature verification, and tenant isolation. Membership checkout remains disabled because recurring PayPal subscription lifecycle implementation and schema reconciliation are not yet complete.
+- Staging D1 `star69ai-staging-paypal-20261209` is isolated and has 83 schema objects loaded. It is a compatibility snapshot containing legacy Stripe-named columns/check constraints; do not treat it as the final PayPal-native billing schema or seed active catalog rows until that migration is completed.
+
+---
+
 # Isolated PayPal Sandbox staging — 2026-12-09 — Worker deployed
 
 - Deployed current `main` Worker source to the isolated Cloudflare Worker `avr-platform-api-staging` at `https://avr-platform-api-staging.hisjarman.workers.dev`.
@@ -4289,3 +4347,80 @@ PR #424 merged on `2026-12-06` with passing development validation, regression v
 - Published `fix/paypal-only-billing-and-site-cleanup-2026-12-08` to `hisjarman/star69ai` at commit `4ff7bd990bc7dc3e4271e8d8f2f855c717cd025b`, based directly on current `main` commit `b369b5f323eea9a5ba0f20e15b1219d0fed8e7cf`. The branch is one commit ahead of `main`; no pull request was opened, and nothing was merged or deployed.
 - All 22 `tests/*.test.py` files passed with `PYTHONUTF8=1`. `node --check cloudflare/platform-worker.js`, `node --check client/client.js`, `node scripts/check-legal-pages.mjs` and `git diff --check` passed.
 - Browser/responsive review was unavailable. PayPal sandbox checkout, new membership activation, renewals, payment-to-ledger reconciliation and production behavior remain unverified. No provider setting, D1 data, customer transaction or production deployment was changed.
+
+
+
+# Canonical commercial and release truth — 2026-12-09
+
+This entry supersedes earlier pricing and billing notes in this handoff where they conflict. Historical entries are retained for audit history; do not treat them as current implementation instructions.
+
+## Customer-facing offer
+
+- The public source of truth is `pricing.html`; all website, Admin, client portal, Worker and D1 catalog values must reconcile to it.
+- Voyager is the free online demo: 30 demo minutes per month, expiring at monthly reset. It does not provide a business number or production calls.
+- Apollo · Launch: $49/month with 200 included voice minutes.
+- Solaris · Growth: $99/month with 400 included voice minutes.
+- Atlas · Scale: $249/month with 1,000 included voice minutes.
+- Olympus · Enterprise: $499/month with 2,000 included voice minutes.
+- New paid customers pay a one-time $69.69 managed setup fee after demo approval. No prepaid membership offer is active.
+
+## Minute accounting
+
+- Included monthly minutes reset at the paid renewal and do not roll over. Consume included minutes first.
+- Minute Vault accepts any positive whole-minute quantity at $0.33 per base minute; fixed bundles are retired.
+- One single purchase of 600+ base minutes earns 10% bonus minutes, rounded down to a whole minute. Exactly 600 earns 60 bonus minutes.
+- Purchased and bonus Vault minutes never expire. They are preserved but frozen during cancellation and usable again after reactivation. An active membership is required to place new AI calls.
+- The total committed customer balance is capped at 5,000 minutes, including included, purchased, bonus, reserved, disputed and pending commitments. Enforce this limit before payment or credit fulfillment.
+- Automatic top-up is not available until its consent, payment, retry, cap-reservation and webhook lifecycle is fully implemented and verified.
+
+## Payment processor and release boundary
+
+- PayPal is the only approved processor for new customer payments. Do not create a new Stripe checkout or Stripe fallback.
+- Preserve existing Stripe agreements, records and webhook reconciliation for legacy customers; do not silently migrate or delete them.
+- PayPal checkout remains closed. The current PayPal webhook verifies signatures and records/deduplicates events; it does not yet reconcile initial membership activation, setup-fee capture, recurring renewals, failed payments/retries, cancellations, refunds/reversals or Minute Vault entitlements.
+- Do not represent PayPal membership checkout, recurring billing, vault/saved-payment handling, Minute Vault purchases or automatic top-ups as available until the complete lifecycle passes acceptance testing.
+- No production D1 migration, Worker/Pages deployment, provider configuration change, live payment or checkout opening is authorized by a source merge. Each is a separate release action requiring verified evidence and approval.
+
+## Repository reconciliation status
+
+- PR #509 was merged after all nine observed GitHub Actions workflows passed, including CodeQL, Admin console validation, customer-journey regression, membership billing, Minute Vault/Call Shield, Retell phone-order, staging isolation, static-site and legal-readability checks.
+- The merge corrected the onboarding footer to the four paid memberships, fixed plan CTA prefill, aligned Admin-generated demo guidance, and replaced stale PayPal webhook assertions. It did not implement PayPal recurring billing or open checkout.
+- PR #500 remains an incomplete PayPal billing foundation and must not be merged as a finished payment system. Its own acceptance notes identify missing initial membership/setup checkout, recurring subscription and saved-payment consent/token lifecycle, webhook entitlement reconciliation, and end-to-end provider/browser verification.
+- PRs #487 and #505 overlap with the PayPal foundation and require reconciliation against the canonical PayPal-only release design before merging. Do not merge overlapping branches merely to clear the PR queue.
+- Production readiness remains unverified until the complete payment lifecycle, authenticated customer journey, browser/responsive review, and deployment checks pass.
+
+
+
+
+## PayPal Live-only implementation constraint — reaffirmed 2026-12-09
+
+The approved customer-payment integration uses the existing PayPal Live app only. Do not require or create a separate PayPal Sandbox app. Do not place live test orders, captures, subscriptions, vault-token operations or charges. Validate with static/unit tests, mocked PayPal API responses, signed webhook fixtures and read-only Live API checks. Any future provider operation that creates a payment, agreement, vault token, refund or charge requires separate explicit approval. A code path that supports optional Sandbox credentials does not authorize or require Sandbox account setup; it must not become a launch dependency.
+
+This decision supersedes any older implementation note that makes PayPal Sandbox account setup or end-to-end Sandbox transactions a prerequisite. PayPal checkout remains closed until the full payment and entitlement lifecycle is implemented and verified through the approved non-transactional validation path.
+
+
+
+# Post-merge release evidence — 2026-12-09
+
+## GitHub merges and CI
+
+- PR #509 merged to `main` as `bd5cc9355d569628524089bedfb510794454c324`. All nine observed pull-request workflows completed successfully: CodeQL Security Analysis, Cloudflare Pages static-site validation, Admin console validation, legal readability, unified membership billing, customer-journey regression, Retell phone-order workflow, staging isolation and Minute Vault/Call Shield validation.
+- PR #510 merged the canonical four-membership pricing and PayPal-only README/handoff update as `78d282d431bdf1222c5803d0f83b317d8b2f72a2`.
+- PR #511 merged the PayPal Live-only app and non-transactional validation constraint as `c5a29a9a9234e19621b693247cec679b32fd8520`.
+- Current main head at this record: `c5a29a9a9234e19621b693247cec679b32fd8520`.
+
+## Cloudflare Pages production deployment
+
+- Cloudflare Pages project `star69ai-web` is GitHub-connected to `hisjarman/star69ai`, production branch `main`, root directory `/`, with production deployment enabled.
+- The merges above triggered the connected Pages production pipeline automatically.
+- Latest production deployment: `c3f561c7-e839-4b76-8638-d98a30df6f24`, URL `https://c3f561c7.star69ai-web.pages.dev`, created 2026-12-09 22:44:57Z from main commit `c5a29a9a9234e19621b693247cec679b32fd8520`. Its queued, initialize, clone, build and deploy stages all succeeded; deployment aliases include `https://star69ai.com` and `https://www.star69ai.com`.
+- This is a Pages/static-site deployment only. The merged PRs did not modify the Cloudflare Worker, apply D1 migrations, change provider settings/secrets, create PayPal orders/tokens/subscriptions, charge/refund money, or open checkout. No Worker deployment or production D1 mutation is claimed.
+- Future merges to `main` that affect the Pages project can automatically publish to the production site. Treat the Pages deployment as a release side effect of a main merge and inspect the changed paths before merging.
+
+## Payment exception handling
+
+- Pending, failed, denied, disputed, ambiguous or mismatched provider events never activate service or grant minutes.
+- A manual reconciliation exception is allowed only after independent provider-side verification of the exact transaction/capture, payer/customer, exact amount, currency and final status. Record the acting administrator, timestamp, reason and provider reference in an audit trail.
+- Never manually override payment status based only on a customer report, screenshot or unverified dashboard label.
+- This exception process does not replace automated PayPal subscription, capture, renewal, cancellation, refund/reversal and entitlement reconciliation.
+

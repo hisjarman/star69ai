@@ -1,0 +1,27 @@
+name: Retell cost ledger validation
+on:
+  pull_request:
+    paths:
+      - "cloudflare/platform-worker.js"
+      - "cloudflare/migrations/20261210_telecom_cost_ledger_and_consent.sql"
+      - "tests/retell-call-cost-ledger.test.py"
+      - ".github/workflows/retell-cost-ledger-validation.yml"
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate Worker syntax
+        run: node --input-type=module --check < cloudflare/platform-worker.js
+      - name: Test Retell cost capture and D1 ledger constraints
+        run: python tests/retell-call-cost-ledger.test.py

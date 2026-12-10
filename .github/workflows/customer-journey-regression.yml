@@ -1,0 +1,46 @@
+name: Customer journey and launch-readiness regression
+
+on:
+  pull_request:
+    paths:
+      - "app.js"
+      - "admin/admin.js"
+      - "get-started.html"
+      - "pricing.html"
+      - "cloudflare/platform-worker.js"
+      - "tests/customer-journey-consistency.test.py"
+      - "tests/paypal-webhook-verification.test.py"
+      - "tests/public-three-tier-pricing.test.py"
+      - "tests/customer-minute-balance-cap.test.py"
+      - "tests/setup-fee-6969.test.py"
+      - ".github/workflows/customer-journey-regression.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  customer-journey-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate JavaScript syntax
+        run: |
+          node --check app.js
+          node --check admin/admin.js
+          node --input-type=module --check < cloudflare/platform-worker.js
+      - name: Validate four-plan journey and Admin sales guidance
+        run: python tests/customer-journey-consistency.test.py
+      - name: Validate PayPal webhook selection and fail-closed guards
+        run: python tests/paypal-webhook-verification.test.py
+      - name: Validate public membership and Minute Vault disclosures
+        run: python tests/public-three-tier-pricing.test.py
+      - name: Validate 5,000-minute cap SQL triggers
+        run: python tests/customer-minute-balance-cap.test.py
+      - name: Validate one-time setup fee disclosures
+        run: python tests/setup-fee-6969.test.py

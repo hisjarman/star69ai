@@ -22,10 +22,13 @@ for expected in ("200", "400", "1,000", "2,000"):
 assert "$0.245" in pricing and "$0.2475" in pricing and "$0.249" in pricing and "$0.2495" in pricing
 assert "$0.33 per minute" in pricing and "$0.33 per base minute" in terms
 
-# The setup fee and first-payment examples must match the current offer.
+# No setup fee; onboarding and one standard business number are included.
 for page in public_pages:
-    assert "$69.69" in page, "setup fee must be $69.69 on every public pricing surface"
-assert "$118.69" in fair and "$168.69" in fair and "$318.69" in fair and "$568.69" in fair
+    assert "$69.69" not in page, "legacy setup fee must not appear on public pricing surfaces"
+assert "no setup fee" in pricing.lower()
+assert "one standard business phone number" in pricing.lower()
+assert "no setup fee" in fair.lower()
+assert "$118.69" not in fair and "$168.69" not in fair and "$318.69" not in fair and "$568.69" not in fair
 
 # Any whole-minute quantity is allowed; the calculator applies the authoritative rate.
 assert 'id="topup-minutes"' in pricing
@@ -64,9 +67,11 @@ assert all(name in portal for name in ("Apollo", "Solaris", "Atlas", "Olympus"))
 assert "Manage subscription" in portal
 assert "downgrades take effect at your next renewal" in portal.lower()
 
-# Automatic recharge stays unavailable until the PayPal-only billing flow is ready.
-assert "automatic recharge is not currently available" in terms.lower()
-assert "cannot be enabled through the client portal" in terms.lower()
-assert "no automatic purchase or charge may be initiated" in terms.lower()
+# Customer-controlled billing: manual top-up default; overage opt-in with a cap.
+assert "manual top-up" in pricing.lower()
+assert "affirmative consent" in pricing.lower() or "explicit consent" in pricing.lower()
+assert "monthly spending cap" in pricing.lower()
+assert "no setup fee" in terms.lower()
+assert "one standard business phone number" in terms.lower()
 
 print("PASS: Star69AI four-membership public pricing and Minute Vault website contract")

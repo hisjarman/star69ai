@@ -1,16 +1,20 @@
-# Star69AI — authoritative pricing and payment rules (2026-12-08)
+# Star69AI — authoritative pricing and payment rules (2026-12-09)
 
-This section overrides every older price, bundle, expiry rule or processor reference elsewhere in this README and the historical project handoff.
+This section is the current commercial source of truth and supersedes older prices, plan names, expiry rules, prepaid offers and payment-processor statements in historical notes below. The public `pricing.html` page is the customer-facing price schedule; Worker/D1 catalog values must match it exactly.
 
-- Setup: $69.69 one time.
-- Starter: $99/month with 400 included minutes.
-- Growth: $249/month with 1,000 included minutes.
-- Scale: $499/month with 2,000 included minutes.
-- Minute Vault: any whole-minute quantity at $0.33 per base minute; no fixed bundle sizes.
-- A single purchase of 600+ base minutes receives 10% bonus minutes.
-- Monthly included minutes reset at renewal and do not roll over. Purchased and bonus minutes never expire. Consume included minutes first.
-- Maximum total committed balance: 5,000 minutes per customer, including included, purchased, bonus, reserved and pending minutes. Enforce before payment.
-- PayPal is the only approved customer payment processor. Stripe is not a fallback. Checkout remains closed until PayPal subscriptions, captures, webhooks, renewals, refunds, cancellations and saved-payment flows pass acceptance.
+- Free Voyager online demo: 30 demo minutes per month; unused demo minutes expire at monthly reset. It does not provide a business phone number or production calls.
+- Apollo · Launch: $49/month, 200 included voice minutes.
+- Solaris · Growth: $99/month, 400 included voice minutes.
+- Atlas · Scale: $249/month, 1,000 included voice minutes.
+- Olympus · Enterprise: $499/month, 2,000 included voice minutes.
+- One-time managed setup: $69.69 for a new paid customer after demo approval. No prepaid membership offer is currently available.
+- Monthly included minutes reset at each paid renewal and do not roll over. Consume included minutes before purchased Minute Vault minutes.
+- Minute Vault: any positive whole-minute quantity at $0.33 per base minute; no fixed bundle sizes. A single purchase of 600 or more base minutes earns a 10% bonus, rounded down to a whole minute.
+- Purchased and bonus Minute Vault minutes never expire. During cancellation they are preserved but frozen; they become usable again after reactivation. An active membership is required to place new AI calls.
+- Combined committed customer balance is capped at 5,000 minutes, including included, purchased, bonus, reserved and pending minutes. Enforce the cap before payment/credit.
+- PayPal is the only approved processor for new customer payments, using the existing PayPal Live app only; do not require or create a separate PayPal Sandbox app. Do not create new Stripe checkout or fallback paths. Existing Stripe agreements, records and webhook reconciliation must remain intact until legacy obligations are properly completed.
+- PayPal checkout, membership activation, recurring renewal, saved-payment/vault, Minute Vault purchases and automatic top-ups remain unavailable until the complete PayPal payment lifecycle is implemented and independently verified. Use the existing PayPal Live app only; do not require or create a separate Sandbox app, and do not place live test orders, captures, subscriptions, vault-token operations or charges. Validate with static/unit tests, mocked API responses, signed webhook fixtures and read-only Live API checks. The current verified webhook receiver records verified/deduplicated events; it does not yet grant entitlements or reconcile the full lifecycle. Pending, failed, ambiguous or mismatched provider events must never activate service or grant minutes. Any manual reconciliation exception must independently verify the provider transaction/capture, payer/customer, exact amount, currency and final status, then record the acting administrator, timestamp, reason and provider reference; never manually override a payment status based only on a customer report or dashboard label.
+- No production migration, provider configuration change, live payment, Worker/Pages deployment or checkout opening is implied by these source changes. Each requires its own verification and approval.
 
 # Star69AI
 
@@ -24,7 +28,7 @@ This section overrides every older price, bundle, expiry rule or processor refer
 
 ## Current pricing implementation status
 
-The production offer has three managed monthly memberships: Starter $99/400 minutes, Growth $249/1,000 minutes and Scale $499/2,000 minutes, plus a one-time $69.69 proposed setup fee. PayPal-only checkout is currently unavailable; no payment is collected until the complete PayPal billing flow is verified. Custom Minute Vault purchases cost $0.33 per base minute; a single purchase of 600+ minutes receives a 10% bonus. Monthly included minutes reset at renewal; purchased and bonus minutes never expire. A client's combined committed balance (purchased, included, reserved and pending minutes) may never exceed 5,000 minutes; 10% bonus minutes count toward this ceiling. Existing legacy customer agreements remain in force and must not be silently migrated. See project-context/PROJECT_HANDOFF.md for production release and verification status.
+The current offer is Voyager (free 30-minute monthly demo) plus four managed monthly memberships: Apollo · Launch $49/200 minutes, Solaris · Growth $99/400, Atlas · Scale $249/1,000 and Olympus · Enterprise $499/2,000. New paid customers pay a one-time $69.69 setup fee after demo approval; no prepaid offer is available. PayPal is the only approved processor for new customer payments, but checkout remains closed until recurring membership, setup-fee capture, saved-payment consent, Minute Vault purchases, renewals, failures, cancellation, refunds and webhook reconciliation are complete and verified. Existing Stripe agreements and their reconciliation remain intact; no new Stripe checkout may be created. Monthly included minutes reset at renewal and do not roll over. Minute Vault purchases cost $0.33 per base minute; a single purchase of 600+ minutes earns a 10% bonus, and purchased/bonus minutes never expire. Cancellation freezes unused Vault minutes until reactivation. The combined committed balance is capped at 5,000 minutes. See project-context/PROJECT_HANDOFF.md for release gates and evidence.
 
 ## What Star69AI provides
 

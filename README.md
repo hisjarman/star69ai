@@ -1,3 +1,26 @@
+# CURRENT COMMERCIAL AND BILLING DECISIONS — 2026-12-09 — OVERRIDES HISTORICAL PROCESSOR NOTES
+
+- Customer payment processor for new memberships and add-ons: **Stripe**. PayPal-only architecture in earlier notes/PRs is superseded by the founder's latest decision. Do not merge or apply the PayPal-native rebuild migration.
+- Monthly memberships: Apollo · Launch $49/200 minutes; Solaris · Growth $99/400; Atlas · Scale $249/1,000; Olympus · Enterprise $499/2,000. One-time setup is $69.69.
+- Setup begins after confirmed setup payment and receipt of all required customer information. Target completion: within 48 hours after both conditions are met.
+- Membership billing starts only when the receptionist and assigned number are both activated and ready. Each period is 30 active service days. An approved pause suspends calls and freezes the active-day clock; no recurring membership charge is collected while paused. Remaining active days continue after resume.
+- Included monthly minutes refresh only after a successful renewal and do not roll over. Minute Vault remains separate: $0.33 per base minute; purchases of 600+ base minutes receive a 10% bonus; purchased and bonus minutes never expire; 5,000-minute committed-balance ceiling.
+- The membership fee is a managed-service fee that includes a defined allowance of voice usage. It is **not wholly a telecom charge**. Public rate-card illustration: $0.12/minute for one US reference configuration ($0.055 Retell voice infrastructure + $0.035 Tell-1 + $0.015 platform voice + $0.015 US telephony). This is a published-rate example, not Star69AI's audited blended invoice cost. Actual costs vary by model, voice, country, usage and add-ons. See `pricing.html#cost-transparency`.
+- Managed work funded by the membership includes discovery, call-flow design, agent and knowledge-base configuration, supported integration setup, testing, launch coordination, routine monitoring, maintenance, issue review, customer support and service administration. Do not describe the balance after estimated voice usage as profit.
+- Checkout remains closed until Stripe payment, webhook, renewal, pause/resume, entitlement, refund and cancellation acceptance tests pass. No live provider setting, payment, D1 migration, deployment, merge or checkout opening is authorized by this branch work.
+
+## Public rate-card example (not audited Star69AI cost)
+| Plan | Included minutes | Membership | Example provider usage at $0.12/min | Remainder for managed service and overhead* |
+|---|---:|---:|---:|---:|
+| Apollo · Launch | 200 | $49 | $24 | $25 |
+| Solaris · Growth | 400 | $99 | $48 | $51 |
+| Atlas · Scale | 1,000 | $249 | $120 | $129 |
+| Olympus · Enterprise | 2,000 | $499 | $240 | $259 |
+
+*Not profit. The calculation only subtracts the example provider usage from the membership fee; it does not subtract payment processing, labor, support, hosting, tax, refunds or other business costs.
+
+---
+
 # Star69AI — authoritative pricing and payment rules (2026-12-09)
 
 This section is the current commercial source of truth and supersedes older prices, plan names, expiry rules, prepaid offers and payment-processor statements in historical notes below. The public `pricing.html` page is the customer-facing price schedule; Worker/D1 catalog values must match it exactly.

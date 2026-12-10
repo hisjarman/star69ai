@@ -18,13 +18,13 @@ for name, tier, price, minutes in plans:
     assert name in pricing and tier in pricing and price in pricing and minutes in pricing
     assert name in start and price in start and minutes in start
 
-# The public footer must not resurrect the old three-plan catalog.
+# The public footer must not resurrect the old three-plan catalog or old PayPal checkout direction.
 footer = start[start.index('<div class="section-wrap footer-disclaimer">'):]
 for stale in ("Starter at $99", "Growth at $249", "Scale at $499"):
     assert stale not in footer
 assert "Apollo · Launch at $49/month for 200 minutes" in footer
 assert "Olympus · Enterprise at $499/month for 2,000 minutes" in footer
-assert "PayPal-only checkout remains closed" in footer
+assert "Stripe checkout remains closed" in footer
 
 # Plan CTA prefilling must target the current form select and current four plan names.
 assert 'document.querySelector("#preferred-plan, #plan-interest")' in app
@@ -45,4 +45,5 @@ assert "six- and twelve-month prepaid" not in queue
 assert "12-month expiry" not in queue
 assert "purchased and bonus Minute Vault minutes never expire" in queue
 
+assert "Founding Five" in start and "Stripe checkout is currently unavailable" in start
 print("PASS: four-plan public disclosures, current plan-prefill behavior, and Admin demo presentation terms.")

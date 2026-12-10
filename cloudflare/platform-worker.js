@@ -524,7 +524,7 @@ async function stripeRequest(env,path,params={},method="POST",idempotencyKey=nul
 
 // New customer billing is PayPal-only by founder direction. PayPal billing is
 // not ready yet, so new Stripe checkout creation fails closed.
-function rejectNewStripeBilling(){throw Error("paypal_membership_billing_not_ready")}
+function rejectNewStripeBilling(){throw Error("stripe_membership_billing_not_ready")}
 
 async function assertCustomerNotDeleting(env,customer){
  const pending=await env.DB.prepare("SELECT request_id FROM avr_account_lifecycle_requests WHERE customer_id=? AND request_type='account_deletion' AND status IN ('pending','processing','needs_review') LIMIT 1").bind(customer.id).first();
@@ -599,6 +599,7 @@ async function captureCustomerSetupFeeOrder(env,customer,payment,orderId){
  return {captured:true,setupFeePaid:true};
 }
 async function createPublicPaypalOrder(env,onboarding,customer,statusToken){
+ throw Error("paypal_membership_checkout_retired_stripe_checkout_not_yet_enabled");
  const purpose=onboarding.paypal_order_purpose||"setup_fee";
  if(purpose!=="setup_fee")throw Error("prepaid_membership_checkout_retired");
  let amountCents=6969;

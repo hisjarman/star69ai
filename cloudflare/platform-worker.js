@@ -776,7 +776,7 @@ async function maybeProvisionPaidOnboarding(env,onboardingId){
   if(env.RESEND_API_KEY&&env.RESEND_FROM_EMAIL)await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":"star69ai-paid-onboarding-alert/"+onboardingId},body:JSON.stringify({from:resendFrom(env),to:["support@star69ai.com"],subject:"Star69AI paid onboarding needs review",text:"Paid onboarding "+onboardingId+" needs review. Error: "+String(e.message||"unknown").slice(0,300)+". Check the Agency Admin and retry provisioning after correcting the issue."})}).catch(()=>{});
  }
 }
-const CHECKOUT_TERMS_VERSION="2026-12-07.1";
+const CHECKOUT_TERMS_VERSION="2026-12-10.1";
 const CHECKOUT_PRIVACY_VERSION="2026-12-04.1";
 const CHECKOUT_SERVICE_VERSION="2026-11-19.1";
 const CHECKOUT_OVERAGE={starter:null,growth:null,pro:null};

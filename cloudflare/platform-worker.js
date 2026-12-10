@@ -1285,19 +1285,20 @@ async function createTelecomNumberInvoiceItems(env,invoice,customerId,stripeCust
  if(!startSeconds||!endSeconds||endSeconds<=startSeconds)throw Error("telecom_invoice_period_unavailable");
  if(String(invoice.currency||"usd").toLowerCase()!=="usd")throw Error("telecom_invoice_currency_not_supported");
  const periodStart=new Date(startSeconds*1000).toISOString(),periodEnd=new Date(endSeconds*1000).toISOString();
- const result=await env.DB.prepare("SELECT phone_number_id,provider,provider_number_id,number_kind,provider_monthly_cost_cents,customer_monthly_price_cents,last_provider_reconciled_at FROM avr_customer_phone_numbers WHERE customer_id=? AND provider='retell' AND status='active' AND is_included_standard_number=0 ORDER BY created_at").bind(customerId).all();
+ const result=await env.DB.prepare("SELECT phone_number_id,provider,provider_number_id,number_kind,is_included_standard_number,provider_monthly_cost_cents,customer_monthly_price_cents,last_provider_reconciled_at FROM avr_customer_phone_numbers WHERE customer_id=? AND provider='retell' AND status='active' ORDER BY created_at").bind(customerId).all();
  let created=0;
  for(const number of result.results||[]){
   const providerCost=Number(number.provider_monthly_cost_cents),customerPrice=Number(number.customer_monthly_price_cents);
   if(!Number.isInteger(providerCost)||providerCost<0||!Number.isInteger(customerPrice)||customerPrice<0||!number.last_provider_reconciled_at)throw Error("telecom_number_provider_cost_not_verified");
-  const expectedPrice=Math.round(providerCost*1.15);
+  const included=Number(number.is_included_standard_number)===1;
+  const expectedPrice=included?0:Math.round(providerCost*1.15);
   if(customerPrice!==expectedPrice)throw Error("telecom_number_price_requires_customer_reapproval");
-  if(customerPrice===0)continue;
   const sourceReference=number.phone_number_id+":"+periodStart+":"+periodEnd;
   const eventKey="retell:number-rental:"+number.phone_number_id+":"+periodStart+":"+periodEnd;
   const metadata=JSON.stringify({providerCostSource:"admin_confirmed_retell_billing",providerNumberId:number.provider_number_id,numberKind:number.number_kind,customerApprovedMonthlyPriceCents:customerPrice,markupBasisPoints:1500});
-  await env.DB.prepare("INSERT OR IGNORE INTO avr_telecom_cost_events(cost_event_id,customer_id,phone_number_id,provider,source_type,source_reference,cost_category,usage_quantity_micros,usage_unit,provider_cost_cents,currency,markup_basis_points,customer_billable,included_in_membership,billing_period_start,billing_period_end,reconciliation_status,provider_confirmed_at,metadata_json,idempotency_key) VALUES(?,?,?,'retell','number_rental',?,'number_rental',1,'month',?,'usd',1500,1,0,?,?,'provider_confirmed',?,?,?)")
-   .bind(crypto.randomUUID(),customerId,number.phone_number_id,sourceReference,providerCost,periodStart,periodEnd,number.last_provider_reconciled_at,metadata,eventKey).run();
+  await env.DB.prepare("INSERT OR IGNORE INTO avr_telecom_cost_events(cost_event_id,customer_id,phone_number_id,provider,source_type,source_reference,cost_category,usage_quantity_micros,usage_unit,provider_cost_cents,currency,markup_basis_points,customer_billable,included_in_membership,billing_period_start,billing_period_end,reconciliation_status,provider_confirmed_at,metadata_json,idempotency_key) VALUES(?,?,?,'retell','number_rental',?,'number_rental',1,'month',?,'usd',1500,?,?,?,'provider_confirmed',?,?,?)")
+   .bind(crypto.randomUUID(),customerId,number.phone_number_id,sourceReference,providerCost,included?0:1,included?1:0,periodStart,periodEnd,number.last_provider_reconciled_at,metadata,eventKey).run();
+  if(included||customerPrice===0)continue;
   const batchKey="star69ai:telecom-number:"+number.phone_number_id+":"+periodStart+":"+periodEnd;
   const digestInput=[number.phone_number_id,periodStart,periodEnd,providerCost,customerPrice].join("|");
   const digestBytes=new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(digestInput)));

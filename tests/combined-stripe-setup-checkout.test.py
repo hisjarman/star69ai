@@ -10,6 +10,16 @@ faq = (ROOT / "faq.html").read_text(encoding="utf-8").lower()
 assert "async function createPublicStripeSession(" in worker
 assert "async function createPublicPaypalOrder(" in worker
 assert 'function rejectNewStripeBilling(){throw Error("stripe_active_day_membership_billing_not_ready")}' in worker
+
+for signature in (
+    "async function createCheckout(",
+    "async function createPublicStripeSession(",
+    "async function createCustomerControlledCheckout(",
+    "async function createCustomerControlledAddonCheckout(",
+):
+    section = worker[worker.index(signature):]
+    assert "rejectNewStripeBilling();" in section[:section.index("\n}")], signature
+
 for signature in (
     "async function createPublicPaypalOrder(",
     "async function createCustomerSetupFeeOrder(",

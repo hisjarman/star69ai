@@ -71,3 +71,24 @@ export function normalizeRetellCallCostSnapshot(call = {}, event, payload = {}) 
     }
   };
 }
+
+export function calculateTelecomChargeCents(providerCostCents, markupBasisPoints = 1500) {
+  if (!Number.isSafeInteger(providerCostCents) || providerCostCents < 0) {
+    throw new RangeError("provider_cost_cents_must_be_a_non_negative_safe_integer");
+  }
+  if (markupBasisPoints !== 1500) {
+    throw new RangeError("star69ai_telecom_markup_must_be_1500_basis_points");
+  }
+  const cost = BigInt(providerCostCents);
+  const markup = (cost * 1500n + 5000n) / 10000n;
+  const total = cost + markup;
+  if (total > BigInt(Number.MAX_SAFE_INTEGER)) {
+    throw new RangeError("telecom_charge_exceeds_safe_integer_cents");
+  }
+  return {
+    providerCostCents,
+    markupBasisPoints,
+    markupCents: Number(markup),
+    customerChargeCents: Number(total)
+  };
+}

@@ -1277,10 +1277,64 @@ async function paypalWebhook(req,env){
  return {received:true,verified:true,duplicate:false,event_type:eventType,processed:false};
 }
 
+async function createTelecomNumberInvoiceItems(env,invoice,customerId,stripeCustomer){
+ const billingReason=String(invoice?.billing_reason||"");
+ if(!["subscription_create","subscription_cycle","subscription_update"].includes(billingReason))return {created:0,skipped:"not_a_subscription_invoice"};
+ const startSeconds=Number(invoice.period_start||invoice.lines?.data?.find(line=>line.period?.start)?.period?.start||0);
+ const endSeconds=Number(invoice.period_end||invoice.lines?.data?.find(line=>line.period?.end)?.period?.end||0);
+ if(!startSeconds||!endSeconds||endSeconds<=startSeconds)throw Error("telecom_invoice_period_unavailable");
+ if(String(invoice.currency||"usd").toLowerCase()!=="usd")throw Error("telecom_invoice_currency_not_supported");
+ const periodStart=new Date(startSeconds*1000).toISOString(),periodEnd=new Date(endSeconds*1000).toISOString();
+ const result=await env.DB.prepare("SELECT phone_number_id,provider,provider_number_id,number_kind,provider_monthly_cost_cents,customer_monthly_price_cents,last_provider_reconciled_at FROM avr_customer_phone_numbers WHERE customer_id=? AND provider='retell' AND status='active' AND is_included_standard_number=0 ORDER BY created_at").bind(customerId).all();
+ let created=0;
+ for(const number of result.results||[]){
+  const providerCost=Number(number.provider_monthly_cost_cents),customerPrice=Number(number.customer_monthly_price_cents);
+  if(!Number.isInteger(providerCost)||providerCost<0||!Number.isInteger(customerPrice)||customerPrice<0||!number.last_provider_reconciled_at)throw Error("telecom_number_provider_cost_not_verified");
+  const expectedPrice=Math.round(providerCost*1.15);
+  if(customerPrice!==expectedPrice)throw Error("telecom_number_price_requires_customer_reapproval");
+  if(customerPrice===0)continue;
+  const sourceReference=number.phone_number_id+":"+periodStart+":"+periodEnd;
+  const eventKey="retell:number-rental:"+number.phone_number_id+":"+periodStart+":"+periodEnd;
+  const metadata=JSON.stringify({providerCostSource:"admin_confirmed_retell_billing",providerNumberId:number.provider_number_id,numberKind:number.number_kind,customerApprovedMonthlyPriceCents:customerPrice,markupBasisPoints:1500});
+  await env.DB.prepare("INSERT OR IGNORE INTO avr_telecom_cost_events(cost_event_id,customer_id,phone_number_id,provider,source_type,source_reference,cost_category,usage_quantity_micros,usage_unit,provider_cost_cents,currency,markup_basis_points,customer_billable,included_in_membership,billing_period_start,billing_period_end,reconciliation_status,provider_confirmed_at,metadata_json,idempotency_key) VALUES(?,?,?,'retell','number_rental',?,'number_rental',1,'month',?,'usd',1500,1,0,?,?,'provider_confirmed',?,?,?)")
+   .bind(crypto.randomUUID(),customerId,number.phone_number_id,sourceReference,providerCost,periodStart,periodEnd,number.last_provider_reconciled_at,metadata,eventKey).run();
+  const batchKey="star69ai:telecom-number:"+number.phone_number_id+":"+periodStart+":"+periodEnd;
+  const digestInput=[number.phone_number_id,periodStart,periodEnd,providerCost,customerPrice].join("|");
+  const digestBytes=new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(digestInput)));
+  const sourceDigest=Array.from(digestBytes,b=>b.toString(16).padStart(2,"0")).join("");
+  let batch=await env.DB.prepare("SELECT * FROM avr_telecom_invoice_batches WHERE idempotency_key=? LIMIT 1").bind(batchKey).first();
+  if(batch&&batch.stripe_invoice_id&&batch.stripe_invoice_id!==invoice.id)throw Error("telecom_number_period_already_assigned_to_another_invoice");
+  if(batch?.stripe_invoice_item_id&&(batch.status==="submitted"||batch.status==="paid"))continue;
+  const markupCents=customerPrice-providerCost,batchId=batch?.batch_id||crypto.randomUUID();
+  if(!batch){
+   await env.DB.prepare("INSERT INTO avr_telecom_invoice_batches(batch_id,customer_id,billing_period_start,billing_period_end,provider_cost_cents,markup_basis_points,markup_cents,billable_total_cents,currency,stripe_invoice_id,status,source_event_count,source_digest,idempotency_key) VALUES(?,?,?,?,?,1500,?,?, 'usd',?,'pending',1,?,?)")
+    .bind(batchId,customerId,periodStart,periodEnd,providerCost,markupCents,customerPrice,invoice.id,sourceDigest,batchKey).run();
+  }else{
+   await env.DB.prepare("UPDATE avr_telecom_invoice_batches SET status='pending',stripe_invoice_id=?,stripe_invoice_item_id=NULL,submitted_at=NULL WHERE batch_id=? AND status IN ('pending','failed')")
+    .bind(invoice.id,batchId).run();
+  }
+  const description=number.number_kind==="toll_free"?"Additional toll-free business number rental (provider cost + 15%)":"Additional local business number rental (provider cost + 15%)";
+  const item=await stripeRequest(env,"invoiceitems",{customer:stripeCustomer,invoice:invoice.id,amount:customerPrice,currency:"usd",description,"metadata[avr_customer_id]":customerId,"metadata[avr_telecom_batch_id]":batchId,"metadata[phone_number_id]":number.phone_number_id,"metadata[provider_cost_cents]":providerCost,"metadata[markup_basis_points]":1500,"metadata[billing_period_start]":periodStart,"metadata[billing_period_end]":periodEnd},"POST","star69ai:telecom-number:"+invoice.id+":"+number.phone_number_id);
+  await env.DB.prepare("UPDATE avr_telecom_invoice_batches SET stripe_invoice_id=?,stripe_invoice_item_id=?,status='submitted',submitted_at=? WHERE batch_id=?")
+   .bind(invoice.id,item.id,new Date().toISOString(),batchId).run();
+  created++;
+ }
+ return {created};
+}
+
 async function stripeWebhook(req,env){const raw=await req.text(),sig=req.headers.get("Stripe-Signature")||"",secret=env.STRIPE_WEBHOOK_SECRET;if(!secret)throw Error("stripe_webhook_secret_missing");const parts=Object.fromEntries(sig.split(",").map(x=>x.split("=").map(y=>y.trim()))),ts=parts.t;if(!ts||!parts.v1||Math.abs(Date.now()/1000-Number(ts))>300)throw Error("invalid_stripe_signature");const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);const mac=new Uint8Array(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(ts+"."+raw)));const hex=Array.from(mac,x=>x.toString(16).padStart(2,"0")).join("");if(hex!==parts.v1)throw Error("invalid_stripe_signature");
  const ev=JSON.parse(raw);const seen=await env.DB.prepare("SELECT event_id FROM avr_webhook_events WHERE provider='stripe' AND event_id=?").bind(ev.id).first();if(seen)return {received:true,duplicate:true};
  
  const o=ev.data?.object||{},customerId=o.metadata?.avr_customer_id||null,stripeCustomer=o.customer||o.customer_id||null;
+ if(ev.type==="invoice.created"&&stripeCustomer&&customerControlledBillingEnabled(env)){
+  const linkedCustomer=customerId?{id:customerId}:await env.DB.prepare("SELECT id FROM avr_customers WHERE stripe_customer_id=? LIMIT 1").bind(stripeCustomer).first();
+  if(linkedCustomer){
+   const profile=await customerControlledBillingProfile(env,linkedCustomer.id);
+   if(profile?.billing_model==="customer_controlled_v1"&&customerControlledMembershipActive(profile)){
+    await createTelecomNumberInvoiceItems(env,o,linkedCustomer.id,stripeCustomer);
+   }
+  }
+ }
 
  if(ev.type==="payment_intent.succeeded"&&o.metadata?.auto_topup_attempt_id){
   const attempt=await env.DB.prepare("SELECT * FROM avr_customer_auto_topup_attempts WHERE attempt_id=? LIMIT 1").bind(String(o.metadata.auto_topup_attempt_id)).first();

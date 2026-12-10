@@ -30,12 +30,20 @@
 - Human-in-the-loop means Star69AI configures approved call flows, tests representative conversations before launch, monitors available health signals, reviews reported/flagged exceptions, and applies agreed improvements within scope. It does not mean a live human answers every call or that a 24/7 staffed desk is included.
 - Do not publish guaranteed response times or uptime until monitoring, staffing, escalation, incident tracking, and service-credit processes are implemented and verified.
 
-## Implementation status
-- Branch: `billing/stripe-itemized-managed-telecom-2026-12-10`.
-- Added additive D1 migration `cloudflare/migrations/20261210_telecom_cost_ledger_and_consent.sql` for per-customer phone-number inventory, append-only provider-cost events, overage consent/spending caps, and auditable Stripe telecom invoice batches.
-- Migration is **not applied** to staging or production. No Worker runtime billing path, Stripe invoice creation, production catalog, or customer account has been changed by this migration alone.
+## Implementation status — Retell cost capture foundation — 2026-12-10
+
+- Current follow-on branch: `billing/retell-cost-capture-foundation-2026-12-10`. This work is a reviewable feature slice and has not been merged.
+- Additive D1 migration `cloudflare/migrations/20261210_telecom_cost_ledger_and_consent.sql` now includes immutable Retell call-cost snapshots as well as per-customer phone-number inventory, provider-cost events, overage consent/spending caps and auditable Stripe telecom invoice batches.
+- The migration remains **unapplied** in staging and production. No D1 schema was changed by this branch.
+- Worker cost capture is guarded by `TELECOM_COST_CAPTURE_ENABLED=true`; absent that explicit variable, the code path is off. Do not enable it until the migration is applied to an isolated staging database and the webhook fixtures pass.
+- The capture helper accepts provider-reported `call_cost.combined_cost` as cents and stores event-level snapshots for `call_ended`, `call_analyzed` and `transfer_ended`. It rejects missing/invalid costs and stores only cost metadata, not transcripts or recordings.
+- For calls transferred to a human or external destination, `call_ended` and `call_analyzed` snapshots are provisional. Retell documents that transfer telephony charges can continue after those events and that `transfer_ended` contains the updated cumulative cost. Store snapshots separately and use the latest cumulative snapshot; **never sum snapshots for the same call**.
+- Retell's `transfer_ended` event is not enabled in the default event list. This branch recognises and deduplicates multiple transfer-leg events when received, but does not change Retell agent webhook configuration. A separately reviewed agent-level event subscription rollout is still required.
+- Cost snapshots are internal evidence only. This branch does not create telecom invoice batches, Stripe invoice items, wallet debits, customer charges, or mark provider cost as customer-billable.
+- Stripe invoice-item creation and provider invoice reconciliation remain unimplemented. The 15% markup formula is defined in the commercial source of truth, but no charge may be created until actual costs, included allowance, customer eligibility, affirmative consent and monthly cap are reconciled.
 - Membership component price allocations remain unapproved. The earlier illustrative split ($22/$27, $47/$52, $122/$127, $247/$252) is not approved and must not be implemented as fact.
-- Staging Clerk credentials were previously missing; verify current staging secrets before attempting end-to-end checkout tests. Keep both billing launch gates disabled until tests pass.
+- Staging Clerk credentials were previously missing; verify current staging secrets before attempting end-to-end checkout tests. Keep both billing launch gates disabled.
+- Unit tests were added in `cloudflare/telecom-cost-ledger.test.mjs`; record CI results before merging. Do not deploy or apply the migration as part of this branch review.
 
 Pricing model version: `2026-12-10.1`.
 

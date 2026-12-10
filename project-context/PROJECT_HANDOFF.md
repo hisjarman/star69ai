@@ -1,3 +1,35 @@
+# CURRENT FOUNDER DECISION — STRIPE + 30 ACTIVE SERVICE DAYS — 2026-12-09
+
+This section supersedes the PayPal-only processor direction and destructive PayPal schema rebuild described in the historical entries below.
+
+- New customer processor: **Stripe**. PayPal-native subscription billing is not the selected architecture. Existing Stripe code and schema are the starting point; preserve existing records and constraints.
+- Public pricing remains Apollo · Launch $49/200 minutes; Solaris · Growth $99/400; Atlas · Scale $249/1,000; Olympus · Enterprise $499/2,000. One-time setup fee: $69.69.
+- Setup target: up to 48 hours after both (1) setup payment is confirmed and (2) all required onboarding information, permissions and routing instructions are received.
+- Membership billing begins only when the receptionist and assigned phone number are both activated and ready. First membership payment is due at activation. A billing period is **30 active service days**, not 30 calendar days.
+- During an approved service pause, inbound receptionist service is suspended, the active-day clock is frozen, and no recurring membership payment is collected. Remaining active days are preserved and resume when service resumes. Included monthly minutes refresh only after a successful renewal and do not roll over.
+- Minute Vault remains separate: any whole-minute amount at $0.33/base minute; 10% bonus on a single purchase of 600+ base minutes; purchased and bonus minutes never expire; 5,000-minute committed-balance ceiling.
+- Membership revenue is for managed receptionist service plus included voice usage. It is not wholly telecom revenue. The public rate-card illustration at pricing.html#cost-transparency uses a $0.125/minute US reference configuration: $0.055 Retell voice infrastructure + $0.035 Tell-1 + $0.015 platform voice + $0.015 US telephony + $0.005 knowledge base, plus $2/month for a Retell-provided phone number. This is not an audited Star69AI invoice cost; actual costs vary by model, voice, carrier, country and add-ons. Do not call the remainder profit.
+- Managed work includes discovery, call-flow design, agent/knowledge-base configuration, supported integrations, testing, launch coordination, monitoring, maintenance, exception review, support and service administration, subject to each plan's scope.
+- Branch billing/slice2-paypal-native-schema-2026-12-09 is being repurposed. The destructive PayPal-native rebuild migration was removed. An additive Stripe active-service clock and cycle-ledger migration was added at cloudflare/migrations/20261210_stripe_active_service_clock.sql. **Not applied anywhere.**
+- Deeper read-only Worker inspection (2026-12-10): the new-customer path still has a legacy three-plan `planInfo` map (Starter/Growth/Scale) and the public four-plan catalog (Apollo/Solaris/Atlas/Olympus) is not yet reconciled to it. `createPublicStripeSession` still constructs a Stripe Checkout `mode=subscription` session with both the membership and $69.69 setup fee in one checkout; that conflicts with the accepted rule that setup is paid first and the first membership charge occurs only at receptionist + number activation. `maybeProvisionPaidOnboarding` currently treats a paid plan as the provisioning gate, so it must be split into setup-paid provisioning and activation-paid service. No customer-facing pause/resume endpoints were found. The only scheduled Worker task currently expires minute balances once daily. The current membership table CHECK constraint requires a Stripe subscription ID for active/trialing records; any replacement billing architecture must preserve that invariant or migrate it safely. Do not remove the fail-closed guard until all of these are fixed and tested.
+- Important implementation gap: public copy and schema groundwork do not complete billing behavior. Worker still needs an end-to-end Stripe lifecycle for setup payment, initial membership charge at activation, 30-active-day renewal, pause/resume, idempotent invoice/webhook reconciliation, minute refresh only after successful payment, cancellation, refunds and retries. In particular, the existing setup capture path must be reconciled because current Worker code contains PayPal capture logic alongside Stripe membership creation.
+- Checkout remains closed. No live payment, Stripe account configuration, D1 migration, Worker/Pages deployment, merge or production publication has occurred. Main-branch merges can trigger production deployment and require separate founder approval.
+
+---
+
+## Historical notes below — do not treat as current processor instructions
+
+# Founder decision: no customers, Stripe not needed, rebuild billing schema — 2026-12-09
+
+- Founder (Solomon Jarman) confirmed in session on 2026-12-09: Star69AI has **no customers** and **does not need Stripe**. The billing schema may be **rebuilt** rather than preserved around legacy Stripe records. This supersedes the "preserve existing Stripe agreements/records" constraint in the canonical entries below, for schema purposes. No Stripe customer data exists to protect.
+- Architecture and gap assessment: PR #514 (`docs/PAYPAL_BILLING_ARCHITECTURE_GAP_ASSESSMENT.md`). Recommended recurring model: PayPal Subscriptions with a plan-level $69.69 setup fee; PayPal Orders for one-time Minute Vault purchases; no vault tokens until automatic top-up.
+- Slice 1, PR #515 (draft): canonical four-plan Worker catalog, Minute Vault quote and PayPal webhook hardening. **It edits `cloudflare/platform-worker.js`. Merging it to `main` triggers `deploy-cloudflare-worker.yml`, which is a production Worker deployment.**
+- Slice 2 (this branch): `cloudflare/migrations/20261210_paypal_native_billing_rebuild.sql` rebuilds `avr_billing_catalog` and `avr_customer_memberships` without the Stripe-ID CHECKs. It adds PayPal plan/subscription columns, seeds Apollo/Solaris/Atlas/Olympus as **draft**, and adds `avr_paypal_subscription_payments`, a one-row-per-sale billing-cycle ledger. It aborts atomically if memberships (or their child tables) are non-empty or if it was already applied. **Not applied anywhere.** Apply to staging D1 first; production needs a Time Travel bookmark and founder go-ahead.
+- Still open: validation path (mocks only vs. staging Sandbox vs. one founder-paid Live subscription); when the first monthly charge happens relative to go-live; whether Worker merges stay individually approved or the deploy workflow becomes manual-only. Removing dead Stripe code from the Worker is a later slice.
+- Checkout remains closed. No production D1, Worker, provider setting or payment was changed.
+
+---
+
 # Staging Pages deployment and credential gate — 2026-12-09
 
 - Cloudflare Pages project `star69ai-staging` is now configured with build command `node scripts/build-staging-site.mjs`, output `dist`, preview branch allowlist `staging`, and production deployments disabled. Preview builds use only `https://avr-platform-api-staging.hisjarman.workers.dev` for the API.

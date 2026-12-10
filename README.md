@@ -1,3 +1,28 @@
+# CURRENT COMMERCIAL AND BILLING DECISIONS — 2026-12-09 — OVERRIDES HISTORICAL PROCESSOR NOTES
+
+- Customer payment processor for new memberships and add-ons: **Stripe**. PayPal-only architecture in earlier notes/PRs is superseded by the founder's latest decision. Do not merge or apply the PayPal-native rebuild migration.
+- Commercial offer source of truth: `project-context/STAR69AI_COMMERCIAL_OFFER_2026-12-10.md` (four plan value propositions, Founding Five offer terms, setup/activation timing, Minute Vault and release boundaries).
+- Monthly memberships: Apollo · Launch $49/200 minutes; Solaris · Growth $99/400; Atlas · Scale $249/1,000; Olympus · Enterprise $499/2,000. Solaris is the recommended best-value plan. Apollo covers essential managed answering; Solaris adds supported CRM/calendar connections, booking and lead qualification; Atlas adds more integrations, receptionist configurations, workflows and multi-team routing; Olympus adds custom orchestration and dedicated operational planning.
+- Founding Five launch offer: the first five eligible new paid memberships may receive the one-time $69.69 setup fee waived, only when the accepted written proposal expressly confirms a $0 setup charge. The offer does not discount monthly membership prices or third-party costs. Standard setup is $69.69 after the five offers are claimed.
+- Setup begins after confirmed setup payment and receipt of all required customer information. Target completion: within 48 hours after both conditions are met.
+- Membership billing starts only when the receptionist and assigned number are both activated and ready. Each period is 30 active service days. An approved pause suspends calls and freezes the active-day clock; no recurring membership charge is collected while paused. Remaining active days continue after resume.
+- Included monthly minutes refresh only after a successful renewal and do not roll over. Minute Vault remains separate: $0.33 per base minute; purchases of 600+ base minutes receive a 10% bonus; purchased and bonus minutes never expire; 5,000-minute committed-balance ceiling.
+- The membership fee is a managed-service fee that includes a defined allowance of voice usage. It is **not wholly a telecom charge**. Public rate-card illustration: $0.125/minute for one US reference configuration ($0.055 Retell voice infrastructure + $0.035 Tell-1 + $0.015 platform voice + $0.015 US telephony + $0.005 knowledge base), plus $2/month for a Retell-provided number. This is a published-rate example, not Star69AI's audited blended invoice cost. Actual costs vary by model, voice, country, usage and add-ons. See `pricing.html#cost-transparency`.
+- Managed work funded by the membership includes discovery, call-flow design, agent and knowledge-base configuration, supported integration setup, testing, launch coordination, routine monitoring, maintenance, issue review, customer support and service administration. Do not describe the balance after estimated voice usage as profit.
+- Checkout remains closed until Stripe payment, webhook, renewal, pause/resume, entitlement, refund and cancellation acceptance tests pass. No live provider setting, payment, D1 migration, deployment, merge or checkout opening is authorized by this branch work.
+
+## Public rate-card example (not audited Star69AI cost)
+| Plan | Included minutes | Membership | Example provider usage at $0.125/min + $2 number | Remainder for managed service and overhead* |
+|---|---:|---:|---:|---:|
+| Apollo · Launch | 200 | $49 | $27 | $22 |
+| Solaris · Growth | 400 | $99 | $52 | $47 |
+| Atlas · Scale | 1,000 | $249 | $127 | $122 |
+| Olympus · Enterprise | 2,000 | $499 | $252 | $247 |
+
+*Not profit. The calculation only subtracts the example provider usage from the membership fee; it does not subtract payment processing, labor, support, hosting, tax, refunds or other business costs.
+
+---
+
 # Star69AI — authoritative pricing and payment rules (2026-12-09)
 
 This section is the current commercial source of truth and supersedes older prices, plan names, expiry rules, prepaid offers and payment-processor statements in historical notes below. The public `pricing.html` page is the customer-facing price schedule; Worker/D1 catalog values must match it exactly.
@@ -12,8 +37,8 @@ This section is the current commercial source of truth and supersedes older pric
 - Minute Vault: any positive whole-minute quantity at $0.33 per base minute; no fixed bundle sizes. A single purchase of 600 or more base minutes earns a 10% bonus, rounded down to a whole minute.
 - Purchased and bonus Minute Vault minutes never expire. During cancellation they are preserved but frozen; they become usable again after reactivation. An active membership is required to place new AI calls.
 - Combined committed customer balance is capped at 5,000 minutes, including included, purchased, bonus, reserved and pending minutes. Enforce the cap before payment/credit.
-- PayPal is the only approved processor for new customer payments, using the existing PayPal Live app only; do not require or create a separate PayPal Sandbox app. Do not create new Stripe checkout or fallback paths. Existing Stripe agreements, records and webhook reconciliation must remain intact until legacy obligations are properly completed.
-- PayPal checkout, membership activation, recurring renewal, saved-payment/vault, Minute Vault purchases and automatic top-ups remain unavailable until the complete PayPal payment lifecycle is implemented and independently verified. Use the existing PayPal Live app only; do not require or create a separate Sandbox app, and do not place live test orders, captures, subscriptions, vault-token operations or charges. Validate with static/unit tests, mocked API responses, signed webhook fixtures and read-only Live API checks. The current verified webhook receiver records verified/deduplicated events; it does not yet grant entitlements or reconcile the full lifecycle. Pending, failed, ambiguous or mismatched provider events must never activate service or grant minutes. Any manual reconciliation exception must independently verify the provider transaction/capture, payer/customer, exact amount, currency and final status, then record the acting administrator, timestamp, reason and provider reference; never manually override a payment status based only on a customer report or dashboard label.
+- Stripe is the selected processor for new customer payments. Preserve the existing Stripe schema and integration; do not rebuild billing tables around PayPal.
+- Stripe checkout, setup capture, initial activation charge, 30-active-day renewal, pause/resume, saved-payment authorization, Minute Vault purchases, refunds and webhook reconciliation remain unavailable until the complete Stripe lifecycle is implemented and independently verified. Validate with test-mode fixtures and signed webhook simulations; do not create live test charges or subscriptions. Pending, failed, ambiguous or mismatched provider events must never activate service or grant minutes.
 - No production migration, provider configuration change, live payment, Worker/Pages deployment or checkout opening is implied by these source changes. Each requires its own verification and approval.
 
 # Star69AI
@@ -28,7 +53,11 @@ This section is the current commercial source of truth and supersedes older pric
 
 ## Current pricing implementation status
 
-The current offer is Voyager (free 30-minute monthly demo) plus four managed monthly memberships: Apollo · Launch $49/200 minutes, Solaris · Growth $99/400, Atlas · Scale $249/1,000 and Olympus · Enterprise $499/2,000. New paid customers pay a one-time $69.69 setup fee after demo approval; no prepaid offer is available. PayPal is the only approved processor for new customer payments, but checkout remains closed until recurring membership, setup-fee capture, saved-payment consent, Minute Vault purchases, renewals, failures, cancellation, refunds and webhook reconciliation are complete and verified. Existing Stripe agreements and their reconciliation remain intact; no new Stripe checkout may be created. Monthly included minutes reset at renewal and do not roll over. Minute Vault purchases cost $0.33 per base minute; a single purchase of 600+ minutes earns a 10% bonus, and purchased/bonus minutes never expire. Cancellation freezes unused Vault minutes until reactivation. The combined committed balance is capped at 5,000 minutes. See project-context/PROJECT_HANDOFF.md for release gates and evidence.
+The customer-facing offer is Voyager (free 30-minute monthly demo) plus four managed memberships: Apollo · Launch $49/200 minutes, Solaris · Growth $99/400, Atlas · Scale $249/1,000 and Olympus · Enterprise $499/2,000. Solaris is highlighted as the best-value choice because it adds supported CRM/calendar connections, appointment booking and lead qualification. Higher memberships add integrations, receptionist configurations, workflows, multi-team routing and deeper human optimization according to the written plan scope.
+
+The standard one-time setup fee is $69.69. The Founding Five offer may waive this fee for the first five eligible new paid memberships only when the accepted written proposal confirms the waiver. It does not reduce monthly membership prices or separately approved third-party charges. No prepaid membership offer is available. Monthly included minutes reset at renewal and do not roll over. Minute Vault purchases cost $0.33 per base minute; a single purchase of 600+ minutes earns a 10% bonus, and purchased/bonus minutes never expire. Cancellation freezes unused Vault minutes until reactivation. The combined committed balance is capped at 5,000 minutes.
+
+Stripe is the selected processor for new customer payments. Checkout remains closed until setup payment, saved-payment authorization, activation-based 30-active-day billing, pause/resume, Minute Vault purchases, renewals, failures, cancellation, refunds and webhook reconciliation are complete and verified. No payment is collected from the public pricing page. Existing Stripe agreements and their reconciliation remain intact; the superseded PayPal-only implementation must not be used for new-customer billing. See project-context/PROJECT_HANDOFF.md for release gates and evidence.
 
 ## What Star69AI provides
 
@@ -86,7 +115,7 @@ The public website is a static site published from the repository root through C
 | Cloudflare D1 | Stores application, customer, call, support and Trust Lab data |
 | Clerk | Customer and administrator authentication; authorization is also enforced server-side |
 | Voice AI provider | Configured voice agents, phone numbers, call events and call analysis |
-| Stripe | Legacy agreements, historical billing records and webhook reconciliation; new Stripe checkout is blocked |
+| Stripe | Selected processor for new memberships and add-ons; setup, active-day renewals, pause/resume and webhook reconciliation remain under implementation |
 | Formspree | Receives the public demo/discovery form |
 | Resend | Sends branded transactional emails from the verified Star69AI domain |
 
@@ -127,7 +156,7 @@ Before onboarding paying customers, verify:
 - Clerk frontend keys and Worker issuer refer to the same production Clerk instance.
 - Worker secrets and allowed origins are configured in Cloudflare.
 - Admin access and customer-to-customer data isolation are enforced server-side.
-- Existing Stripe products, price IDs, customer portal settings and signed webhooks remain for legacy agreements; new Stripe checkout is blocked.
+- Stripe products, prices, saved-payment consent, webhook reconciliation, active-day billing and pause/resume must pass acceptance tests before checkout is opened.
 - Voice-provider webhooks validate signatures, deduplicate events and associate calls with the correct customer.
 - D1 migrations required by the deployed Worker have been applied.
 - Recording consent, access, retention, deletion and applicable privacy obligations are addressed.

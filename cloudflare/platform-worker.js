@@ -522,9 +522,9 @@ async function recordSecurityEvent(env,req,error){try{const classification=secur
 
 async function stripeRequest(env,path,params={},method="POST",idempotencyKey=null){if(!env.STRIPE_SECRET_KEY)throw Error("stripe_not_configured");const form=new URLSearchParams();for(const [k,v] of Object.entries(params))if(v!==undefined&&v!==null)form.set(k,String(v));const headers={Authorization:"Bearer "+env.STRIPE_SECRET_KEY,"Content-Type":"application/x-www-form-urlencoded"};if(idempotencyKey)headers["Idempotency-Key"]=String(idempotencyKey).slice(0,255);const r=await fetch("https://api.stripe.com/v1/"+path,{method,headers,body:method==="GET"?undefined:form.toString()});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error?.message||"stripe_request_failed");return d}
 
-// New customer billing is PayPal-only by founder direction. PayPal billing is
-// not ready yet, so new Stripe checkout creation fails closed.
-function rejectNewStripeBilling(){throw Error("paypal_membership_billing_not_ready")}
+// Stripe is the selected processor, but new billing stays fail-closed until the
+// 30-active-day clock, pause/resume and webhook/entitlement lifecycle are complete.
+function rejectNewStripeBilling(){throw Error("stripe_active_day_membership_billing_not_ready")}
 
 async function assertCustomerNotDeleting(env,customer){
  const pending=await env.DB.prepare("SELECT request_id FROM avr_account_lifecycle_requests WHERE customer_id=? AND request_type='account_deletion' AND status IN ('pending','processing','needs_review') LIMIT 1").bind(customer.id).first();
@@ -570,6 +570,7 @@ async function paypalRequest(env,path,method="GET",data,requestId){
  const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.message||d.name||"paypal_request_failed");return d;
 }
 async function createCustomerSetupFeeOrder(env,customer,payment){
+ throw Error("paypal_new_customer_billing_retired_use_stripe_when_ready");
  const paymentRef=String(payment.payment_id),now=new Date().toISOString();
  const order=await paypalRequest(env,"/v2/checkout/orders","POST",{
   intent:"CAPTURE",
@@ -582,6 +583,7 @@ async function createCustomerSetupFeeOrder(env,customer,payment){
  return {approvalUrl:approval,orderId:order.id};
 }
 async function captureCustomerSetupFeeOrder(env,customer,payment,orderId){
+ throw Error("paypal_new_customer_billing_retired_use_stripe_when_ready");
  if(payment.status==="paid")return {captured:true,setupFeePaid:true};
  if(!payment.paypal_order_id||payment.paypal_order_id!==orderId)throw Error("paypal_order_mismatch");
  let order=await paypalRequest(env,"/v2/checkout/orders/"+encodeURIComponent(orderId),"GET");
@@ -599,6 +601,7 @@ async function captureCustomerSetupFeeOrder(env,customer,payment,orderId){
  return {captured:true,setupFeePaid:true};
 }
 async function createPublicPaypalOrder(env,onboarding,customer,statusToken){
+ throw Error("paypal_new_customer_billing_retired_use_stripe_when_ready");
  const purpose=onboarding.paypal_order_purpose||"setup_fee";
  if(purpose!=="setup_fee")throw Error("prepaid_membership_checkout_retired");
  let amountCents=6969;
@@ -776,7 +779,7 @@ async function maybeProvisionPaidOnboarding(env,onboardingId){
   if(env.RESEND_API_KEY&&env.RESEND_FROM_EMAIL)await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":"star69ai-paid-onboarding-alert/"+onboardingId},body:JSON.stringify({from:resendFrom(env),to:["support@star69ai.com"],subject:"Star69AI paid onboarding needs review",text:"Paid onboarding "+onboardingId+" needs review. Error: "+String(e.message||"unknown").slice(0,300)+". Check the Agency Admin and retry provisioning after correcting the issue."})}).catch(()=>{});
  }
 }
-const CHECKOUT_TERMS_VERSION="2026-12-07.1";
+const CHECKOUT_TERMS_VERSION="2026-12-10.1";
 const CHECKOUT_PRIVACY_VERSION="2026-12-04.1";
 const CHECKOUT_SERVICE_VERSION="2026-11-19.1";
 const CHECKOUT_OVERAGE={starter:null,growth:null,pro:null};
@@ -919,6 +922,7 @@ function addMonthsIso(months){
  const last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();d.setUTCDate(Math.min(day,last));return d.toISOString();
 }
 async function capturePublicSetup(req,env,origin){
+ throw Error("stripe_active_day_membership_billing_not_ready");
  if(!origin||!origins(env).includes(origin))throw Error("origin_not_allowed");
  const p=await body(req,5000),ob=await publicOnboardingAuth(env,p.onboardingId,p.statusToken);
  const purpose=ob.paypal_order_purpose||"setup_fee";if(purpose==="setup_fee"&&Number(ob.demo_approved||0)!==1)throw Error("demo_approval_required");

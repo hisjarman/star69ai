@@ -8,6 +8,7 @@ worker = (ROOT / "cloudflare/platform-worker.js").read_text(encoding="utf-8")
 admin = (ROOT / "admin/admin.js").read_text(encoding="utf-8")
 client = (ROOT / "client/client.js").read_text(encoding="utf-8")
 migration = (ROOT / "cloudflare/migrations/20261210_phone_number_included_allocation.sql").read_text(encoding="utf-8")
+customer_price_migration = (ROOT / "cloudflare/migrations/20261210_phone_number_customer_price.sql").read_text(encoding="utf-8")
 
 # Backend freezes the first standard local number into the quote and computes all extra numbers.
 assert 'order.requested_number_type==="local"&&!existingIncluded' in worker
@@ -33,6 +34,11 @@ db.execute("CREATE TABLE avr_phone_number_orders(id TEXT PRIMARY KEY, customer_i
 db.executescript(migration)
 cols = {row[1] for row in db.execute("PRAGMA table_info(avr_phone_number_orders)")}
 assert "included_standard_number" in cols
+
+number_db = sqlite3.connect(":memory:")
+number_db.execute("CREATE TABLE avr_customer_phone_numbers(phone_number_id TEXT PRIMARY KEY,provider_monthly_cost_cents INTEGER)")
+number_db.executescript(customer_price_migration)
+assert "customer_monthly_price_cents" in {row[1] for row in number_db.execute("PRAGMA table_info(avr_customer_phone_numbers)")}
 
 def price(provider_cents, included):
     return 0 if included else round(provider_cents * 1.15)

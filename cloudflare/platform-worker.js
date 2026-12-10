@@ -2247,7 +2247,7 @@ async function route(req,env){
  if(path==="/api/client/phone-number-orders"&&(req.method==="GET"||req.method==="POST")){
   const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);await assertCustomerNotDeleting(env,c);
   if(req.method==="GET"){
-   const rows=await env.DB.prepare("SELECT id,requested_country_code,requested_area_code,requested_number_type,number_preference,status,customer_message,purchased_number,provider_monthly_cents,star69_monthly_cents,provider_currency,created_at,updated_at FROM avr_phone_number_orders WHERE customer_id=? ORDER BY created_at DESC LIMIT 50").bind(c.id).all();
+   const rows=await env.DB.prepare("SELECT id,requested_country_code,requested_area_code,requested_number_type,number_preference,status,customer_message,purchased_number,star69_monthly_cents,included_standard_number,provider_currency,created_at,updated_at FROM avr_phone_number_orders WHERE customer_id=? ORDER BY created_at DESC LIMIT 50").bind(c.id).all();
    return json({orders:rows.results||[]},200,origin,env);
   }
   const p=await body(req,3000),country=String(p.countryCode||"US").toUpperCase(),type=String(p.numberType||"local"),area=String(p.areaCode||"").replace(/[^0-9]/g,""),preference=String(p.preference||"").trim(),customerNote=String(p.customerNote||"").trim();

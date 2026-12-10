@@ -157,7 +157,7 @@ CREATE TABLE IF NOT EXISTS avr_telecom_call_cost_snapshots (
 CREATE INDEX IF NOT EXISTS avr_telecom_call_cost_snapshots_customer_call_idx
   ON avr_telecom_call_cost_snapshots(customer_id,call_id,received_at DESC);
 CREATE INDEX IF NOT EXISTS avr_telecom_call_cost_snapshots_call_latest_idx
-  ON avr_telecom_call_cost_snapshots(call_id,provider_cost_cents,received_at DESC);
+  ON avr_telecom_call_cost_snapshots(call_id,received_at DESC);
 
 CREATE TRIGGER IF NOT EXISTS avr_telecom_call_cost_snapshots_no_update
   BEFORE UPDATE ON avr_telecom_call_cost_snapshots

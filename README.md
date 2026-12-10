@@ -35,8 +35,8 @@ This section is the current commercial source of truth and supersedes older pric
 - Minute Vault: any positive whole-minute quantity at $0.33 per base minute; no fixed bundle sizes. A single purchase of 600 or more base minutes earns a 10% bonus, rounded down to a whole minute.
 - Purchased and bonus Minute Vault minutes never expire. During cancellation they are preserved but frozen; they become usable again after reactivation. An active membership is required to place new AI calls.
 - Combined committed customer balance is capped at 5,000 minutes, including included, purchased, bonus, reserved and pending minutes. Enforce the cap before payment/credit.
-- PayPal is the only approved processor for new customer payments, using the existing PayPal Live app only; do not require or create a separate PayPal Sandbox app. Do not create new Stripe checkout or fallback paths. Existing Stripe agreements, records and webhook reconciliation must remain intact until legacy obligations are properly completed.
-- PayPal checkout, membership activation, recurring renewal, saved-payment/vault, Minute Vault purchases and automatic top-ups remain unavailable until the complete PayPal payment lifecycle is implemented and independently verified. Use the existing PayPal Live app only; do not require or create a separate Sandbox app, and do not place live test orders, captures, subscriptions, vault-token operations or charges. Validate with static/unit tests, mocked API responses, signed webhook fixtures and read-only Live API checks. The current verified webhook receiver records verified/deduplicated events; it does not yet grant entitlements or reconcile the full lifecycle. Pending, failed, ambiguous or mismatched provider events must never activate service or grant minutes. Any manual reconciliation exception must independently verify the provider transaction/capture, payer/customer, exact amount, currency and final status, then record the acting administrator, timestamp, reason and provider reference; never manually override a payment status based only on a customer report or dashboard label.
+- Stripe is the selected processor for new customer payments. Preserve the existing Stripe schema and integration; do not rebuild billing tables around PayPal.
+- Stripe checkout, setup capture, initial activation charge, 30-active-day renewal, pause/resume, saved-payment authorization, Minute Vault purchases, refunds and webhook reconciliation remain unavailable until the complete Stripe lifecycle is implemented and independently verified. Validate with test-mode fixtures and signed webhook simulations; do not create live test charges or subscriptions. Pending, failed, ambiguous or mismatched provider events must never activate service or grant minutes.
 - No production migration, provider configuration change, live payment, Worker/Pages deployment or checkout opening is implied by these source changes. Each requires its own verification and approval.
 
 # Star69AI
@@ -109,7 +109,7 @@ The public website is a static site published from the repository root through C
 | Cloudflare D1 | Stores application, customer, call, support and Trust Lab data |
 | Clerk | Customer and administrator authentication; authorization is also enforced server-side |
 | Voice AI provider | Configured voice agents, phone numbers, call events and call analysis |
-| Stripe | Legacy agreements, historical billing records and webhook reconciliation; new Stripe checkout is blocked |
+| Stripe | Selected processor for new memberships and add-ons; setup, active-day renewals, pause/resume and webhook reconciliation remain under implementation |
 | Formspree | Receives the public demo/discovery form |
 | Resend | Sends branded transactional emails from the verified Star69AI domain |
 
@@ -150,7 +150,7 @@ Before onboarding paying customers, verify:
 - Clerk frontend keys and Worker issuer refer to the same production Clerk instance.
 - Worker secrets and allowed origins are configured in Cloudflare.
 - Admin access and customer-to-customer data isolation are enforced server-side.
-- Existing Stripe products, price IDs, customer portal settings and signed webhooks remain for legacy agreements; new Stripe checkout is blocked.
+- Stripe products, prices, saved-payment consent, webhook reconciliation, active-day billing and pause/resume must pass acceptance tests before checkout is opened.
 - Voice-provider webhooks validate signatures, deduplicate events and associate calls with the correct customer.
 - D1 migrations required by the deployed Worker have been applied.
 - Recording consent, access, retention, deletion and applicable privacy obligations are addressed.

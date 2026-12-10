@@ -1,7 +1,7 @@
 import sqlite3
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parent
 MIGRATION = ROOT / "migrations" / "20261210_telecom_cost_ledger_and_consent.sql"
 
 db = sqlite3.connect(":memory:")

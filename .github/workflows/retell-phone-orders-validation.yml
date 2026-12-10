@@ -10,6 +10,12 @@ on:
       - "admin/admin.js"
       - "admin/index.html"
       - "tests/retell-phone-number-orders.test.py"
+      - "cloudflare/migrations/20261210_telecom_cost_ledger_and_consent.sql"
+      - "tests/retell-call-cost-ledger.test.py"
+      - "cloudflare/migrations/20261210_phone_number_included_allocation.sql"
+      - "cloudflare/migrations/20261210_phone_number_customer_price.sql"
+      - "tests/phone-number-15-percent.test.py"
+      - "tests/telecom-number-invoice-items.test.py"
       - ".github/workflows/retell-phone-orders-validation.yml"
 
 permissions:
@@ -33,3 +39,9 @@ jobs:
           node --check admin/admin.js
       - name: Validate Retell phone-order migration and safety guards
         run: python tests/retell-phone-number-orders.test.py
+      - name: Validate Retell provider-cost ledger and idempotency
+        run: python tests/retell-call-cost-ledger.test.py
+      - name: Validate included number and 15 percent additional-number pricing
+        run: python tests/phone-number-15-percent.test.py
+      - name: Validate recurring Stripe number-rental invoice items
+        run: python tests/telecom-number-invoice-items.test.py

@@ -1891,7 +1891,7 @@ async function recordRetellCallCost(env,call,callId,customerId,line){
   product_costs:productCosts
  };
  const idempotencyKey="retell:call-cost:"+callId;
- const result=await env.DB.prepare("INSERT OR IGNORE INTO avr_telecom_cost_events(cost_event_id,customer_id,phone_number_id,provider,source_type,source_reference,cost_category,usage_quantity_micros,usage_unit,provider_cost_cents,currency,markup_basis_points,customer_billable,included_in_membership,billing_period_start,billing_period_end,reconciliation_status,provider_confirmed_at,metadata_json,idempotency_key) VALUES(?,?,?,'retell','retell_call',?,'voice_infrastructure',?,'millisecond',?,'usd',1500,0,0,?,?,'provider_confirmed',?,?,?)")
+ const result=await env.DB.prepare("INSERT OR IGNORE INTO avr_telecom_cost_events(cost_event_id,customer_id,phone_number_id,provider,source_type,source_reference,cost_category,usage_quantity_micros,usage_unit,provider_cost_cents,currency,markup_basis_points,customer_billable,included_in_membership,billing_period_start,billing_period_end,reconciliation_status,provider_confirmed_at,metadata_json,idempotency_key) VALUES(?,?,?,'retell','retell_call',?,'other',?,'microsecond',?,'usd',1500,0,0,?,?,'provider_confirmed',?,?,?)")
   .bind(crypto.randomUUID(),customerId,number?.phone_number_id||null,callId,Math.max(0,Math.round((durationMs||0)*1000)),providerCostCents,startIso,endIso,new Date().toISOString(),JSON.stringify(metadata),idempotencyKey).run();
  return {recorded:Number(result?.meta?.changes||0)===1,duplicate:Number(result?.meta?.changes||0)===0,provider_cost_cents:providerCostCents};
 }

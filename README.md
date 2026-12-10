@@ -5,17 +5,17 @@
 - Setup begins after confirmed setup payment and receipt of all required customer information. Target completion: within 48 hours after both conditions are met.
 - Membership billing starts only when the receptionist and assigned number are both activated and ready. Each period is 30 active service days. An approved pause suspends calls and freezes the active-day clock; no recurring membership charge is collected while paused. Remaining active days continue after resume.
 - Included monthly minutes refresh only after a successful renewal and do not roll over. Minute Vault remains separate: $0.33 per base minute; purchases of 600+ base minutes receive a 10% bonus; purchased and bonus minutes never expire; 5,000-minute committed-balance ceiling.
-- The membership fee is a managed-service fee that includes a defined allowance of voice usage. It is **not wholly a telecom charge**. Public rate-card illustration: $0.12/minute for one US reference configuration ($0.055 Retell voice infrastructure + $0.035 Tell-1 + $0.015 platform voice + $0.015 US telephony). This is a published-rate example, not Star69AI's audited blended invoice cost. Actual costs vary by model, voice, country, usage and add-ons. See `pricing.html#cost-transparency`.
+- The membership fee is a managed-service fee that includes a defined allowance of voice usage. It is **not wholly a telecom charge**. Public rate-card illustration: $0.125/minute for one US reference configuration ($0.055 Retell voice infrastructure + $0.035 Tell-1 + $0.015 platform voice + $0.015 US telephony + $0.005 knowledge base), plus $2/month for a Retell-provided number. This is a published-rate example, not Star69AI's audited blended invoice cost. Actual costs vary by model, voice, country, usage and add-ons. See `pricing.html#cost-transparency`.
 - Managed work funded by the membership includes discovery, call-flow design, agent and knowledge-base configuration, supported integration setup, testing, launch coordination, routine monitoring, maintenance, issue review, customer support and service administration. Do not describe the balance after estimated voice usage as profit.
 - Checkout remains closed until Stripe payment, webhook, renewal, pause/resume, entitlement, refund and cancellation acceptance tests pass. No live provider setting, payment, D1 migration, deployment, merge or checkout opening is authorized by this branch work.
 
 ## Public rate-card example (not audited Star69AI cost)
-| Plan | Included minutes | Membership | Example provider usage at $0.12/min | Remainder for managed service and overhead* |
+| Plan | Included minutes | Membership | Example provider usage at $0.125/min + $2 number | Remainder for managed service and overhead* |
 |---|---:|---:|---:|---:|
-| Apollo · Launch | 200 | $49 | $24 | $25 |
-| Solaris · Growth | 400 | $99 | $48 | $51 |
-| Atlas · Scale | 1,000 | $249 | $120 | $129 |
-| Olympus · Enterprise | 2,000 | $499 | $240 | $259 |
+| Apollo · Launch | 200 | $49 | $27 | $22 |
+| Solaris · Growth | 400 | $99 | $52 | $47 |
+| Atlas · Scale | 1,000 | $249 | $127 | $122 |
+| Olympus · Enterprise | 2,000 | $499 | $252 | $247 |
 
 *Not profit. The calculation only subtracts the example provider usage from the membership fee; it does not subtract payment processing, labor, support, hosting, tax, refunds or other business costs.
 

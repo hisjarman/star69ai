@@ -1,3 +1,4 @@
+import { normalizeRetellCallCostSnapshot, retellWebhookEventKey } from "./telecom-cost-ledger.mjs";
 const FLEX_RATE_CENTS_PER_MINUTE=49;
 const MAX_CUSTOMER_MINUTES=5000;
 const MAX_CUSTOMER_SECONDS=MAX_CUSTOMER_MINUTES*60;
@@ -1862,7 +1863,7 @@ async function retellWebhook(req,env){
  if(!await retellVerify(raw,req.headers.get("x-retell-signature"),env.RETELL_API_KEY))throw Error("invalid_retell_signature");
  const p=JSON.parse(raw),event=String(p.event||"unknown"),call=p.call||{},id=call.call_id||p.call_id;
  if(!id)return {received:true,ignored:true,event};
- const eventKey=id+":"+event;
+ const eventKey=retellWebhookEventKey(event,call,p)||id+":"+event;
  const seen=await env.DB.prepare("SELECT event_id FROM avr_webhook_events WHERE provider='retell' AND event_id=?").bind(eventKey).first();
  if(seen)return {received:true,duplicate:true,event};
  const agent=call.agent_id||null,direction=call.direction||null,to=call.to_number||null;
@@ -1883,6 +1884,19 @@ async function retellWebhook(req,env){
   .bind(eventKey,event,id,agent,cid,metadataJson).run();
  await env.DB.prepare("INSERT INTO avr_calls(call_id,customer_id,agent_id,phone_number,from_number,to_number,direction,call_status,duration_ms,start_timestamp,end_timestamp,transcript,recording_url,call_summary,user_sentiment,disconnection_reason,raw_json) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(call_id) DO UPDATE SET customer_id=COALESCE(excluded.customer_id,avr_calls.customer_id),agent_id=COALESCE(excluded.agent_id,avr_calls.agent_id),phone_number=COALESCE(excluded.phone_number,avr_calls.phone_number),from_number=COALESCE(excluded.from_number,avr_calls.from_number),to_number=COALESCE(excluded.to_number,avr_calls.to_number),direction=COALESCE(excluded.direction,avr_calls.direction),call_status=excluded.call_status,duration_ms=COALESCE(excluded.duration_ms,avr_calls.duration_ms),start_timestamp=COALESCE(excluded.start_timestamp,avr_calls.start_timestamp),end_timestamp=COALESCE(excluded.end_timestamp,avr_calls.end_timestamp),transcript=NULL,recording_url=NULL,call_summary=NULL,user_sentiment=NULL,disconnection_reason=COALESCE(excluded.disconnection_reason,avr_calls.disconnection_reason),raw_json=excluded.raw_json")
   .bind(id,cid,agent,line,call.from_number||null,to,direction,callStatus,duration,start,end,null,null,null,null,call.disconnection_reason||null,metadataJson).run();
+ // Cost capture is opt-in and remains off until the additive D1 migration is
+ // applied and staging verification is complete. Provider costs are internal
+ // evidence only here; this path never creates Stripe invoice items or charges.
+ if(env.TELECOM_COST_CAPTURE_ENABLED==="true"&&cid&&["call_ended","call_analyzed","transfer_ended"].includes(event)){
+  const normalized=normalizeRetellCallCostSnapshot(call,event,p);
+  if(normalized.ok){
+   const snapshot=normalized.snapshot,now=new Date().toISOString();
+   await env.DB.prepare("INSERT OR IGNORE INTO avr_telecom_call_cost_snapshots(snapshot_id,customer_id,call_id,agent_id,phone_number,provider,event_type,provider_cost_cents,total_duration_seconds,transfer_end_timestamp,snapshot_stage,product_costs_json,source_event_key,idempotency_key,metadata_json,received_at) VALUES(?,?,?,?,?,'retell',?,?,?,?,?,?,?,?,?,?)")
+    .bind(crypto.randomUUID(),cid,id,agent,line,event,snapshot.providerCostCents,snapshot.totalDurationSeconds,snapshot.transferEndTimestamp,snapshot.snapshotStage,JSON.stringify(snapshot.productCosts),snapshot.sourceEventKey,snapshot.sourceEventKey,JSON.stringify({direction,disconnection_reason:call.disconnection_reason||null}),now).run();
+  }else if(normalized.reason!=="provider_confirmed_combined_cost_missing_or_invalid"){
+   console.warn("retell_cost_snapshot_skipped",JSON.stringify({callId:id,event,reason:normalized.reason}));
+  }
+ }
  // Do not run content-based intelligence or send call-summary emails by default.
  // call_ended billing settlement below intentionally remains independent of content.
  if(event==="call_ended"){

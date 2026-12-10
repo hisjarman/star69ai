@@ -26,8 +26,14 @@ export function normalizeRetellCallCostSnapshot(call = {}, event, payload = {}) 
   const combined = cost.combined_cost ?? cost.combinedCost;
   const combinedCostCents = Number(combined);
   if (combined === undefined || combined === null || combined === ""
-      || !Number.isSafeInteger(combinedCostCents) || combinedCostCents < 0) {
+      || !Number.isFinite(combinedCostCents) || combinedCostCents < 0) {
     return { ok: false, reason: "provider_confirmed_combined_cost_missing_or_invalid" };
+  }
+  // Retell expresses costs in cents, but combined_cost can contain fractional
+  // cents. Preserve six decimal places of a cent (microcents) for reconciliation.
+  const providerCostMicros = Math.round(combinedCostCents * 1_000_000);
+  if (!Number.isSafeInteger(providerCostMicros)) {
+    return { ok: false, reason: "provider_cost_exceeds_safe_integer_precision" };
   }
 
   const durationValue = cost.total_duration_seconds ?? cost.totalDurationSeconds;
@@ -46,12 +52,16 @@ export function normalizeRetellCallCostSnapshot(call = {}, event, payload = {}) 
   const snapshotStage = event === "transfer_ended" ? "final"
     : transferCall ? "provisional" : "final";
   const products = Array.isArray(cost.product_costs || cost.productCosts)
-    ? (cost.product_costs || cost.productCosts).map(item => ({
-        product: String(item?.product || "").slice(0, 120),
-        cost_cents: Number.isSafeInteger(Number(item?.cost)) && Number(item.cost) >= 0
-          ? Number(item.cost) : null,
-        is_transfer_leg_cost: item?.is_transfer_leg_cost === true
-      }))
+    ? (cost.product_costs || cost.productCosts).map(item => {
+        const productCostCents = Number(item?.cost);
+        const costMicros = Number.isFinite(productCostCents) && productCostCents >= 0
+          ? Math.round(productCostCents * 1_000_000) : null;
+        return {
+          product: String(item?.product || "").slice(0, 120),
+          cost_micros: Number.isSafeInteger(costMicros) ? costMicros : null,
+          is_transfer_leg_cost: item?.is_transfer_leg_cost === true
+        };
+      })
     : [];
 
   const sourceEventKey = retellWebhookEventKey(event, call, payload);
@@ -63,7 +73,8 @@ export function normalizeRetellCallCostSnapshot(call = {}, event, payload = {}) 
       callId,
       eventType: event,
       sourceEventKey,
-      providerCostCents: combinedCostCents,
+      providerCostCents: Math.round(combinedCostCents),
+      providerCostMicros,
       totalDurationSeconds: duration,
       transferEndTimestamp: transferEnd === null ? null : Number(transferEnd),
       snapshotStage,
@@ -73,22 +84,29 @@ export function normalizeRetellCallCostSnapshot(call = {}, event, payload = {}) 
 }
 
 export function calculateTelecomChargeCents(providerCostCents, markupBasisPoints = 1500) {
-  if (!Number.isSafeInteger(providerCostCents) || providerCostCents < 0) {
-    throw new RangeError("provider_cost_cents_must_be_a_non_negative_safe_integer");
+  const costCents = Number(providerCostCents);
+  if (!Number.isFinite(costCents) || costCents < 0) {
+    throw new RangeError("provider_cost_cents_must_be_a_non_negative_number");
   }
   if (markupBasisPoints !== 1500) {
     throw new RangeError("star69ai_telecom_markup_must_be_1500_basis_points");
   }
-  const cost = BigInt(providerCostCents);
-  const markup = (cost * 1500n + 5000n) / 10000n;
-  const total = cost + markup;
-  if (total > BigInt(Number.MAX_SAFE_INTEGER)) {
+  const costMicros = Math.round(costCents * 1_000_000);
+  if (!Number.isSafeInteger(costMicros)) {
+    throw new RangeError("provider_cost_exceeds_safe_integer_precision");
+  }
+  const micros = BigInt(costMicros);
+  const totalCents = (micros * 11500n + 5_000_000_000n) / 10_000_000_000n;
+  const roundedProviderCents = (micros + 500_000n) / 1_000_000n;
+  const markupCents = totalCents - roundedProviderCents;
+  if (totalCents > BigInt(Number.MAX_SAFE_INTEGER)) {
     throw new RangeError("telecom_charge_exceeds_safe_integer_cents");
   }
   return {
-    providerCostCents,
+    providerCostMicros: costMicros,
+    providerCostCentsRounded: Number(roundedProviderCents),
     markupBasisPoints,
-    markupCents: Number(markup),
-    customerChargeCents: Number(total)
+    markupCents: Number(markupCents),
+    customerChargeCents: Number(totalCents)
   };
 }

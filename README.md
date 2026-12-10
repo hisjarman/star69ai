@@ -1,6 +1,7 @@
 # CURRENT COMMERCIAL AND BILLING DECISIONS — 2026-12-09 — OVERRIDES HISTORICAL PROCESSOR NOTES
 
 - Customer payment processor for new memberships and add-ons: **Stripe**. PayPal-only architecture in earlier notes/PRs is superseded by the founder's latest decision. Do not merge or apply the PayPal-native rebuild migration.
+- Commercial offer source of truth: `project-context/STAR69AI_COMMERCIAL_OFFER_2026-12-10.md` (four plan value propositions, Founding Five offer terms, setup/activation timing, Minute Vault and release boundaries).
 - Monthly memberships: Apollo · Launch $49/200 minutes; Solaris · Growth $99/400; Atlas · Scale $249/1,000; Olympus · Enterprise $499/2,000. Solaris is the recommended best-value plan. Apollo covers essential managed answering; Solaris adds supported CRM/calendar connections, booking and lead qualification; Atlas adds more integrations, receptionist configurations, workflows and multi-team routing; Olympus adds custom orchestration and dedicated operational planning.
 - Founding Five launch offer: the first five eligible new paid memberships may receive the one-time $69.69 setup fee waived, only when the accepted written proposal expressly confirms a $0 setup charge. The offer does not discount monthly membership prices or third-party costs. Standard setup is $69.69 after the five offers are claimed.
 - Setup begins after confirmed setup payment and receipt of all required customer information. Target completion: within 48 hours after both conditions are met.

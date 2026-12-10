@@ -64,3 +64,19 @@ test("transfer_ended without a transfer timestamp is rejected", () => {
   assert.equal(result.ok, false);
   assert.equal(result.reason, "transfer_end_timestamp_missing");
 });
+
+import { calculateTelecomChargeCents } from "./telecom-cost-ledger.mjs";
+
+test("15 percent markup is calculated in integer cents with half-up rounding", () => {
+  assert.deepEqual(calculateTelecomChargeCents(1000), {
+    providerCostCents: 1000, markupBasisPoints: 1500,
+    markupCents: 150, customerChargeCents: 1150
+  });
+  assert.equal(calculateTelecomChargeCents(1).customerChargeCents, 1);
+  assert.equal(calculateTelecomChargeCents(10).customerChargeCents, 12);
+});
+
+test("markup cannot be silently changed and invalid costs are rejected", () => {
+  assert.throws(() => calculateTelecomChargeCents(-1), RangeError);
+  assert.throws(() => calculateTelecomChargeCents(100, 1400), RangeError);
+});

@@ -27,8 +27,8 @@ assert required.issubset(tables), f"Missing migration tables: {required - tables
 db.execute(
     """INSERT INTO avr_telecom_call_cost_snapshots
     (snapshot_id, customer_id, call_id, provider, event_type,
-     provider_cost_cents, snapshot_stage, source_event_key, idempotency_key)
-    VALUES ('s1','customer-1','call-1','retell','call_ended',73,'final','retell:call_ended:call-1','retell:call_ended:call-1')"""
+     provider_cost_cents, provider_cost_micros, snapshot_stage, source_event_key, idempotency_key)
+    VALUES ('s1','customer-1','call-1','retell','call_ended',73,73000000,'final','retell:call_ended:call-1','retell:call_ended:call-1')"""
 )
 try:
     db.execute("UPDATE avr_telecom_call_cost_snapshots SET provider_cost_cents=99 WHERE snapshot_id='s1'")
@@ -45,8 +45,8 @@ try:
     db.execute(
         """INSERT INTO avr_telecom_call_cost_snapshots
         (snapshot_id, customer_id, call_id, provider, event_type,
-         provider_cost_cents, snapshot_stage, source_event_key, idempotency_key)
-        VALUES ('s2','customer-1','call-1','retell','call_ended',73,'final','retell:call_ended:call-1','retell:call_ended:call-1')"""
+         provider_cost_cents, provider_cost_micros, snapshot_stage, source_event_key, idempotency_key)
+        VALUES ('s2','customer-1','call-1','retell','call_ended',73,73000000,'final','retell:call_ended:call-1','retell:call_ended:call-1')"""
     )
     raise AssertionError("Duplicate provider event was not rejected")
 except sqlite3.IntegrityError:

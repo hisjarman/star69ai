@@ -105,11 +105,11 @@ for expected in [
     "Solaris · Growth — $99/month — 400 included voice minutes",
     "Atlas · Scale — $249/month — 1,000 included voice minutes",
     "Olympus · Enterprise — $499/month — 2,000 included voice minutes",
-    "$69.69",
+    "Onboarding included; no setup fee; one standard business number included",
     "$0.33 per base minute",
     "600+ base minutes",
     "purchased and bonus Minute Vault minutes never expire",
-    "PayPal-only checkout remains closed",
+    "Stripe checkout remains closed",
 ]:
     assert expected.lower() in admin.lower(), f"Missing current pricing disclosure: {expected}"
 for retired in ["$149/month", "$399/month", "$495 upfront", "$990 upfront", "12-month expiry", "six- and twelve-month prepaid"]:

@@ -1,3 +1,46 @@
+# CURRENT COMMERCIAL SOURCE OF TRUTH — 2026-12-10 — FOUNDER CONFIRMED
+**This section supersedes every older conflicting price, setup-fee, processor, number-inclusion, overage, margin, and invoice instruction below. Do not revive historical PayPal-only or setup-fee requirements.**
+
+## Memberships
+- Apollo · Launch: **$49/month**, includes **200 voice minutes**.
+- Solaris · Growth: **$99/month**, includes **400 voice minutes**.
+- Atlas · Scale: **$249/month**, includes **1,000 voice minutes**.
+- Olympus · Enterprise: **$499/month**, includes **2,000 voice minutes**.
+- **No setup fee.** Onboarding and standard initial configuration are included. Begin bespoke configuration only after the first membership payment is successful.
+- **One standard business phone number is included** with every paid membership. The first standard number is not billed as a separate customer telecom line item. Record its real provider cost internally and include it in membership profitability. Additional numbers and premium/ported-number fees require disclosure and customer approval; bill eligible additional-number provider cost plus 15%.
+- Included monthly minutes reset at each paid membership renewal and do not roll over. Purchased Minute Vault minutes do not expire. Consume current-period included minutes first, then purchased minutes.
+- Minute Vault remains custom quantity at **$0.33 per base minute**; any positive whole-minute quantity. A single purchase of 600 or more base minutes receives a 10% bonus. Count bonus minutes toward the 5,000-minute total commitment ceiling. Confirm catalog and checkout implementation before publishing or enabling sales.
+
+## Telecommunications billing and customer consent
+- Star69AI records provider costs per customer, call, and assigned phone number. Cost categories include Retell voice infrastructure/platform, model usage, telephony/carrier charges, number rental, and other attributable provider fees.
+- Apply a **15% markup** to eligible telecommunications provider costs that are separately billable. Formula: `customer charge = verified provider cost × 1.15`. This is a 15% markup, not a 15% gross margin.
+- Provider estimates are not final billable actuals. Reconcile provider-confirmed costs before creating the final usage invoice item. Preserve source event IDs, cost evidence, calculation, and Stripe invoice references for audit.
+- Costs associated with the one included standard number and included minutes are covered by the membership and must never be charged a second time. They remain visible in internal profitability reporting.
+- **Manual top-up is the default.** If included and purchased minutes are exhausted, do not authorize additional metered calls unless the customer has opted into automatic overage. Use the customer's configured fallback (forwarding/voicemail/other approved route).
+- Automatic overage is optional and requires affirmative, recorded consent plus a customer-set monthly spending cap. Bill eligible post-allowance actual provider costs plus 15%, never exceed the authorized cap, and stop/switch to fallback at the cap.
+- Stripe is the approved customer billing processor. The invoice must clearly separate **Managed AI Receptionist Service** from **Voice & Telecommunications**. Any component split of the four fixed membership prices must sum exactly to the advertised membership total and be based on founder-approved allocations; do not invent component amounts or claim a component is actual provider cost.
+- No checkout, overage, or usage invoicing launch gate may be enabled until staging acceptance tests prove subscription lifecycle, invoice itemization, call cost reconciliation, duplicate-event protection, consent/cap enforcement, number assignment, fallback, refunds/credits, and tenant isolation.
+- Billing is customer-initiated/authorized only. No live charges, production D1 migrations, or production billing gate changes are included in this feature branch.
+
+## Managed service scope by membership
+- Apollo: one configured receptionist, knowledge base, caller/lead capture, summaries/transcripts, email lead notifications, business-hours handling, basic analytics, launch testing, routine health monitoring, human review of flagged issues, standard support.
+- Solaris: Apollo plus one CRM integration, one calendar integration, appointment booking, lead qualification, up to two custom workflows, enhanced reporting, quarterly human optimization, priority support.
+- Atlas: Solaris plus up to three integrations total, two receptionist configurations, up to five workflows, multi-location/department routing, advanced qualification, supported API/webhook workflows, weekly summaries, monthly optimization, priority implementation/support.
+- Olympus: Atlas plus up to six integrations total, five receptionist configurations, custom CRM synchronization, custom API-connected workflows subject to technical assessment, advanced orchestration, tailored KPI reporting, dedicated implementation planning, monthly strategy, named account contact, priority incident handling.
+- Human-in-the-loop means Star69AI configures approved call flows, tests representative conversations before launch, monitors available health signals, reviews reported/flagged exceptions, and applies agreed improvements within scope. It does not mean a live human answers every call or that a 24/7 staffed desk is included.
+- Do not publish guaranteed response times or uptime until monitoring, staffing, escalation, incident tracking, and service-credit processes are implemented and verified.
+
+## Implementation status
+- Branch: `billing/stripe-itemized-managed-telecom-2026-12-10`.
+- Added additive D1 migration `cloudflare/migrations/20261210_telecom_cost_ledger_and_consent.sql` for per-customer phone-number inventory, append-only provider-cost events, overage consent/spending caps, and auditable Stripe telecom invoice batches.
+- Migration is **not applied** to staging or production. No Worker runtime billing path, Stripe invoice creation, production catalog, or customer account has been changed by this migration alone.
+- Membership component price allocations remain unapproved. The earlier illustrative split ($22/$27, $47/$52, $122/$127, $247/$252) is not approved and must not be implemented as fact.
+- Staging Clerk credentials were previously missing; verify current staging secrets before attempting end-to-end checkout tests. Keep both billing launch gates disabled until tests pass.
+
+Pricing model version: `2026-12-10.1`.
+
+---
+
 # Staging Pages deployment and credential gate — 2026-12-09
 
 - Cloudflare Pages project `star69ai-staging` is now configured with build command `node scripts/build-staging-site.mjs`, output `dist`, preview branch allowlist `staging`, and production deployments disabled. Preview builds use only `https://avr-platform-api-staging.hisjarman.workers.dev` for the API.

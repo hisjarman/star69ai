@@ -1327,10 +1327,13 @@ async function stripeWebhook(req,env){const raw=await req.text(),sig=req.headers
  
  const o=ev.data?.object||{},customerId=o.metadata?.avr_customer_id||null,stripeCustomer=o.customer||o.customer_id||null;
  if(ev.type==="invoice.created"&&stripeCustomer&&customerControlledBillingEnabled(env)){
-  const linkedCustomer=customerId?{id:customerId}:await env.DB.prepare("SELECT id FROM avr_customers WHERE stripe_customer_id=? LIMIT 1").bind(stripeCustomer).first();
+  const linkedCustomer=await env.DB.prepare("SELECT id FROM avr_customers WHERE stripe_customer_id=? LIMIT 1").bind(stripeCustomer).first();
   if(linkedCustomer){
+   if(customerId&&customerId!==linkedCustomer.id)throw Error("stripe_invoice_customer_identity_mismatch");
+   const subscriptionRaw=o.subscription||o.parent?.subscription_details?.subscription||null,subscriptionId=typeof subscriptionRaw==="string"?subscriptionRaw:subscriptionRaw?.id||null;
+   const membership=subscriptionId?await env.DB.prepare("SELECT membership_id FROM avr_customer_memberships WHERE customer_id=? AND stripe_subscription_id=? AND status IN ('active','trialing') LIMIT 1").bind(linkedCustomer.id,subscriptionId).first():null;
    const profile=await customerControlledBillingProfile(env,linkedCustomer.id);
-   if(profile?.billing_model==="customer_controlled_v1"&&customerControlledMembershipActive(profile)){
+   if(membership&&profile?.billing_model==="customer_controlled_v1"&&customerControlledMembershipActive(profile)){
     await createTelecomNumberInvoiceItems(env,o,linkedCustomer.id,stripeCustomer);
    }
   }

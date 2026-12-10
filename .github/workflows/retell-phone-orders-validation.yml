@@ -10,6 +10,8 @@ on:
       - "admin/admin.js"
       - "admin/index.html"
       - "tests/retell-phone-number-orders.test.py"
+      - "cloudflare/migrations/20261210_telecom_cost_ledger_and_consent.sql"
+      - "tests/retell-call-cost-ledger.test.py"
       - ".github/workflows/retell-phone-orders-validation.yml"
 
 permissions:
@@ -33,3 +35,5 @@ jobs:
           node --check admin/admin.js
       - name: Validate Retell phone-order migration and safety guards
         run: python tests/retell-phone-number-orders.test.py
+      - name: Validate Retell provider-cost ledger and idempotency
+        run: python tests/retell-call-cost-ledger.test.py

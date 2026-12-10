@@ -24,7 +24,7 @@ for stale in ("Starter at $99", "Growth at $249", "Scale at $499"):
     assert stale not in footer
 assert "Apollo · Launch at $49/month for 200 minutes" in footer
 assert "Olympus · Enterprise at $499/month for 2,000 minutes" in footer
-assert "PayPal-only checkout remains closed" in footer
+assert "Stripe checkout remains closed" in footer
 
 # Plan CTA prefilling must target the current form select and current four plan names.
 assert 'document.querySelector("#preferred-plan, #plan-interest")' in app
@@ -39,8 +39,8 @@ queue = admin[queue_start:queue_end]
 for name, tier, price, minutes in plans:
     expected = f"{name} · {tier} — {price}/month — {minutes} included voice minutes"
     assert expected in queue, f"Admin presentation missing {expected}"
-assert "$69.69" in queue
-assert "$69 via PayPal" not in queue
+assert "no setup fee" in queue.lower()
+assert "one standard business number included" in queue.lower()
 assert "six- and twelve-month prepaid" not in queue
 assert "12-month expiry" not in queue
 assert "purchased and bonus Minute Vault minutes never expire" in queue

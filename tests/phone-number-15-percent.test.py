@@ -16,6 +16,7 @@ assert "retailCents=includedStandardNumber?0:Math.round(providerCents*1.15)" in 
 assert "additional_number_price_must_equal_provider_cost_plus_15_percent" in worker
 assert "customer_approved_number_quote_changed_requote_required" in worker
 assert "provider_monthly_cost_cents" in worker
+assert 'defaultProviderCents=String(order.requested_country_code||"US").toUpperCase()==="US"?200:null' in worker
 assert "providerCostSource:\"admin_confirmed_retell_billing\"" in worker
 assert "provider_cost_plus_15_percent" in worker
 
@@ -24,6 +25,7 @@ assert "One standard business number is included with your membership" in client
 assert "verified provider cost + 15%" in client
 assert "provider_monthly_cents" not in client
 assert "Customer monthly:" in admin
+assert 'return String(o.requested_country_code||"US").toUpperCase()==="US"?200:""' in admin
 assert "Retell monthly cost verified" in admin
 assert "star69MonthlyCents:" not in admin
 

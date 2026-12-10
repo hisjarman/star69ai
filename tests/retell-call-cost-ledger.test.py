@@ -27,6 +27,7 @@ assert "invoiceitems" not in handler.lower()
 # The webhook only marks the event complete after cost ingestion succeeds.
 webhook = worker[worker.index("async function retellWebhook(req,env){"):]
 assert "await recordRetellCallCost(env,call,id,costCustomerId,line)" in webhook
+assert webhook.index("await recordRetellCallCost") < webhook.index("INSERT INTO avr_webhook_events")
 route = 'path==="/webhooks/retell"&&req.method==="POST"'
 route_at = worker.index(route)
 route_handler = worker[route_at:route_at + 900]

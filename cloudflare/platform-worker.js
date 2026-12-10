@@ -1280,6 +1280,7 @@ async function paypalWebhook(req,env){
 async function createTelecomNumberInvoiceItems(env,invoice,customerId,stripeCustomer){
  const billingReason=String(invoice?.billing_reason||"");
  if(!["subscription_create","subscription_cycle","subscription_update"].includes(billingReason))return {created:0,skipped:"not_a_subscription_invoice"};
+ if(invoice.status&&invoice.status!=="draft")return {created:0,skipped:"invoice_not_draft"};
  const startSeconds=Number(invoice.period_start||invoice.lines?.data?.find(line=>line.period?.start)?.period?.start||0);
  const endSeconds=Number(invoice.period_end||invoice.lines?.data?.find(line=>line.period?.end)?.period?.end||0);
  if(!startSeconds||!endSeconds||endSeconds<=startSeconds)throw Error("telecom_invoice_period_unavailable");
@@ -1305,7 +1306,9 @@ async function createTelecomNumberInvoiceItems(env,invoice,customerId,stripeCust
   const sourceDigest=Array.from(digestBytes,b=>b.toString(16).padStart(2,"0")).join("");
   let batch=await env.DB.prepare("SELECT * FROM avr_telecom_invoice_batches WHERE idempotency_key=? LIMIT 1").bind(batchKey).first();
   if(batch&&batch.stripe_invoice_id&&batch.stripe_invoice_id!==invoice.id)throw Error("telecom_number_period_already_assigned_to_another_invoice");
-  if(batch?.stripe_invoice_item_id&&(batch.status==="submitted"||batch.status==="paid"))continue;
+  if(batch&&(batch.status==="submitted"||batch.status==="paid")){if(batch.stripe_invoice_item_id)continue;throw Error("telecom_invoice_batch_state_inconsistent")}
+  if(batch&&batch.status==="void")throw Error("telecom_invoice_batch_voided_manual_review_required");
+  if(batch&&!["pending","failed"].includes(batch.status))throw Error("telecom_invoice_batch_state_invalid");
   const markupCents=customerPrice-providerCost,batchId=batch?.batch_id||crypto.randomUUID();
   if(!batch){
    await env.DB.prepare("INSERT INTO avr_telecom_invoice_batches(batch_id,customer_id,billing_period_start,billing_period_end,provider_cost_cents,markup_basis_points,markup_cents,billable_total_cents,currency,stripe_invoice_id,status,source_event_count,source_digest,idempotency_key) VALUES(?,?,?,?,?,1500,?,?, 'usd',?,'pending',1,?,?)")
@@ -1624,6 +1627,12 @@ async function stripeWebhook(req,env){const raw=await req.text(),sig=req.headers
     }
    }else await forfeitMinuteVault(env,customer.id,"stripe_subscription_cancelled",{stripeEventId:ev.id,subscriptionId:o.id});
   }
+ }
+ if((ev.type==="invoice.paid"||ev.type==="invoice.payment_succeeded")&&o.id){
+  await env.DB.prepare("UPDATE avr_telecom_invoice_batches SET status='paid',paid_at=? WHERE stripe_invoice_id=? AND status='submitted'").bind(new Date().toISOString(),o.id).run();
+ }
+ if(ev.type==="invoice.voided"&&o.id){
+  await env.DB.prepare("UPDATE avr_telecom_invoice_batches SET status='void' WHERE stripe_invoice_id=? AND status IN ('pending','submitted','failed')").bind(o.id).run();
  }
  if(ev.type==="invoice.payment_failed"){
   const failedCustomer=await env.DB.prepare("SELECT id FROM avr_customers WHERE stripe_customer_id=? LIMIT 1").bind(stripeCustomer).first();

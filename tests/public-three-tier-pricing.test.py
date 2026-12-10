@@ -26,7 +26,8 @@ assert "$0.33 per minute" in pricing and "$0.33 per base minute" in terms
 for page in public_pages:
     assert "$69.69" in page, "setup fee must be $69.69 on every public pricing surface"
 assert "Founding Five" in fair and "first five eligible new paid memberships" in fair
-assert "Apollo's separate charges are $69.69 at setup and $49 at activation" in fair
+assert "Apollo is $69.69 at setup plus $49 at activation" in fair
+assert "These are totals across two different stages, not a single combined checkout charge" in fair
 assert "first monthly membership payment is due only when the receptionist and assigned number are activated and ready" in fair
 
 # Any whole-minute quantity is allowed; the calculator applies the authoritative rate.

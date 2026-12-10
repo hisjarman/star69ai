@@ -15,6 +15,8 @@ assert '["subscription_create","subscription_cycle","subscription_update"]' in h
 assert 'invoice.status!=="draft"' in helper
 assert "is_included_standard_number" in helper
 assert "customer_monthly_price_cents" in helper
+assert "number.assigned_at" in helper
+assert "startSeconds*1000" in helper
 assert "Math.round(providerCost*1.15)" in helper
 assert "if(included||customerPrice===0)continue" in helper
 assert 'customer_billable,included_in_membership' in helper

@@ -1,31 +1,38 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { normalizeRetellCallCostSnapshot, retellWebhookEventKey } from "./telecom-cost-ledger.mjs";
+import {
+  calculateTelecomChargeCents,
+  normalizeRetellCallCostSnapshot,
+  retellWebhookEventKey
+} from "./telecom-cost-ledger.mjs";
 
-test("normal call cost is captured as provider-confirmed cents", () => {
+test("normal call cost preserves fractional provider cents as microcents", () => {
   const result = normalizeRetellCallCostSnapshot({
     call_id: "call-1",
     disconnection_reason: "user_hangup",
     call_cost: {
-      combined_cost: 73,
+      combined_cost: 3.4466,
       total_duration_seconds: 42,
-      product_costs: [{ product: "voice", cost: 73 }]
+      product_costs: [{ product: "voice", cost: 3.4466 }]
     }
   }, "call_ended");
   assert.equal(result.ok, true);
-  assert.equal(result.snapshot.providerCostCents, 73);
+  assert.equal(result.snapshot.providerCostMicros, 3446600);
+  assert.equal(result.snapshot.providerCostCents, 3);
   assert.equal(result.snapshot.snapshotStage, "final");
   assert.equal(result.snapshot.totalDurationSeconds, 42);
+  assert.equal(result.snapshot.productCosts[0].cost_micros, 3446600);
 });
 
 test("transfer call cost remains provisional until transfer_ended", () => {
   const result = normalizeRetellCallCostSnapshot({
     call_id: "call-2",
     disconnection_reason: "call_transfer",
-    call_cost: { combined_cost: 100, total_duration_seconds: 60 }
+    call_cost: { combined_cost: 1.004, total_duration_seconds: 60 }
   }, "call_ended");
   assert.equal(result.ok, true);
   assert.equal(result.snapshot.snapshotStage, "provisional");
+  assert.equal(result.snapshot.providerCostMicros, 1004000);
 });
 
 test("transfer_ended creates a distinct final snapshot for each transfer leg", () => {
@@ -39,15 +46,15 @@ test("transfer_ended creates a distinct final snapshot for each transfer leg", (
   const result = normalizeRetellCallCostSnapshot({
     call_id: "call-3",
     transfer_end_timestamp: 2000,
-    call_cost: { combined_cost: 155, total_duration_seconds: 90 }
+    call_cost: { combined_cost: 1.5566, total_duration_seconds: 90 }
   }, "transfer_ended");
   assert.equal(result.ok, true);
   assert.equal(result.snapshot.snapshotStage, "final");
   assert.equal(result.snapshot.transferEndTimestamp, 2000);
 });
 
-test("missing, estimated, fractional, and negative costs are rejected", () => {
-  for (const combined_cost of [undefined, "estimate", 1.5, -1]) {
+test("missing, invalid, and negative costs are rejected", () => {
+  for (const combined_cost of [undefined, "estimate", -1, Infinity]) {
     const result = normalizeRetellCallCostSnapshot({
       call_id: "call-4",
       call_cost: { combined_cost }
@@ -59,21 +66,17 @@ test("missing, estimated, fractional, and negative costs are rejected", () => {
 test("transfer_ended without a transfer timestamp is rejected", () => {
   const result = normalizeRetellCallCostSnapshot({
     call_id: "call-5",
-    call_cost: { combined_cost: 10 }
+    call_cost: { combined_cost: 0.1 }
   }, "transfer_ended");
   assert.equal(result.ok, false);
   assert.equal(result.reason, "transfer_end_timestamp_missing");
 });
 
-import { calculateTelecomChargeCents } from "./telecom-cost-ledger.mjs";
-
-test("15 percent markup is calculated in integer cents with half-up rounding", () => {
-  assert.deepEqual(calculateTelecomChargeCents(1000), {
-    providerCostCents: 1000, markupBasisPoints: 1500,
-    markupCents: 150, customerChargeCents: 1150
-  });
-  assert.equal(calculateTelecomChargeCents(1).customerChargeCents, 1);
+test("15 percent markup is calculated from fractional provider cents", () => {
+  assert.equal(calculateTelecomChargeCents(1000).customerChargeCents, 1150);
+  assert.equal(calculateTelecomChargeCents(3.4466).customerChargeCents, 4);
   assert.equal(calculateTelecomChargeCents(10).customerChargeCents, 12);
+  assert.equal(calculateTelecomChargeCents(1).customerChargeCents, 1);
 });
 
 test("markup cannot be silently changed and invalid costs are rejected", () => {

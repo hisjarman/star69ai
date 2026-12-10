@@ -31,9 +31,10 @@
 - Do not publish guaranteed response times or uptime until monitoring, staffing, escalation, incident tracking, and service-credit processes are implemented and verified.
 
 ## Implementation status
-- Branch: `billing/stripe-itemized-managed-telecom-2026-12-10`.
-- Added additive D1 migration `cloudflare/migrations/20261210_telecom_cost_ledger_and_consent.sql` for per-customer phone-number inventory, append-only provider-cost events, overage consent/spending caps, and auditable Stripe telecom invoice batches.
-- Migration is **not applied** to staging or production. No Worker runtime billing path, Stripe invoice creation, production catalog, or customer account has been changed by this migration alone.
+- Branch: `billing/retell-cost-reconciliation-runtime-2026-12-10` (based on merged production commit `fc1cab263d42fd77b6b92ac2d8b24d9447033415`).
+- Additive D1 migration `cloudflare/migrations/20261210_telecom_cost_ledger_and_consent.sql` creates per-customer phone-number inventory, append-only provider-cost events, overage consent/spending caps, and auditable Stripe telecom invoice batches.
+- This branch adds Retell `call_ended` cost ingestion: it retrieves the canonical call through `GET /v2/get-call/{call_id}`, reads `call_cost.combined_cost` in cents, and writes one idempotent append-only ledger event. It stores operational cost metadata only (no transcript/recording content). Missing final costs return a retryable 503. All ingested call costs remain internal/non-billable (`customer_billable=0`) until allowance, paid-bundle, and consent allocation logic is implemented and tested.
+- The migration is **not applied** to staging or production yet. Stripe invoice-item creation, number-rental invoice reconciliation, customer-billable allocation, automatic overage/cap enforcement, and production catalog changes are not implemented. No live charge is created by this branch.
 - Membership component price allocations remain unapproved. The earlier illustrative split ($22/$27, $47/$52, $122/$127, $247/$252) is not approved and must not be implemented as fact.
 - Staging Clerk credentials were previously missing; verify current staging secrets before attempting end-to-end checkout tests. Keep both billing launch gates disabled until tests pass.
 

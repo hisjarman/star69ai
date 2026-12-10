@@ -30,6 +30,7 @@ assert "telecom_number_period_already_assigned_to_another_invoice" in helper
 webhook = worker[worker.index("async function stripeWebhook(req,env){"):]
 assert 'ev.type==="invoice.created"&&stripeCustomer&&customerControlledBillingEnabled(env)' in webhook
 assert 'membership&&profile?.billing_model==="customer_controlled_v1"&&customerControlledMembershipActive(profile)' in webhook
+assert webhook.index("await createTelecomNumberInvoiceItems") < webhook.index("INSERT INTO avr_webhook_events")
 assert "status='paid',paid_at=?" in webhook
 assert "status='void'" in webhook
 

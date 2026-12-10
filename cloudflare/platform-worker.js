@@ -1891,8 +1891,8 @@ async function retellWebhook(req,env){
   const normalized=normalizeRetellCallCostSnapshot(call,event,p);
   if(normalized.ok){
    const snapshot=normalized.snapshot,now=new Date().toISOString();
-   await env.DB.prepare("INSERT OR IGNORE INTO avr_telecom_call_cost_snapshots(snapshot_id,customer_id,call_id,agent_id,phone_number,provider,event_type,provider_cost_cents,total_duration_seconds,transfer_end_timestamp,snapshot_stage,product_costs_json,source_event_key,idempotency_key,metadata_json,received_at) VALUES(?,?,?,?,?,'retell',?,?,?,?,?,?,?,?,?,?)")
-    .bind(crypto.randomUUID(),cid,id,agent,line,event,snapshot.providerCostCents,snapshot.totalDurationSeconds,snapshot.transferEndTimestamp,snapshot.snapshotStage,JSON.stringify(snapshot.productCosts),snapshot.sourceEventKey,snapshot.sourceEventKey,JSON.stringify({direction,disconnection_reason:call.disconnection_reason||null}),now).run();
+   await env.DB.prepare("INSERT OR IGNORE INTO avr_telecom_call_cost_snapshots(snapshot_id,customer_id,call_id,agent_id,phone_number,provider,event_type,provider_cost_cents,provider_cost_micros,total_duration_seconds,transfer_end_timestamp,snapshot_stage,product_costs_json,source_event_key,idempotency_key,metadata_json,received_at) VALUES(?,?,?,?,?,'retell',?,?,?,?,?,?,?,?,?,?,?)")
+    .bind(crypto.randomUUID(),cid,id,agent,line,event,snapshot.providerCostCents,snapshot.providerCostMicros,snapshot.totalDurationSeconds,snapshot.transferEndTimestamp,snapshot.snapshotStage,JSON.stringify(snapshot.productCosts),snapshot.sourceEventKey,snapshot.sourceEventKey,JSON.stringify({direction,disconnection_reason:call.disconnection_reason||null}),now).run();
   }else if(normalized.reason!=="provider_confirmed_combined_cost_missing_or_invalid"){
    console.warn("retell_cost_snapshot_skipped",JSON.stringify({callId:id,event,reason:normalized.reason}));
   }

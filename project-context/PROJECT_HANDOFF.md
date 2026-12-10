@@ -43,7 +43,7 @@
 - Stripe invoice-item creation and provider invoice reconciliation remain unimplemented. The 15% markup formula is defined in the commercial source of truth, but no charge may be created until actual costs, included allowance, customer eligibility, affirmative consent and monthly cap are reconciled.
 - Membership component price allocations remain unapproved. The earlier illustrative split ($22/$27, $47/$52, $122/$127, $247/$252) is not approved and must not be implemented as fact.
 - Staging Clerk credentials were previously missing; verify current staging secrets before attempting end-to-end checkout tests. Keep both billing launch gates disabled.
-- Unit tests were added in `cloudflare/telecom-cost-ledger.test.mjs`; record CI results before merging. Do not deploy or apply the migration as part of this branch review.
+- Unit tests were added in `cloudflare/telecom-cost-ledger.test.mjs`; a SQLite migration regression test is in `cloudflare/telecom-cost-ledger-migration.test.py`, and `.github/workflows/retell-cost-ledger-validation.yml` runs both. Record CI results before merging. Do not deploy or apply the migration as part of this branch review.
 
 Pricing model version: `2026-12-10.1`.
 

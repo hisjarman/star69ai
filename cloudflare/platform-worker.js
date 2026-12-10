@@ -1857,6 +1857,45 @@ async function analyzeCallIntelligence(env,customerId,callId,transcript,summary)
  return {analyzed:true,model,lead_capture_status:lead,caller_risk_assessment:callerRisk,recommendations:recommendations.length};
 }
 
+async function recordRetellCallCost(env,call,callId,customerId,line){
+ if(!customerId||!callId) return {recorded:false,reason:"customer_or_call_unmatched"};
+ // Retell's call_ended event can arrive before the final cost object is attached.
+ // Retrieve the canonical call record; never estimate a billable provider cost.
+ const detail=await retellApi(env,"/v2/get-call/"+encodeURIComponent(callId),"GET");
+ const cost=detail?.call_cost||call?.call_cost||null;
+ if(!cost||!Number.isFinite(Number(cost.combined_cost))||Number(cost.combined_cost)<0){
+  throw Error("retell_call_cost_not_available");
+ }
+ const startMs=Number(detail.start_timestamp||call.start_timestamp||0);
+ const endMs=Number(detail.end_timestamp||call.end_timestamp||0);
+ const durationMs=Number(detail.duration_ms||call.duration_ms||Math.max(0,endMs-startMs));
+ const safeEnd=endMs>0?endMs:Date.now();
+ const safeStart=startMs>0?startMs:(durationMs>0?safeEnd-durationMs:0);
+ if(!safeStart||safeEnd<=safeStart)throw Error("retell_call_cost_period_unavailable");
+ const startIso=new Date(safeStart).toISOString(),endIso=new Date(safeEnd).toISOString();
+ const providerCostCents=Math.round(Number(cost.combined_cost));
+ const number=line?await env.DB.prepare("SELECT phone_number_id FROM avr_customer_phone_numbers WHERE customer_id=? AND e164_number=? AND status='active' ORDER BY is_included_standard_number DESC,created_at LIMIT 1").bind(customerId,line).first():null;
+ const productCosts=Array.isArray(cost.product_costs)?cost.product_costs.map(item=>({
+  product:String(item.product||"unknown").slice(0,120),
+  cost_cents:Number.isFinite(Number(item.cost))?Math.round(Number(item.cost)):null,
+  unit_price_cents_per_second:Number.isFinite(Number(item.unit_price))?Number(item.unit_price):null,
+  is_transfer_leg_cost:item.is_transfer_leg_cost===true
+ })): [];
+ const metadata={
+  source:"retell_get_call_v2",
+  call_id:callId,
+  duration_ms:durationMs||null,
+  total_duration_seconds:Number.isFinite(Number(cost.total_duration_seconds))?Number(cost.total_duration_seconds):null,
+  total_duration_unit_price_cents_per_second:Number.isFinite(Number(cost.total_duration_unit_price))?Number(cost.total_duration_unit_price):null,
+  combined_cost_cents:providerCostCents,
+  product_costs:productCosts
+ };
+ const idempotencyKey="retell:call-cost:"+callId;
+ const result=await env.DB.prepare("INSERT OR IGNORE INTO avr_telecom_cost_events(cost_event_id,customer_id,phone_number_id,provider,source_type,source_reference,cost_category,usage_quantity_micros,usage_unit,provider_cost_cents,currency,markup_basis_points,customer_billable,included_in_membership,billing_period_start,billing_period_end,reconciliation_status,provider_confirmed_at,metadata_json,idempotency_key) VALUES(?,?,?,'retell','retell_call',?,'voice_infrastructure',?,'millisecond',?,'usd',1500,0,0,?,?,'provider_confirmed',?,?,?)")
+  .bind(crypto.randomUUID(),customerId,number?.phone_number_id||null,callId,Math.max(0,Math.round((durationMs||0)*1000)),providerCostCents,startIso,endIso,new Date().toISOString(),JSON.stringify(metadata),idempotencyKey).run();
+ return {recorded:Number(result?.meta?.changes||0)===1,duplicate:Number(result?.meta?.changes||0)===0,provider_cost_cents:providerCostCents};
+}
+
 async function retellWebhook(req,env){
  const raw=await req.text();
  if(!await retellVerify(raw,req.headers.get("x-retell-signature"),env.RETELL_API_KEY))throw Error("invalid_retell_signature");
@@ -1895,6 +1934,8 @@ async function retellWebhook(req,env){
    const remaining=await env.DB.prepare("SELECT COALESCE(SUM(amount_cents),0) AS balance_cents FROM avr_payg_wallet_ledger WHERE customer_id=?").bind(flexReservation.customer_id).first();
    await env.DB.prepare("UPDATE avr_payg_wallets SET status=CASE WHEN ? > 0 THEN 'funded' ELSE 'pending' END,updated_at=? WHERE customer_id=?").bind(Number(remaining?.balance_cents||0),new Date().toISOString(),flexReservation.customer_id).run();
   }
+  const costLedger=await recordRetellCallCost(env,call,id,cid,line);
+  if(!costLedger.recorded&&!costLedger.duplicate)console.warn("retell_call_cost_not_recorded",id,costLedger.reason||"unknown");
   await env.DB.prepare("DELETE FROM avr_overage_call_reservations WHERE call_id=?").bind(id).run();
  }
 
@@ -2013,7 +2054,7 @@ async function route(req,env){
  if(path==="/webhooks/stripe"&&req.method==="POST"){try{return json(await stripeWebhook(req,env),200,origin,env)}catch(e){console.error("stripe_webhook",e.message);await recordSecurityEvent(env,req,e);return json({error:e.message},400,origin,env)}}
  if(path==="/api/paypal/webhook"&&req.method==="POST"){try{return json(await paypalWebhook(req,env),200,origin,env)}catch(e){console.error("paypal_webhook",e.message);await recordSecurityEvent(env,req,e);return json({error:e.message},400,origin,env)}}
  if(path==="/webhooks/retell/inbound"&&req.method==="POST"){try{return json(await retellInboundWebhook(req,env),200,origin,env)}catch(e){console.error("retell_inbound_webhook_fail_closed",e.message);await recordSecurityEvent(env,req,e);return json({call_inbound:{reject:true}},200,origin,env)}}
- if(path==="/webhooks/retell"&&req.method==="POST"){try{return json(await retellWebhook(req,env),200,origin,env)}catch(e){console.error("retell_webhook",e.message);await recordSecurityEvent(env,req,e);return json({error:e.message},400,origin,env)}}
+ if(path==="/webhooks/retell"&&req.method==="POST"){try{return json(await retellWebhook(req,env),200,origin,env)}catch(e){console.error("retell_webhook",e.message);await recordSecurityEvent(env,req,e);const retryable=e.message==="retell_call_cost_not_available"||e.message==="retell_call_cost_period_unavailable"||e.message==="retell_not_configured"||e.message==="retell_request_failed";return json({error:e.message},retryable?503:400,origin,env)}}
  try{
 
 

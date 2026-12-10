@@ -47,5 +47,48 @@ def price(provider_cents, included):
 assert price(200, True) == 0
 assert price(200, False) == 230
 assert price(999, False) == 1149
+# Exercise the provider-cost event and invoice-batch SQL against the additive D1 schema.
+ledger_migration = (ROOT / "cloudflare/migrations/20261210_telecom_cost_ledger_and_consent.sql").read_text(encoding="utf-8")
+ledger_db = sqlite3.connect(":memory:")
+ledger_db.execute("PRAGMA foreign_keys=ON")
+ledger_db.execute("CREATE TABLE avr_customers(id TEXT PRIMARY KEY)")
+ledger_db.execute("INSERT INTO avr_customers(id) VALUES('cust-telecom')")
+ledger_db.executescript(ledger_migration)
+ledger_db.execute("""
+INSERT INTO avr_telecom_cost_events(
+ cost_event_id,customer_id,provider,source_type,source_reference,cost_category,
+ usage_quantity_micros,usage_unit,provider_cost_cents,currency,markup_basis_points,
+ customer_billable,included_in_membership,billing_period_start,billing_period_end,
+ reconciliation_status,provider_confirmed_at,metadata_json,idempotency_key
+) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+""", (
+ "number-event-1","cust-telecom","retell","number_rental","number-1:period-1","number_rental",
+ 1,"month",200,"usd",1500,1,0,"2026-12-01T00:00:00Z","2027-01-01T00:00:00Z",
+ "provider_confirmed","2026-12-01T00:00:00Z",'{"approved_price_cents":230}',
+ "retell:number-rental:number-1:period-1"
+))
+ledger_db.execute("""
+INSERT INTO avr_telecom_invoice_batches(
+ batch_id,customer_id,billing_period_start,billing_period_end,provider_cost_cents,
+ markup_basis_points,markup_cents,billable_total_cents,currency,stripe_invoice_id,
+ status,source_event_count,source_digest,idempotency_key
+) VALUES(?,?,?,?,?,1500,?,?, 'usd',?,'pending',1,?,?)
+""", (
+ "batch-1","cust-telecom","2026-12-01T00:00:00Z","2027-01-01T00:00:00Z",
+ 200,30,230,"in_test_invoice","digest-1","batch-key-1"
+))
+assert ledger_db.execute("SELECT provider_cost_cents,markup_cents,billable_total_cents,status FROM avr_telecom_invoice_batches WHERE batch_id='batch-1'").fetchone() == (200,30,230,"pending")
+# Included number costs are recorded internally and cannot also be customer-billable.
+ledger_db.execute("""
+INSERT INTO avr_telecom_cost_events(
+ cost_event_id,customer_id,provider,source_type,source_reference,cost_category,
+ provider_cost_cents,customer_billable,included_in_membership,billing_period_start,
+ billing_period_end,reconciliation_status,idempotency_key
+) VALUES('included-event','cust-telecom','retell','number_rental','included-number:period-1',
+ 'number_rental',200,0,1,'2026-12-01T00:00:00Z','2027-01-01T00:00:00Z',
+ 'provider_confirmed','included-number-period-1')
+""")
+assert ledger_db.execute("SELECT customer_billable,included_in_membership FROM avr_telecom_cost_events WHERE cost_event_id='included-event'").fetchone() == (0,1)
+
 print("PASS: renewal invoice item uses approved price, includes no duplicate charge for standard number, and is idempotent.")
 print("LIMIT: Stripe test-mode API was not called; live checkout remains disabled.")

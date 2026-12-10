@@ -1,3 +1,14 @@
+# Founder decision: no customers, Stripe not needed, rebuild billing schema — 2026-12-09
+
+- Founder (Solomon Jarman) confirmed in session on 2026-12-09: Star69AI has **no customers** and **does not need Stripe**. The billing schema may be **rebuilt** rather than preserved around legacy Stripe records. This supersedes the "preserve existing Stripe agreements/records" constraint in the canonical entries below, for schema purposes. No Stripe customer data exists to protect.
+- Architecture and gap assessment: PR #514 (`docs/PAYPAL_BILLING_ARCHITECTURE_GAP_ASSESSMENT.md`). Recommended recurring model: PayPal Subscriptions with a plan-level $69.69 setup fee; PayPal Orders for one-time Minute Vault purchases; no vault tokens until automatic top-up.
+- Slice 1, PR #515 (draft): canonical four-plan Worker catalog, Minute Vault quote and PayPal webhook hardening. **It edits `cloudflare/platform-worker.js`. Merging it to `main` triggers `deploy-cloudflare-worker.yml`, which is a production Worker deployment.**
+- Slice 2 (this branch): `cloudflare/migrations/20261210_paypal_native_billing_rebuild.sql` rebuilds `avr_billing_catalog` and `avr_customer_memberships` without the Stripe-ID CHECKs. It adds PayPal plan/subscription columns, seeds Apollo/Solaris/Atlas/Olympus as **draft**, and adds `avr_paypal_subscription_payments`, a one-row-per-sale billing-cycle ledger. It aborts atomically if memberships (or their child tables) are non-empty or if it was already applied. **Not applied anywhere.** Apply to staging D1 first; production needs a Time Travel bookmark and founder go-ahead.
+- Still open: validation path (mocks only vs. staging Sandbox vs. one founder-paid Live subscription); when the first monthly charge happens relative to go-live; whether Worker merges stay individually approved or the deploy workflow becomes manual-only. Removing dead Stripe code from the Worker is a later slice.
+- Checkout remains closed. No production D1, Worker, provider setting or payment was changed.
+
+---
+
 # Staging Pages deployment and credential gate — 2026-12-09
 
 - Cloudflare Pages project `star69ai-staging` is now configured with build command `node scripts/build-staging-site.mjs`, output `dist`, preview branch allowlist `staging`, and production deployments disabled. Preview builds use only `https://avr-platform-api-staging.hisjarman.workers.dev` for the API.

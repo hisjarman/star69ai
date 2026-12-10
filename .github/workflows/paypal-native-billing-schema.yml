@@ -1,0 +1,26 @@
+name: PayPal-native billing schema
+
+on:
+  pull_request:
+    paths:
+      - "cloudflare/migrations/20261210_paypal_native_billing_rebuild.sql"
+      - "cloudflare/staging-schema.json"
+      - "tests/paypal-native-billing-rebuild.test.py"
+      - ".github/workflows/paypal-native-billing-schema.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  rebuild-migration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Execute rebuild migration against the staging schema snapshot (in-memory SQLite)
+        run: python tests/paypal-native-billing-rebuild.test.py

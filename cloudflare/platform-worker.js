@@ -1286,9 +1286,10 @@ async function createTelecomNumberInvoiceItems(env,invoice,customerId,stripeCust
  if(!startSeconds||!endSeconds||endSeconds<=startSeconds)throw Error("telecom_invoice_period_unavailable");
  if(String(invoice.currency||"usd").toLowerCase()!=="usd")throw Error("telecom_invoice_currency_not_supported");
  const periodStart=new Date(startSeconds*1000).toISOString(),periodEnd=new Date(endSeconds*1000).toISOString();
- const result=await env.DB.prepare("SELECT phone_number_id,provider,provider_number_id,number_kind,is_included_standard_number,provider_monthly_cost_cents,customer_monthly_price_cents,last_provider_reconciled_at FROM avr_customer_phone_numbers WHERE customer_id=? AND provider='retell' AND status='active' ORDER BY created_at").bind(customerId).all();
+ const result=await env.DB.prepare("SELECT phone_number_id,provider,provider_number_id,number_kind,is_included_standard_number,provider_monthly_cost_cents,customer_monthly_price_cents,last_provider_reconciled_at,assigned_at FROM avr_customer_phone_numbers WHERE customer_id=? AND provider='retell' AND status='active' ORDER BY created_at").bind(customerId).all();
  let created=0;
  for(const number of result.results||[]){
+  if(number.assigned_at&&new Date(number.assigned_at).getTime()>startSeconds*1000)continue;
   const providerCost=Number(number.provider_monthly_cost_cents),customerPrice=Number(number.customer_monthly_price_cents);
   if(!Number.isInteger(providerCost)||providerCost<0||!Number.isInteger(customerPrice)||customerPrice<0||!number.last_provider_reconciled_at)throw Error("telecom_number_provider_cost_not_verified");
   const included=Number(number.is_included_standard_number)===1;

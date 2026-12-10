@@ -145,6 +145,7 @@ CREATE TABLE IF NOT EXISTS avr_telecom_call_cost_snapshots (
   event_type TEXT NOT NULL
     CHECK(event_type IN ('call_ended','call_analyzed','transfer_ended')),
   provider_cost_cents INTEGER NOT NULL CHECK(provider_cost_cents >= 0),
+  provider_cost_micros INTEGER NOT NULL CHECK(provider_cost_micros >= 0),
   total_duration_seconds REAL CHECK(total_duration_seconds IS NULL OR total_duration_seconds >= 0),
   transfer_end_timestamp INTEGER,
   snapshot_stage TEXT NOT NULL CHECK(snapshot_stage IN ('provisional','final')),

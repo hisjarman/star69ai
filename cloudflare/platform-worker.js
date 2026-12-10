@@ -1934,7 +1934,8 @@ async function retellWebhook(req,env){
    const remaining=await env.DB.prepare("SELECT COALESCE(SUM(amount_cents),0) AS balance_cents FROM avr_payg_wallet_ledger WHERE customer_id=?").bind(flexReservation.customer_id).first();
    await env.DB.prepare("UPDATE avr_payg_wallets SET status=CASE WHEN ? > 0 THEN 'funded' ELSE 'pending' END,updated_at=? WHERE customer_id=?").bind(Number(remaining?.balance_cents||0),new Date().toISOString(),flexReservation.customer_id).run();
   }
-  const costLedger=await recordRetellCallCost(env,call,id,cid,line);
+  const costCustomerId=controlledReservation?.customer_id||flexReservation?.customer_id||cid;
+  const costLedger=await recordRetellCallCost(env,call,id,costCustomerId,line);
   if(!costLedger.recorded&&!costLedger.duplicate)console.warn("retell_call_cost_not_recorded",id,costLedger.reason||"unknown");
   await env.DB.prepare("DELETE FROM avr_overage_call_reservations WHERE call_id=?").bind(id).run();
  }

@@ -1,0 +1,26 @@
+name: Stripe active-service clock migration
+
+on:
+  pull_request:
+    paths:
+      - "cloudflare/migrations/20261210_stripe_active_service_clock.sql"
+      - "cloudflare/staging-schema.json"
+      - "tests/stripe-active-service-clock.test.py"
+      - ".github/workflows/stripe-active-service-clock.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  migration-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Test additive migration against the staging schema snapshot
+        run: python tests/stripe-active-service-clock.test.py

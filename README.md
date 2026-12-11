@@ -18,8 +18,8 @@ This section reflects the founder-confirmed offer. The dated commercial section 
 |---|---:|---:|
 | Apollo · Launch | $69 | 200 |
 | Solaris · Growth | $99 | 400 |
-| Atlas · Scale | $249 | 1,000 |
-| Olympus · Enterprise | $499 | 2,000 |
+| Atlas · Scale | $269 | 1,000 |
+| Olympus · Enterprise | $369 | 2,000 |
 
 - New customers pay a **$69.69 one-time setup fee**; standard onboarding and initial configuration are included. It is not repeated on monthly renewals.
 - One standard business phone number is included with each paid membership. Its provider cost is tracked internally and is not billed a second time as a separate line item.

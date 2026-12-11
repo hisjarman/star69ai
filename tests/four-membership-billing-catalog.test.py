@@ -52,7 +52,7 @@ rows = db.execute(
 assert len(rows) == 4, rows
 by_key = {row[0]: row for row in rows}
 expected = {
-    "membership_apollo": ("Apollo · Launch", 4900, 200, "draft", 0),
+    "membership_apollo": ("Apollo · Launch", 6900, 200, "draft", 0),
     "membership_starter": ("Solaris · Growth", 9900, 400, "draft", 0),
     "membership_growth": ("Atlas · Scale", 24900, 1000, "draft", 0),
     "membership_scale": ("Olympus · Enterprise", 49900, 2000, "draft", 0),
@@ -119,7 +119,7 @@ assert len(draft_rows) == 4, draft_rows
 assert all(row == ("draft", 0, None, None) for row in draft_rows)
 
 # Worker recognizes the Apollo entitlement while the database keeps it draft-only.
-assert 'apollo:{name:"Apollo · Launch",price:49,minutes:200' in worker
+assert 'apollo:{name:"Apollo · Launch",price:69,minutes:200' in worker
 assert '"membership_apollo","membership_starter","membership_growth","membership_scale"' in worker
 assert 'customer.plan_key==="apollo"?"membership_apollo"' in worker
 assert 'WHEN ?=\'apollo\' THEN 200' in worker

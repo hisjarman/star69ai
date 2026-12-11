@@ -1,3 +1,14 @@
+# 2026-12-11 implementation verification addendum — setup-fee disclosure
+
+- Repository branch reviewed: `billing/finish-catalog-and-reconciliation-2026-12-11`.
+- The founder's current directive specifies a $69.69 one-time setup fee. The public pricing page, README, Project Handoff commercial section, and Product Truth register have been aligned to disclose it as a one-time charge, not a recurring fee.
+- The pricing page continues to state that checkout is not enabled and does not collect payment. This is important: source inspection found the Stripe Checkout session currently has a recurring membership line item and records `setup_fee_cents=6969` as metadata, but metadata does not itself create a one-time Stripe charge. The setup fee is therefore disclosed as approved pricing, not represented as successfully collected.
+- A focused source-contract regression was added at `tests/setup-fee-pricing-contract.test.py` and wired into `.github/workflows/four-membership-billing-catalog-validation.yml`.
+- CI has not yet completed for the resulting branch head at the time this addendum was written. Browser/viewport review and a provider-backed staging payment test were not performed.
+- Launch decision: keep checkout and all billing gates closed until the one-time setup amount is a distinct Stripe invoice/checkout line, signed staging webhooks are accepted, and setup-payment failure/retry/refund behavior is tested. No provider settings, payments, D1, customer records, deployment, or production configuration were changed.
+
+---
+
 # 2026-12-06 staging recovery update
 
 The original isolated-staging PR #399 had diverged from current main (31 commits behind) and was not mergeable. Its staging foundation has been ported onto a fresh branch from current main, including the isolated D1 schema metadata, staging-only Pages build, manual deploy workflows, dedicated Wrangler config, and a fail-closed staging Worker guard applied to the current Worker source.

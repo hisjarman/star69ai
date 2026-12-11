@@ -134,7 +134,7 @@ pricing = (ROOT / "pricing.html").read_text(encoding="utf-8")
 assert '<div class="price">$269<span>/month</span></div>' in pricing
 assert '<div class="price">$369<span>/month</span></div>' in pricing
 assert "$69" in (ROOT / "pricing.html").read_text(encoding="utf-8")
-assert "Apollo · Launch · $69/mo · 200 min" in admin
+assert "Apollo · Launch · $69/mo · 200 min" in admin_js
 assert "Optional premium features and bespoke work are separately scoped and quoted" in (ROOT / "pricing.html").read_text(encoding="utf-8")
 assert "Advanced features, extra integrations and custom workflows beyond the included allowance are separately quoted" in (ROOT / "pricing.html").read_text(encoding="utf-8")
 assert '"membership_apollo","membership_starter","membership_growth","membership_scale"' in worker

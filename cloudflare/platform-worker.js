@@ -1074,7 +1074,8 @@ async function createCustomerControlledCheckout(user,customer,p,env){
  const intentId=crypto.randomUUID(),now=new Date().toISOString(),checkoutExpiresAt=new Date(Date.now()+23*60*60*1000).toISOString(),checkoutExpiresEpoch=Math.floor(Date.now()/1000)+23*60*60,termsVersion=String(env.CUSTOMER_CONTROLLED_TERMS_VERSION||"customer-controlled-draft-v1");
  const setupFeeCents=membership&&Number(customer.setup_fee_paid)!==1?6969:0;
  const baseBundleMinutes=bundle?(requestedBundleMinutes||Number(bundle.minutes_granted||0)):0,bonusBundleMinutes=0,totalBundleMinutes=baseBundleMinutes,topupMembership=membership||(profile?.membership_key?await env.DB.prepare("SELECT * FROM avr_billing_catalog WHERE catalog_key=? AND item_type='membership' LIMIT 1").bind(profile.membership_key).first():null);
- if(bundle&&(!topupMembership||Number(topupMembership.minutes_granted)<=0||Number(topupMembership.amount_cents)<=0))throw Error("active_membership_rate_required_for_minute_topup");\n const bundleAmountCents=bundle?Math.round(baseBundleMinutes*Number(topupMembership.amount_cents)/Number(topupMembership.minutes_granted)):0;
+ if(bundle&&(!topupMembership||Number(topupMembership.minutes_granted)<=0||Number(topupMembership.amount_cents)<=0))throw Error("active_membership_rate_required_for_minute_topup");
+ const bundleAmountCents=bundle?Math.round(baseBundleMinutes*Number(topupMembership.amount_cents)/Number(topupMembership.minutes_granted)):0;
  if(!Number.isSafeInteger(bundleAmountCents))throw Error("minute_purchase_amount_out_of_range");
  await customerMinuteCapacity(env,customer.id,totalBundleMinutes+(membership?Number(membership.minutes_granted||0):0));
  const initialDueNowCents=(membership?Number(membership.amount_cents||0):0)+setupFeeCents+bundleAmountCents;

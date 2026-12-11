@@ -18,13 +18,13 @@ This section reflects the founder-confirmed offer. The dated commercial section 
 |---|---:|---:|
 | Apollo · Launch | $69 | 200 |
 | Solaris · Growth | $99 | 400 |
-| Atlas · Scale | $269 | 1,000 |
+| Atlas · Scale | $269 | 1,200 |
 | Olympus · Enterprise | $369 | 2,000 |
 
 - New customers pay a **$69.69 one-time setup fee**; standard onboarding and initial configuration are included. It is not repeated on monthly renewals.
 - One standard business phone number is included with each paid membership. Its provider cost is tracked internally and is not billed a second time as a separate line item.
-- Included minutes reset at paid renewal and do not roll over. Consume included minutes first, then Minute Vault minutes.
-- Minute Vault: any positive whole-minute quantity at $0.33 per base minute. A single purchase of 600 or more base minutes receives a 10% bonus. Purchased and bonus minutes do not expire.
+- Included minutes reset at paid renewal and do not roll over. Consume included minutes first, then purchased extra minutes.
+- Purchased extra minutes: any positive whole-minute quantity, priced at the current membership's effective rate (monthly membership price divided by included minutes). Purchased minutes never expire; unused purchased balances are refundable on account closure under the applicable terms and law. No bonus minutes.
 - Maximum committed customer balance: 5,000 minutes, including pending and reserved minutes.
 - Customers can request plan changes through Star69AI support; any change is confirmed before it takes effect.
 - Apollo and Solaris include their defined core receptionist scope; optional premium features, extra integrations, additional workflows and bespoke/custom development outside each tier allowance are separately scoped, quoted and billed only after customer approval. No open-ended custom-work billing.

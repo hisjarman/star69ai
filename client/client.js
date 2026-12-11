@@ -282,7 +282,7 @@ function renderCalls(calls,defaultEmail=""){
    $("#cc-disputed-note").hidden=disputedSeconds<=0;
    $("#cc-calls-toggle").textContent=data.callsEnabled?"Pause incoming calls":"Resume incoming calls";
    $("#cc-calls-toggle").disabled=!data.callsEnabled&&(!activeMembership||(availableSeconds+includedAvailableSeconds)<1||disputedSeconds>0);
-   const membershipNames={membership_starter:"Starter",membership_growth:"Growth",membership_scale:"Scale",membership_standard:"Retired legacy membership",membership_prepaid_6:"Retired prepaid plan",membership_prepaid_12:"Retired prepaid plan"};
+   const membershipNames={membership_apollo:"Apollo · Launch",membership_starter:"Solaris · Growth",membership_growth:"Atlas · Scale",membership_scale:"Olympus · Enterprise",membership_standard:"Retired legacy membership",membership_prepaid_6:"Retired prepaid plan",membership_prepaid_12:"Retired prepaid plan"};
    $("#cc-membership-name").textContent=membership?membershipNames[membership.key]||membership.key:"Choose a membership";
    if(customer){$("#plan-name").textContent=membership?membershipNames[membership.key]||"Managed membership":"Managed membership";$("#plan-price").textContent="Membership and purchased minutes are billed separately";$("#subscription-status").textContent=membershipStatus}
    const catalogData=await api("/api/client/billing/customer-controlled/catalog");

@@ -12,7 +12,9 @@ Customer usage and provider cost are separate accounting paths.
 
 - Retell duration settles included minutes first, then purchased minutes. Any customer-billable overage requires explicit consent and a customer-set cap.
 - Retell `combined_cost` is provider-confirmed internal evidence. It is not automatically converted into a customer charge.
-- Additional-number rentals are billed separately at the frozen customer-approved price based on verified provider cost plus 15%. The included standard number produces internal cost evidence but no customer invoice item.
+- The fixed membership covers included minutes and one standard number; their provider costs remain internal and cannot be billed twice.
+- Every additional provider cost authorised by the customer and not already covered by membership is charged at verified provider cost × 1.15, preserving the provider's native unit (minute, call, message, number/month, knowledge base/month, concurrency slot/month, etc.). This is a 15% markup, not a 15% margin.
+- Optional provider features require a versioned verified rate, customer consent, authorised customer rate and applicable spending cap before activation. Estimates remain non-billable until reconciled to provider-confirmed actuals.
 
 ## Required harness
 
@@ -67,3 +69,15 @@ Calculate these values from independent D1 queries and the Stripe adapter reques
 Retain the commit, migration checksums, sanitized D1 snapshots, fixture event hashes, Stripe test object IDs, invoice line assertions, reconciliation totals, replay results, and failure-case results. Do not retain keys, webhook secrets, tokens, recordings, transcripts, or unredacted customer data.
 
 The existing `recordRetellCallCost` path records provider-confirmed cost as non-billable evidence. That behavior must remain unchanged until an approved customer-facing overage rule and consent path exist. Production readiness additionally requires owner approval, a reviewed migration plan, a production backup, and an explicit billing-gate decision.
+
+
+## Customer-selected provider capabilities
+
+The additive schema in `cloudflare/migrations/20261211_provider_capability_catalog_and_usage.sql` is the first persistence foundation for this model. It adds:
+- A versioned provider capability catalogue with native billing units, source URL, rate-check timestamp and draft/verified/available lifecycle. Rates are intentionally unseeded; no provider rate is assumed.
+- Tenant-scoped customer selections with consent version/time/actor, frozen provider and customer unit rates, 15% markup and monthly cap.
+- An append-only, idempotent provider usage-cost ledger that separates provider cost from customer charge and prevents estimated or membership-included cost from being customer-billable.
+
+The migration is additive and has **not** been applied to staging or production. The new contract test is `tests/provider-capability-catalog.test.py`. This is schema groundwork only: no customer portal controls, provider catalogue sync, provider-specific metering adapters, or generic Stripe invoice item worker has been completed or enabled.
+
+The current Retell call snapshot path remains internal provider-cost evidence. It must not be automatically charged until the relevant capability selection, billing unit, customer authorisation, allowance treatment, actual cost and cap are reconciled. Workspace-shared resources must not be misrepresented as customer-dedicated capacity.

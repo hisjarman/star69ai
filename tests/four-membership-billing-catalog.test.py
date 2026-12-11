@@ -5,6 +5,7 @@ import sqlite3
 
 ROOT = Path(__file__).resolve().parents[1]
 migration = (ROOT / "cloudflare/migrations/20261211_four_membership_catalog_alignment.sql").read_text(encoding="utf-8")
+apollo_price_migration = (ROOT / "cloudflare/migrations/20261211_apollo_price_correction.sql").read_text(encoding="utf-8")
 worker = (ROOT / "cloudflare/platform-worker.js").read_text(encoding="utf-8")
 admin = (ROOT / "admin/index.html").read_text(encoding="utf-8")
 admin_js = (ROOT / "admin/admin.js").read_text(encoding="utf-8")
@@ -44,6 +45,7 @@ VALUES
 ('membership_scale','membership','Scale','', 'recurring',49900,'usd','month',1,2000,'prod_olympus','price_olympus','active',1);
 """)
 db.executescript(migration)
+db.executescript(apollo_price_migration)
 
 rows = db.execute(
     "SELECT catalog_key,display_name,amount_cents,minutes_granted,status,is_public,stripe_product_id,stripe_price_id "
@@ -82,6 +84,7 @@ CREATE TABLE avr_billing_catalog (
 );
 """)
 fresh.executescript(migration)
+fresh.executescript(apollo_price_migration)
 fresh_rows = fresh.execute(
     "SELECT catalog_key,amount_cents,minutes_granted,status,is_public,stripe_product_id,stripe_price_id "
     "FROM avr_billing_catalog WHERE item_type='membership'"
@@ -112,6 +115,7 @@ VALUES
 ('membership_scale','membership','Legacy Olympus','', 'recurring',49900,'usd','month',1,2000,'draft',0);
 """)
 draft_existing.executescript(migration)
+draft_existing.executescript(apollo_price_migration)
 draft_rows = draft_existing.execute(
     "SELECT status,is_public,stripe_product_id,stripe_price_id FROM avr_billing_catalog WHERE item_type='membership'"
 ).fetchall()

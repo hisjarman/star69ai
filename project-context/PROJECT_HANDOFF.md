@@ -6,7 +6,7 @@
 - Solaris · Growth: **$99/month**, includes **400 voice minutes**.
 - Atlas · Scale: **$249/month**, includes **1,000 voice minutes**.
 - Olympus · Enterprise: **$499/month**, includes **2,000 voice minutes**.
-- **No setup fee.** Onboarding and standard initial configuration are included. Begin bespoke configuration only after the first membership payment is successful.
+- **$69.69 one-time setup fee** for each new customer, charged once and not repeated on monthly renewals. Standard onboarding and initial configuration are included. Begin bespoke configuration only after the first membership payment is successful. Checkout remains fail-closed until Stripe setup-fee collection and subscription lifecycle are proven in isolated staging.
 - **One standard business phone number is included** with every paid membership. The first standard number is not billed as a separate customer telecom line item. Record its real provider cost internally and include it in membership profitability. Additional numbers and premium/ported-number fees require disclosure and customer approval; bill eligible additional-number provider cost plus 15%.
 - Included monthly minutes reset at each paid membership renewal and do not roll over. Purchased Minute Vault minutes do not expire. Consume current-period included minutes first, then purchased minutes.
 - Minute Vault remains custom quantity at **$0.33 per base minute**; any positive whole-minute quantity. A single purchase of 600 or more base minutes receives a 10% bonus. Count bonus minutes toward the 5,000-minute total commitment ceiling. Confirm catalog and checkout implementation before publishing or enabling sales.
@@ -4440,3 +4440,10 @@ This decision supersedes any older implementation note that makes PayPal Sandbox
 - Never manually override payment status based only on a customer report, screenshot or unverified dashboard label.
 - This exception process does not replace automated PayPal subscription, capture, renewal, cancellation, refund/reversal and entitlement reconciliation.
 
+
+
+## 2026-12-11 implementation run — setup-fee disclosure alignment
+- Founder instruction in the current implementation directive confirms the $69.69 one-time setup fee; this supersedes the conflicting 2026-12-10 no-setup-fee sentence at the top of this handoff.
+- `pricing.html` now discloses the $69.69 one-time setup fee for new customers, says it is not repeated on monthly renewals, and preserves the explicit notice that checkout is not enabled and this page collects no payment.
+- The existing Worker source already snapshots `setupFeeCents=6969` in Stripe checkout metadata, but source inspection shows the current Stripe Checkout `line_items` contains only the monthly membership price. Metadata alone does not collect the setup fee. A separately itemized Stripe one-time setup line and verified staging webhook/receipt reconciliation remain unfinished; do not describe the fee as collected or enable checkout.
+- No provider API, payment, D1, customer, deployment, or production configuration was changed. Focused regression test added in `tests/setup-fee-pricing-contract.test.py`; CI execution is pending on this branch head.

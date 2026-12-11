@@ -16,7 +16,7 @@ This section reflects the founder-confirmed offer. The dated commercial section 
 
 | Membership | Monthly price | Included voice minutes |
 |---|---:|---:|
-| Apollo · Launch | $49 | 200 |
+| Apollo · Launch | $69 | 200 |
 | Solaris · Growth | $99 | 400 |
 | Atlas · Scale | $249 | 1,000 |
 | Olympus · Enterprise | $499 | 2,000 |
@@ -27,6 +27,7 @@ This section reflects the founder-confirmed offer. The dated commercial section 
 - Minute Vault: any positive whole-minute quantity at $0.33 per base minute. A single purchase of 600 or more base minutes receives a 10% bonus. Purchased and bonus minutes do not expire.
 - Maximum committed customer balance: 5,000 minutes, including pending and reserved minutes.
 - Customers can request plan changes through Star69AI support; any change is confirmed before it takes effect.
+- Apollo and Solaris include their defined core receptionist scope; optional premium features, extra integrations, additional workflows and bespoke/custom development outside each tier allowance are separately scoped, quoted and billed only after customer approval. No open-ended custom-work billing.
 - Eligible, separately billable telecommunications costs are based on provider-confirmed actuals and calculated at actual cost plus a 15% markup. This is a 15% markup, not a 15% gross margin.
 - The first standard number and provider costs covered by the included membership allowance are not billed again.
 - Manual top-up is the default. Additional metered usage requires affirmative opt-in and a customer-set monthly cap; when the allowance or cap is exhausted, the configured fallback applies.

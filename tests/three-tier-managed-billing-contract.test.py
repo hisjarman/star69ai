@@ -10,15 +10,17 @@ portal_js = (ROOT / "client/client.js").read_text(encoding="utf-8")
 admin = (ROOT / "admin/admin.js").read_text(encoding="utf-8")
 admin_html = (ROOT / "admin/index.html").read_text(encoding="utf-8")
 
-# Public three-plan offer and the verified Stripe catalog amounts.
-for expected in ['Starter', '$99', '400', 'Growth', '$249', '1,000', 'Scale', '$499', '2,000', '$0.33']:
+# Public four-plan offer and the founder-approved amounts/minutes.
+for expected in ['Apollo', '$49', '200', 'Solaris', '$99', '400', 'Atlas', '$249', '1,000', 'Olympus', '$499', '2,000', '$0.33']:
     assert expected.lower() in pricing.lower(), f"Public pricing missing {expected}"
+four_plan_migration = (ROOT / "cloudflare/migrations/20261211_four_membership_catalog_alignment.sql").read_text(encoding="utf-8")
 for key, amount, minutes in [
+    ('membership_apollo', 4900, 200),
     ('membership_starter', 9900, 400),
     ('membership_growth', 24900, 1000),
     ('membership_scale', 49900, 2000),
 ]:
-    assert key in migration and str(amount) in migration and str(minutes) in migration
+    assert key in four_plan_migration and str(amount) in four_plan_migration and str(minutes) in four_plan_migration
 assert "'membership_standard'" in migration and "status='retired',is_public=0" in migration
 assert "stripe_price_id=NULL" in migration
 assert '"legacy_stripe_price_id":"price_1UiOscHY3UnchZwdx5vDRrPU"' in migration
@@ -99,4 +101,4 @@ assert "Top-Up Calculator" in portal or "top-up" in portal.lower()
 assert "minute vault" in portal.lower()
 assert "custom_minutes" in portal_js or "membership_growth" in portal_js
 
-print("PASS: three-tier pricing, $0.33 custom Minute Vault, 10% bulk bonus, deferred go-live billing, cancellation freeze, auto-recharge, and admin/client UI contracts.")
+print("PASS: four-tier pricing, $0.33 custom Minute Vault, 10% bulk bonus, deferred go-live billing, cancellation freeze, auto-recharge, and admin/client UI contracts.")

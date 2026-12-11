@@ -1,0 +1,65 @@
+-- Align the Stripe customer-controlled membership catalog with the founder-confirmed
+-- four-plan public offer. Existing Stripe IDs are preserved for the three paid catalog
+-- rows; Apollo is deliberately draft-only until its Stripe test product/price are created.
+-- Apply to isolated staging first. Never use this migration as production approval.
+
+UPDATE avr_billing_catalog
+SET display_name='Solaris · Growth',
+    description='Managed AI receptionist membership. 400 included voice minutes each paid monthly period; one standard business phone number and onboarding included. Monthly minutes reset at renewal.',
+    amount_cents=9900,
+    minutes_granted=400,
+    status='active',
+    is_public=1,
+    metadata_json=json_set(COALESCE(metadata_json,'{}'),
+      '$.plan','Solaris · Growth',
+      '$.included_minutes',400,
+      '$.setup_fee_cents',0,
+      '$.standard_number_included',true,
+      '$.pricing_model_version','2026-12-10.1'),
+    updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')
+WHERE catalog_key='membership_starter' AND item_type='membership';
+
+UPDATE avr_billing_catalog
+SET display_name='Atlas · Scale',
+    description='Managed AI receptionist membership. 1,000 included voice minutes each paid monthly period; one standard business phone number and onboarding included. Monthly minutes reset at renewal.',
+    amount_cents=24900,
+    minutes_granted=1000,
+    status='active',
+    is_public=1,
+    metadata_json=json_set(COALESCE(metadata_json,'{}'),
+      '$.plan','Atlas · Scale',
+      '$.included_minutes',1000,
+      '$.setup_fee_cents',0,
+      '$.standard_number_included',true,
+      '$.pricing_model_version','2026-12-10.1'),
+    updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')
+WHERE catalog_key='membership_growth' AND item_type='membership';
+
+UPDATE avr_billing_catalog
+SET display_name='Olympus · Enterprise',
+    description='Managed AI receptionist membership. 2,000 included voice minutes each paid monthly period; one standard business phone number and onboarding included. Monthly minutes reset at renewal.',
+    amount_cents=49900,
+    minutes_granted=2000,
+    status='active',
+    is_public=1,
+    metadata_json=json_set(COALESCE(metadata_json,'{}'),
+      '$.plan','Olympus · Enterprise',
+      '$.included_minutes',2000,
+      '$.setup_fee_cents',0,
+      '$.standard_number_included',true,
+      '$.pricing_model_version','2026-12-10.1'),
+    updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')
+WHERE catalog_key='membership_scale' AND item_type='membership';
+
+INSERT OR IGNORE INTO avr_billing_catalog
+(catalog_key,item_type,display_name,description,billing_type,amount_cents,currency,
+ interval_unit,interval_count,minutes_granted,entitlement_key,stripe_product_id,
+ stripe_price_id,status,is_public,commissionable,sort_order,version,metadata_json)
+VALUES
+('membership_apollo','membership','Apollo · Launch',
+ 'Managed AI receptionist membership. 200 included voice minutes each paid monthly period; one standard business phone number and onboarding included. Monthly minutes reset at renewal. Draft until a Stripe test product and price are created and verified.',
+ 'recurring',4900,'usd','month',1,200,'apollo',NULL,NULL,'draft',0,0,5,1,
+ '{"plan":"Apollo · Launch","included_minutes":200,"setup_fee_cents":0,"standard_number_included":true,"pricing_model_version":"2026-12-10.1","requires_stripe_test_product_and_price":true}');
+
+-- Fail closed if any expected legacy catalog row was missing; the acceptance test
+-- separately verifies exact row counts, IDs and prices after this migration.

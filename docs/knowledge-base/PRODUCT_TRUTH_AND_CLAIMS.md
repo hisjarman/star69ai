@@ -24,7 +24,7 @@ Avoid absolute claims such as “guaranteed leads,” “guaranteed bookings,”
 
 ## 3. Setup and Minute Vault pricing
 
-- New monthly members see a $69.69 one-time setup fee with the first monthly plan payment after demo approval.
+- New monthly members pay a $69.69 one-time setup fee, charged once and not repeated on monthly renewals. Do not say it has been collected until the Stripe invoice/checkout flow is verified.
 - Minute Vault purchases cost $0.33 per base minute. Purchases of at least 600 base minutes in one transaction receive a 10% bonus; for example, 600 base minutes costs $198 and credits 660 minutes.
 - Purchased batches expire 12 months after purchase. Monthly included minutes expire at renewal and do not roll over. The combined committed customer balance is capped at 5,000 minutes, including reserved and pending amounts and bonus minutes.
 - A demo request, account creation or website visit is not payment or recurring-payment authorization.

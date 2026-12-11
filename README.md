@@ -28,7 +28,10 @@ This section reflects the founder-confirmed offer. The dated commercial section 
 - Maximum committed customer balance: 5,000 minutes, including pending and reserved minutes.
 - Customers can request plan changes through Star69AI support; any change is confirmed before it takes effect.
 - Apollo and Solaris include their defined core receptionist scope; optional premium features, extra integrations, additional workflows and bespoke/custom development outside each tier allowance are separately scoped, quoted and billed only after customer approval. No open-ended custom-work billing.
-- Eligible, separately billable telecommunications costs are based on provider-confirmed actuals and calculated at actual cost plus a 15% markup. This is a 15% markup, not a 15% gross margin.
+- The membership price stays fixed. Customers may select supported optional provider capabilities; each separately billable, customer-authorised incremental provider cost is charged at verified provider cost × 1.15 (15% markup, not 15% gross margin), using the provider's native billing unit.
+- Before activation, show the provider rate, 15% markup, customer rate, billing unit, recurring commitments and spending limits. Record customer consent and reconcile final charges to provider-confirmed actuals.
+- Do not bill again for provider costs already covered by included minutes, the included standard number or another explicit membership entitlement.
+- The payment engine must support per-minute, per-call, per-message, per-number, per-knowledge-base, per-concurrency-slot, monthly and other provider-defined units. See [Provider-Cost Pass-Through and Customer Controls](docs/PROVIDER_COST_PASS_THROUGH_AND_CUSTOMER_CONTROLS.md) for the full rule.
 - The first standard number and provider costs covered by the included membership allowance are not billed again.
 - Manual top-up is the default. Additional metered usage requires affirmative opt-in and a customer-set monthly cap; when the allowance or cap is exhausted, the configured fallback applies.
 - Stripe is the approved customer billing processor. The intended invoice presentation separates **Managed AI Receptionist Service** from **Voice & Telecommunications**. No fixed recurring price allocation between those components has been approved; do not invent one.

@@ -4448,3 +4448,10 @@ This decision supersedes any older implementation note that makes PayPal Sandbox
 - `pricing.html` now discloses the $69.69 one-time setup fee for new customers, says it is not repeated on monthly renewals, and preserves the explicit notice that checkout is not enabled and this page collects no payment.
 - The existing Worker source already snapshots `setupFeeCents=6969` in Stripe checkout metadata, but source inspection shows the current Stripe Checkout `line_items` contains only the monthly membership price. Metadata alone does not collect the setup fee. A separately itemized Stripe one-time setup line and verified staging webhook/receipt reconciliation remain unfinished; do not describe the fee as collected or enable checkout.
 - No provider API, payment, D1, customer, deployment, or production configuration was changed. Focused regression test added in `tests/setup-fee-pricing-contract.test.py`; CI execution is pending on this branch head.
+
+## 2026-12-11 Apollo price correction
+- Founder-approved Apollo price is now **$69/month for 200 minutes**. Solaris remains $99/400, Atlas $249/1,000 and Olympus $499/2,000.
+- Updated the Worker entitlement, public pricing, admin selector/briefing, README, product-truth register and regression tests on the existing PR #524 branch.
+- Added `20261211_apollo_price_correction.sql` as an additive migration. The original catalog migration remains historically accurate; apply the new migration only to isolated staging after review. It preserves Apollo as `draft` and `is_public=0`.
+- Apollo and Solaris include their defined core receptionist scope. Optional premium features, extra integrations/workflows and bespoke work beyond each tier allowance require a written quote and customer approval before billing.
+- The Stripe test-mode Apollo product/price has not yet been created or attached to D1. Stripe's product-creation workflow requires the founder to confirm whether sales tax, VAT or GST is collected. Do not create a product, merge, deploy or enable checkout until that question and remaining staging acceptance gates are resolved.

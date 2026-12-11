@@ -51,6 +51,26 @@ SET display_name='Olympus · Enterprise',
     updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')
 WHERE catalog_key='membership_scale' AND item_type='membership';
 
+-- Create missing catalog rows as non-public drafts. In particular, staging must not
+-- inherit live Stripe price IDs from historical migrations or silently become purchasable.
+INSERT OR IGNORE INTO avr_billing_catalog
+(catalog_key,item_type,display_name,description,billing_type,amount_cents,currency,
+ interval_unit,interval_count,minutes_granted,entitlement_key,stripe_product_id,
+ stripe_price_id,status,is_public,commissionable,sort_order,version,metadata_json)
+VALUES
+('membership_starter','membership','Solaris · Growth',
+ 'Managed AI receptionist membership. 400 included voice minutes each paid monthly period; one standard business phone number and onboarding included. Monthly minutes reset at renewal.',
+ 'recurring',9900,'usd','month',1,400,'starter',NULL,NULL,'draft',0,0,10,1,
+ '{"plan":"Solaris · Growth","included_minutes":400,"setup_fee_cents":0,"standard_number_included":true,"pricing_model_version":"2026-12-10.1","requires_stripe_test_product_and_price":true}'),
+('membership_growth','membership','Atlas · Scale',
+ 'Managed AI receptionist membership. 1,000 included voice minutes each paid monthly period; one standard business phone number and onboarding included. Monthly minutes reset at renewal.',
+ 'recurring',24900,'usd','month',1,1000,'growth',NULL,NULL,'draft',0,0,20,1,
+ '{"plan":"Atlas · Scale","included_minutes":1000,"setup_fee_cents":0,"standard_number_included":true,"pricing_model_version":"2026-12-10.1","requires_stripe_test_product_and_price":true}'),
+('membership_scale','membership','Olympus · Enterprise',
+ 'Managed AI receptionist membership. 2,000 included voice minutes each paid monthly period; one standard business phone number and onboarding included. Monthly minutes reset at renewal.',
+ 'recurring',49900,'usd','month',1,2000,'pro',NULL,NULL,'draft',0,0,30,1,
+ '{"plan":"Olympus · Enterprise","included_minutes":2000,"setup_fee_cents":0,"standard_number_included":true,"pricing_model_version":"2026-12-10.1","requires_stripe_test_product_and_price":true}');
+
 INSERT OR IGNORE INTO avr_billing_catalog
 (catalog_key,item_type,display_name,description,billing_type,amount_cents,currency,
  interval_unit,interval_count,minutes_granted,entitlement_key,stripe_product_id,

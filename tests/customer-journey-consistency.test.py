@@ -9,10 +9,10 @@ app = (ROOT / "app.js").read_text(encoding="utf-8")
 admin = (ROOT / "admin/admin.js").read_text(encoding="utf-8")
 
 plans = (
-    ("Apollo", "Launch", "$49", "200"),
+    ("Apollo", "Launch", "$69", "200"),
     ("Solaris", "Growth", "$99", "400"),
-    ("Atlas", "Scale", "$249", "1,000"),
-    ("Olympus", "Enterprise", "$499", "2,000"),
+    ("Atlas", "Scale", "$269", "1,000"),
+    ("Olympus", "Enterprise", "$369", "2,000"),
 )
 for name, tier, price, minutes in plans:
     assert name in pricing and tier in pricing and price in pricing and minutes in pricing
@@ -22,8 +22,8 @@ for name, tier, price, minutes in plans:
 footer = start[start.index('<div class="section-wrap footer-disclaimer">'):]
 for stale in ("Starter at $99", "Growth at $249", "Scale at $499"):
     assert stale not in footer
-assert "Apollo · Launch at $49/month for 200 minutes" in footer
-assert "Olympus · Enterprise at $499/month for 2,000 minutes" in footer
+assert "Apollo · Launch at $69/month for 200 minutes" in footer
+assert "Olympus · Enterprise at $369/month for 2,000 minutes" in footer
 assert "Stripe checkout remains closed" in footer
 
 # Plan CTA prefilling must target the current form select and current four plan names.
@@ -39,7 +39,7 @@ queue = admin[queue_start:queue_end]
 for name, tier, price, minutes in plans:
     expected = f"{name} · {tier} — {price}/month — {minutes} included voice minutes"
     assert expected in queue, f"Admin presentation missing {expected}"
-assert "no setup fee" in queue.lower()
+assert "$69.69 one-time setup" in queue.lower()
 assert "one standard business number included" in queue.lower()
 assert "six- and twelve-month prepaid" not in queue
 assert "12-month expiry" not in queue

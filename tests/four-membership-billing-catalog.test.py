@@ -69,7 +69,7 @@ assert 'apollo:{name:"Apollo · Launch",price:49,minutes:200' in worker
 assert '"membership_apollo","membership_starter","membership_growth","membership_scale"' in worker
 assert 'customer.plan_key==="apollo"?"membership_apollo"' in worker
 assert 'WHEN ?=\'apollo\' THEN 200' in worker
-assert 'status=\'draft\',0,0,5,1' in migration
+assert "NULL,NULL,'draft',0,0,5,1" in migration
 assert 'Apollo' in admin or 'apollo' in admin.lower()
 
 print("PASS: four membership catalog values, legacy Stripe ID preservation, Apollo draft gate, and Worker entitlement mapping.")

@@ -16,11 +16,12 @@ Avoid absolute claims such as “guaranteed leads,” “guaranteed bookings,”
 
 | Plan | Monthly price | Included AI voice minutes | Approximate rate |
 |---|---:|---:|---:|
-| Starter | $99 | 400 | $0.2475/min |
-| Growth | $249 | 1,000 | $0.2490/min |
-| Scale | $499 | 2,000 | $0.2495/min |
+| Apollo · Launch | $69 | 200 | $0.345/min |
+| Solaris · Growth | $99 | 400 | $0.2475/min |
+| Atlas · Scale | $249 | 1,000 | $0.2490/min |
+| Olympus · Enterprise | $499 | 2,000 | $0.2495/min |
 
-`pricing.html` is the source of truth for current public prices. These amounts do not prove a specific customer's plan or that checkout is open; confirm the accepted order and current release gate before quoting or charging.
+`pricing.html` is the public price reference. Apollo and Solaris provide their defined core managed-receptionist scope; optional premium features, additional integrations/workflows and bespoke/custom development beyond each tier allowance are separately scoped and quoted. Customers must approve the price and scope before any add-on or custom work is billed. Published membership prices do not imply unlimited custom development. Checkout status remains separate from the published price schedule.
 
 ## 3. Setup and Minute Vault pricing
 

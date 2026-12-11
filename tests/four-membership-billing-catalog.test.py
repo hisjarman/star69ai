@@ -87,6 +87,7 @@ CREATE TABLE avr_billing_catalog (
 """)
 fresh.executescript(migration)
 fresh.executescript(apollo_price_migration)
+fresh.executescript(upper_tier_price_migration)
 fresh_rows = fresh.execute(
     "SELECT catalog_key,amount_cents,minutes_granted,status,is_public,stripe_product_id,stripe_price_id "
     "FROM avr_billing_catalog WHERE item_type='membership'"
@@ -118,6 +119,7 @@ VALUES
 """)
 draft_existing.executescript(migration)
 draft_existing.executescript(apollo_price_migration)
+draft_existing.executescript(upper_tier_price_migration)
 draft_rows = draft_existing.execute(
     "SELECT status,is_public,stripe_product_id,stripe_price_id FROM avr_billing_catalog WHERE item_type='membership'"
 ).fetchall()

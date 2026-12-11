@@ -4,8 +4,8 @@
 ## Memberships
 - Apollo · Launch: **$69/month**, includes **200 voice minutes**.
 - Solaris · Growth: **$99/month**, includes **400 voice minutes**.
-- Atlas · Scale: **$249/month**, includes **1,000 voice minutes**.
-- Olympus · Enterprise: **$499/month**, includes **2,000 voice minutes**.
+- Atlas · Scale: **$269/month**, includes **1,000 voice minutes**.
+- Olympus · Enterprise: **$369/month**, includes **2,000 voice minutes**.
 - **$69.69 one-time setup fee** for each new customer, charged once and not repeated on monthly renewals. Standard onboarding and initial configuration are included. Begin bespoke configuration only after the first membership payment is successful. Checkout remains fail-closed until Stripe setup-fee collection and subscription lifecycle are proven in isolated staging.
 - **One standard business phone number is included** with every paid membership. The first standard number is not billed as a separate customer telecom line item. Record its real provider cost internally and include it in membership profitability. Additional numbers and premium/ported-number fees require disclosure and customer approval; bill eligible additional-number provider cost plus 15%.
 - Included monthly minutes reset at each paid membership renewal and do not roll over. Purchased Minute Vault minutes do not expire. Consume current-period included minutes first, then purchased minutes.
@@ -4455,3 +4455,9 @@ This decision supersedes any older implementation note that makes PayPal Sandbox
 - Added `20261211_apollo_price_correction.sql` as an additive migration. The original catalog migration remains historically accurate; apply the new migration only to isolated staging after review. It preserves Apollo as `draft` and `is_public=0`.
 - Apollo and Solaris include their defined core receptionist scope. Optional premium features, extra integrations/workflows and bespoke work beyond each tier allowance require a written quote and customer approval before billing.
 - The Stripe test-mode Apollo product/price has not yet been created or attached to D1. Stripe's product-creation workflow requires the founder to confirm whether sales tax, VAT or GST is collected. Do not create a product, merge, deploy or enable checkout until that question and remaining staging acceptance gates are resolved.
+
+## 2026-12-11 founder-approved upper-tier price revision
+- Current commercial source of truth: Apollo $69/200 minutes; Solaris $99/400; Atlas $269/1,000; Olympus $369/2,000. The $100 Atlas-to-Olympus step is intentional. Other included-minute allowances and setup/Vault rules are unchanged.
+- Worker entitlement, public pricing, admin plan labels, README, product-truth register, regression tests and additive migration `20261211_upper_tier_price_correction.sql` have been updated on PR #524's working branch.
+- The new migration preserves existing Stripe product/price IDs but intentionally resets Atlas and Olympus catalog rows to `draft` and `is_public=0`. Their Stripe test prices must be replaced and verified at $269/$369 before the catalog can be activated. Do not reuse stale $249/$499 Stripe Price IDs.
+- At the $0.15/min provider-cost ceiling, before number rental, Stripe fees, support and overhead: Apollo leaves $39; Solaris $39; Atlas $119; Olympus $69. This is a contribution before fixed and variable overhead, not net profit. The lower Olympus effective included-minute rate is a volume incentive but requires monitoring of actual provider costs and service workload.

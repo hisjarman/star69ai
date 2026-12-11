@@ -11,6 +11,10 @@ on:
       - "tests/three-tier-managed-billing-contract.test.py"
       - "tests/four-membership-billing-catalog.test.py"
       - "project-context/PROJECT_HANDOFF.md"
+      - "pricing.html"
+      - "README.md"
+      - "docs/knowledge-base/PRODUCT_TRUTH_AND_CLAIMS.md"
+      - "tests/setup-fee-pricing-contract.test.py"
       - ".github/workflows/four-membership-billing-catalog-validation.yml"
 
 permissions:
@@ -31,3 +35,5 @@ jobs:
         run: node --input-type=module --check < cloudflare/platform-worker.js
       - name: Validate four membership catalog and fail-closed Apollo draft
         run: python tests/four-membership-billing-catalog.test.py
+      - name: Validate one-time setup fee customer disclosure
+        run: python tests/setup-fee-pricing-contract.test.py

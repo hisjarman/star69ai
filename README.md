@@ -60,47 +60,100 @@ Customer checkout and billing automation remain closed until the complete paymen
 - Stripe invoice-item creation, provider invoice reconciliation, consent/cap enforcement for variable telecom charges, and staging acceptance tests remain unfinished.
 - Never describe estimates as actual provider costs. Never create a usage charge until the source event, provider-confirmed amount, customer eligibility, included allowance, consent and cap have been reconciled.
 
-## Architecture
+## Website and repository structure
 
-| Component | Responsibility |
-|---|---|
-| Cloudflare Pages | Public website, customer portal and admin frontend |
-| Cloudflare Workers | Server-side API and provider integrations |
-| Cloudflare D1 | Application, customer, call, support and billing records |
-| Clerk | Customer and administrator authentication |
-| Retell AI | Voice agents, call events, phone-number and usage infrastructure |
-| Stripe | Approved customer billing processor; new checkout remains gated |
-| Resend | Branded transactional email |
-| Formspree | Backup processing for public discovery intake |
+The public website is a static site published from the repository root through Cloudflare Pages. The Cloudflare Pages project star69ai-web is connected to this GitHub repository and deploys pushes to main automatically.
 
-The public website is deployed from the repository root through Cloudflare Pages. The platform API Worker is `avr-platform-api`. The separate Trust Lab Worker remains independent. Do not introduce Render or restore obsolete Manus deployment paths.
-
-## Repository guide
-
-- Root HTML/CSS/JavaScript — public website and content.
+- Root HTML/CSS/JavaScript — public marketing website and content.
 - `client/` — customer portal frontend.
 - `admin/` — agency administration frontend.
 - `cloudflare/platform-worker.js` — customer/admin API, authentication, billing and voice-provider integration.
-- `cloudflare/telecom-cost-ledger.mjs` — pure Retell cost snapshot normalisation and webhook idempotency helpers.
-- `cloudflare/migrations/` — additive D1 migrations. SQL migrations are separate operations and are never applied automatically by a site or Worker deployment.
-- `docs/` — implementation notes and technical standards.
-- `project-context/PROJECT_HANDOFF.md` — current product decisions, architecture notes, release gates and known limitations.
+- `cloudflare/telecom-cost-ledger.mjs` — Retell provider-cost normalisation, transfer-aware event identity and audited cost calculations.
+- `cloudflare/trust-lab-worker.js` — separate Trust Lab, contact, newsletter and partner workflows.
+- `cloudflare/schema.sql` and `cloudflare/migrations/` — D1 schema and migrations.
+- `docs/` — implementation notes and technical documentation.
+- `project-context/PROJECT_HANDOFF.md` — current product decisions, architecture notes, known limitations and development rules.
 
-## Development and release rules
+## Production architecture
 
-1. Read `project-context/PROJECT_HANDOFF.md`, `docs/STAR69AI_DESIGN_CONTENT_STANDARDS.md`, and this README before substantial changes.
-2. Work on a dedicated feature branch. Inspect the diff and run relevant tests before opening a PR.
-3. Do not merge to `main` without the founder's explicit approval.
-4. Keep secrets out of source control. Use Cloudflare Worker secrets and environment-specific bindings.
-5. Keep staging isolated from production Clerk, Stripe, Retell and D1 resources.
-6. A Pages or Worker deployment does not apply a D1 migration.
-7. Keep billing launch gates closed until subscription lifecycle, provider cost reconciliation, invoice itemisation, duplicate-event protection, consent/cap enforcement, number assignment, fallback, refunds/credits and tenant isolation pass staging acceptance.
-8. Never describe a capability as live, billable or production-ready unless deployment and end-to-end behaviour have been verified.
+| Component | Responsibility |
+|---|---|
+| Cloudflare Pages | Hosts the public Star69AI website, customer portal and admin frontend; GitHub main is the connected production source |
+| Cloudflare Workers | Runs the API and server-side integrations |
+| Cloudflare D1 | Stores application, customer, call, support and Trust Lab data |
+| Clerk | Customer and administrator authentication; authorization is also enforced server-side |
+| Retell AI | Configured voice agents, phone numbers, call events and call analysis |
+| Stripe | Approved customer billing processor; new membership checkout remains fail-closed until the full acceptance suite passes |
+| Formspree | Receives the public demo/discovery form |
+| Resend | Sends branded transactional emails from the verified Star69AI domain |
 
-## Quality and content standards
+The production custom domain is `star69ai.com`. The platform Worker has been documented at `https://avr-platform-api.hisjarman.workers.dev`; the separate Trust Lab Worker remains independent. Confirm live Worker routes and bindings before changing deployment configuration.
 
-All new pages and material edits must follow:
-- `docs/STAR69AI_DESIGN_CONTENT_STANDARDS.md`
-- `docs/STAR69AI_BRAND_LANGUAGE_GUIDE.md`
+## Demo request form
 
-Public legal pages must describe actual product behaviour and must not imply that optional recording, transcription, SMS, automatic overage or a provider integration is active for every customer. Do not claim legal compliance, certification, guaranteed uptime or guaranteed response times without verified evidence.
+The public discovery form uses the existing Formspree endpoint:
+
+```text
+https://formspree.io/f/mrppjqdb
+```
+
+- Demo intake: homepage quick leads and full discovery briefs submit to the Cloudflare platform Worker first; Formspree (`https://formspree.io/f/mrppjqdb`) is retained as a backup processor. Formspree-only backups require manual admin review and do not automatically enter the D1 demo queue.
+
+## Email identity
+
+- Website: `https://star69ai.com`
+- General email: `hello@star69ai.com`
+- Support/reply-to: `support@star69ai.com`
+- Administrative notifications: configured privately for the operator
+
+Outgoing transactional email templates use Star69AI branding. API keys, signing secrets and other credentials must remain in provider secret stores and must never be committed to this repository.
+
+## Development and deployment
+
+1. Work on a dedicated feature or fix branch; inspect the current source, README, design standards and project handoff before changing behavior.
+2. Preserve the existing GitHub Pages root layout, custom domain, client login/navigation, Formspree form, Trust Lab and partner workflows.
+3. Use Cloudflare Pages for static hosting and Cloudflare Workers/D1 for backend services. **Do not introduce Render or restore obsolete Manus deployment paths.**
+4. Keep secrets out of source code, commits, issues and public frontend configuration.
+5. Test mobile and desktop layouts, form submission, navigation, authentication boundaries, tenant isolation and relevant integrations.
+6. Cloudflare Pages automatically deploys approved pushes to main. The platform Worker is deployed by the deploy-cloudflare-worker GitHub Actions workflow when cloudflare/platform-worker.js changes; this workflow requires the GitHub Actions secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID. SQL migrations remain a separate, explicitly reviewed operation; a website or Worker deployment never applies a D1 migration automatically.
+7. Do not merge to `main` without the founder's explicit approval. Keep staging isolated from production Clerk, Stripe, Retell and D1 resources.
+8. Never describe a feature as live, billable or production-ready unless its deployment and end-to-end behavior have been verified.
+
+## Security and operational checklist
+
+Before onboarding paying customers, verify:
+- Clerk frontend keys and Worker issuer refer to the same production Clerk instance.
+- Worker secrets and allowed origins are configured in Cloudflare.
+- Admin access and customer-to-customer data isolation are enforced server-side.
+- Stripe is the approved processor for new customer billing, but membership checkout remains disabled until subscription lifecycle, itemized invoices, provider-cost reconciliation, consent/cap enforcement and tenant isolation pass staging acceptance. Preserve existing customer agreements and reconciliation.
+- Voice-provider webhooks validate signatures, deduplicate events and associate calls with the correct customer.
+- D1 migrations required by the deployed Worker have been applied.
+- Recording consent, access, retention, deletion and applicable privacy obligations are addressed.
+- Automatic usage/overage billing is not enabled or advertised as automatic until the metering implementation is complete and tested.
+- The Formspree demo form is tested with a real submission and the request is received by the intended inbox.
+
+See [project context and handoff](project-context/PROJECT_HANDOFF.md) for the latest implementation notes and open work. The historical promotion, prepaid-price and Stripe activation records are documented in [Promotion & Prepaid Unit Economics](docs/PROMOTION_AND_PREPAID_UNIT_ECONOMICS.md). All new pages and substantial edits must also follow [Star69AI Design, Readability & Content Standards](docs/STAR69AI_DESIGN_CONTENT_STANDARDS.md) and the [Official Star69AI Brand Language Guide](docs/STAR69AI_BRAND_LANGUAGE_GUIDE.md). The [Industry Agent Configuration & QA Playbooks](docs/INDUSTRY_AGENT_CONFIGURATION_PLAYBOOKS.md) define the reusable client setup, safety boundaries, test suite and launch approval gates. The five public legal documents share `legal.css` for consistent, high-contrast presentation.
+
+## Star69AI knowledge and learning system
+
+The operating standards and training materials are organized for three audiences:
+
+- **Founder/operator:** [Founder Operations Playbook](docs/knowledge-base/FOUNDER_OPERATIONS_PLAYBOOK.md), [Product Truth & Claims](docs/knowledge-base/PRODUCT_TRUTH_AND_CLAIMS.md) and [QA & Release Checklist](docs/knowledge-base/QA_RELEASE_CHECKLIST.md).
+- **AI assistants and developers:** [AI Assistant Working Context](docs/knowledge-base/AI_ASSISTANT_CONTEXT.md), [Knowledge Base Index](docs/knowledge-base/README.md) and [Project Handoff](project-context/PROJECT_HANDOFF.md).
+- **Clients:** public [Client Success Guide](https://star69ai.com/learning-center/client-success.html), [Call Shield Guide](https://star69ai.com/learning-center/call-shield.html), and the authenticated Mission Control → Knowledge Center.
+- **Call Shield operations:** [Client Guide](docs/knowledge-base/CALL_SHIELD_CLIENT_GUIDE.md), [Administrator Operations Manual](docs/knowledge-base/CALL_SHIELD_ADMIN_MANUAL.md) (internal only), and [Public Learning Center](learning-center/call-shield.html).
+
+Use the evidence labels in the knowledge base: verified in source, configured in production, tested end to end, not verified, planned or customer-specific. Source code is not proof of deployment. Never claim a workflow is live or successful without a real test. Keep the customer agreement and approved configuration authoritative for each account.
+
+## Intellectual property
+
+This repository contains proprietary Star69AI software and original materials. See [LICENSE](LICENSE). Third-party libraries, frameworks, services and assets remain subject to their respective terms and licenses.
+
+
+## Partner program
+
+- Public applications: [Star69AI Partner Program](https://star69ai.com/partners/).
+- Partner self-service: [Partner Center](https://star69ai.com/partner-portal/).
+- Private administration: `/partners-admin.html`.
+- First-party referral tracking and commission accounting use Cloudflare Workers/D1 and the recorded payment-provider metadata; Systeme.io is not required.
+- Partner applications, portal and referral/commission workflows have source-code and Worker implementations. Do not infer that a partner payment or payout workflow is production-ready from the presence of code or a portal. Verify the deployed Trust Lab Worker, D1 migrations, attribution on a provider-confirmed subscription payment, the applicable commission tier, validation hold and payout reference before marking a commission payable. Calculate commission from the actual qualifying subscription amount collected after customer discounts; exclude the separately invoiced setup fee and uncollected amounts. See the Founder Operations Playbook and Product Truth & Claims register.

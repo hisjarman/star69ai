@@ -288,7 +288,7 @@ async function expireCustomerControlledIncludedPeriods(env,customerId){
  return expiredSeconds;
 }
 async function expireCustomerControlledBundles(_env,_customerId){
- // Founder-approved 2026-12-08 rule: purchased and bonus Minute Vault credits never expire.
+ // Founder-approved 2026-12-12 rule: purchased extra-minute credits never expire.
  // Keep this compatibility hook as a no-op for older callers; monthly included minutes
  // continue to expire independently at each membership renewal.
  return 0;
@@ -1078,7 +1078,7 @@ async function createCustomerControlledCheckout(user,customer,p,env){
  await customerMinuteCapacity(env,customer.id,totalBundleMinutes+(membership?Number(membership.minutes_granted||0):0));
  const initialDueNowCents=(membership?Number(membership.amount_cents||0):0)+setupFeeCents+bundleAmountCents;
  const membershipSnapshot=membership?{catalogKey:membership.catalog_key,productId:membership.stripe_product_id,priceId:membership.stripe_price_id,amountCents:Number(membership.amount_cents),currency:membership.currency,intervalUnit:membership.interval_unit,intervalCount:Number(membership.interval_count),setupFeeCents,deferredBillingStart}:null;
- const bundleSnapshot=bundle?{catalogKey:bundle.catalog_key,productId:bundle.stripe_product_id,priceId:bundle.stripe_price_id,amountCents:bundleAmountCents,currency:bundle.currency,minutesGranted:baseBundleMinutes,bonusMinutes:bonusBundleMinutes,totalMinutes:totalBundleMinutes,billingType:bundle.billing_type}:null;
+ const bundleSnapshot=bundle?{catalogKey:bundle.catalog_key,productId:bundle.stripe_product_id,priceId:null,amountCents:bundleAmountCents,currency:bundle.currency,minutesGranted:baseBundleMinutes,bonusMinutes:0,totalMinutes:totalBundleMinutes,billingType:bundle.billing_type,membershipCatalogKey:topupMembership.catalog_key,membershipAmountCents:Number(topupMembership.amount_cents),membershipIncludedMinutes:Number(topupMembership.minutes_granted),unitRateNumeratorCents:Number(topupMembership.amount_cents),unitRateDenominatorMinutes:Number(topupMembership.minutes_granted),roundingRule:'nearest_cent_half_up'}:null;
  const priceSnapshot={membership:membershipSnapshot,bundle:bundleSnapshot,setupFeeCents,initialDueNowCents,checkoutMode:mode};
  const consentSnapshot={termsAccepted:true,billingAuthorizationAccepted:true,bundlePurchaseMode:bundle?bundleMode:null,recurringBundleAccepted:!!bundle&&bundleMode==="recurring",setupFeeCents,initialDueNowCents,acceptedAt:now,termsVersion};
  const clientIdem=String(p.idempotencyKey||"").trim();
@@ -1412,7 +1412,7 @@ async function stripeWebhook(req,env){const raw=await req.text(),sig=req.headers
    if(intent.bundle_key&&intent.bundle_purchase_mode==="one_time"){
     const catalog=await env.DB.prepare("SELECT * FROM avr_billing_catalog WHERE catalog_key=? AND item_type='minute_bundle' AND status='active' AND is_public=1 LIMIT 1").bind(intent.bundle_key).first();
     if(!catalog)throw Error("paid_minute_bundle_catalog_item_missing");
-    const baseMinutes=Math.max(1,Number(snapshot.bundle?.minutesGranted||catalog.minutes_granted||0)),bonusMinutes=baseMinutes>=600?Math.floor(baseMinutes*0.10):0;await creditCustomerControlledBundle(env,customerId,{...catalog,minutes_granted:baseMinutes+bonusMinutes},{checkoutSessionId:o.id,paymentIntentId:typeof o.payment_intent==="string"?o.payment_intent:o.payment_intent?.id||null,amountCents:Number(snapshot.bundle?.amountCents||o.amount_total||0),currency:o.currency||"usd",baseMinutes,bonusMinutes,eventId:ev.id,idempotencyKey:"stripe:checkout-session:"+o.id+":bundle-credit"});
+    const baseMinutes=Math.max(1,Number(snapshot.bundle?.minutesGranted||catalog.minutes_granted||0)),bonusMinutes=Number(snapshot.bundle?.bonusMinutes||0);await creditCustomerControlledBundle(env,customerId,{...catalog,minutes_granted:baseMinutes+bonusMinutes},{checkoutSessionId:o.id,paymentIntentId:typeof o.payment_intent==="string"?o.payment_intent:o.payment_intent?.id||null,amountCents:Number(snapshot.bundle?.amountCents||o.amount_total||0),currency:o.currency||"usd",baseMinutes,bonusMinutes,eventId:ev.id,idempotencyKey:"stripe:checkout-session:"+o.id+":bundle-credit"});
    }
   }else if(paymentConfirmed){
    const selectedPlan=o.metadata?.plan_key||null;
@@ -2709,11 +2709,11 @@ async function route(req,env){
    const savedCard=await stripeRequest(env,"payment_methods/"+encodeURIComponent(savedPaymentMethod),{},"GET");
    if(savedCard.type!=="card")throw Error("saved_default_card_required_use_billing_portal");
    const monthKey=now.slice(0,7),existing=await env.DB.prepare("SELECT customer_id FROM avr_customer_auto_topup_settings WHERE customer_id=? LIMIT 1").bind(c.id).first();
-   const consentVersion="star69ai-auto-topup-2026-12-07-v1",payload={enabled:true,catalogKey,baseMinutes,priceCents:amountCents,bonusPercent:baseMinutes>=600?10:0,thresholdMinutes:threshold,monthlyLimitCents:cap,monthlyLimitDisplay:"USD cents",expiresAfterMonths:12,acceptedAt:now,consentText:"I authorize Star69AI to charge my saved default card for the selected minute package when my available balance reaches my chosen threshold, up to my monthly automatic spending cap. A purchase of 600 or more base minutes receives 10% bonus minutes. Purchased and bonus minutes expire 12 months after purchase. I can disable future automatic purchases at any time; a payment already submitted to Stripe may still complete."};
+   const consentVersion="star69ai-auto-topup-2026-12-07-v1",payload={enabled:true,catalogKey,baseMinutes,priceCents:amountCents,bonusPercent:0,thresholdMinutes:threshold,monthlyLimitCents:cap,monthlyLimitDisplay:"USD cents",expiresAfterMonths:null,acceptedAt:now,consentText:"I authorize Star69AI to charge my saved default card for the selected minute package when my available balance reaches my chosen threshold, up to my monthly automatic spending cap. Top-ups are priced at your membership's effective per-minute rate. Purchased minutes never expire; no bonus minutes are added. I can disable future automatic purchases at any time; a payment already submitted to Stripe may still complete."};
    if(existing){
-    await env.DB.prepare("UPDATE avr_customer_auto_topup_settings SET enabled=1,catalog_key=?,threshold_minutes=?,monthly_limit_cents=?,current_month_key=CASE WHEN current_month_key=? THEN current_month_key ELSE ? END,current_month_spent_cents=CASE WHEN current_month_key=? THEN current_month_spent_cents ELSE 0 END,bonus_percent=10,consent_version=?,consented_at=?,updated_at=? WHERE customer_id=?").bind(catalogKey,threshold,cap,monthKey,monthKey,monthKey,consentVersion,now,now,c.id).run();
+    await env.DB.prepare("UPDATE avr_customer_auto_topup_settings SET enabled=1,catalog_key=?,threshold_minutes=?,monthly_limit_cents=?,current_month_key=CASE WHEN current_month_key=? THEN current_month_key ELSE ? END,current_month_spent_cents=CASE WHEN current_month_key=? THEN current_month_spent_cents ELSE 0 END,bonus_percent=0,consent_version=?,consented_at=?,updated_at=? WHERE customer_id=?").bind(catalogKey,threshold,cap,monthKey,monthKey,monthKey,consentVersion,now,now,c.id).run();
    }else{
-    await env.DB.prepare("INSERT INTO avr_customer_auto_topup_settings(customer_id,enabled,catalog_key,threshold_minutes,monthly_limit_cents,current_month_key,current_month_spent_cents,bonus_percent,consent_version,consented_at,updated_at) VALUES(?,1,?,?,?, ?,0,10,?,?,?)").bind(c.id,catalogKey,threshold,cap,monthKey,consentVersion,now,now).run();
+    await env.DB.prepare("INSERT INTO avr_customer_auto_topup_settings(customer_id,enabled,catalog_key,threshold_minutes,monthly_limit_cents,current_month_key,current_month_spent_cents,bonus_percent,consent_version,consented_at,updated_at) VALUES(?,1,?,?,?, ?,0,0,?,?,?)").bind(c.id,catalogKey,threshold,cap,monthKey,consentVersion,now,now).run();
    }
    await env.DB.prepare("INSERT INTO avr_customer_auto_topup_events(event_id,customer_id,event_type,terms_version,actor_type,actor_id,request_reference,payload_json) VALUES(?,?,?,?,'customer',?,?,?)").bind(crypto.randomUUID(),c.id,"enabled",consentVersion,String(u.id||"").slice(0,120),crypto.randomUUID(),JSON.stringify(payload)).run();
    try{await processCustomerAutoTopup(env,c.id,"settings_saved")}catch(autoTopupError){console.error("customer_auto_topup_initial_trigger_failed",c.id,String(autoTopupError?.message||autoTopupError))}

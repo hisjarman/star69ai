@@ -52,7 +52,7 @@ Customer checkout and billing automation remain closed until the complete paymen
 
 - Stripe remains the approved processor, but new membership checkout is fail-closed.
 - PayPal setup/membership checkout is retired and is not the customer billing path.
-- The core telecom ledger and number-inventory migrations have been applied only to isolated staging D1. The separate call-cost snapshots migration is added in this branch and remains unapplied pending staging acceptance tests; no production migration has been applied.
+- The core telecom ledger, number-inventory, and separate call-cost snapshots migrations have been applied only to isolated staging D1. Signed webhook, transfer-lifecycle and tenant-isolation acceptance tests remain pending; no production migration has been applied.
 - Retell call-cost snapshot capture is implemented behind the Worker variable `TELECOM_COST_CAPTURE_ENABLED=true`; the feature is disabled unless explicitly enabled after the migration and staging verification.
 - Captured Retell cost snapshots are internal provider-cost evidence only. They do not create invoice items, debit a wallet, charge a customer or classify a call as billable.
 - Transferred calls can accrue additional telephony cost after `call_ended` and `call_analyzed`. The later `transfer_ended` cost snapshot is retained separately; snapshots must never be summed. Reconciliation must use the latest provider-confirmed cumulative snapshot for the call.

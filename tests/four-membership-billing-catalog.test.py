@@ -126,6 +126,11 @@ assert all(row == ("draft", 0, None, None) for row in draft_rows)
 
 # Worker recognizes the Apollo entitlement while the database keeps it draft-only.
 assert 'apollo:{name:"Apollo · Launch",price:69,minutes:200' in worker
+assert 'growth:{name:"Atlas · Scale",price:269,minutes:1000' in worker
+assert 'pro:{name:"Olympus · Enterprise",price:369,minutes:2000' in worker
+pricing = (ROOT / "pricing.html").read_text(encoding="utf-8")
+assert '<div class="price">$269<span>/month</span></div>' in pricing
+assert '<div class="price">$369<span>/month</span></div>' in pricing
 assert "$69" in (ROOT / "pricing.html").read_text(encoding="utf-8")
 assert "Apollo · Launch · $69/mo · 200 min" in admin
 assert "Optional premium features and bespoke work are separately scoped and quoted" in (ROOT / "pricing.html").read_text(encoding="utf-8")

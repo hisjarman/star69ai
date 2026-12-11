@@ -11,9 +11,11 @@ admin = (ROOT / "admin/admin.js").read_text(encoding="utf-8")
 admin_html = (ROOT / "admin/index.html").read_text(encoding="utf-8")
 
 # Public four-plan offer and the founder-approved amounts/minutes.
-for expected in ['Apollo', '$49', '200', 'Solaris', '$99', '400', 'Atlas', '$249', '1,000', 'Olympus', '$499', '2,000', '$0.33']:
+for expected in ['Apollo', '$69', '200', 'Solaris', '$99', '400', 'Atlas', '$269', '1,000', 'Olympus', '$369', '2,000', '$0.33']:
     assert expected.lower() in pricing.lower(), f"Public pricing missing {expected}"
 four_plan_migration = (ROOT / "cloudflare/migrations/20261211_four_membership_catalog_alignment.sql").read_text(encoding="utf-8")
+apollo_price_migration = (ROOT / "cloudflare/migrations/20261211_apollo_price_correction.sql").read_text(encoding="utf-8")
+upper_tier_price_migration = (ROOT / "cloudflare/migrations/20261211_upper_tier_price_correction.sql").read_text(encoding="utf-8")
 for key, amount, minutes in [
     ('membership_apollo', 4900, 200),
     ('membership_starter', 9900, 400),
@@ -21,6 +23,9 @@ for key, amount, minutes in [
     ('membership_scale', 49900, 2000),
 ]:
     assert key in four_plan_migration and str(amount) in four_plan_migration and str(minutes) in four_plan_migration
+assert "amount_cents=6900" in apollo_price_migration
+assert "amount_cents=26900" in upper_tier_price_migration
+assert "amount_cents=36900" in upper_tier_price_migration
 assert "'membership_standard'" in migration and "status='retired',is_public=0" in migration
 assert "stripe_price_id=NULL" in migration
 assert '"legacy_stripe_price_id":"price_1UiOscHY3UnchZwdx5vDRrPU"' in migration

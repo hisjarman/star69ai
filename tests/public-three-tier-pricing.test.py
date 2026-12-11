@@ -14,21 +14,21 @@ terms = (ROOT / "terms.html").read_text(encoding="utf-8")
 # The four current memberships must be consistent on public offer surfaces.
 public_pages = (pricing, home, start, checkout, faq, fair, terms)
 for page in public_pages:
-    for expected in ("Apollo", "Solaris", "Atlas", "Olympus", "$49", "$99", "$249", "$499"):
+    for expected in ("Apollo", "Solaris", "Atlas", "Olympus", "$69", "$99", "$269", "$369"):
         assert expected in page, f"missing {expected} in a public pricing page"
 for expected in ("200", "400", "1,000", "2,000"):
     assert expected in pricing and expected in fair and expected in terms
 
-assert "$0.245" in pricing and "$0.2475" in pricing and "$0.249" in pricing and "$0.2495" in pricing
+assert "$0.345" in pricing and "$0.2475" in pricing and "$0.269" in pricing and "$0.1845" in pricing
 assert "$0.33 per minute" in pricing and "$0.33 per base minute" in terms
 
-# No setup fee; onboarding and one standard business number are included.
+# One-time setup fee; onboarding and one standard business number are included.
 for page in public_pages:
-    assert "$69.69" not in page, "legacy setup fee must not appear on public pricing surfaces"
-assert "no setup fee" in pricing.lower()
+    assert "$69.69" in page, "one-time setup fee must be disclosed on public pricing surfaces"
+assert "one-time $69.69 setup fee" in pricing.lower()
 assert "one standard business phone number" in pricing.lower()
-assert "no setup fee" in fair.lower()
-assert "$118.69" not in fair and "$168.69" not in fair and "$318.69" not in fair and "$568.69" not in fair
+assert "one-time $69.69 setup fee" in fair.lower()
+assert "$138.69" in fair and "$69.69" in fair
 
 # Any whole-minute quantity is allowed; the calculator applies the authoritative rate.
 assert 'id="topup-minutes"' in pricing
@@ -71,7 +71,7 @@ assert "downgrades take effect at your next renewal" in portal.lower()
 assert "manual top-up" in pricing.lower()
 assert "affirmative consent" in pricing.lower() or "explicit consent" in pricing.lower()
 assert "monthly spending cap" in pricing.lower()
-assert "no setup fee" in terms.lower()
+assert "one-time $69.69 setup fee" in terms.lower()
 assert "one standard business phone number" in terms.lower()
 
 print("PASS: Star69AI four-membership public pricing and Minute Vault website contract")

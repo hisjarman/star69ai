@@ -6,6 +6,7 @@ on:
       - "cloudflare/platform-worker.js"
       - "cloudflare/migrations/20261211_four_membership_catalog_alignment.sql"
       - "cloudflare/migrations/20261211_apollo_price_correction.sql"
+      - "cloudflare/migrations/20261211_upper_tier_price_correction.sql"
       - "admin/index.html"
       - "admin/admin.js"
       - "client/client.js"

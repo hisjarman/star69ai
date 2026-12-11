@@ -6,6 +6,7 @@ import sqlite3
 ROOT = Path(__file__).resolve().parents[1]
 migration = (ROOT / "cloudflare/migrations/20261211_four_membership_catalog_alignment.sql").read_text(encoding="utf-8")
 apollo_price_migration = (ROOT / "cloudflare/migrations/20261211_apollo_price_correction.sql").read_text(encoding="utf-8")
+upper_tier_price_migration = (ROOT / "cloudflare/migrations/20261211_upper_tier_price_correction.sql").read_text(encoding="utf-8")
 worker = (ROOT / "cloudflare/platform-worker.js").read_text(encoding="utf-8")
 admin = (ROOT / "admin/index.html").read_text(encoding="utf-8")
 admin_js = (ROOT / "admin/admin.js").read_text(encoding="utf-8")
@@ -46,6 +47,7 @@ VALUES
 """)
 db.executescript(migration)
 db.executescript(apollo_price_migration)
+db.executescript(upper_tier_price_migration)
 
 rows = db.execute(
     "SELECT catalog_key,display_name,amount_cents,minutes_granted,status,is_public,stripe_product_id,stripe_price_id "
@@ -56,8 +58,8 @@ by_key = {row[0]: row for row in rows}
 expected = {
     "membership_apollo": ("Apollo · Launch", 6900, 200, "draft", 0),
     "membership_starter": ("Solaris · Growth", 9900, 400, "draft", 0),
-    "membership_growth": ("Atlas · Scale", 24900, 1000, "draft", 0),
-    "membership_scale": ("Olympus · Enterprise", 49900, 2000, "draft", 0),
+    "membership_growth": ("Atlas · Scale", 26900, 1000, "draft", 0),
+    "membership_scale": ("Olympus · Enterprise", 36900, 2000, "draft", 0),
 }
 for key, values in expected.items():
     row = by_key[key]

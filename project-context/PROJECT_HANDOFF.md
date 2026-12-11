@@ -4485,3 +4485,15 @@ This decision supersedes any older implementation note that makes PayPal Sandbox
 - **Not yet implemented:** provider catalogue synchronisation, customer-facing selection UI, provider-specific usage meters for all billing units, generic Stripe invoice item generation for optional provider features, customer notifications/rate-change re-consent, and end-to-end tests against signed staging events.
 - The new migration has not been applied to staging or production. No checkout, customer billing, live provider configuration, merge or deployment was enabled by this work. Keep all billing gates closed.
 - Next sequence: run the new and existing regression suite; inspect current Retell API/agent configuration and webhook coverage; map supported capabilities and provider billing units; implement customer selection/consent endpoints; implement usage adapters and invoice reconciliation; test in isolated staging. Obtain explicit founder approval before production migrations, merge, deployment or live billing.
+
+
+# 2026-12-12 founder-approved minute and top-up policy
+
+- Atlas · Scale remains $269/month and now includes **1,200 minutes** (effective included rate approximately $0.2242/min). Apollo remains $69/200, Solaris $99/400, Olympus $369/2,000.
+- Purchased extra minutes are priced at the customer's current membership effective rate (membership monthly price divided by included monthly minutes), with whole-minute quantity and a rounded total shown before consent. Snapshot the plan rate at purchase; no 600+ bonus and no fixed $0.33 rate.
+- Purchased extra minutes **never expire**. Monthly included minutes still reset at renewal and do not roll over. Consume included minutes first.
+- On account closure, the customer may request a refund of unused purchased minutes. Account deletion must not erase paid credits. Refund calculation and evidence must use the original purchase snapshot and consumed quantity. This is an approved policy, not proof an automated refund flow exists.
+- Basic receptionist configuration remains included. Optional advanced provider capabilities are charged only when customer-selected, not already included, and at verified incremental provider cost × 1.15.
+- Public pages, Worker source, policy document and draft additive D1 migration were updated on PR #524. Migration 20261212_atlas_minutes_and_membership_rate_topups.sql is not applied. No Stripe prices were created, no checkout was enabled, and no deployment/production changes were made.
+- Legal review is required for never-expiring prepaid service credits, refunds, dormant balances and unclaimed-property obligations before checkout launch.
+- Worker code now computes custom top-up amount from the membership rate and uses a Stripe price_data line item; it has not yet passed CI or signed staging checkout/webhook acceptance. Review fulfilment/refund paths and the top-up consent snapshot before merge.

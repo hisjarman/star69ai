@@ -99,7 +99,7 @@ Pricing model version: `2026-12-10.1`.
 - Solaris · Growth: **$99/month**, 400 included voice minutes per monthly billing period. Designed for steady, expanding teams.
 - Atlas · Scale: **$249/month**, 1,000 included voice minutes per monthly billing period. Engineered for high-volume operations and busy crews.
 - Olympus · Enterprise: **$499/month**, 2,000 included voice minutes per monthly billing period. Tailored for multi-location businesses, custom workflows and priority support.
-- The **only new price point** introduced on 2026-12-09 is Apollo · Launch at $49/month for 200 minutes. The existing $99/400, $249/1,000 and $499/2,000 offers remain at their current prices and allowances under the new names above.
+- Historical note superseded 2026-12-11: Apollo was revised to $69/month; Atlas to $269/month; Olympus to $369/month. Current source of truth is the opening commercial section and the latest founder-approved price revision below.
 - Minute Vault purchases: **any positive whole-minute quantity**, priced at **$0.33 per base minute**. No fixed minute packages.
 - Bonus: one purchase of **600 or more base minutes** earns **10% additional minutes**. Bonus minutes count toward the cap.
 - Expiration: included monthly minutes reset at renewal and do not roll over. Purchased and bonus minutes **never expire**. Consume included minutes first, then purchased minutes.
@@ -4450,7 +4450,7 @@ This decision supersedes any older implementation note that makes PayPal Sandbox
 - No provider API, payment, D1, customer, deployment, or production configuration was changed. Focused regression test added in `tests/setup-fee-pricing-contract.test.py`; CI execution is pending on this branch head.
 
 ## 2026-12-11 Apollo price correction
-- Founder-approved Apollo price is now **$69/month for 200 minutes**. Solaris remains $99/400, Atlas $249/1,000 and Olympus $499/2,000.
+- Founder-approved Apollo price is **$69/month for 200 minutes**. Solaris remains $99/400. The later 2026-12-11 upper-tier decision supersedes the old Atlas/Olympus prices: Atlas $269/1,000 and Olympus $369/2,000.
 - Updated the Worker entitlement, public pricing, admin selector/briefing, README, product-truth register and regression tests on the existing PR #524 branch.
 - Added `20261211_apollo_price_correction.sql` as an additive migration. The original catalog migration remains historically accurate; apply the new migration only to isolated staging after review. It preserves Apollo as `draft` and `is_public=0`.
 - Apollo and Solaris include their defined core receptionist scope. Optional premium features, extra integrations/workflows and bespoke work beyond each tier allowance require a written quote and customer approval before billing.

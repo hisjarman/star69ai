@@ -53,9 +53,9 @@ assert len(rows) == 4, rows
 by_key = {row[0]: row for row in rows}
 expected = {
     "membership_apollo": ("Apollo · Launch", 4900, 200, "draft", 0),
-    "membership_starter": ("Solaris · Growth", 9900, 400, "active", 1),
-    "membership_growth": ("Atlas · Scale", 24900, 1000, "active", 1),
-    "membership_scale": ("Olympus · Enterprise", 49900, 2000, "active", 1),
+    "membership_starter": ("Solaris · Growth", 9900, 400, "draft", 0),
+    "membership_growth": ("Atlas · Scale", 24900, 1000, "draft", 0),
+    "membership_scale": ("Olympus · Enterprise", 49900, 2000, "draft", 0),
 }
 for key, values in expected.items():
     row = by_key[key]

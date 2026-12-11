@@ -34,9 +34,7 @@ Avoid absolute claims such as “guaranteed leads,” “guaranteed bookings,”
 
 ## 4. Minute Vault
 
-The public offer uses a monthly included allowance and separately purchased Minute Vault batches. Monthly included minutes expire at renewal; purchased batches expire 12 months after purchase. Check the current Worker and accepted customer agreement for account-specific balance, consumption, cancellation and refund behavior before making claims beyond these published terms.
-
-Explain the Vault as service-use minutes, not cash, credit or refund. Confirm account-level balances in Mission Control.
+The current offer uses a monthly included allowance and separately purchased extra minutes. Monthly included minutes expire at renewal; purchased extra minutes never expire. Customers may request a refund of unused purchased-minute balances when closing their account. Account deletion must not automatically erase paid credits. This is the approved policy; verify implementation and account-specific records before claiming automated refunds.
 
 ## 5. Additional usage and balance limits
 

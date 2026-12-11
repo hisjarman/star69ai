@@ -95,7 +95,7 @@ assert "idempotencyKey" in worker
 assert 'id="ws-go-live"' in admin_html
 assert "Mark LIVE" in admin
 assert "/go-live" in admin
-for label in ["Starter", "Growth", "Scale"]:
+for label in ["Apollo · Launch", "Solaris · Growth", "Atlas · Scale", "Olympus · Enterprise"]:
     assert label in admin_html or label in admin
 assert "Top-Up Calculator" in portal or "top-up" in portal.lower()
 assert "minute vault" in portal.lower()

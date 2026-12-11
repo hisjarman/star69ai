@@ -7,6 +7,7 @@ on:
       - "cloudflare/migrations/20261211_four_membership_catalog_alignment.sql"
       - "admin/index.html"
       - "tests/four-membership-billing-catalog.test.py"
+      - "project-context/PROJECT_HANDOFF.md"
       - ".github/workflows/four-membership-billing-catalog-validation.yml"
 
 permissions:

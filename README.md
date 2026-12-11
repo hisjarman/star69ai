@@ -37,6 +37,12 @@ This section reflects the founder-confirmed offer. The dated commercial section 
 - Stripe is the approved customer billing processor. The intended invoice presentation separates **Managed AI Receptionist Service** from **Voice & Telecommunications**. No fixed recurring price allocation between those components has been approved; do not invent one.
 - No live checkout, automatic overage, telecom usage invoice creation, production migration or billing launch gate is enabled by this release.
 
+## Customer-selected provider capabilities
+
+The fixed membership price stays the same. Customers may authorise optional supported provider capabilities, and separately billable incremental provider costs are charged at verified provider cost × 1.15 (15% markup), using the provider's native billing unit. Included membership services are not charged twice. Customers must see the rate, markup, billing unit, recurring commitment and applicable limits before activation. See [Provider-Cost Pass-Through and Customer Controls](docs/PROVIDER_COST_PASS_THROUGH_AND_CUSTOMER_CONTROLS.md).
+
+The provider capability catalogue, customer selection UI, unit-specific usage metering and generic Stripe reconciliation are still under development. The additive schema migration is not applied; billing remains closed.
+
 ## Service scope
 
 Depending on membership, customer configuration and provider availability, Star69AI can configure:

@@ -1,3 +1,4 @@
+import { normalizeRetellCallCostSnapshot, retellWebhookEventKey } from "./telecom-cost-ledger.mjs";
 const FLEX_RATE_CENTS_PER_MINUTE=49;
 const MAX_CUSTOMER_MINUTES=5000;
 const MAX_CUSTOMER_SECONDS=MAX_CUSTOMER_MINUTES*60;
@@ -1277,10 +1278,72 @@ async function paypalWebhook(req,env){
  return {received:true,verified:true,duplicate:false,event_type:eventType,processed:false};
 }
 
+async function createTelecomNumberInvoiceItems(env,invoice,customerId,stripeCustomer){
+ const billingReason=String(invoice?.billing_reason||"");
+ if(!["subscription_create","subscription_cycle","subscription_update"].includes(billingReason))return {created:0,skipped:"not_a_subscription_invoice"};
+ if(invoice.status&&invoice.status!=="draft")return {created:0,skipped:"invoice_not_draft"};
+ const startSeconds=Number(invoice.period_start||invoice.lines?.data?.find(line=>line.period?.start)?.period?.start||0);
+ const endSeconds=Number(invoice.period_end||invoice.lines?.data?.find(line=>line.period?.end)?.period?.end||0);
+ if(!startSeconds||!endSeconds||endSeconds<=startSeconds)throw Error("telecom_invoice_period_unavailable");
+ if(String(invoice.currency||"usd").toLowerCase()!=="usd")throw Error("telecom_invoice_currency_not_supported");
+ const periodStart=new Date(startSeconds*1000).toISOString(),periodEnd=new Date(endSeconds*1000).toISOString();
+ const result=await env.DB.prepare("SELECT phone_number_id,provider,provider_number_id,number_kind,is_included_standard_number,provider_monthly_cost_cents,customer_monthly_price_cents,last_provider_reconciled_at,assigned_at FROM avr_customer_phone_numbers WHERE customer_id=? AND provider='retell' AND status='active' ORDER BY created_at").bind(customerId).all();
+ let created=0;
+ for(const number of result.results||[]){
+  if(number.assigned_at&&new Date(number.assigned_at).getTime()>startSeconds*1000)continue;
+  const providerCost=Number(number.provider_monthly_cost_cents),customerPrice=Number(number.customer_monthly_price_cents);
+  if(!Number.isInteger(providerCost)||providerCost<0||!Number.isInteger(customerPrice)||customerPrice<0||!number.last_provider_reconciled_at)throw Error("telecom_number_provider_cost_not_verified");
+  const included=Number(number.is_included_standard_number)===1;
+  const expectedPrice=included?0:Math.round(providerCost*1.15);
+  if(customerPrice!==expectedPrice)throw Error("telecom_number_price_requires_customer_reapproval");
+  const sourceReference=number.phone_number_id+":"+periodStart+":"+periodEnd;
+  const eventKey="retell:number-rental:"+number.phone_number_id+":"+periodStart+":"+periodEnd;
+  const metadata=JSON.stringify({providerCostSource:"admin_confirmed_retell_billing",providerNumberId:number.provider_number_id,numberKind:number.number_kind,customerApprovedMonthlyPriceCents:customerPrice,markupBasisPoints:1500});
+  await env.DB.prepare("INSERT OR IGNORE INTO avr_telecom_cost_events(cost_event_id,customer_id,phone_number_id,provider,source_type,source_reference,cost_category,usage_quantity_micros,usage_unit,provider_cost_cents,currency,markup_basis_points,customer_billable,included_in_membership,billing_period_start,billing_period_end,reconciliation_status,provider_confirmed_at,metadata_json,idempotency_key) VALUES(?,?,?,'retell','number_rental',?,'number_rental',1,'month',?,'usd',1500,?,?,?,'provider_confirmed',?,?,?)")
+   .bind(crypto.randomUUID(),customerId,number.phone_number_id,sourceReference,providerCost,included?0:1,included?1:0,periodStart,periodEnd,number.last_provider_reconciled_at,metadata,eventKey).run();
+  if(included||customerPrice===0)continue;
+  const batchKey="star69ai:telecom-number:"+number.phone_number_id+":"+periodStart+":"+periodEnd;
+  const digestInput=[number.phone_number_id,periodStart,periodEnd,providerCost,customerPrice].join("|");
+  const digestBytes=new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(digestInput)));
+  const sourceDigest=Array.from(digestBytes,b=>b.toString(16).padStart(2,"0")).join("");
+  let batch=await env.DB.prepare("SELECT * FROM avr_telecom_invoice_batches WHERE idempotency_key=? LIMIT 1").bind(batchKey).first();
+  if(batch&&batch.stripe_invoice_id&&batch.stripe_invoice_id!==invoice.id)throw Error("telecom_number_period_already_assigned_to_another_invoice");
+  if(batch&&(batch.status==="submitted"||batch.status==="paid")){if(batch.stripe_invoice_item_id)continue;throw Error("telecom_invoice_batch_state_inconsistent")}
+  if(batch&&batch.status==="void")throw Error("telecom_invoice_batch_voided_manual_review_required");
+  if(batch&&!["pending","failed"].includes(batch.status))throw Error("telecom_invoice_batch_state_invalid");
+  const markupCents=customerPrice-providerCost,batchId=batch?.batch_id||crypto.randomUUID();
+  if(!batch){
+   await env.DB.prepare("INSERT INTO avr_telecom_invoice_batches(batch_id,customer_id,billing_period_start,billing_period_end,provider_cost_cents,markup_basis_points,markup_cents,billable_total_cents,currency,stripe_invoice_id,status,source_event_count,source_digest,idempotency_key) VALUES(?,?,?,?,?,1500,?,?, 'usd',?,'pending',1,?,?)")
+    .bind(batchId,customerId,periodStart,periodEnd,providerCost,markupCents,customerPrice,invoice.id,sourceDigest,batchKey).run();
+  }else{
+   await env.DB.prepare("UPDATE avr_telecom_invoice_batches SET status='pending',stripe_invoice_id=?,stripe_invoice_item_id=NULL,submitted_at=NULL WHERE batch_id=? AND status IN ('pending','failed')")
+    .bind(invoice.id,batchId).run();
+  }
+  const description=number.number_kind==="toll_free"?"Additional toll-free business number rental (provider cost + 15%)":"Additional local business number rental (provider cost + 15%)";
+  const item=await stripeRequest(env,"invoiceitems",{customer:stripeCustomer,invoice:invoice.id,amount:customerPrice,currency:"usd",description,"metadata[avr_customer_id]":customerId,"metadata[avr_telecom_batch_id]":batchId,"metadata[phone_number_id]":number.phone_number_id,"metadata[provider_cost_cents]":providerCost,"metadata[markup_basis_points]":1500,"metadata[billing_period_start]":periodStart,"metadata[billing_period_end]":periodEnd},"POST","star69ai:telecom-number:"+invoice.id+":"+number.phone_number_id);
+  await env.DB.prepare("UPDATE avr_telecom_invoice_batches SET stripe_invoice_id=?,stripe_invoice_item_id=?,status='submitted',submitted_at=? WHERE batch_id=?")
+   .bind(invoice.id,item.id,new Date().toISOString(),batchId).run();
+  created++;
+ }
+ return {created};
+}
+
 async function stripeWebhook(req,env){const raw=await req.text(),sig=req.headers.get("Stripe-Signature")||"",secret=env.STRIPE_WEBHOOK_SECRET;if(!secret)throw Error("stripe_webhook_secret_missing");const parts=Object.fromEntries(sig.split(",").map(x=>x.split("=").map(y=>y.trim()))),ts=parts.t;if(!ts||!parts.v1||Math.abs(Date.now()/1000-Number(ts))>300)throw Error("invalid_stripe_signature");const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);const mac=new Uint8Array(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(ts+"."+raw)));const hex=Array.from(mac,x=>x.toString(16).padStart(2,"0")).join("");if(hex!==parts.v1)throw Error("invalid_stripe_signature");
  const ev=JSON.parse(raw);const seen=await env.DB.prepare("SELECT event_id FROM avr_webhook_events WHERE provider='stripe' AND event_id=?").bind(ev.id).first();if(seen)return {received:true,duplicate:true};
  
  const o=ev.data?.object||{},customerId=o.metadata?.avr_customer_id||null,stripeCustomer=o.customer||o.customer_id||null;
+ if(ev.type==="invoice.created"&&stripeCustomer&&customerControlledBillingEnabled(env)){
+  const linkedCustomer=await env.DB.prepare("SELECT id FROM avr_customers WHERE stripe_customer_id=? LIMIT 1").bind(stripeCustomer).first();
+  if(linkedCustomer){
+   if(customerId&&customerId!==linkedCustomer.id)throw Error("stripe_invoice_customer_identity_mismatch");
+   const subscriptionRaw=o.subscription||o.parent?.subscription_details?.subscription||null,subscriptionId=typeof subscriptionRaw==="string"?subscriptionRaw:subscriptionRaw?.id||null;
+   const membership=subscriptionId?await env.DB.prepare("SELECT membership_id FROM avr_customer_memberships WHERE customer_id=? AND stripe_subscription_id=? AND status IN ('active','trialing') LIMIT 1").bind(linkedCustomer.id,subscriptionId).first():null;
+   const profile=await customerControlledBillingProfile(env,linkedCustomer.id);
+   if(membership&&profile?.billing_model==="customer_controlled_v1"&&customerControlledMembershipActive(profile)){
+    await createTelecomNumberInvoiceItems(env,o,linkedCustomer.id,stripeCustomer);
+   }
+  }
+ }
 
  if(ev.type==="payment_intent.succeeded"&&o.metadata?.auto_topup_attempt_id){
   const attempt=await env.DB.prepare("SELECT * FROM avr_customer_auto_topup_attempts WHERE attempt_id=? LIMIT 1").bind(String(o.metadata.auto_topup_attempt_id)).first();
@@ -1566,6 +1629,12 @@ async function stripeWebhook(req,env){const raw=await req.text(),sig=req.headers
     }
    }else await forfeitMinuteVault(env,customer.id,"stripe_subscription_cancelled",{stripeEventId:ev.id,subscriptionId:o.id});
   }
+ }
+ if((ev.type==="invoice.paid"||ev.type==="invoice.payment_succeeded")&&o.id){
+  await env.DB.prepare("UPDATE avr_telecom_invoice_batches SET status='paid',paid_at=? WHERE stripe_invoice_id=? AND status='submitted'").bind(new Date().toISOString(),o.id).run();
+ }
+ if(ev.type==="invoice.voided"&&o.id){
+  await env.DB.prepare("UPDATE avr_telecom_invoice_batches SET status='void' WHERE stripe_invoice_id=? AND status IN ('pending','submitted','failed')").bind(o.id).run();
  }
  if(ev.type==="invoice.payment_failed"){
   const failedCustomer=await env.DB.prepare("SELECT id FROM avr_customers WHERE stripe_customer_id=? LIMIT 1").bind(stripeCustomer).first();
@@ -1857,12 +1926,51 @@ async function analyzeCallIntelligence(env,customerId,callId,transcript,summary)
  return {analyzed:true,model,lead_capture_status:lead,caller_risk_assessment:callerRisk,recommendations:recommendations.length};
 }
 
+async function recordRetellCallCost(env,call,callId,customerId,line){
+ if(!customerId||!callId) return {recorded:false,reason:"customer_or_call_unmatched"};
+ // Retell's call_ended event can arrive before the final cost object is attached.
+ // Retrieve the canonical call record; never estimate a billable provider cost.
+ const detail=await retellApi(env,"/v2/get-call/"+encodeURIComponent(callId),"GET");
+ const cost=detail?.call_cost||call?.call_cost||null;
+ if(!cost||!Number.isFinite(Number(cost.combined_cost))||Number(cost.combined_cost)<0){
+  throw Error("retell_call_cost_not_available");
+ }
+ const startMs=Number(detail.start_timestamp||call.start_timestamp||0);
+ const endMs=Number(detail.end_timestamp||call.end_timestamp||0);
+ const durationMs=Number(detail.duration_ms||call.duration_ms||Math.max(0,endMs-startMs));
+ const safeEnd=endMs>0?endMs:Date.now();
+ const safeStart=startMs>0?startMs:(durationMs>0?safeEnd-durationMs:0);
+ if(!safeStart||safeEnd<=safeStart)throw Error("retell_call_cost_period_unavailable");
+ const startIso=new Date(safeStart).toISOString(),endIso=new Date(safeEnd).toISOString();
+ const providerCostCents=Math.round(Number(cost.combined_cost));
+ const number=line?await env.DB.prepare("SELECT phone_number_id FROM avr_customer_phone_numbers WHERE customer_id=? AND e164_number=? AND status='active' ORDER BY is_included_standard_number DESC,created_at LIMIT 1").bind(customerId,line).first():null;
+ const productCosts=Array.isArray(cost.product_costs)?cost.product_costs.map(item=>({
+  product:String(item.product||"unknown").slice(0,120),
+  cost_cents:Number.isFinite(Number(item.cost))?Math.round(Number(item.cost)):null,
+  unit_price_cents_per_second:Number.isFinite(Number(item.unit_price))?Number(item.unit_price):null,
+  is_transfer_leg_cost:item.is_transfer_leg_cost===true
+ })): [];
+ const metadata={
+  source:"retell_get_call_v2",
+  call_id:callId,
+  duration_ms:durationMs||null,
+  total_duration_seconds:Number.isFinite(Number(cost.total_duration_seconds))?Number(cost.total_duration_seconds):null,
+  total_duration_unit_price_cents_per_second:Number.isFinite(Number(cost.total_duration_unit_price))?Number(cost.total_duration_unit_price):null,
+  combined_cost_cents:providerCostCents,
+  product_costs:productCosts
+ };
+ const idempotencyKey="retell:call-cost:"+callId;
+ const result=await env.DB.prepare("INSERT OR IGNORE INTO avr_telecom_cost_events(cost_event_id,customer_id,phone_number_id,provider,source_type,source_reference,cost_category,usage_quantity_micros,usage_unit,provider_cost_cents,currency,markup_basis_points,customer_billable,included_in_membership,billing_period_start,billing_period_end,reconciliation_status,provider_confirmed_at,metadata_json,idempotency_key) VALUES(?,?,?,'retell','retell_call',?,'other',?,'microsecond',?,'usd',1500,0,0,?,?,'provider_confirmed',?,?,?)")
+  .bind(crypto.randomUUID(),customerId,number?.phone_number_id||null,callId,Math.max(0,Math.round((durationMs||0)*1000)),providerCostCents,startIso,endIso,new Date().toISOString(),JSON.stringify(metadata),idempotencyKey).run();
+ return {recorded:Number(result?.meta?.changes||0)===1,duplicate:Number(result?.meta?.changes||0)===0,provider_cost_cents:providerCostCents};
+}
+
 async function retellWebhook(req,env){
  const raw=await req.text();
  if(!await retellVerify(raw,req.headers.get("x-retell-signature"),env.RETELL_API_KEY))throw Error("invalid_retell_signature");
  const p=JSON.parse(raw),event=String(p.event||"unknown"),call=p.call||{},id=call.call_id||p.call_id;
  if(!id)return {received:true,ignored:true,event};
- const eventKey=id+":"+event;
+ const eventKey=retellWebhookEventKey(event,call,p)||id+":"+event;
  const seen=await env.DB.prepare("SELECT event_id FROM avr_webhook_events WHERE provider='retell' AND event_id=?").bind(eventKey).first();
  if(seen)return {received:true,duplicate:true,event};
  const agent=call.agent_id||null,direction=call.direction||null,to=call.to_number||null;
@@ -1883,6 +1991,20 @@ async function retellWebhook(req,env){
   .bind(eventKey,event,id,agent,cid,metadataJson).run();
  await env.DB.prepare("INSERT INTO avr_calls(call_id,customer_id,agent_id,phone_number,from_number,to_number,direction,call_status,duration_ms,start_timestamp,end_timestamp,transcript,recording_url,call_summary,user_sentiment,disconnection_reason,raw_json) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(call_id) DO UPDATE SET customer_id=COALESCE(excluded.customer_id,avr_calls.customer_id),agent_id=COALESCE(excluded.agent_id,avr_calls.agent_id),phone_number=COALESCE(excluded.phone_number,avr_calls.phone_number),from_number=COALESCE(excluded.from_number,avr_calls.from_number),to_number=COALESCE(excluded.to_number,avr_calls.to_number),direction=COALESCE(excluded.direction,avr_calls.direction),call_status=excluded.call_status,duration_ms=COALESCE(excluded.duration_ms,avr_calls.duration_ms),start_timestamp=COALESCE(excluded.start_timestamp,avr_calls.start_timestamp),end_timestamp=COALESCE(excluded.end_timestamp,avr_calls.end_timestamp),transcript=NULL,recording_url=NULL,call_summary=NULL,user_sentiment=NULL,disconnection_reason=COALESCE(excluded.disconnection_reason,avr_calls.disconnection_reason),raw_json=excluded.raw_json")
   .bind(id,cid,agent,line,call.from_number||null,to,direction,callStatus,duration,start,end,null,null,null,null,call.disconnection_reason||null,metadataJson).run();
+
+ // Optional immutable cost snapshots preserve fractional-cent precision and
+ // transfer-attempt lifecycle. This is internal evidence only, never a charge.
+ if(env.TELECOM_COST_CAPTURE_ENABLED==="true"&&cid&&["call_ended","call_analyzed","transfer_ended"].includes(event)){
+  const normalized=normalizeRetellCallCostSnapshot(call,event,p);
+  if(normalized.ok){
+   const snapshot=normalized.snapshot,now=new Date().toISOString();
+   await env.DB.prepare("INSERT OR IGNORE INTO avr_telecom_call_cost_snapshots(snapshot_id,customer_id,call_id,agent_id,phone_number,provider,event_type,provider_cost_cents,provider_cost_micros,total_duration_seconds,transfer_end_timestamp,snapshot_stage,product_costs_json,source_event_key,idempotency_key,metadata_json,received_at) VALUES(?,?,?,?,?,'retell',?,?,?,?,?,?,?,?,?,?,?)")
+    .bind(crypto.randomUUID(),cid,id,agent,line,event,snapshot.providerCostCents,snapshot.providerCostMicros,snapshot.totalDurationSeconds,snapshot.transferEndTimestamp,snapshot.snapshotStage,JSON.stringify(snapshot.productCosts),snapshot.sourceEventKey,snapshot.sourceEventKey,JSON.stringify({direction,disconnection_reason:call.disconnection_reason||null}),now).run();
+  }else if(normalized.reason!=="provider_confirmed_combined_cost_missing_or_invalid"){
+   console.warn("retell_cost_snapshot_skipped",JSON.stringify({callId:id,event,reason:normalized.reason}));
+  }
+ }
+
  // Do not run content-based intelligence or send call-summary emails by default.
  // call_ended billing settlement below intentionally remains independent of content.
  if(event==="call_ended"){
@@ -1895,6 +2017,9 @@ async function retellWebhook(req,env){
    const remaining=await env.DB.prepare("SELECT COALESCE(SUM(amount_cents),0) AS balance_cents FROM avr_payg_wallet_ledger WHERE customer_id=?").bind(flexReservation.customer_id).first();
    await env.DB.prepare("UPDATE avr_payg_wallets SET status=CASE WHEN ? > 0 THEN 'funded' ELSE 'pending' END,updated_at=? WHERE customer_id=?").bind(Number(remaining?.balance_cents||0),new Date().toISOString(),flexReservation.customer_id).run();
   }
+  const costCustomerId=controlledReservation?.customer_id||flexReservation?.customer_id||cid;
+  const costLedger=await recordRetellCallCost(env,call,id,costCustomerId,line);
+  if(!costLedger.recorded&&!costLedger.duplicate)console.warn("retell_call_cost_not_recorded",id,costLedger.reason||"unknown");
   await env.DB.prepare("DELETE FROM avr_overage_call_reservations WHERE call_id=?").bind(id).run();
  }
 
@@ -2010,10 +2135,10 @@ async function route(req,env){
  const url=new URL(req.url),path=url.pathname,origin=req.headers.get("Origin");
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers:{"Access-Control-Allow-Origin":origin&&origins(env).includes(origin)?origin:"null","Access-Control-Allow-Methods":"GET, POST, PUT, PATCH, DELETE, OPTIONS","Access-Control-Allow-Headers":"Authorization, Content-Type, Accept, Stripe-Signature, X-Retell-Signature","Access-Control-Max-Age":"86400","Vary":"Origin"}});
  if(path==="/health")return json({ok:true,service:"avr-platform-api",version:"1.0.0",stripe:!!env.STRIPE_SECRET_KEY,stripeMode:!env.STRIPE_SECRET_KEY?"unconfigured":/^(sk|rk)_test_/.test(String(env.STRIPE_SECRET_KEY))?"test":"live",customerControlledBilling:customerControlledBillingEnabled(env),paypal:!!paypalConfig(env).clientId&&!!paypalConfig(env).clientSecret,paypalWebhook:!!paypalConfig(env).webhookId,paypalMode:paypalConfig(env).mode,retell:!!env.RETELL_API_KEY,flexWalletProtection:env.PAYG_INGRESS_GATE_ENABLED==="true"},200,origin,env);
- if(path==="/webhooks/stripe"&&req.method==="POST"){try{return json(await stripeWebhook(req,env),200,origin,env)}catch(e){console.error("stripe_webhook",e.message);await recordSecurityEvent(env,req,e);return json({error:e.message},400,origin,env)}}
+ if(path==="/webhooks/stripe"&&req.method==="POST"){try{return json(await stripeWebhook(req,env),200,origin,env)}catch(e){console.error("stripe_webhook",e.message);await recordSecurityEvent(env,req,e);return json({error:e.message},e.message==="invalid_stripe_signature"?400:503,origin,env)}}
  if(path==="/api/paypal/webhook"&&req.method==="POST"){try{return json(await paypalWebhook(req,env),200,origin,env)}catch(e){console.error("paypal_webhook",e.message);await recordSecurityEvent(env,req,e);return json({error:e.message},400,origin,env)}}
  if(path==="/webhooks/retell/inbound"&&req.method==="POST"){try{return json(await retellInboundWebhook(req,env),200,origin,env)}catch(e){console.error("retell_inbound_webhook_fail_closed",e.message);await recordSecurityEvent(env,req,e);return json({call_inbound:{reject:true}},200,origin,env)}}
- if(path==="/webhooks/retell"&&req.method==="POST"){try{return json(await retellWebhook(req,env),200,origin,env)}catch(e){console.error("retell_webhook",e.message);await recordSecurityEvent(env,req,e);return json({error:e.message},400,origin,env)}}
+ if(path==="/webhooks/retell"&&req.method==="POST"){try{return json(await retellWebhook(req,env),200,origin,env)}catch(e){console.error("retell_webhook",e.message);await recordSecurityEvent(env,req,e);const retryable=/^(retell_call_cost_not_available|retell_call_cost_period_unavailable|retell_not_configured|retell_request_failed)$/.test(e.message||"")||/rate limited|server error|fetch failed|timeout/i.test(e.message||"");return json({error:e.message},retryable?503:400,origin,env)}}
  try{
 
 
@@ -2205,7 +2330,7 @@ async function route(req,env){
  if(path==="/api/client/phone-number-orders"&&(req.method==="GET"||req.method==="POST")){
   const u=await clerkUser(req,env),c=await customerFor(u,env);if(!c)return json({error:"customer_account_not_found"},404,origin,env);await assertCustomerNotDeleting(env,c);
   if(req.method==="GET"){
-   const rows=await env.DB.prepare("SELECT id,requested_country_code,requested_area_code,requested_number_type,number_preference,status,customer_message,purchased_number,provider_monthly_cents,star69_monthly_cents,provider_currency,created_at,updated_at FROM avr_phone_number_orders WHERE customer_id=? ORDER BY created_at DESC LIMIT 50").bind(c.id).all();
+   const rows=await env.DB.prepare("SELECT id,requested_country_code,requested_area_code,requested_number_type,number_preference,status,customer_message,purchased_number,star69_monthly_cents,included_standard_number,provider_currency,created_at,updated_at FROM avr_phone_number_orders WHERE customer_id=? ORDER BY created_at DESC LIMIT 50").bind(c.id).all();
    return json({orders:rows.results||[]},200,origin,env);
   }
   const p=await body(req,3000),country=String(p.countryCode||"US").toUpperCase(),type=String(p.numberType||"local"),area=String(p.areaCode||"").replace(/[^0-9]/g,""),preference=String(p.preference||"").trim(),customerNote=String(p.customerNote||"").trim();
@@ -2752,9 +2877,24 @@ if(path==="/api/admin/customers"&&req.method==="POST"){
    const id=phoneOrderMatch[1],p=await body(req,5000),allowed=["reviewing","quoted","awaiting_purchase","purchased","assignment_pending","active","declined","cancelled","failed"],status=String(p.status||"");
    if(!allowed.includes(status))throw Error("invalid_phone_order_status");
    const order=await env.DB.prepare("SELECT * FROM avr_phone_number_orders WHERE id=?").bind(id).first();if(!order)throw Error("phone_number_order_not_found");
-   const purchasedNumber=String(p.purchasedNumber||order.purchased_number||"").trim(),agentId=String(p.agentId||order.assigned_agent_id||"").trim(),note=String(p.adminNote==null?(order.admin_note||""):p.adminNote).trim(),customerMessage=String(p.customerMessage||"").trim(),billingConfirmedAt=p.billingConfirmed===false?null:(p.billingConfirmed===true?new Date().toISOString():order.billing_confirmed_at),inboundTestPassedAt=p.inboundTestPassed===false?null:(p.inboundTestPassed===true?new Date().toISOString():order.inbound_test_passed_at),providerCents=p.providerMonthlyCents==null||p.providerMonthlyCents===""?order.provider_monthly_cents:Number(p.providerMonthlyCents),retailCents=p.star69MonthlyCents==null||p.star69MonthlyCents===""?order.star69_monthly_cents:Number(p.star69MonthlyCents);
+   const purchasedNumber=String(p.purchasedNumber||order.purchased_number||"").trim(),agentId=String(p.agentId||order.assigned_agent_id||"").trim(),note=String(p.adminNote==null?(order.admin_note||""):p.adminNote).trim(),customerMessage=String(p.customerMessage||"").trim(),billingConfirmedAt=p.billingConfirmed===false?null:(p.billingConfirmed===true?new Date().toISOString():order.billing_confirmed_at),inboundTestPassedAt=p.inboundTestPassed===false?null:(p.inboundTestPassed===true?new Date().toISOString():order.inbound_test_passed_at);
+   const defaultProviderCents=String(order.requested_country_code||"US").toUpperCase()==="US"?200:null;
+   const providerCents=p.providerMonthlyCents==null||p.providerMonthlyCents===""?(order.provider_monthly_cents??defaultProviderCents):Number(p.providerMonthlyCents);
+   let retailCents=p.star69MonthlyCents==null||p.star69MonthlyCents===""?order.star69_monthly_cents:Number(p.star69MonthlyCents);
+   let includedStandardNumber=Number(order.included_standard_number||0)===1;
    let providerId=String(p.providerNumberId||order.provider_number_id||"").trim();
-   if(note.length>1500)throw Error("admin_note_too_long");if(customerMessage.length>1500)throw Error("customer_message_too_long");if((providerCents!==null&&(!Number.isInteger(providerCents)||providerCents<0))||(retailCents!==null&&(!Number.isInteger(retailCents)||retailCents<0)))throw Error("monthly_number_prices_must_be_nonnegative_integer_cents");if(status==="quoted"&&(providerCents===null||retailCents===null))throw Error("enter_both_monthly_prices_before_quoting");if(status==="reviewing"&&!["requested","reviewing"].includes(order.status))throw Error("invalid_phone_order_transition");if(status==="quoted"&&!["requested","reviewing","quoted"].includes(order.status))throw Error("invalid_phone_order_transition");if(["declined","cancelled","failed"].includes(status)&&["active","declined","cancelled","failed"].includes(order.status))throw Error("phone_order_already_terminal");if(status==="awaiting_purchase"&&order.status!=="customer_approved")throw Error("customer_approval_required_before_purchase");if(status==="purchased"&&order.status!=="awaiting_purchase")throw Error("purchase_must_follow_customer_approval");
+   if(note.length>1500)throw Error("admin_note_too_long");if(customerMessage.length>1500)throw Error("customer_message_too_long");if((providerCents!==null&&(!Number.isInteger(providerCents)||providerCents<0))||(retailCents!==null&&(!Number.isInteger(retailCents)||retailCents<0)))throw Error("monthly_number_prices_must_be_nonnegative_integer_cents");if(status==="quoted"&&providerCents===null)throw Error("enter_verified_provider_monthly_cost_before_quoting");
+   if(status==="quoted"){
+    const existingIncluded=await env.DB.prepare("SELECT phone_number_id FROM avr_customer_phone_numbers WHERE customer_id=? AND is_included_standard_number=1 AND status IN ('active','suspended','pending') LIMIT 1").bind(order.customer_id).first();
+    includedStandardNumber=order.requested_number_type==="local"&&!existingIncluded;
+    retailCents=includedStandardNumber?0:Math.round(providerCents*1.15);
+    if(p.star69MonthlyCents!=null&&p.star69MonthlyCents!==""&&Number(p.star69MonthlyCents)!==retailCents)throw Error("additional_number_price_must_equal_provider_cost_plus_15_percent");
+   }
+   if(status==="active"){
+    const expectedRetailCents=includedStandardNumber?0:Math.round(Number(providerCents||0)*1.15);
+    if(providerCents===null||retailCents!==expectedRetailCents)throw Error("number_price_must_match_included_or_provider_cost_plus_15_percent");
+    if(providerCents!==order.provider_monthly_cents||retailCents!==order.star69_monthly_cents)throw Error("customer_approved_number_quote_changed_requote_required");
+   }if(status==="reviewing"&&!["requested","reviewing"].includes(order.status))throw Error("invalid_phone_order_transition");if(status==="quoted"&&!["requested","reviewing","quoted"].includes(order.status))throw Error("invalid_phone_order_transition");if(["declined","cancelled","failed"].includes(status)&&["active","declined","cancelled","failed"].includes(order.status))throw Error("phone_order_already_terminal");if(status==="awaiting_purchase"&&order.status!=="customer_approved")throw Error("customer_approval_required_before_purchase");if(status==="purchased"&&order.status!=="awaiting_purchase")throw Error("purchase_must_follow_customer_approval");
    if(status==="purchased"){
     if(!/^\\+[1-9][0-9]{7,14}$/.test(purchasedNumber))throw Error("record_a_valid_purchased_e164_number_first");
     const verified=await retellApi(env,"/get-phone-number/"+encodeURIComponent(purchasedNumber),"GET");
@@ -2775,8 +2915,20 @@ if(path==="/api/admin/customers"&&req.method==="POST"){
     if(!agent)throw Error("selected_agent_not_owned_by_customer");
    }
    const now=new Date().toISOString();
-   await env.DB.prepare("UPDATE avr_phone_number_orders SET status=?,admin_note=?,customer_message=?,purchased_number=?,provider_number_id=?,assigned_agent_id=?,provider_monthly_cents=?,star69_monthly_cents=?,billing_confirmed_at=?,inbound_test_passed_at=?,updated_at=?,quoted_at=CASE WHEN ?='quoted' THEN ? ELSE quoted_at END,accepted_at=CASE WHEN ?='customer_approved' THEN ? ELSE accepted_at END,purchased_at=CASE WHEN ?='purchased' THEN ? ELSE purchased_at END,activated_at=CASE WHEN ?='active' THEN ? ELSE activated_at END WHERE id=?").bind(status,note||null,customerMessage||null,purchasedNumber||null,providerId||null,agentId||null,providerCents,retailCents,billingConfirmedAt,inboundTestPassedAt,now,status,now,status,now,status,now,status,now,id).run();
-   await audit(env,u,"phone_number_order_updated",order.customer_id,{orderId:id,status,purchasedNumber:purchasedNumber||null,agentId:agentId||null});
+   const orderUpdate=env.DB.prepare("UPDATE avr_phone_number_orders SET status=?,admin_note=?,customer_message=?,purchased_number=?,provider_number_id=?,assigned_agent_id=?,provider_monthly_cents=?,star69_monthly_cents=?,included_standard_number=?,billing_confirmed_at=?,inbound_test_passed_at=?,updated_at=?,quoted_at=CASE WHEN ?='quoted' THEN ? ELSE quoted_at END,accepted_at=CASE WHEN ?='customer_approved' THEN ? ELSE accepted_at END,purchased_at=CASE WHEN ?='purchased' THEN ? ELSE purchased_at END,activated_at=CASE WHEN ?='active' THEN ? ELSE activated_at END WHERE id=?").bind(status,note||null,customerMessage||null,purchasedNumber||null,providerId||null,agentId||null,providerCents,retailCents,includedStandardNumber?1:0,billingConfirmedAt,inboundTestPassedAt,now,status,now,status,now,status,now,status,now,id);
+   if(status==="active"){
+    if(!providerId||!billingConfirmedAt)throw Error("verified_provider_number_cost_required_before_activation");
+    const existingInventory=await env.DB.prepare("SELECT phone_number_id,customer_id FROM avr_customer_phone_numbers WHERE e164_number=? OR (provider='retell' AND provider_number_id=?) ORDER BY is_included_standard_number DESC,created_at LIMIT 1").bind(purchasedNumber,providerId).first();
+    if(existingInventory&&existingInventory.customer_id!==order.customer_id)throw Error("phone_number_inventory_customer_mismatch");
+    const otherIncluded=await env.DB.prepare("SELECT phone_number_id FROM avr_customer_phone_numbers WHERE customer_id=? AND is_included_standard_number=1 AND status IN ('active','suspended','pending') LIMIT 1").bind(order.customer_id).first();
+    if(includedStandardNumber&&otherIncluded&&otherIncluded.phone_number_id!==existingInventory?.phone_number_id)throw Error("customer_already_has_included_standard_number");
+    const phoneNumberId=existingInventory?.phone_number_id||crypto.randomUUID(),numberKind=order.requested_number_type==="toll_free"?"toll_free":"local";
+    const numberMetadata=JSON.stringify({orderId:id,providerCostSource:"admin_confirmed_retell_billing",providerCostVerifiedAt:billingConfirmedAt,customerMonthlyCents:retailCents,pricingRule:includedStandardNumber?"membership_included":"provider_cost_plus_15_percent"});
+    const inventoryUpdate=env.DB.prepare("INSERT INTO avr_customer_phone_numbers(phone_number_id,customer_id,provider,provider_number_id,e164_number,number_kind,status,is_included_standard_number,provider_monthly_cost_cents,customer_monthly_price_cents,currency,assigned_at,last_provider_reconciled_at,metadata_json,created_at,updated_at) VALUES(?,?,'retell',?,?,?,'active',?,?,?,'usd',?,?,?,?,?) ON CONFLICT(phone_number_id) DO UPDATE SET customer_id=excluded.customer_id,provider='retell',provider_number_id=excluded.provider_number_id,e164_number=excluded.e164_number,number_kind=excluded.number_kind,status='active',is_included_standard_number=excluded.is_included_standard_number,provider_monthly_cost_cents=excluded.provider_monthly_cost_cents,customer_monthly_price_cents=excluded.customer_monthly_price_cents,last_provider_reconciled_at=excluded.last_provider_reconciled_at,metadata_json=excluded.metadata_json,updated_at=excluded.updated_at").bind(phoneNumberId,order.customer_id,providerId,purchasedNumber,numberKind,includedStandardNumber?1:0,providerCents,retailCents,now,billingConfirmedAt,numberMetadata,now,now);
+    // Activate the order and its cost-bearing number inventory atomically.
+    await env.DB.batch([inventoryUpdate,orderUpdate]);
+   }else await orderUpdate.run();
+   await audit(env,u,"phone_number_order_updated",order.customer_id,{orderId:id,status,purchasedNumber:purchasedNumber||null,agentId:agentId||null,includedStandardNumber,providerMonthlyCents:providerCents,customerMonthlyCents:retailCents});
    return json({ok:true,status},200,origin,env);
   }
   if(path==="/api/admin/account-lifecycle"&&req.method==="GET"){

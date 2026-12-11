@@ -1,0 +1,45 @@
+name: Retell telecom cost ledger validation
+
+on:
+  pull_request:
+    paths:
+      - "cloudflare/platform-worker.js"
+      - "cloudflare/telecom-cost-ledger.mjs"
+      - "cloudflare/telecom-cost-ledger.test.mjs"
+      - "cloudflare/migrations/20261210_telecom_cost_ledger_and_consent.sql"
+      - "cloudflare/migrations/20261210_telecom_call_cost_snapshots.sql"
+      - "tests/retell-call-cost-ledger.test.py"
+      - ".github/workflows/retell-cost-ledger-validation.yml"
+  push:
+    branches: [main]
+    paths:
+      - "cloudflare/platform-worker.js"
+      - "cloudflare/telecom-cost-ledger.mjs"
+      - "cloudflare/telecom-cost-ledger.test.mjs"
+      - "cloudflare/migrations/20261210_telecom_cost_ledger_and_consent.sql"
+      - ".github/workflows/retell-cost-ledger-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  retell-cost-ledger:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check Worker module syntax
+        run: node --input-type=module --check < cloudflare/platform-worker.js
+      - name: Check cost helper module syntax
+        run: node --check cloudflare/telecom-cost-ledger.mjs
+      - name: Test Retell cost normalisation and markup
+        run: node --test cloudflare/telecom-cost-ledger.test.mjs
+      - name: Test additive D1 migration and immutable snapshots
+        run: python cloudflare/telecom-cost-ledger-migration.test.py
+      - name: Test canonical call-ended cost ledger and idempotency
+        run: python tests/retell-call-cost-ledger.test.py

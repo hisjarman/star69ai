@@ -21,7 +21,7 @@ This section reflects the founder-confirmed offer. The dated commercial section 
 | Atlas · Scale | $249 | 1,000 |
 | Olympus · Enterprise | $499 | 2,000 |
 
-- No setup fee. Standard onboarding and initial configuration are included.
+- New customers pay a **$69.69 one-time setup fee**; standard onboarding and initial configuration are included. It is not repeated on monthly renewals.
 - One standard business phone number is included with each paid membership. Its provider cost is tracked internally and is not billed a second time as a separate line item.
 - Included minutes reset at paid renewal and do not roll over. Consume included minutes first, then Minute Vault minutes.
 - Minute Vault: any positive whole-minute quantity at $0.33 per base minute. A single purchase of 600 or more base minutes receives a 10% bonus. Purchased and bonus minutes do not expire.

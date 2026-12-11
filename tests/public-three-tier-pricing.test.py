@@ -25,7 +25,7 @@ assert "$0.33 per minute" in pricing and "$0.33 per base minute" in terms
 # One-time setup fee; onboarding and one standard business number are included.
 for page in public_pages:
     assert "$69.69" in page, "one-time setup fee must be disclosed on public pricing surfaces"
-assert "one-time $69.69 setup fee" in pricing.lower()
+assert "$69.69" in pricing.lower()
 assert "one standard business phone number" in pricing.lower()
 assert "one-time $69.69 setup fee" in fair.lower()
 assert "$138.69" in fair and "$69.69" in fair

@@ -1,5 +1,5 @@
 # CURRENT COMMERCIAL SOURCE OF TRUTH — 2026-12-10 — FOUNDER CONFIRMED
-**This section supersedes every older conflicting price, setup-fee, processor, number-inclusion, overage, margin, and invoice instruction below. Do not revive historical PayPal-only or setup-fee requirements.**
+**This section supersedes every older conflicting price, setup-fee, processor, number-inclusion, overage, margin, and invoice instruction below. Do not revive historical PayPal-only instructions or obsolete setup-fee amounts.**
 
 ## Memberships
 - Apollo · Launch: **$49/month**, includes **200 voice minutes**.

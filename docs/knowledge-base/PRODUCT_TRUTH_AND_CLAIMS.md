@@ -1,7 +1,7 @@
 # Star69AI Product Truth & Claims Register
 
 **Audience:** Founder, sales, marketing, support, AI assistants and developers.  
-**Review date:** 2026-12-08.
+**Review date:** 2026-12-11.
 **Rule:** A marketing statement must never be stronger than verified product behavior and the customer's accepted order.
 
 ## 1. Positioning
@@ -30,7 +30,7 @@ Avoid absolute claims such as “guaranteed leads,” “guaranteed bookings,”
 - Purchased batches expire 12 months after purchase. Monthly included minutes expire at renewal and do not roll over. The combined committed customer balance is capped at 5,000 minutes, including reserved and pending amounts and bonus minutes.
 - A demo request, account creation or website visit is not payment or recurring-payment authorization.
 - Checkout status and provider catalog alignment are separate from the published price schedule. Check the latest project handoff before saying a price is currently purchasable.
-- PayPal is the only intended processor for new billing. The complete recurring membership, renewal, webhook reconciliation and Minute Vault flows are not ready; new payment checkout is blocked. Existing Stripe agreements remain supported and are not automatically migrated.
+- Stripe is the approved processor for new billing. The complete recurring membership, renewal, webhook reconciliation and Minute Vault flows are not ready; new payment checkout is blocked.
 
 ## 4. Minute Vault
 

@@ -1,0 +1,29 @@
+name: Four-membership billing catalog validation
+
+on:
+  pull_request:
+    paths:
+      - "cloudflare/platform-worker.js"
+      - "cloudflare/migrations/20261211_four_membership_catalog_alignment.sql"
+      - "admin/index.html"
+      - "tests/four-membership-billing-catalog.test.py"
+      - ".github/workflows/four-membership-billing-catalog-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  four-membership-catalog:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check Worker JavaScript syntax
+        run: node --input-type=module --check < cloudflare/platform-worker.js
+      - name: Validate four membership catalog and fail-closed Apollo draft
+        run: python tests/four-membership-billing-catalog.test.py

@@ -7,7 +7,7 @@ worker = (ROOT / "cloudflare/platform-worker.js").read_text(encoding="utf-8")
 migration = (ROOT / "cloudflare/migrations/20261207_setup_fee_6969.sql").read_text(encoding="utf-8")
 pricing = (ROOT / "pricing.html").read_text(encoding="utf-8")
 fair = (ROOT / "fair-pricing.html").read_text(encoding="utf-8")
-portal = (ROOT / "client/client.js").read_text(encoding="utf-8")
+portal = (ROOT / "client/index.html").read_text(encoding="utf-8")
 
 # Legacy PayPal setup checkout is fail-closed. Stripe is also closed pending acceptance tests.
 paypal_start = worker.index("async function createPublicPaypalOrder(")

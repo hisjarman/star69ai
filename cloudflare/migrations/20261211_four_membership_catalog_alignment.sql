@@ -78,8 +78,24 @@ INSERT OR IGNORE INTO avr_billing_catalog
 VALUES
 ('membership_apollo','membership','Apollo · Launch',
  'Managed AI receptionist membership. 200 included voice minutes each paid monthly period; one standard business phone number and onboarding included. Monthly minutes reset at renewal. Draft until a Stripe test product and price are created and verified.',
- 'recurring',4900,'usd','month',1,200,'apollo',NULL,NULL,'draft',0,0,5,1,
+ 'recurring',6900,'usd','month',1,200,'apollo',NULL,NULL,'draft',0,0,5,1,
  '{"plan":"Apollo · Launch","included_minutes":200,"setup_fee_cents":0,"standard_number_included":true,"pricing_model_version":"2026-12-10.1","requires_stripe_test_product_and_price":true}');
 
 -- Fail closed if any expected legacy catalog row was missing; the acceptance test
 -- separately verifies exact row counts, IDs and prices after this migration.
+
+
+-- Founder-approved Apollo price correction: $69/month for 200 minutes.
+-- Keep the row hidden until Stripe test-mode and staging acceptance are complete.
+UPDATE avr_billing_catalog
+SET amount_cents=6900,
+    description='Managed AI receptionist membership. 200 included voice minutes each paid monthly period; one standard business phone number and onboarding included. Optional features and bespoke work are separately scoped and quoted. Monthly minutes reset at renewal.',
+    status='draft',
+    is_public=0,
+    metadata_json=json_set(COALESCE(metadata_json,'{}'),
+      '$.plan','Apollo · Launch',
+      '$.included_minutes',200,
+      '$.optional_addons_separately_quoted',true,
+      '$.pricing_model_version','2026-12-11.2'),
+    updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')
+WHERE catalog_key='membership_apollo' AND item_type='membership';

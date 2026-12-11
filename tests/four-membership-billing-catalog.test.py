@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""Regression contract for the founder-approved four-plan membership catalog."""
+from pathlib import Path
+import sqlite3
+
+ROOT = Path(__file__).resolve().parents[1]
+migration = (ROOT / "cloudflare/migrations/20261211_four_membership_catalog_alignment.sql").read_text(encoding="utf-8")
+worker = (ROOT / "cloudflare/platform-worker.js").read_text(encoding="utf-8")
+admin = (ROOT / "admin/index.html").read_text(encoding="utf-8")
+
+db = sqlite3.connect(":memory:")
+db.executescript("""
+CREATE TABLE avr_billing_catalog (
+ catalog_key TEXT PRIMARY KEY,
+ item_type TEXT NOT NULL,
+ display_name TEXT NOT NULL,
+ description TEXT NOT NULL DEFAULT '',
+ billing_type TEXT NOT NULL,
+ amount_cents INTEGER,
+ currency TEXT NOT NULL DEFAULT 'usd',
+ interval_unit TEXT,
+ interval_count INTEGER,
+ minutes_granted INTEGER NOT NULL DEFAULT 0,
+ entitlement_key TEXT,
+ stripe_product_id TEXT,
+ stripe_price_id TEXT,
+ status TEXT NOT NULL DEFAULT 'draft',
+ is_public INTEGER NOT NULL DEFAULT 0,
+ commissionable INTEGER NOT NULL DEFAULT 0,
+ sort_order INTEGER NOT NULL DEFAULT 0,
+ version INTEGER NOT NULL DEFAULT 1,
+ metadata_json TEXT NOT NULL DEFAULT '{}',
+ created_at TEXT,
+ updated_at TEXT
+);
+INSERT INTO avr_billing_catalog
+(catalog_key,item_type,display_name,description,billing_type,amount_cents,currency,
+ interval_unit,interval_count,minutes_granted,stripe_product_id,stripe_price_id,status,is_public)
+VALUES
+('membership_starter','membership','Starter','', 'recurring',9900,'usd','month',1,400,'prod_solaris','price_solaris','active',1),
+('membership_growth','membership','Growth','', 'recurring',24900,'usd','month',1,1000,'prod_atlas','price_atlas','active',1),
+('membership_scale','membership','Scale','', 'recurring',49900,'usd','month',1,2000,'prod_olympus','price_olympus','active',1);
+""")
+db.executescript(migration)
+
+rows = db.execute(
+    "SELECT catalog_key,display_name,amount_cents,minutes_granted,status,is_public,stripe_product_id,stripe_price_id "
+    "FROM avr_billing_catalog WHERE item_type='membership' ORDER BY sort_order"
+).fetchall()
+assert len(rows) == 4, rows
+by_key = {row[0]: row for row in rows}
+expected = {
+    "membership_apollo": ("Apollo · Launch", 4900, 200, "draft", 0),
+    "membership_starter": ("Solaris · Growth", 9900, 400, "active", 1),
+    "membership_growth": ("Atlas · Scale", 24900, 1000, "active", 1),
+    "membership_scale": ("Olympus · Enterprise", 49900, 2000, "active", 1),
+}
+for key, values in expected.items():
+    row = by_key[key]
+    assert row[1:6] == values, (key, row)
+# Existing three Stripe product/price IDs must be preserved, not guessed or replaced.
+assert by_key["membership_starter"][6:] == ("prod_solaris", "price_solaris")
+assert by_key["membership_growth"][6:] == ("prod_atlas", "price_atlas")
+assert by_key["membership_scale"][6:] == ("prod_olympus", "price_olympus")
+assert by_key["membership_apollo"][6:] == (None, None)
+
+# Worker recognizes the Apollo entitlement while the database keeps it draft-only.
+assert 'apollo:{name:"Apollo · Launch",price:49,minutes:200' in worker
+assert '"membership_apollo","membership_starter","membership_growth","membership_scale"' in worker
+assert 'customer.plan_key==="apollo"?"membership_apollo"' in worker
+assert 'WHEN ?=\'apollo\' THEN 200' in worker
+assert 'status=\'draft\',0,0,5,1' in migration
+assert 'Apollo' in admin or 'apollo' in admin.lower()
+
+print("PASS: four membership catalog values, legacy Stripe ID preservation, Apollo draft gate, and Worker entitlement mapping.")
+print("LIMIT: Apollo remains unavailable for checkout until its Stripe test product/price is created; this does not enable production billing.")

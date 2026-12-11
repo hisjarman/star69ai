@@ -7,6 +7,8 @@ ROOT = Path(__file__).resolve().parents[1]
 migration = (ROOT / "cloudflare/migrations/20261211_four_membership_catalog_alignment.sql").read_text(encoding="utf-8")
 worker = (ROOT / "cloudflare/platform-worker.js").read_text(encoding="utf-8")
 admin = (ROOT / "admin/index.html").read_text(encoding="utf-8")
+admin_js = (ROOT / "admin/admin.js").read_text(encoding="utf-8")
+client_js = (ROOT / "client/client.js").read_text(encoding="utf-8")
 
 db = sqlite3.connect(":memory:")
 db.executescript("""
@@ -122,7 +124,11 @@ assert '"membership_apollo","membership_starter","membership_growth","membership
 assert 'customer.plan_key==="apollo"?"membership_apollo"' in worker
 assert 'WHEN ?=\'apollo\' THEN 200' in worker
 assert "NULL,NULL,'draft',0,0,5,1" in migration
-assert 'Apollo' in admin or 'apollo' in admin.lower()
+for label in ["Apollo · Launch", "Solaris · Growth", "Atlas · Scale", "Olympus · Enterprise"]:
+    assert label in admin
+    assert label in admin_js
+    assert label in client_js
+assert 'membership_apollo:"Apollo · Launch"' in client_js
 
 print("PASS: four membership catalog values, legacy Stripe ID preservation, Apollo draft gate, and Worker entitlement mapping.")
 print("LIMIT: Apollo remains unavailable for checkout until its Stripe test product/price is created; this does not enable production billing.")

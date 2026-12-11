@@ -105,7 +105,24 @@ for statement in (
 # Tenant isolation: a source event for cust-b cannot be claimed by cust-a's batch.
 add_cost_event("cost-b1", "cust-b", "retell_call", "call-b1", 77,
                idempotency_key="retell:call-cost:call-b1")
-source_digest_a = hashlib.sha256(b"cust-a|call-a1").hexdigest()
+# Reconciliation source selection must be tenant-scoped before a digest/batch is built.
+tenant_a_sources = db.execute(
+    "SELECT customer_id,source_reference FROM avr_telecom_cost_events "
+    "WHERE customer_id=? AND reconciliation_status='provider_confirmed' ORDER BY source_reference",
+    ("cust-a",),
+).fetchall()
+tenant_b_sources = db.execute(
+    "SELECT customer_id,source_reference FROM avr_telecom_cost_events "
+    "WHERE customer_id=? AND reconciliation_status='provider_confirmed' ORDER BY source_reference",
+    ("cust-b",),
+).fetchall()
+assert tenant_a_sources == [("cust-a", "call-a1")]
+assert tenant_b_sources == [("cust-b", "call-b1")]
+assert {row[1] for row in tenant_a_sources}.isdisjoint({row[1] for row in tenant_b_sources})
+source_payload_a = "|".join(f"{customer}:{source}" for customer, source in tenant_a_sources)
+source_digest_a = hashlib.sha256(source_payload_a.encode("utf-8")).hexdigest()
+assert "call-b1" not in source_payload_a
+
 db.execute(
     """INSERT INTO avr_telecom_invoice_batches(
     batch_id,customer_id,billing_period_start,billing_period_end,provider_cost_cents,
@@ -113,14 +130,15 @@ db.execute(
     status,source_event_count,source_digest,idempotency_key)
     VALUES(?,?,?,?,?,1500,?,?, 'usd',?,'pending',?,?,?)""",
     ("batch-a", "cust-a", PERIOD_START, PERIOD_END, 200, 30, 230,
-     "in_test_a", 1, source_digest_a, "batch:cust-a:period-a"),
+     "in_test_a", len(tenant_a_sources), source_digest_a, "batch:cust-a:period-a"),
 )
 assert db.execute(
-    "SELECT customer_id,billable_total_cents FROM avr_telecom_invoice_batches WHERE batch_id='batch-a'"
-).fetchone() == ("cust-a", 230)
-assert db.execute(
-    "SELECT COUNT(*) FROM avr_telecom_cost_events WHERE customer_id='cust-a' AND customer_id='cust-b'"
-).fetchone()[0] == 0
+    "SELECT customer_id,billable_total_cents,source_event_count,source_digest "
+    "FROM avr_telecom_invoice_batches WHERE batch_id='batch-a'"
+).fetchone() == ("cust-a", 230, 1, source_digest_a)
+# A query scoped to Tenant A must never return Tenant B's provider evidence.
+assert all(customer_id == "cust-a" for customer_id, _ in tenant_a_sources)
+assert all(customer_id == "cust-b" for customer_id, _ in tenant_b_sources)
 
 # Consent is fail-closed: enabling overage requires a cap and affirmative consent.
 try:
@@ -195,5 +213,5 @@ try:
 except sqlite3.IntegrityError:
     pass
 
-print("PASS: Retell provider-cost separation, duplicate protection, consent gating, fake Stripe reconciliation, included-number exclusion, and tenant-safe batch ownership.")
+print("PASS: Retell provider-cost separation, duplicate protection, consent gating, fake Stripe reconciliation, included-number exclusion, and tenant-scoped source selection.")
 print("LIMIT: provider APIs were not called; this is a deterministic contract test, not staging acceptance.")

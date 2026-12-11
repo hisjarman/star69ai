@@ -155,7 +155,7 @@ async function loadDemoRequests(){
   if(area)scenarios.push("Caller checks whether service is available in "+area);
   return [...new Set(scenarios)].slice(0,5);
  };
- const planLines=["Apollo · Launch — $69/month — 200 included voice minutes","Solaris · Growth — $99/month — 400 included voice minutes","Atlas · Scale — $249/month — 1,000 included voice minutes","Olympus · Enterprise — $499/month — 2,000 included voice minutes","Onboarding included; no setup fee; one standard business number included","Minute Vault — any positive whole-minute quantity at $0.33 per base minute; one purchase of 600+ base minutes earns a 10% bonus"];
+ const planLines=["Apollo · Launch — $69/month — 200 included voice minutes","Solaris · Growth — $99/month — 400 included voice minutes","Atlas · Scale — $249/month — 1,000 included voice minutes","Olympus · Enterprise — $499/month — 2,000 included voice minutes","$69.69 one-time setup; onboarding included; one standard business number included","Minute Vault — any positive whole-minute quantity at $0.33 per base minute; one purchase of 600+ base minutes earns a 10% bonus"];
  planLines.push("Monthly included minutes reset at renewal and do not roll over. Purchased and bonus Minute Vault minutes never expire; they remain frozen during cancellation and can be used again after reactivation.");
  const presentationText=r=>{
   const x=parseDiscovery(r),features=Array.isArray(x.additionalNeeds)?x.additionalNeeds:[];

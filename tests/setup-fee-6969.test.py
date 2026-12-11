@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regression contract: no new setup fee; historical payment records remain auditable."""
+"""Regression contract: new customers see the one-time setup fee; legacy records remain auditable."""
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -15,11 +15,10 @@ paypal_body = worker[paypal_start:paypal_start + 300]
 assert 'throw Error("paypal_membership_checkout_retired_stripe_checkout_not_yet_enabled")' in paypal_body
 assert 'function rejectNewStripeBilling(){throw Error("stripe_membership_billing_not_ready")}' in worker
 
-# Public pricing must not advertise the retired setup fee.
+# Public pricing and customer portal must disclose the approved one-time setup fee.
 for page in (pricing, fair):
-    assert "$69.69" not in page
-    assert "no setup fee" in page.lower()
-assert "$69.69" not in portal.lower()
+    assert "$69.69" in page
+assert "$69.69" in portal.lower()
 
 # Historical migration and payment records are retained; no new customer charge is created.
 assert "ALTER TABLE avr_customer_setup_fee_payments RENAME TO avr_customer_setup_fee_payments_legacy" in migration

@@ -1,161 +1,106 @@
-# Star69AI — authoritative pricing and payment rules (2026-12-09)
-
-This section is the current commercial source of truth and supersedes older prices, plan names, expiry rules, prepaid offers and payment-processor statements in historical notes below. The public `pricing.html` page is the customer-facing price schedule; Worker/D1 catalog values must match it exactly.
-
-- Free Voyager online demo: 30 demo minutes per month; unused demo minutes expire at monthly reset. It does not provide a business phone number or production calls.
-- Apollo · Launch: $49/month, 200 included voice minutes.
-- Solaris · Growth: $99/month, 400 included voice minutes.
-- Atlas · Scale: $249/month, 1,000 included voice minutes.
-- Olympus · Enterprise: $499/month, 2,000 included voice minutes.
-- One-time managed setup: $69.69 for a new paid customer after demo approval. No prepaid membership offer is currently available.
-- Monthly included minutes reset at each paid renewal and do not roll over. Consume included minutes before purchased Minute Vault minutes.
-- Minute Vault: any positive whole-minute quantity at $0.33 per base minute; no fixed bundle sizes. A single purchase of 600 or more base minutes earns a 10% bonus, rounded down to a whole minute.
-- Purchased and bonus Minute Vault minutes never expire. During cancellation they are preserved but frozen; they become usable again after reactivation. An active membership is required to place new AI calls.
-- Combined committed customer balance is capped at 5,000 minutes, including included, purchased, bonus, reserved and pending minutes. Enforce the cap before payment/credit.
-- PayPal is the only approved processor for new customer payments, using the existing PayPal Live app only; do not require or create a separate PayPal Sandbox app. Do not create new Stripe checkout or fallback paths. Existing Stripe agreements, records and webhook reconciliation must remain intact until legacy obligations are properly completed.
-- PayPal checkout, membership activation, recurring renewal, saved-payment/vault, Minute Vault purchases and automatic top-ups remain unavailable until the complete PayPal payment lifecycle is implemented and independently verified. Use the existing PayPal Live app only; do not require or create a separate Sandbox app, and do not place live test orders, captures, subscriptions, vault-token operations or charges. Validate with static/unit tests, mocked API responses, signed webhook fixtures and read-only Live API checks. The current verified webhook receiver records verified/deduplicated events; it does not yet grant entitlements or reconcile the full lifecycle. Pending, failed, ambiguous or mismatched provider events must never activate service or grant minutes. Any manual reconciliation exception must independently verify the provider transaction/capture, payer/customer, exact amount, currency and final status, then record the acting administrator, timestamp, reason and provider reference; never manually override a payment status based only on a customer report or dashboard label.
-- No production migration, provider configuration change, live payment, Worker/Pages deployment or checkout opening is implied by these source changes. Each requires its own verification and approval.
-
 # Star69AI
 
-**Star69AI** is a managed AI receptionist service for local service businesses. We configure, customize, test and maintain AI phone receptionists so business owners do not have to learn another software platform or build call flows themselves.
+**Star69AI — Communications, Evolved.**
 
-- **Website:** [https://star69ai.com](https://star69ai.com)
-- **Demo request:** [Request a custom demo](https://star69ai.com/get-started.html)
-- **Repository:** [hisjarman/star69ai](https://github.com/hisjarman/star69ai)
-- **Founder:** Solomon Jarman
-- **Business/operator disclosure:** SIMIAPP CLOUD
+Star69AI is a managed AI receptionist service for U.S.-based local service businesses. We configure, customise, test, monitor and improve AI phone receptionists, with a human in the loop for review, exceptions and production-critical decisions. Customers do not have to build prompts or manage the underlying voice platform.
 
-## Current pricing implementation status
+- Website: https://star69ai.com
+- Demo request: https://star69ai.com/get-started.html
+- Repository: https://github.com/hisjarman/star69ai
+- Operator / invoicing name: SIMIAPP CLOUD
+- Founder: Solomon Jarman
 
-The current offer is Voyager (free 30-minute monthly demo) plus four managed monthly memberships: Apollo · Launch $49/200 minutes, Solaris · Growth $99/400, Atlas · Scale $249/1,000 and Olympus · Enterprise $499/2,000. New paid customers pay a one-time $69.69 setup fee after demo approval; no prepaid offer is available. PayPal is the only approved processor for new customer payments, but checkout remains closed until recurring membership, setup-fee capture, saved-payment consent, Minute Vault purchases, renewals, failures, cancellation, refunds and webhook reconciliation are complete and verified. Existing Stripe agreements and their reconciliation remain intact; no new Stripe checkout may be created. Monthly included minutes reset at renewal and do not roll over. Minute Vault purchases cost $0.33 per base minute; a single purchase of 600+ minutes earns a 10% bonus, and purchased/bonus minutes never expire. Cancellation freezes unused Vault minutes until reactivation. The combined committed balance is capped at 5,000 minutes. See project-context/PROJECT_HANDOFF.md for release gates and evidence.
+## Current commercial source of truth — 2026-12-10
 
-## What Star69AI provides
+This section reflects the founder-confirmed offer. The dated commercial section at the top of `project-context/PROJECT_HANDOFF.md` is authoritative if this README and another document ever disagree.
 
-The initial onboarding focus is U.S.-based local-service businesses such as roofing, plumbing, HVAC, general contracting, cleaning, landscaping and basic automotive services. Regulated healthcare, legal, financial, insurance and similar professional workflows are not part of standard onboarding and require separate review before any future consideration.
+| Membership | Monthly price | Included voice minutes |
+|---|---:|---:|
+| Apollo · Launch | $49 | 200 |
+| Solaris · Growth | $99 | 400 |
+| Atlas · Scale | $249 | 1,000 |
+| Olympus · Enterprise | $499 | 2,000 |
 
-Depending on the client's configured agent and integrations, the receptionist can:
-- Answer incoming calls around the clock.
-- Respond to approved business FAQs.
-- Capture caller details and qualify leads.
-- Help with appointment requests and scheduling workflows.
-- Route or escalate calls according to the client's instructions.
-- Provide call summaries and related call activity in the client portal.
+- No setup fee. Standard onboarding and initial configuration are included.
+- One standard business phone number is included with each paid membership. Its provider cost is tracked internally and is not billed a second time as a separate line item.
+- Included minutes reset at paid renewal and do not roll over. Consume included minutes first, then Minute Vault minutes.
+- Minute Vault: any positive whole-minute quantity at $0.33 per base minute. A single purchase of 600 or more base minutes receives a 10% bonus. Purchased and bonus minutes do not expire.
+- Maximum committed customer balance: 5,000 minutes, including pending and reserved minutes.
+- Customers can request plan changes through Star69AI support; any change is confirmed before it takes effect.
+- Eligible, separately billable telecommunications costs are based on provider-confirmed actuals and calculated at actual cost plus a 15% markup. This is a 15% markup, not a 15% gross margin.
+- The first standard number and provider costs covered by the included membership allowance are not billed again.
+- Manual top-up is the default. Additional metered usage requires affirmative opt-in and a customer-set monthly cap; when the allowance or cap is exhausted, the configured fallback applies.
+- Stripe is the approved customer billing processor. The intended invoice presentation separates **Managed AI Receptionist Service** from **Voice & Telecommunications**. No fixed recurring price allocation between those components has been approved; do not invent one.
+- No live checkout, automatic overage, telecom usage invoice creation, production migration or billing launch gate is enabled by this release.
 
-Star69AI handles agent configuration, call-flow customization, phone setup, testing, ongoing maintenance and support. Features depend on the selected plan, customer configuration and third-party provider capabilities.
+## Service scope
 
-## Current pricing model and release status
+Depending on membership, customer configuration and provider availability, Star69AI can configure:
+- A receptionist with approved business FAQs and caller/lead capture.
+- Call summaries, transcripts and email lead notifications where enabled and authorised.
+- Business-hours handling, routing and escalation rules.
+- Calendar, CRM and workflow integrations within the selected membership.
+- Launch testing, routine health monitoring, review of flagged exceptions and agreed improvements.
 
-The approved three-plan offer is:
+“Human in the loop” means Star69AI configures approved call flows, tests representative conversations, monitors available health signals, reviews reported or flagged exceptions, and applies improvements within scope. It does not mean a live human answers every call or that a 24/7 staffed response desk is included.
 
-| Membership | Monthly price | Included voice minutes | Approximate rate |
-|---|---:|---:|---:|
-| Starter | $99 | 400 | $0.2475/minute |
-| Growth | $249 | 1,000 | $0.2490/minute |
-| Scale | $499 | 2,000 | $0.2495/minute |
+The initial onboarding focus is U.S.-based local service businesses such as roofing, plumbing, HVAC, cleaning, landscaping, moving, junk removal and basic automotive services. Healthcare is excluded from the initial service scope. Capabilities depend on customer configuration, written scope and third-party provider availability.
 
-All three memberships intentionally provide approximately the same $0.25-per-minute economics. The higher plans give businesses with higher normal call volumes more predictable monthly capacity; they are not a high-volume surcharge. Monthly included minutes expire at renewal and do not roll over.
+## Billing implementation status
 
-The proposed one-time $69.69 managed setup fee and first monthly membership payment will be presented together if PayPal-only checkout becomes available after verification. Custom one-time Minute Vault purchases cost $0.33 per base minute. A single purchase of 600 or more base minutes receives a 10% bonus. Purchased and bonus minutes never expire; monthly included minutes are consumed first. No automatic per-minute overage is charged. Automatic top-up is unavailable until PayPal saved-payment authorization and billing are implemented and verified.
+Customer checkout and billing automation remain closed until the complete payment and provider-cost lifecycle is tested.
 
-Customers can request plan changes through Star69AI support as call volume changes. Upgrades take effect immediately after the customer confirms the prorated price difference, with the incremental included-minute allowance added for the current paid period. Downgrades take effect at the next renewal, leaving the current plan in place through the paid period. The customer billing portal handles payment methods, invoices and cancellation; plan changes are support-assisted until provider migration is complete.
+- Stripe remains the approved processor, but new membership checkout is fail-closed.
+- PayPal setup/membership checkout is retired and is not the customer billing path.
+- The core telecom ledger and number-inventory migrations have been applied only to isolated staging D1. The separate call-cost snapshots migration is added in this branch and remains unapplied pending staging acceptance tests; no production migration has been applied.
+- Retell call-cost snapshot capture is implemented behind the Worker variable `TELECOM_COST_CAPTURE_ENABLED=true`; the feature is disabled unless explicitly enabled after the migration and staging verification.
+- Captured Retell cost snapshots are internal provider-cost evidence only. They do not create invoice items, debit a wallet, charge a customer or classify a call as billable.
+- Transferred calls can accrue additional telephony cost after `call_ended` and `call_analyzed`. The later `transfer_ended` cost snapshot is retained separately; snapshots must never be summed. Reconciliation must use the latest provider-confirmed cumulative snapshot for the call.
+- The Retell `transfer_ended` event is not in the default event list. Agent webhook configuration still needs a separately reviewed rollout before final transferred-call reconciliation can be considered complete.
+- Stripe invoice-item creation, provider invoice reconciliation, consent/cap enforcement for variable telecom charges, and staging acceptance tests remain unfinished.
+- Never describe estimates as actual provider costs. Never create a usage charge until the source event, provider-confirmed amount, customer eligibility, included allowance, consent and cap have been reconciled.
 
-**Release status:** The legacy Stripe/D1 integration remains for existing agreements. New Stripe checkout is blocked; PayPal-only checkout is not yet implemented. No test charge should be created to simulate a first customer payment; end-to-end payment/webhook activation is verified with the first real customer transaction. Existing legacy customer agreements remain governed by their accepted terms and must not be silently migrated.
-
-The AI Challenge is a learning game only and does not provide billing discounts or credits.
-
-## Website and repository structure
-
-The public website is a static site published from the repository root through Cloudflare Pages. The Cloudflare Pages project star69ai-web is connected to this GitHub repository and deploys pushes to main automatically.
-
-- Root HTML/CSS/JavaScript — public marketing website and content.
-- `client/` — customer portal frontend.
-- `admin/` — agency administration frontend.
-- `cloudflare/platform-worker.js` — customer/admin API, authentication, billing and voice-provider integration.
-- `cloudflare/trust-lab-worker.js` — separate Trust Lab, contact, newsletter and partner workflows.
-- `cloudflare/schema.sql` and `cloudflare/migrations/` — D1 schema and migrations.
-- `docs/` — implementation notes and technical documentation.
-- `project-context/PROJECT_HANDOFF.md` — current product decisions, architecture notes, known limitations and development rules.
-
-## Production architecture
+## Architecture
 
 | Component | Responsibility |
 |---|---|
-| Cloudflare Pages | Hosts the public Star69AI website, customer portal and admin frontend; GitHub main is the connected production source |
-| Cloudflare Workers | Runs the API and server-side integrations |
-| Cloudflare D1 | Stores application, customer, call, support and Trust Lab data |
-| Clerk | Customer and administrator authentication; authorization is also enforced server-side |
-| Voice AI provider | Configured voice agents, phone numbers, call events and call analysis |
-| Stripe | Legacy agreements, historical billing records and webhook reconciliation; new Stripe checkout is blocked |
-| Formspree | Receives the public demo/discovery form |
-| Resend | Sends branded transactional emails from the verified Star69AI domain |
+| Cloudflare Pages | Public website, customer portal and admin frontend |
+| Cloudflare Workers | Server-side API and provider integrations |
+| Cloudflare D1 | Application, customer, call, support and billing records |
+| Clerk | Customer and administrator authentication |
+| Retell AI | Voice agents, call events, phone-number and usage infrastructure |
+| Stripe | Approved customer billing processor; new checkout remains gated |
+| Resend | Branded transactional email |
+| Formspree | Backup processing for public discovery intake |
 
-The production custom domain is `star69ai.com`. The platform Worker has been documented at `https://avr-platform-api.hisjarman.workers.dev`; the separate Trust Lab Worker remains independent. Confirm live Worker routes and bindings before changing deployment configuration.
+The public website is deployed from the repository root through Cloudflare Pages. The platform API Worker is `avr-platform-api`. The separate Trust Lab Worker remains independent. Do not introduce Render or restore obsolete Manus deployment paths.
 
-## Demo request form
+## Repository guide
 
-The public discovery form uses the existing Formspree endpoint:
+- Root HTML/CSS/JavaScript — public website and content.
+- `client/` — customer portal frontend.
+- `admin/` — agency administration frontend.
+- `cloudflare/platform-worker.js` — customer/admin API, authentication, billing and voice-provider integration.
+- `cloudflare/telecom-cost-ledger.mjs` — pure Retell cost snapshot normalisation and webhook idempotency helpers.
+- `cloudflare/migrations/` — additive D1 migrations. SQL migrations are separate operations and are never applied automatically by a site or Worker deployment.
+- `docs/` — implementation notes and technical standards.
+- `project-context/PROJECT_HANDOFF.md` — current product decisions, architecture notes, release gates and known limitations.
 
-```text
-https://formspree.io/f/mrppjqdb
-```
+## Development and release rules
 
-- Demo intake: homepage quick leads and full discovery briefs submit to the Cloudflare platform Worker first; Formspree (`https://formspree.io/f/mrppjqdb`) is retained as a backup processor. Formspree-only backups require manual admin review and do not automatically enter the D1 demo queue.
+1. Read `project-context/PROJECT_HANDOFF.md`, `docs/STAR69AI_DESIGN_CONTENT_STANDARDS.md`, and this README before substantial changes.
+2. Work on a dedicated feature branch. Inspect the diff and run relevant tests before opening a PR.
+3. Do not merge to `main` without the founder's explicit approval.
+4. Keep secrets out of source control. Use Cloudflare Worker secrets and environment-specific bindings.
+5. Keep staging isolated from production Clerk, Stripe, Retell and D1 resources.
+6. A Pages or Worker deployment does not apply a D1 migration.
+7. Keep billing launch gates closed until subscription lifecycle, provider cost reconciliation, invoice itemisation, duplicate-event protection, consent/cap enforcement, number assignment, fallback, refunds/credits and tenant isolation pass staging acceptance.
+8. Never describe a capability as live, billable or production-ready unless deployment and end-to-end behaviour have been verified.
 
-## Email identity
+## Quality and content standards
 
-- Website: `https://star69ai.com`
-- General email: `hello@star69ai.com`
-- Support/reply-to: `support@star69ai.com`
-- Administrative notifications: configured privately for the operator
+All new pages and material edits must follow:
+- `docs/STAR69AI_DESIGN_CONTENT_STANDARDS.md`
+- `docs/STAR69AI_BRAND_LANGUAGE_GUIDE.md`
 
-Outgoing transactional email templates use Star69AI branding. API keys, signing secrets and other credentials must remain in provider secret stores and must never be committed to this repository.
-
-## Development and deployment
-
-1. Work on a feature or fix branch; inspect the current source and project handoff before changing behavior.
-2. Preserve the existing GitHub Pages root layout, custom domain, client login/navigation, Formspree form, Trust Lab and partner workflows.
-3. Use Cloudflare Pages for static hosting and Cloudflare Workers/D1 for backend services. **Do not introduce Render or restore obsolete Manus deployment paths.**
-4. Keep secrets out of source code, commits, issues and public frontend configuration.
-5. Test mobile and desktop layouts, form submission, navigation, authentication boundaries, tenant isolation and relevant integrations.
-6. Cloudflare Pages automatically deploys approved pushes to main. The platform Worker is deployed by the deploy-cloudflare-worker GitHub Actions workflow when cloudflare/platform-worker.js changes; this workflow requires the GitHub Actions secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID. SQL migrations remain a separate, explicitly reviewed operation; a website or Worker deployment never applies a D1 migration automatically.
-7. Never describe a feature as live, billable or production-ready unless its deployment and end-to-end behavior have been verified.
-
-## Security and operational checklist
-
-Before onboarding paying customers, verify:
-- Clerk frontend keys and Worker issuer refer to the same production Clerk instance.
-- Worker secrets and allowed origins are configured in Cloudflare.
-- Admin access and customer-to-customer data isolation are enforced server-side.
-- Existing Stripe products, price IDs, customer portal settings and signed webhooks remain for legacy agreements; new Stripe checkout is blocked.
-- Voice-provider webhooks validate signatures, deduplicate events and associate calls with the correct customer.
-- D1 migrations required by the deployed Worker have been applied.
-- Recording consent, access, retention, deletion and applicable privacy obligations are addressed.
-- Automatic usage/overage billing is not enabled or advertised as automatic until the metering implementation is complete and tested.
-- The Formspree demo form is tested with a real submission and the request is received by the intended inbox.
-
-See [project context and handoff](project-context/PROJECT_HANDOFF.md) for the latest implementation notes and open work. The historical promotion, prepaid-price and Stripe activation records are documented in [Promotion & Prepaid Unit Economics](docs/PROMOTION_AND_PREPAID_UNIT_ECONOMICS.md). All new pages and substantial edits must also follow [Star69AI Design, Readability & Content Standards](docs/STAR69AI_DESIGN_CONTENT_STANDARDS.md) and the [Official Star69AI Brand Language Guide](docs/STAR69AI_BRAND_LANGUAGE_GUIDE.md). The [Industry Agent Configuration & QA Playbooks](docs/INDUSTRY_AGENT_CONFIGURATION_PLAYBOOKS.md) define the reusable client setup, safety boundaries, test suite and launch approval gates. The five public legal documents share `legal.css` for consistent, high-contrast presentation.
-
-## Star69AI knowledge and learning system
-
-The operating standards and training materials are organized for three audiences:
-
-- **Founder/operator:** [Founder Operations Playbook](docs/knowledge-base/FOUNDER_OPERATIONS_PLAYBOOK.md), [Product Truth & Claims](docs/knowledge-base/PRODUCT_TRUTH_AND_CLAIMS.md) and [QA & Release Checklist](docs/knowledge-base/QA_RELEASE_CHECKLIST.md).
-- **AI assistants and developers:** [AI Assistant Working Context](docs/knowledge-base/AI_ASSISTANT_CONTEXT.md), [Knowledge Base Index](docs/knowledge-base/README.md) and [Project Handoff](project-context/PROJECT_HANDOFF.md).
-- **Clients:** public [Client Success Guide](https://star69ai.com/learning-center/client-success.html), [Call Shield Guide](https://star69ai.com/learning-center/call-shield.html), and the authenticated Mission Control → Knowledge Center.
-- **Call Shield operations:** [Client Guide](docs/knowledge-base/CALL_SHIELD_CLIENT_GUIDE.md), [Administrator Operations Manual](docs/knowledge-base/CALL_SHIELD_ADMIN_MANUAL.md) (internal only), and [Public Learning Center](learning-center/call-shield.html).
-
-Use the evidence labels in the knowledge base: verified in source, configured in production, tested end to end, not verified, planned or customer-specific. Source code is not proof of deployment. Never claim a workflow is live or successful without a real test. Keep the customer agreement and approved configuration authoritative for each account.
-
-## Intellectual property
-
-This repository contains proprietary Star69AI software and original materials. See [LICENSE](LICENSE). Third-party libraries, frameworks, services and assets remain subject to their respective terms and licenses.
-
-
-## Partner program
-
-- Public applications: [Star69AI Partner Program](https://star69ai.com/partners/).
-- Partner self-service: [Partner Center](https://star69ai.com/partner-portal/).
-- Private administration: `/partners-admin.html`.
-- First-party referral tracking and commission accounting use Cloudflare Workers/D1 and the recorded payment-provider metadata; Systeme.io is not required.
-- Partner applications, portal and referral/commission workflows have source-code and Worker implementations. Do not infer that a partner payment or payout workflow is production-ready from the presence of code or a portal. Verify the deployed Trust Lab Worker, D1 migrations, attribution on a provider-confirmed subscription payment, the applicable commission tier, validation hold and payout reference before marking a commission payable. Calculate commission from the actual qualifying subscription amount collected after customer discounts; exclude the separately invoiced setup fee and uncollected amounts. See the Founder Operations Playbook and Product Truth & Claims register.
+Public legal pages must describe actual product behaviour and must not imply that optional recording, transcription, SMS, automatic overage or a provider integration is active for every customer. Do not claim legal compliance, certification, guaranteed uptime or guaranteed response times without verified evidence.

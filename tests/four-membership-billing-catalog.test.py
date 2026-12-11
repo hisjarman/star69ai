@@ -88,6 +88,34 @@ assert len(fresh_rows) == 4, fresh_rows
 assert {row[0] for row in fresh_rows} == set(expected)
 assert all(row[3:7] == ("draft", 0, None, None) for row in fresh_rows)
 
+# Existing draft rows without Stripe IDs must remain hidden after the migration.
+draft_existing = sqlite3.connect(":memory:")
+draft_existing.executescript("""
+CREATE TABLE avr_billing_catalog (
+ catalog_key TEXT PRIMARY KEY, item_type TEXT NOT NULL, display_name TEXT NOT NULL,
+ description TEXT NOT NULL DEFAULT '', billing_type TEXT NOT NULL, amount_cents INTEGER,
+ currency TEXT NOT NULL DEFAULT 'usd', interval_unit TEXT, interval_count INTEGER,
+ minutes_granted INTEGER NOT NULL DEFAULT 0, entitlement_key TEXT, stripe_product_id TEXT,
+ stripe_price_id TEXT, status TEXT NOT NULL DEFAULT 'draft', is_public INTEGER NOT NULL DEFAULT 0,
+ commissionable INTEGER NOT NULL DEFAULT 0, sort_order INTEGER NOT NULL DEFAULT 0,
+ version INTEGER NOT NULL DEFAULT 1, metadata_json TEXT NOT NULL DEFAULT '{}',
+ created_at TEXT, updated_at TEXT
+);
+INSERT INTO avr_billing_catalog
+(catalog_key,item_type,display_name,description,billing_type,amount_cents,currency,
+ interval_unit,interval_count,minutes_granted,status,is_public)
+VALUES
+('membership_starter','membership','Legacy Solaris','', 'recurring',9900,'usd','month',1,400,'draft',0),
+('membership_growth','membership','Legacy Atlas','', 'recurring',24900,'usd','month',1,1000,'draft',0),
+('membership_scale','membership','Legacy Olympus','', 'recurring',49900,'usd','month',1,2000,'draft',0);
+""")
+draft_existing.executescript(migration)
+draft_rows = draft_existing.execute(
+    "SELECT status,is_public,stripe_product_id,stripe_price_id FROM avr_billing_catalog WHERE item_type='membership'"
+).fetchall()
+assert len(draft_rows) == 4, draft_rows
+assert all(row == ("draft", 0, None, None) for row in draft_rows)
+
 # Worker recognizes the Apollo entitlement while the database keeps it draft-only.
 assert 'apollo:{name:"Apollo · Launch",price:49,minutes:200' in worker
 assert '"membership_apollo","membership_starter","membership_growth","membership_scale"' in worker

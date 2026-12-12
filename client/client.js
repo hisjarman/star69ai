@@ -319,33 +319,33 @@ function renderCalls(calls,defaultEmail=""){
    const membershipSelect=$("#cc-membership-select"),bundleSelect=$("#cc-bundle-select"),customTopupInput=$("#cc-custom-topup-minutes"),minuteCapNote=$("#cc-minute-cap-note");
    const balanceCapacity=Math.max(0,Math.min(5000,Number(data.minuteBalanceRemaining??5000)||0));
    const purchaseRoom=()=>Math.max(0,balanceCapacity-(activeMembership?0:Number(membershipItems.find(x=>x.catalog_key===membershipSelect.value)?.minutes_granted||0)));
-   const customBaseCapacity=()=>{const room=purchaseRoom();return room>=660?Math.floor(room/1.1):Math.min(room,599);};
+   const customBaseCapacity=()=>purchaseRoom();
    const customMinutes=()=>{const value=Number(customTopupInput?.value||0);return Number.isSafeInteger(value)&&value>0&&value<=customBaseCapacity()?value:0;};
    const updateMinuteCapNote=()=>{const max=customBaseCapacity();if(customTopupInput)customTopupInput.max=String(max);if(minuteCapNote)minuteCapNote.textContent="Maximum custom purchase right now: "+max.toLocaleString()+" base minutes. Purchased minutes count toward the 5,000-minute account limit.";};
    membershipSelect.innerHTML='<option value="">Select a membership</option>'+membershipItems.map(x=>{const count=Number(x.interval_count||1),unit=x.interval_unit||"month",period=count===1?"/ "+unit:"/ "+count+" "+unit+"s";return '<option value="'+safe(x.catalog_key)+'">'+safe(x.display_name)+' — '+money(Number(x.amount_cents||0)/100)+' '+period+'</option>'}).join("");
    bundleSelect.innerHTML='<option value="">Select a bundle</option>'+bundleItems.map(x=>{const base=Number(x.minutes_granted||0),bonus=base>=600?Math.floor(base*0.10):0;return '<option value="'+safe(x.catalog_key)+'" data-billing-type="'+safe(x.billing_type)+'">'+safe(x.display_name)+' — '+money(Number(x.amount_cents||0)/100)+(bonus?" · "+(base+bonus)+" minutes incl. "+bonus+" bonus":"")+(x.billing_type==="recurring"?" / month":" one time")+'</option>'}).join("");
    const updateCheckoutSummary=()=>{
-    const selectedMembership=membershipItems.find(x=>x.catalog_key===membershipSelect.value),selectedBundle=bundleItems.find(x=>x.catalog_key===bundleSelect.value);
+    const selectedMembership=membershipItems.find(x=>x.catalog_key===membershipSelect.value),rateMembership=activeMembership?membershipItems.find(x=>x.catalog_key===membership?.key):selectedMembership,selectedBundle=bundleItems.find(x=>x.catalog_key===bundleSelect.value);
     updateMinuteCapNote();
     const rawCustom=String(customTopupInput?.value||"").trim();
     if(rawCustom&&(!/^\\d+$/.test(rawCustom)||Number(rawCustom)<1||Number(rawCustom)>customBaseCapacity())){$("#cc-checkout-summary").textContent="Your custom amount exceeds the remaining 5,000-minute account capacity, including any bonus.";return}
-    const requestedBase=customMinutes()||Number(selectedBundle?.minutes_granted||0),requestedBonus=requestedBase>=600?Math.floor(requestedBase*0.10):0;
+    const requestedBase=customMinutes()||Number(selectedBundle?.minutes_granted||0),requestedBonus=0;
     if((rawCustom||selectedBundle)&&requestedBase+requestedBonus>purchaseRoom()){$("#cc-checkout-summary").textContent="This selection exceeds your remaining 5,000-minute account capacity. Choose a smaller amount.";return}
     if(activeMembership){
      const custom=customMinutes();
      if(custom>0&&selectedBundle){$("#cc-checkout-summary").textContent="Choose either a quick top-up package or a custom minute amount, not both.";return}
-     const base=custom>0?custom:Number(selectedBundle?.minutes_granted||0),bonus=base>=600?Math.floor(base*0.10):0,amount=custom>0?custom*33:Number(selectedBundle?.amount_cents||0);
+     const base=custom>0?custom:Number(selectedBundle?.minutes_granted||0),bonus=0,amount=custom>0?Math.round(custom*Number(rateMembership?.amount_cents||0)/Number(rateMembership?.minutes_granted||0)):Number(selectedBundle?.amount_cents||0);
      $("#cc-checkout-summary").textContent=custom>0?"Due today: "+money(amount/100)+" for "+custom+" custom minutes"+(bonus?" plus "+bonus+" bonus minutes":"")+".":"Select a one-time minute bundle or enter a custom amount to see its exact charge.";
      return;
     }
-    if(!selectedMembership){$("#cc-checkout-summary").textContent="Choose a membership to see the monthly amount and renewal cadence. Onboarding and one standard business number are included; no setup fee applies.";return}
+    if(!selectedMembership){$("#cc-checkout-summary").textContent="Choose a membership to see the monthly amount and renewal cadence. Standard onboarding and one standard business number are included; new memberships have a one-time $69.69 setup fee.";return}
     const custom=customMinutes();
     if(custom>0&&selectedBundle){$("#cc-checkout-summary").textContent="Choose either a quick top-up package or a custom minute amount, not both.";return}
-    const months=Number(selectedMembership.interval_count||1),amount=Number(selectedMembership.amount_cents||0),monthly=selectedMembership.interval_unit==="month"&&months===1,setupFeeCents=monthly&&!setupFeePaid?6969:0,bundleAmount=custom>0?custom*33:Number(selectedBundle?.amount_cents||0),due=amount+bundleAmount+setupFeeCents,bonus=custom>=600?Math.floor(custom*0.10):custom===0&&Number(selectedBundle?.minutes_granted||0)>=600?Math.floor(Number(selectedBundle.minutes_granted)*0.10):0;
+    const months=Number(selectedMembership.interval_count||1),amount=Number(selectedMembership.amount_cents||0),monthly=selectedMembership.interval_unit==="month"&&months===1,setupFeeCents=monthly&&!setupFeePaid?6969:0,bundleAmount=custom>0?Math.round(custom*Number(rateMembership?.amount_cents||0)/Number(rateMembership?.minutes_granted||0)):Number(selectedBundle?.amount_cents||0),due=amount+bundleAmount+setupFeeCents,bonus=0;
     let cadence=months===1?"Then "+money(amount/100)+" monthly; first renewal is 30 days after your receptionist is marked LIVE.":"Prepaid for "+months+" months; renews at "+money(amount/100)+" every "+months+" months unless canceled.";
     let benefit=months===6?" One month free.":months===12?" Two months free.":"";
     let detail=monthly?(setupFeePaid?" Onboarding is included; no setup fee applies.":" Onboarding is included; no setup fee applies."):" Setup fee waived.";
-    if(custom>0)detail+=" Includes a one-time custom "+custom+"-minute top-up"+(bonus?" with "+bonus+" bonus minutes":"")+".";
+    if(custom>0)detail+=" Includes a one-time custom "+custom+"-minute top-up at your membership effective rate; no bonus minutes apply.";
     else if(selectedBundle)detail+=" Includes a one-time "+money(bundleAmount/100)+" minute bundle.";
     $("#cc-checkout-summary").textContent="Due today through secure checkout: "+money(due/100)+". "+money(amount/100)+" membership."+detail+benefit+" "+cadence;
    };
@@ -358,7 +358,7 @@ function renderCalls(calls,defaultEmail=""){
    checkoutButton.disabled=(!activeMembership&&!membershipItems.length)||(activeMembership&&!bundleItems.length)||pendingMembership||disputedSeconds>0;
    if(pendingMembership)$("#cc-checkout-status").textContent="Your membership is "+membershipStatus+". Resolve the existing billing status before starting another membership.";
    else if(!activeMembership&&!membershipItems.length)$("#cc-checkout-status").textContent="The approved membership catalog is not active yet. Your current billing terms remain unchanged.";
-   else if(!activeMembership&&!setupFeePaid&&membershipItems.length>0)$("#cc-checkout-status").textContent="Your first membership checkout includes onboarding and one standard business number; there is no setup fee.";
+   else if(!activeMembership&&!setupFeePaid&&membershipItems.length>0)$("#cc-checkout-status").textContent="Your first membership checkout includes standard onboarding and one standard business number plus a one-time $69.69 setup fee.";
    else $("#cc-checkout-status").textContent=activeMembership?"Choose an optional one-time minute bundle, then review its exact price in secure checkout.":"Choose your membership. Additional minute bundles are optional; review the exact total in secure checkout.";
    const renderRecurringConsent=()=>{const selected=bundleSelect.selectedOptions[0],recurring=selected?.dataset.billingType==="recurring";$("#cc-recurring-choice").hidden=!recurring;if(!recurring)$("#cc-recurring-opt-in").checked=false};
    if(!bundleSelect.dataset.bound){bundleSelect.dataset.bound="1";bundleSelect.addEventListener("change",renderRecurringConsent)}
@@ -371,10 +371,10 @@ function renderCalls(calls,defaultEmail=""){
    updateMinuteCapNote();
    if(!checkoutButton.dataset.bound){checkoutButton.dataset.bound="1";checkoutButton.addEventListener("click",async()=>{
     const rawCustomTopup=String(customTopupInput?.value||"").trim(),selectedBundle=bundleSelect.selectedOptions[0],chosenCustomMinutes=customMinutes(),bundleKey=chosenCustomMinutes?null:bundleSelect.value,mode="one_time",membershipKey=activeMembership?null:membershipSelect.value;
-    if(rawCustomTopup&&(!/^\\d+$/.test(rawCustomTopup)||Number(rawCustomTopup)<1||Number(rawCustomTopup)>customBaseCapacity())){note("Your custom purchase must fit within the remaining 5,000-minute account capacity, including any bonus minutes.",true);return}
+    if(rawCustomTopup&&(!/^\\d+$/.test(rawCustomTopup)||Number(rawCustomTopup)<1||Number(rawCustomTopup)>customBaseCapacity())){note("Your custom purchase must fit within the remaining 5,000-minute account capacity, including membership minutes.",true);return}
     if(chosenCustomMinutes>0&&bundleKey){note("Choose either a quick package or a custom minute amount, not both.",true);return}
     const selectedBase=chosenCustomMinutes||Number(bundleItems.find(x=>x.catalog_key===bundleKey)?.minutes_granted||0),selectedBonus=selectedBase>=600?Math.floor(selectedBase*0.10):0;
-    if(selectedBase>0&&selectedBase+selectedBonus>purchaseRoom()){note("That purchase would exceed the 5,000-minute account limit after bonuses and membership minutes. Choose a smaller amount.",true);return}
+    if(selectedBase>0&&selectedBase+selectedBonus>purchaseRoom()){note("That purchase would exceed the 5,000-minute account limit including membership minutes. Choose a smaller amount.",true);return}
     if((activeMembership&&!bundleKey&&!chosenCustomMinutes)||(!activeMembership&&!membershipKey)){note(activeMembership?"Select a quick package or enter a custom minute amount before continuing.":"Select a membership; an additional minute purchase is optional.",true);return}
 
     if(!$("#cc-terms-accepted").checked||!$("#cc-billing-authorized").checked){note("Please confirm the service terms and billing authorization.",true);return}

@@ -1250,7 +1250,7 @@ async function processCustomerAutoTopup(_env,_customerId,_trigger="balance_low")
  // Automatic saved-payment purchases stay disabled until a provider-neutral,
  // customer-consented PayPal Vault flow has passed end-to-end verification.
  // Never fall back to legacy Stripe off-session charges.
- return {attempted:false,reason:"paypal_vault_not_ready"};
+ return {attempted:false,reason:"automatic_topups_not_offered"};
 }
 async function paypalWebhook(req,env){
  const webhookId=String(paypalConfig(env).webhookId||"").trim();
@@ -2691,7 +2691,7 @@ async function route(req,env){
     ]);
     return json({saved:true,enabled:false},200,origin,env);
    }
-   if(p.enabled===true)rejectNewStripeBilling();
+   if(p.enabled===true)throw Error("automatic_topups_not_offered");
    if(!customerControlledBillingEnabled(env))throw Error("customer_controlled_billing_not_enabled");
    if(p.enabled!==true)throw Error("auto_topup_enabled_boolean_required");
    if(!profile||profile.billing_model!=="customer_controlled_v1"||!customerControlledMembershipActive(profile)||profile.service_status!=="active")throw Error("active_membership_required_for_auto_topup");

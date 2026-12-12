@@ -23,22 +23,22 @@ Avoid absolute claims such as “guaranteed leads,” “guaranteed bookings,”
 
 `pricing.html` is the public price reference. Apollo and Solaris provide their defined core managed-receptionist scope; optional premium features, additional integrations/workflows and bespoke/custom development beyond each tier allowance are separately scoped and quoted. Customers must approve the price and scope before any add-on or custom work is billed. Published membership prices do not imply unlimited custom development. Checkout status remains separate from the published price schedule.
 
-## 3. Setup and Minute Vault pricing
+## 3. Setup and purchased-minute pricing
 
 - New monthly members pay a $69.69 one-time setup fee, charged once and not repeated on monthly renewals. Do not say it has been collected until the Stripe invoice/checkout flow is verified.
 - Purchased extra minutes are available in any positive whole-minute quantity and priced at the current membership's effective rate (monthly membership price divided by included monthly minutes). No bonus minutes are granted.
 - Purchased minutes never expire. Unused purchased-minute balances may be refunded when the customer closes their account; paid credits are not automatically forfeited on account deletion. Monthly included minutes expire at renewal and do not roll over. The combined customer balance is capped at 5,000 minutes, including reserved and pending amounts.
 - A demo request, account creation or website visit is not payment or recurring-payment authorization.
 - Checkout status and provider catalog alignment are separate from the published price schedule. Check the latest project handoff before saying a price is currently purchasable.
-- Stripe is the approved processor for new billing. The complete recurring membership, renewal, webhook reconciliation and Minute Vault flows are not ready; new payment checkout is blocked.
+- Stripe is the approved processor for new billing. The complete recurring membership, renewal, webhook reconciliation and purchased-minute balance flows are not ready; new payment checkout is blocked.
 
-## 4. Minute Vault
+## 4. purchased-minute balance
 
 The current offer uses a monthly included allowance and separately purchased extra minutes. Monthly included minutes expire at renewal; purchased extra minutes never expire. Customers may request a refund of unused purchased-minute balances when closing their account. Account deletion must not automatically erase paid credits. This is the approved policy; verify implementation and account-specific records before claiming automated refunds.
 
 ## 5. Additional usage and balance limits
 
-- No automatic per-minute overage is charged. Additional capacity is purchased as a one-time Minute Vault top-up.
+- No automatic per-minute overage is charged. Additional capacity is purchased as a one-time purchased-minute balance top-up.
 - The combined committed customer balance is capped at 5,000 minutes. The cap includes purchased, bonus, included, reserved, disputed and pending minutes as enforced by the current implementation.
 - Automatic top-up is optional, off by default and requires explicit customer authorization and a monthly spending cap. Do not represent it as enabled for an account without verifying its setting.
 

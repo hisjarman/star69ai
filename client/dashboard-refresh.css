@@ -1,0 +1,290 @@
+/* Star69AI Client Dashboard Refresh
+   A complete light-first visual system for the authenticated workspace and its preview.
+   Visual-only: preserve existing navigation, authentication, account and billing behavior. */
+:root {
+  color-scheme: light;
+  --dash-ink: #17283b;
+  --dash-body: #34495f;
+  --dash-muted: #596d82;
+  --dash-line: #d7e0e8;
+  --dash-surface: #ffffff;
+  --dash-soft: #f4f7fa;
+  --dash-blue: #285f91;
+  --dash-purple: #625b91;
+}
+html, body {
+  min-height: 100%;
+  background: #eef2f6 !important;
+  color: var(--dash-ink) !important;
+}
+body {
+  background:
+    radial-gradient(ellipse at 8% 0%, rgba(255,255,255,.98), transparent 42%),
+    linear-gradient(135deg, #f5f7fa 0%, #edf1f5 52%, #e8edf2 100%) !important;
+  background-attachment: fixed !important;
+  font-family: Manrope, Arial, sans-serif !important;
+}
+.shell { color: var(--dash-ink) !important; }
+.cockpit-banner-header {
+  background: rgba(255,255,255,.94) !important;
+  border: 1px solid var(--dash-line) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 8px 28px rgba(30,48,68,.06) !important;
+  color: var(--dash-ink) !important;
+}
+.cockpit-banner-header p, .star-crew-slogan { color: #465c72 !important; }
+#auth, #preview-app {
+  background: #fff !important;
+  border: 1px solid var(--dash-line) !important;
+  color: var(--dash-ink) !important;
+  box-shadow: 0 18px 50px rgba(29,48,70,.08) !important;
+}
+#auth h1, #auth h2, #auth p, #auth .small,
+#preview-app h1, #preview-app h2, #preview-app h3,
+#preview-app p, #preview-app strong, #preview-app small,
+#preview-app span, #preview-app label { color: var(--dash-ink) !important; }
+#auth p, #preview-app p, #preview-app .preview-muted { color: var(--dash-muted) !important; }
+#workspace {
+  color: var(--dash-ink) !important;
+  background: transparent !important;
+}
+#workspace .client-workspace-layout {
+  align-items: stretch !important;
+  gap: 20px !important;
+  background: transparent !important;
+}
+#workspace .client-sidebar {
+  background: #fff !important;
+  background-image: none !important;
+  border: 1px solid var(--dash-line) !important;
+  border-radius: 20px !important;
+  box-shadow: 0 10px 34px rgba(27,46,66,.07) !important;
+  color: var(--dash-ink) !important;
+}
+#workspace .cockpit-sidebar-brand { border-bottom: 1px solid #e5ebf0 !important; }
+#workspace .cockpit-brand-word,
+#workspace .sidebar-caption,
+#workspace .sidebar-footer,
+#workspace .sidebar-help p,
+#workspace .cockpit-managed-card p { color: #52677d !important; }
+#workspace .client-nav-item {
+  min-height: 44px !important;
+  border: 1px solid transparent !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  color: #30475f !important;
+  font-weight: 650 !important;
+}
+#workspace .client-nav-item:hover,
+#workspace .client-nav-item.active {
+  background: #edf3f8 !important;
+  border-color: #d5e1ec !important;
+  color: #183e63 !important;
+}
+#workspace .client-nav-item .nav-icon { color: #426d94 !important; }
+#workspace .cockpit-managed-card,
+#workspace .sidebar-help {
+  background: #f6f8fa !important;
+  background-image: none !important;
+  border: 1px solid var(--dash-line) !important;
+  border-radius: 14px !important;
+  color: var(--dash-ink) !important;
+  box-shadow: none !important;
+}
+#workspace .cockpit-managed-card b,
+#workspace .sidebar-help b { color: #1d344c !important; }
+#workspace .client-page-content {
+  min-width: 0 !important;
+  background: transparent !important;
+  color: var(--dash-ink) !important;
+}
+#workspace .client-workspace-header,
+#workspace .client-page-heading {
+  background: #fff !important;
+  background-image: none !important;
+  border: 1px solid var(--dash-line) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 8px 26px rgba(27,46,66,.05) !important;
+  color: var(--dash-ink) !important;
+}
+#workspace .client-workspace-header h1,
+#workspace .client-page-heading h2,
+#workspace .client-page-content h1,
+#workspace .client-page-content h2,
+#workspace .client-page-content h3,
+#workspace .client-page-content h4,
+#workspace .client-page-content h5 {
+  color: #172b40 !important;
+}
+#workspace .client-workspace-header p,
+#workspace .client-page-heading p,
+#workspace .client-page-content p,
+#workspace .client-page-content li,
+#workspace .client-page-content label,
+#workspace .client-page-content small,
+#workspace .client-page-content .muted,
+#workspace .client-page-content .small,
+#workspace .client-page-content .description,
+#workspace .client-page-content .helper-text {
+  color: #4d6176 !important;
+}
+#workspace .eyebrow,
+#workspace .client-page-label,
+#workspace .sidebar-caption {
+  color: #536b85 !important;
+  opacity: 1 !important;
+}
+#workspace .client-page,
+#workspace .client-page.active,
+#workspace [data-page-panel] {
+  color: var(--dash-ink) !important;
+}
+#workspace .card,
+#workspace .panel,
+#workspace .client-page article,
+#workspace .client-page section:not(.star-crew-command),
+#workspace .star-crew-command,
+#workspace .performance-panel,
+#workspace .usage-panel,
+#workspace .section-card,
+#workspace .stat-card,
+#workspace .metric-card {
+  background: #fff !important;
+  background-image: none !important;
+  border: 1px solid var(--dash-line) !important;
+  border-radius: 16px !important;
+  color: var(--dash-ink) !important;
+  box-shadow: 0 8px 24px rgba(27,46,66,.055) !important;
+}
+#workspace .metric strong,
+#workspace .card strong,
+#workspace .card b,
+#workspace .panel strong,
+#workspace .panel b { color: #172b40 !important; }
+#workspace .metric small,
+#workspace .metric em,
+#workspace .card small,
+#workspace .panel small { color: #566c82 !important; opacity: 1 !important; }
+#workspace .star-crew-card {
+  background: #fff !important;
+  background-image: none !important;
+  border: 1px solid var(--dash-line) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 5px 18px rgba(27,46,66,.045) !important;
+}
+#workspace .crew-card-copy h3 { color: #172b40 !important; }
+#workspace .crew-card-copy p,
+#workspace .crew-role,
+#workspace .crew-card-status,
+#workspace .star-crew-footnote { color: #52677d !important; }
+#workspace .crew-card-action {
+  background: #edf3f8 !important;
+  border: 1px solid #cad8e5 !important;
+  color: #244f76 !important;
+}
+#workspace .btn,
+#workspace button.btn,
+#workspace .crew-card-action:hover {
+  background: #315f8a !important;
+  background-image: none !important;
+  border: 1px solid #315f8a !important;
+  border-radius: 9px !important;
+  color: #fff !important;
+  box-shadow: none !important;
+}
+#workspace .btn:hover,
+#workspace button.btn:hover { background: #244d73 !important; }
+#workspace .btn.secondary,
+#workspace button.btn.secondary {
+  background: #fff !important;
+  border: 1px solid #b9c9d8 !important;
+  color: #294f73 !important;
+}
+#workspace .btn.secondary:hover,
+#workspace button.btn.secondary:hover { background: #f0f5f9 !important; }
+#workspace .status,
+#workspace .pill,
+#workspace .badge {
+  background: #edf2f6 !important;
+  border: 1px solid #cbd7e2 !important;
+  color: #294761 !important;
+  opacity: 1 !important;
+}
+#workspace .status.active,
+#workspace .status[data-state="active"] {
+  background: #e9f6ee !important;
+  border-color: #b9dfc7 !important;
+  color: #216b45 !important;
+}
+#workspace input,
+#workspace select,
+#workspace textarea {
+  background: #fff !important;
+  border: 1px solid #b9c8d6 !important;
+  border-radius: 8px !important;
+  color: #1b3045 !important;
+  box-shadow: none !important;
+}
+#workspace input::placeholder,
+#workspace textarea::placeholder { color: #73869a !important; opacity: 1 !important; }
+#workspace input:focus,
+#workspace select:focus,
+#workspace textarea:focus { outline: 3px solid rgba(49,105,153,.22) !important; border-color: #477ca8 !important; }
+#workspace table { background: #fff !important; border-color: var(--dash-line) !important; }
+#workspace thead th { background: #edf2f6 !important; color: #344e67 !important; }
+#workspace th, #workspace td { border-color: #dbe3ea !important; }
+#workspace td { background: #fff !important; color: #344b62 !important; }
+#workspace tbody tr:nth-child(even) td { background: #f7f9fb !important; }
+#workspace a:not(.btn) { color: #285f91 !important; text-decoration-color: #9bb6ce !important; }
+#workspace .notice { background: #edf7f1 !important; border-color: #b9dfc8 !important; color: #245e42 !important; }
+#workspace .notice.error { background: #fff0f0 !important; border-color: #e6c1c1 !important; color: #8a3038 !important; }
+#workspace .resource,
+#workspace .transcript,
+#workspace pre,
+#workspace code { background: #f3f6f9 !important; border-color: #d4dee7 !important; color: #263e56 !important; }
+#workspace .usage-track { background: #e3eaf0 !important; }
+#workspace .usage-fill { background: linear-gradient(90deg,#4388b7,#6c72a7) !important; }
+#workspace .cockpit-menu-toggle {
+  background: #fff !important;
+  border: 1px solid #c5d2de !important;
+  color: #294e70 !important;
+}
+#workspace :focus-visible,
+#preview-app :focus-visible,
+#auth :focus-visible { outline: 3px solid #3979ad !important; outline-offset: 3px !important; }
+#preview-app .preview-banner,
+#preview-app .preview-heading,
+#preview-app .preview-card,
+#preview-app .preview-metrics article {
+  background: #fff !important;
+  background-image: none !important;
+  border: 1px solid var(--dash-line) !important;
+  color: var(--dash-ink) !important;
+  box-shadow: 0 6px 20px rgba(27,46,66,.05) !important;
+}
+#preview-app .preview-nav button {
+  background: #fff !important;
+  border: 1px solid #cbd7e2 !important;
+  color: #294761 !important;
+}
+#preview-app .preview-nav button.active {
+  background: #eaf1f7 !important;
+  border-color: #aebfd0 !important;
+  color: #1d4569 !important;
+}
+@media (max-width: 900px) {
+  #workspace .client-workspace-layout { gap: 12px !important; }
+  #workspace .client-sidebar { box-shadow: 12px 0 36px rgba(27,46,66,.14) !important; }
+  #workspace .client-workspace-header,
+  #workspace .client-page-heading { padding: 18px !important; }
+}
+@media (max-width: 600px) {
+  .cockpit-banner-header { border-radius: 12px !important; }
+  #workspace .client-workspace-header,
+  #workspace .client-page-heading,
+  #workspace .card,
+  #workspace .panel { border-radius: 12px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #workspace *, #preview-app * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}

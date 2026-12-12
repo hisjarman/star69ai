@@ -101,14 +101,13 @@ assert "20261207-go-live-billing" in html
 
 # Demo briefing copy must match the four current memberships and Minute Vault rules.
 for expected in [
-    "Apollo · Launch — $49/month — 200 included voice minutes",
+    "Apollo · Launch — $69/month — 200 included voice minutes",
     "Solaris · Growth — $99/month — 400 included voice minutes",
-    "Atlas · Scale — $249/month — 1,000 included voice minutes",
-    "Olympus · Enterprise — $499/month — 2,000 included voice minutes",
-    "Onboarding included; no setup fee; one standard business number included",
-    "$0.33 per base minute",
-    "600+ base minutes",
-    "purchased and bonus Minute Vault minutes never expire",
+    "Atlas · Scale — $269/month — 1,200 included voice minutes",
+    "Olympus · Enterprise — $369/month — 2,000 included voice minutes",
+    "$69.69 one-time setup; onboarding included; one standard business number included",
+    "purchased extra minutes — any whole-minute quantity at the current membership effective rate",
+    "purchased extra minutes never expire",
     "Stripe checkout remains closed",
 ]:
     assert expected.lower() in admin.lower(), f"Missing current pricing disclosure: {expected}"

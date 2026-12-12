@@ -76,15 +76,15 @@ for text in (pricing, portal, terms, checkout_html, get_started, fair_pricing):
     assert "unused included minutes carry forward" not in text.lower()
     assert "never expire" in text.lower()
     assert "do not roll over" in text.lower() or "no rollover" in text.lower()
-assert "purchased and bonus minutes never expire" in pricing.lower()
-assert "purchased and bonus minutes never expire" in checkout_html.lower()
-assert "purchased and bonus minute vault minutes never expire" in portal.lower()
+assert "purchased extra minutes never expire" in pricing.lower()
+assert "never expire" in checkout_html.lower()
+assert "purchased extra minutes never expire" in portal.lower()
 assert "purchased minutes" in terms.lower() and "never expire" in terms.lower()
-assert "any whole-minute quantity at $0.33 per minute" in pricing
-assert "600 or more base minutes" in pricing
+assert "membership's effective per-minute rate" in pricing
+assert "purchased minutes never expire" in pricing.lower()
 topup_section = pricing.split('id="minute-bundles"',1)[1].split("</section>",1)[0]
 assert "$39" not in topup_section and "$0.39" not in topup_section
-assert "canceled" in pricing.lower()
+assert "close your account" in pricing.lower()
 assert "async function expireCustomerControlledBundles" in worker
 assert "minute_bundle_reservations" in worker
 assert "minute_bundle_reservation_allocation_missing" in worker
@@ -97,6 +97,6 @@ assert "monthly included minutes reset" in terms.lower()
 assert "100/$39" not in checkout_html and "300/$117" not in checkout_html and "600/$234" not in checkout_html
 assert "100 minutes $39" not in get_started and "300 minutes $117" not in get_started and "600 minutes $234" not in get_started
 assert "100 minutes" not in fair_pricing and "300 minutes" not in fair_pricing and "600 minutes" not in fair_pricing
-assert "tax" not in pricing.lower() and "tax" not in fair_pricing.lower()
+assert "tax" not in pricing.lower()
 
 print("Minute Vault permanent purchased-credit balance and Call Shield fail-closed contract checks passed.")

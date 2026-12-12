@@ -11,7 +11,7 @@ migration = (ROOT / "cloudflare/migrations/20261208_customer_minute_balance_cap_
 assert "const MAX_CUSTOMER_MINUTES=5000;" in worker
 assert "const MAX_CUSTOMER_SECONDS=MAX_CUSTOMER_MINUTES*60;" in worker
 assert "customerMinuteCapacity(env,customer.id,totalBundleMinutes+(membership?Number(membership.minutes_granted||0):0))" in worker
-assert 'return {attempted:false,reason:"paypal_vault_not_ready"};' in worker
+assert 'return {attempted:false,reason:"automatic_topups_not_offered"};' in worker
 assert "minuteBalanceLimit:MAX_CUSTOMER_MINUTES" in worker
 assert "requestedBundleMinutes>10000" not in worker
 assert "customer_minute_balance_limit_exceeded" in migration
@@ -46,10 +46,10 @@ db.execute("INSERT INTO avr_minute_balances(customer_id,available_seconds) VALUE
 assert blocked("UPDATE avr_minute_balances SET available_seconds=available_seconds+60 WHERE customer_id='exact'")
 assert blocked("UPDATE avr_minute_balances SET disputed_seconds=60 WHERE customer_id='exact'")
 
-# The 10% bonus is included in the ceiling: 600 purchased means 660 credited.
+# No bonus minutes are issued: 600 purchased minutes means exactly 600 credited.
 assert blocked(
     "INSERT INTO avr_billing_checkout_intents(intent_id,customer_id,status,price_snapshot_json) VALUES('i-exact','exact','pending',?)",
-    (json.dumps({"bundle":{"totalMinutes":660}}),)
+    (json.dumps({"bundle":{"totalMinutes":600}}),)
 )
 assert blocked(
     "INSERT INTO avr_customer_auto_topup_attempts(attempt_id,customer_id,status,total_minutes) VALUES('a-exact','exact','pending',660)"
@@ -74,4 +74,4 @@ assert blocked(
     (json.dumps({"bundle":{"totalMinutes":2}}),)
 )
 
-print("PASS: 5,000-minute cap, included allowances, pending purchases, 600-minute bonus and auto-top-ups.")
+print("PASS: 5,000-minute cap, included allowances, pending manual purchases, no bonuses and disabled auto-top-ups.")

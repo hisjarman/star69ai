@@ -16,22 +16,33 @@ This section reflects the founder-confirmed offer. The dated commercial section 
 
 | Membership | Monthly price | Included voice minutes |
 |---|---:|---:|
-| Apollo · Launch | $49 | 200 |
+| Apollo · Launch | $69 | 200 |
 | Solaris · Growth | $99 | 400 |
-| Atlas · Scale | $249 | 1,000 |
-| Olympus · Enterprise | $499 | 2,000 |
+| Orion · Scale | $269 | 1,200 |
+| Olympus · Enterprise | $369 | 2,000 |
 
-- No setup fee. Standard onboarding and initial configuration are included.
+- New customers pay a **$69.69 one-time setup fee**; standard onboarding and initial configuration are included. It is not repeated on monthly renewals.
 - One standard business phone number is included with each paid membership. Its provider cost is tracked internally and is not billed a second time as a separate line item.
-- Included minutes reset at paid renewal and do not roll over. Consume included minutes first, then Minute Vault minutes.
-- Minute Vault: any positive whole-minute quantity at $0.33 per base minute. A single purchase of 600 or more base minutes receives a 10% bonus. Purchased and bonus minutes do not expire.
+- Included minutes reset at paid renewal and do not roll over. Consume included minutes first, then purchased extra minutes.
+- Purchased extra minutes: any positive whole-minute quantity, priced at the current membership's effective rate (monthly membership price divided by included minutes). Purchased minutes never expire; unused purchased balances are refundable on account closure under the applicable terms and law. No bonus minutes.
 - Maximum committed customer balance: 5,000 minutes, including pending and reserved minutes.
 - Customers can request plan changes through Star69AI support; any change is confirmed before it takes effect.
-- Eligible, separately billable telecommunications costs are based on provider-confirmed actuals and calculated at actual cost plus a 15% markup. This is a 15% markup, not a 15% gross margin.
+- Apollo and Solaris include their defined core receptionist scope; optional premium features, extra integrations, additional workflows and bespoke/custom development outside each tier allowance are separately scoped, quoted and billed only after customer approval. No open-ended custom-work billing.
+- The membership price stays fixed. Customers may select supported optional provider capabilities; each separately billable, customer-authorised incremental provider cost is charged at verified provider cost × 1.15 (15% markup, not 15% gross margin), using the provider's native billing unit.
+- Before activation, show the provider rate, 15% markup, customer rate, billing unit, recurring commitments and spending limits. Record customer consent and reconcile final charges to provider-confirmed actuals.
+- Do not bill again for provider costs already covered by included minutes, the included standard number or another explicit membership entitlement.
+- The payment engine must support per-minute, per-call, per-message, per-number, per-knowledge-base, per-concurrency-slot, monthly and other provider-defined units. See [Provider-Cost Pass-Through and Customer Controls](docs/PROVIDER_COST_PASS_THROUGH_AND_CUSTOMER_CONTROLS.md) for the full rule.
 - The first standard number and provider costs covered by the included membership allowance are not billed again.
-- Manual top-up is the default. Additional metered usage requires affirmative opt-in and a customer-set monthly cap; when the allowance or cap is exhausted, the configured fallback applies.
+- Extra minutes are manual purchases at the customer's membership effective rate. Automatic top-ups and post-allowance overage billing are not offered; calls pause or follow the configured fallback when balances are exhausted.
+- Optional advanced provider capabilities require separate affirmative customer approval and are billed at verified incremental provider cost plus a 15% markup.
 - Stripe is the approved customer billing processor. The intended invoice presentation separates **Managed AI Receptionist Service** from **Voice & Telecommunications**. No fixed recurring price allocation between those components has been approved; do not invent one.
 - No live checkout, automatic overage, telecom usage invoice creation, production migration or billing launch gate is enabled by this release.
+
+## Customer-selected provider capabilities
+
+The fixed membership price stays the same. Customers may authorise optional supported provider capabilities, and separately billable incremental provider costs are charged at verified provider cost × 1.15 (15% markup), using the provider's native billing unit. Included membership services are not charged twice. Customers must see the rate, markup, billing unit, recurring commitment and applicable limits before activation. See [Provider-Cost Pass-Through and Customer Controls](docs/PROVIDER_COST_PASS_THROUGH_AND_CUSTOMER_CONTROLS.md).
+
+The provider capability catalogue, customer selection UI, unit-specific usage metering and generic Stripe reconciliation are still under development. The additive schema migration is not applied; billing remains closed.
 
 ## Service scope
 

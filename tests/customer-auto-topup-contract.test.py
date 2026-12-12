@@ -24,7 +24,8 @@ assert "saved-payment authorization and payment verification are finalized" in h
 assert "paypal_vault_not_ready" not in client
 assert "Automatic top-up is temporarily unavailable" in client
 assert "custom_quantity" in (root/"cloudflare/migrations/20261208_authoritative_custom_minute_pricing.sql").read_text(encoding="utf-8")
-assert "any whole-minute quantity at $0.33 per minute" in pricing
-assert "mins>=600?Math.floor(mins*0.10):0" in pricing
+assert "membership's effective per-minute rate" in pricing
+assert "purchased minutes never expire" in pricing.lower()
+assert "topup-plan" in pricing
 assert "MAX_CUSTOMER_MINUTES=5000" in worker
 print("PASS: auto-top-up cannot charge through Stripe; customer-facing controls are hidden until PayPal Vault is verified.")

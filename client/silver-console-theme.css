@@ -1,0 +1,48 @@
+/* Star69AI Silver Console theme — visual-only layer over the live client portal.
+   Keeps all existing account, billing, calls and navigation behavior intact. */
+:root{color-scheme:light}
+html,body{background:#e5e9ee!important;color:#1b2939!important}
+body{background:radial-gradient(ellipse at 12% 0%,#f8fafc 0%,#e5e9ee 62%,#d9e0e7 100%)!important}
+#workspace,.shell{color:#1b2939!important}
+#workspace .client-sidebar{background:linear-gradient(180deg,#f9fbfd,#e8edf2)!important;border:1px solid #c7d0da!important;box-shadow:0 18px 42px #26384a18!important;color:#1c2c3e!important}
+#workspace .client-sidebar a,#workspace .client-sidebar button{color:#34485e!important}
+#workspace .client-sidebar .client-nav-item{background:transparent!important;border-color:transparent!important}
+#workspace .client-sidebar .client-nav-item:hover,#workspace .client-sidebar .client-nav-item.active{background:linear-gradient(110deg,#e4eaf1,#d7e0ea)!important;border-color:#b9c8d8!important;color:#243c58!important}
+#workspace .sidebar-caption,#workspace .sidebar-footer,#workspace .sidebar-help p{color:#68788a!important}
+#workspace .cockpit-managed-card,#workspace .sidebar-help{background:linear-gradient(145deg,#f7f9fb,#e8edf2)!important;border:1px solid #cbd4de!important;color:#243448!important;box-shadow:0 8px 24px #26384a0c!important}
+#workspace .client-page-content{color:#1b2939!important}
+#workspace .client-workspace-header,#workspace .client-page-heading{color:#1b2939!important}
+#workspace .client-workspace-header p,#workspace .client-page-heading p{color:#637286!important}
+#workspace .client-workspace-header h1,#workspace .client-page-heading h2{color:#18283a!important}
+#workspace .eyebrow,#workspace .sidebar-help-icon{color:#5b668d!important}
+#workspace .card,#workspace .panel,#workspace .client-page .card,#workspace .client-page .panel,
+#workspace .star-crew-command,#workspace .performance-panel,#workspace .usage-panel{
+ background:linear-gradient(145deg,#fff,#edf1f5)!important;border:1px solid #cbd4de!important;
+ color:#1b2939!important;box-shadow:0 9px 28px #26384a0c!important
+}
+#workspace .card h2,#workspace .panel h2,#workspace .card h3,#workspace .panel h3,
+#workspace .metric strong,#workspace .client-page h2{color:#1c2c40!important}
+#workspace .card p,#workspace .panel p,#workspace .muted,#workspace .metric small,
+#workspace .client-page .small{color:#647488!important}
+#workspace .metric em{color:#466f91!important}
+#workspace .btn,#workspace button.btn{background:linear-gradient(110deg,#625c8e,#4d7898)!important;border:1px solid #5c6d94!important;color:#fff!important}
+#workspace .btn.secondary,#workspace button.btn.secondary{background:#f8fafc!important;color:#35536f!important;border:1px solid #c2ccd7!important}
+#workspace .status,#workspace .pill{background:#edf2f6!important;border:1px solid #cbd5df!important;color:#38536d!important}
+#workspace .status.active,#workspace .status[data-state="active"]{background:#edf8f2!important;border-color:#b8dfc9!important;color:#24744f!important}
+#workspace input,#workspace select,#workspace textarea{background:#fff!important;border:1px solid #c5ced8!important;color:#1c2c40!important}
+#workspace th{color:#60738a!important;border-color:#d5dde5!important}
+#workspace td{color:#34465b!important;border-color:#dce2e8!important}
+#workspace .resource,#workspace .transcript{background:#f5f7fa!important;border-color:#d2dae3!important;color:#34465b!important}
+#workspace .usage-track,#workspace .usage-fill{border-color:#c8d2dc!important}
+#workspace .usage-track{background:#dce3eb!important}
+#workspace .usage-fill{background:linear-gradient(90deg,#4c91bf,#7774ae)!important}
+#workspace .crew-card-copy p,#workspace .star-crew-footnote{color:#607186!important}
+#workspace .star-crew-card{background:linear-gradient(145deg,#fff,#edf1f5)!important;border:1px solid #d1d9e1!important}
+#workspace .crew-role,#workspace .crew-card-status{color:#63758a!important}
+#workspace .crew-card-action{background:#edf3f8!important;border:1px solid #c2d0df!important;color:#365b7d!important}
+#workspace .notice{background:#edf7f1!important;border-color:#b9dec8!important;color:#276b4a!important}
+#workspace .notice.error{background:#fff1f1!important;border-color:#e5bfc2!important;color:#8d343b!important}
+#workspace .client-page-label{color:#5e6f85!important}
+#workspace .cockpit-menu-toggle{background:#f8fafc!important;border:1px solid #c8d1dc!important;color:#2d4a67!important}
+@media(max-width:900px){#workspace .client-sidebar{box-shadow:12px 0 36px #1d2b3d20!important}}
+@media(prefers-reduced-motion:reduce){#workspace *{transition:none!important}}

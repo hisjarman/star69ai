@@ -344,7 +344,7 @@ function renderCalls(calls,defaultEmail=""){
     const months=Number(selectedMembership.interval_count||1),amount=Number(selectedMembership.amount_cents||0),monthly=selectedMembership.interval_unit==="month"&&months===1,setupFeeCents=monthly&&!setupFeePaid?6969:0,bundleAmount=custom>0?Math.round(custom*Number(rateMembership?.amount_cents||0)/Number(rateMembership?.minutes_granted||0)):Number(selectedBundle?.amount_cents||0),due=amount+bundleAmount+setupFeeCents,bonus=0;
     let cadence=months===1?"Then "+money(amount/100)+" monthly; first renewal is 30 days after your receptionist is marked LIVE.":"Prepaid for "+months+" months; renews at "+money(amount/100)+" every "+months+" months unless canceled.";
     let benefit=months===6?" One month free.":months===12?" Two months free.":"";
-    let detail=monthly?(setupFeePaid?" Standard onboarding is included; the one-time setup fee is "+money(setupFeeCents/100)+" applies only to the first checkout.":" Onboarding is included; no setup fee applies."):" Setup fee waived.";
+    let detail=monthly?(setupFeePaid?" Standard onboarding is included; the one-time setup fee has already been paid.":" Standard onboarding is included; a one-time $69.69 setup fee applies to this first checkout."):" Setup fee waived.";
     if(custom>0)detail+=" Includes a one-time custom "+custom+"-minute top-up at your membership effective rate; no bonus minutes apply.";
     else if(selectedBundle)detail+=" Includes a one-time "+money(bundleAmount/100)+" minute bundle.";
     $("#cc-checkout-summary").textContent="Due today through secure checkout: "+money(due/100)+". "+money(amount/100)+" membership."+detail+benefit+" "+cadence;

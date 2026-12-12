@@ -16,11 +16,11 @@ public_pages = (pricing, home, start, checkout, faq, fair, terms)
 for page in public_pages:
     for expected in ("Apollo", "Solaris", "Atlas", "Olympus", "$69", "$99", "$269", "$369"):
         assert expected in page, f"missing {expected} in a public pricing page"
-for expected in ("200", "400", "1,000", "2,000"):
+for expected in ("200", "400", "1,200", "2,000"):
     assert expected in pricing and expected in fair and expected in terms
 
-assert "$0.345" in pricing and "$0.2475" in pricing and "$0.269" in pricing and "$0.1845" in pricing
-assert "$0.33 per minute" in pricing and "$0.33 per base minute" in terms
+assert "$0.345" in pricing and "$0.2475" in pricing and "$0.2242" in pricing and "$0.1845" in pricing
+assert "effective per-minute rate" in pricing.lower() and "effective per-minute rate" in terms.lower()
 
 # One-time setup fee; onboarding and one standard business number are included.
 for page in public_pages:
@@ -32,9 +32,9 @@ assert "$138.69" in fair and "$69.69" in fair
 
 # Any whole-minute quantity is allowed; the calculator applies the authoritative rate.
 assert 'id="topup-minutes"' in pricing
-assert "mins>=600?Math.floor(mins*0.10):0" in pricing
-assert "$0.33 per base minute" in pricing
-assert "Purchased and bonus minutes never expire" in pricing
+assert "topup-plan" in pricing and "Math.round(mins*selected.priceCents/selected.minutes)" in pricing
+assert "membership's effective per-minute rate" in pricing
+assert "purchased extra minutes never expire" in pricing.lower()
 assert "600 + 60 bonus" not in pricing and "$198" not in pricing
 assert "100 minutes</h3>" not in pricing and "300 minutes</h3>" not in pricing
 
@@ -42,7 +42,7 @@ assert "100 minutes</h3>" not in pricing and "300 minutes</h3>" not in pricing
 for page in (pricing, start, checkout, faq, fair, terms):
     assert "never expire" in page.lower()
     assert "do not roll over" in page.lower() or "does not roll over" in page.lower()
-assert "frozen" in terms.lower() and "reactivated" in terms.lower()
+assert "refund" in terms.lower() and "account deletion" in terms.lower()
 
 # Discovery and demo forms express plan preference without charging the visitor.
 assert 'name="planInterest"' in start
@@ -51,7 +51,7 @@ assert "does not charge you or activate a subscription" in checkout.lower()
 assert "does not authorize a purchase or automatic charge" in start.lower()
 
 # The public explanation must make the membership economics understandable.
-for phrase in ("approximately $0.25", "no high-volume penalty", "top-ups cost more", "upgrade", "downgrade"):
+for phrase in ("effective per-minute rate", "purchased minutes never expire", "upgrade", "downgrade"):
     assert phrase in pricing.lower() or phrase in fair.lower(), f"missing public pricing explanation: {phrase}"
 assert "600 minutes costs $198" not in pricing.lower() and "600 minutes costs $198" not in faq.lower()
 assert "prorated price difference" in faq.lower()

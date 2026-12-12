@@ -4497,3 +4497,11 @@ This decision supersedes any older implementation note that makes PayPal Sandbox
 - Public pages, Worker source, policy document and draft additive D1 migration were updated on PR #524. Migration 20261212_atlas_minutes_and_membership_rate_topups.sql is not applied. No Stripe prices were created, no checkout was enabled, and no deployment/production changes were made.
 - Legal review is required for never-expiring prepaid service credits, refunds, dormant balances and unclaimed-property obligations before checkout launch.
 - Worker code now computes custom top-up amount from the membership rate and uses a Stripe price_data line item; it has not yet passed CI or signed staging checkout/webhook acceptance. Review fulfilment/refund paths and the top-up consent snapshot before merge.
+
+## 2026-12-12 billing consistency correction
+- The latest customer policy supersedes older historical handoff entries that describe a 12-month expiry, $0.33 Minute Vault pricing, bonus minutes, or automatic overage. Those entries are retained as historical records only and are not current product truth.
+- Current extra-minute policy: manual customer-selected top-ups at the active membership's effective per-minute rate; purchased minutes never expire; monthly included minutes reset at renewal and do not roll over; included minutes are consumed first; no bonus-minute promotion; 5,000-minute account balance cap.
+- No automatic minute top-ups or post-allowance overage charges are currently available. If included and purchased balances are exhausted, calls stop or follow the customer's configured fallback.
+- Basic receptionist configuration and one standard phone number are included. Optional advanced provider capabilities and additional phone numbers require affirmative customer approval and are billed only at verified incremental provider cost × 1.15 when not already included.
+- Cancellation freezes purchased balances but does not forfeit them. New purchased lots have no expiry. Any legacy lot's previously recorded terms must be preserved rather than silently rewritten.
+- Checkout remains disabled; no Stripe replacement prices, signed staging checkout/webhook acceptance, automated refund lifecycle, or legal review has been completed. Do not merge/deploy or open billing until all release gates are satisfied.

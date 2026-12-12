@@ -491,12 +491,12 @@ async function creditCustomerControlledBundle(env,customerId,catalog,source){
 }
 async function forfeitCustomerControlledBalance(env,customerId,subscriptionId,reason="membership_canceled"){
  // Freeze by disabling service and call authorization, not by deleting or resetting purchased batches.
- // Their original expires_at values continue to govern; reactivation restores access only before expiry.
+ // New purchased-minute lots have no expiry; retain any legacy lot terms without inventing a new expiry.
  const now=new Date().toISOString(),subscriptionRef=String(subscriptionId||customerId);
  await env.DB.batch([
   env.DB.prepare("UPDATE avr_customer_billing_profiles SET service_status='canceled',calls_enabled=0,updated_at=? WHERE customer_id=? AND billing_model='customer_controlled_v1'").bind(now,customerId),
   env.DB.prepare("UPDATE avr_customers SET account_lifecycle_status='canceled',updated_at=? WHERE id=?").bind(now,customerId),
-  env.DB.prepare("INSERT OR IGNORE INTO avr_billing_consent_events(event_id,customer_id,event_type,affirmative_action,terms_version,related_entity_type,related_entity_id,actor_type,request_reference,payload_json) VALUES(?,?,'membership_canceled','Stripe confirmed membership cancellation; purchased-minute balance preserved and frozen until membership reactivation',?,'stripe_subscription',?,'system',?,?)").bind(crypto.randomUUID(),customerId,"Stripe confirmed membership cancellation; purchased-minute balance is frozen, not forfeited, and retains its original 12-month expiry",String(env.CUSTOMER_CONTROLLED_TERMS_VERSION||"customer-controlled-draft-v1"),subscriptionRef,subscriptionRef,JSON.stringify({reason,purchasedMinuteBalancePreserved:true,purchasedMinuteBalanceFrozen:true,originalExpiryPreserved:true}))
+  env.DB.prepare("INSERT OR IGNORE INTO avr_billing_consent_events(event_id,customer_id,event_type,affirmative_action,terms_version,related_entity_type,related_entity_id,actor_type,request_reference,payload_json) VALUES(?,?,'membership_canceled','Stripe confirmed membership cancellation; purchased-minute balance preserved and frozen until membership reactivation',?,'stripe_subscription',?,'system',?,?)").bind(crypto.randomUUID(),customerId,"Stripe confirmed membership cancellation; purchased-minute balance is frozen, not forfeited, and purchased credits do not expire",String(env.CUSTOMER_CONTROLLED_TERMS_VERSION||"customer-controlled-draft-v1"),subscriptionRef,subscriptionRef,JSON.stringify({reason,purchasedMinuteBalancePreserved:true,purchasedMinuteBalanceFrozen:true,purchasedCreditsNeverExpire:true}))
  ]);
  return {forfeitedSeconds:0,balancePreserved:true};
 }

@@ -18,7 +18,7 @@ WHERE catalog_key='membership_growth' AND item_type='membership';
 UPDATE avr_billing_catalog
 SET display_name='Additional AI voice minutes',
     description='Customer-selected additional voice minutes priced at the customer membership effective per-minute rate. Purchased minutes do not expire. No bonus minutes.',
-    amount_cents=0, minutes_granted=0, stripe_price_id=NULL, stripe_product_id=NULL,
+    amount_cents=0, stripe_price_id=NULL, stripe_product_id=NULL,
     status='draft', is_public=0,
     metadata_json=json_set(COALESCE(metadata_json,'{}'),
       '$.pricing_model','membership_effective_rate',

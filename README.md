@@ -33,7 +33,8 @@ This section reflects the founder-confirmed offer. The dated commercial section 
 - Do not bill again for provider costs already covered by included minutes, the included standard number or another explicit membership entitlement.
 - The payment engine must support per-minute, per-call, per-message, per-number, per-knowledge-base, per-concurrency-slot, monthly and other provider-defined units. See [Provider-Cost Pass-Through and Customer Controls](docs/PROVIDER_COST_PASS_THROUGH_AND_CUSTOMER_CONTROLS.md) for the full rule.
 - The first standard number and provider costs covered by the included membership allowance are not billed again.
-- Manual top-up is the default. Additional metered usage requires affirmative opt-in and a customer-set monthly cap; when the allowance or cap is exhausted, the configured fallback applies.
+- Extra minutes are manual purchases at the customer's membership effective rate. Automatic top-ups and post-allowance overage billing are not offered; calls pause or follow the configured fallback when balances are exhausted.
+- Optional advanced provider capabilities require separate affirmative customer approval and are billed at verified incremental provider cost plus a 15% markup.
 - Stripe is the approved customer billing processor. The intended invoice presentation separates **Managed AI Receptionist Service** from **Voice & Telecommunications**. No fixed recurring price allocation between those components has been approved; do not invent one.
 - No live checkout, automatic overage, telecom usage invoice creation, production migration or billing launch gate is enabled by this release.
 

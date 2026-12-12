@@ -25,8 +25,7 @@ for signature in (
 ):
     section = worker[worker.index(signature):]
     section = section[:section.index("\n}")]
-    assert "customerControlledBillingEnabled(env)" in section
-    assert 'env.CUSTOMER_CONTROLLED_TAX_CONFIGURED!=="true"' in section
+    assert "customerControlledCheckoutReady(env)" in section
     assert "billing_consent_required" in section or "recurring_addon_consent_required" in section
 paypal_start = worker.index("async function createPublicPaypalOrder(")
 assert 'throw Error("paypal_membership_checkout_retired_stripe_checkout_not_yet_enabled")' in worker[paypal_start:paypal_start + 300]

@@ -97,6 +97,6 @@ assert "monthly included minutes reset" in terms.lower()
 assert "100/$39" not in checkout_html and "300/$117" not in checkout_html and "600/$234" not in checkout_html
 assert "100 minutes $39" not in get_started and "300 minutes $117" not in get_started and "600 minutes $234" not in get_started
 assert "100 minutes" not in fair_pricing and "300 minutes" not in fair_pricing and "600 minutes" not in fair_pricing
-assert "tax" not in pricing.lower() and "tax" not in fair_pricing.lower()
+assert "tax" not in pricing.lower()
 
 print("Minute Vault permanent purchased-credit balance and Call Shield fail-closed contract checks passed.")

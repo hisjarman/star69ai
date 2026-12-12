@@ -1008,10 +1008,12 @@ async function customerEligibleForCustomerControlledBilling(env,customer){
  return !!onboarding;
 }
 async function createCustomerControlledCheckout(user,customer,p,env){
- rejectNewStripeBilling();
+ // Legacy Stripe checkout remains disabled. This customer-controlled flow is gated
+ // independently by explicit launch approval, verified catalog prices and tax setup.
  await assertCustomerNotDeleting(env,customer);
  if(!await customerEligibleForCustomerControlledBilling(env,customer))throw Error("active_customer_account_required");
  if(!customerControlledBillingEnabled(env))throw Error("customer_controlled_billing_not_enabled");
+ if(env.CUSTOMER_CONTROLLED_TAX_CONFIGURED!=="true")throw Error("customer_controlled_tax_config_required");
  if(p.termsAccepted!==true||p.billingAuthorizationAccepted!==true)throw Error("billing_consent_required");
  const requestedBundleMinutes=p.bundleMinutes===undefined||p.bundleMinutes===null||p.bundleMinutes===""?0:Number(p.bundleMinutes);
  if(requestedBundleMinutes!==0&&(!Number.isSafeInteger(requestedBundleMinutes)||requestedBundleMinutes<1))throw Error("custom_topup_minutes_must_be_positive_safe_integer");

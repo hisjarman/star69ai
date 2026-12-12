@@ -401,7 +401,7 @@ function renderCalls(calls,defaultEmail=""){
     const enabled=false; // PayPal Vault authorization is not yet implemented; never run legacy Stripe auto-charges.
     $("#cc-auto-topup-status").textContent=enabled?"ON":"OFF";
     $("#cc-auto-topup-status").className="pill "+(enabled?"active":"");
-    if($("#cc-auto-topup-note"))$("#cc-auto-topup-note").textContent="Automatic top-up is temporarily unavailable until secure saved-payment authorization and payment verification are complete. Manual custom-quantity purchased minutes purchases remain the planned purchase method.";
+    if($("#cc-auto-topup-note"))$("#cc-auto-topup-note").textContent="Automatic minute top-ups are not offered. Manually purchase extra minutes at your membership's effective per-minute rate.";
     const attempts=Array.isArray(autoData.attempts)?autoData.attempts:[];
     $("#cc-auto-topup-history").innerHTML=attempts.length?attempts.map(x=>'<div class="cc-history-row"><div><b>'+safe(x.total_minutes+' minutes · '+(Number(x.bonus_minutes||0)>0?x.bonus_minutes+' bonus':'no bonus'))+'</b><small>'+safe(fmtDate(x.created_at))+' · '+safe(x.status)+(x.failure_message?' · '+safe(x.failure_message):'')+'</small></div><strong>'+money(Number(x.amount_cents||0)/100)+'</strong></div>').join(""):'<p class="small">No automatic top-ups yet.</p>';
    }catch(autoError){if($("#cc-auto-topup-note"))$("#cc-auto-topup-note").textContent="Automatic top-up settings could not be loaded: "+(autoError.message||"try again later");}

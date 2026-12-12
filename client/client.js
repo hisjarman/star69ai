@@ -266,7 +266,7 @@ function renderCalls(calls,defaultEmail=""){
    const data=await api("/api/client/billing/customer-controlled");
    if(!data.available){customerControlledBillingState=null;customerControlledCatalog=[];restoreLegacy(data);return}
    customerControlledBillingState=data;
-   const gateNotice=$("#cc-billing-gate-notice"),purchasePanel=$("#cc-bundle-purchase"),autoTopupPanel=$("#cc-auto-topup-panel"),portal=$("#billing-portal"),callsToggle=$("#cc-calls-toggle");if(gateNotice){gateNotice.hidden=false;const heading=gateNotice.querySelector("h3"),copy=gateNotice.querySelector("p");if(heading)heading.textContent="Stripe checkout is not available yet";if(copy)copy.textContent="Stripe is the selected payment processor, but new checkout remains disabled while the billing lifecycle is implemented and tested. Existing agreements remain unchanged. No new charge can be started from this dashboard."}if(purchasePanel)purchasePanel.hidden=true;if(autoTopupPanel)autoTopupPanel.hidden=true;if(portal){portal.disabled=false;portal.removeAttribute("title")}if(callsToggle)callsToggle.hidden=false;
+   const checkoutReady=data.checkoutReady===true,gateNotice=$("#cc-billing-gate-notice"),purchasePanel=$("#cc-bundle-purchase"),autoTopupPanel=$("#cc-auto-topup-panel"),portal=$("#billing-portal"),callsToggle=$("#cc-calls-toggle");if(gateNotice){gateNotice.hidden=checkoutReady;const heading=gateNotice.querySelector("h3"),copy=gateNotice.querySelector("p");if(heading)heading.textContent="Stripe checkout is not available yet";if(copy)copy.textContent="Stripe checkout remains locked until billing launch approval, tax configuration, Stripe keys and signed webhook delivery are verified. No new charge can be started from this dashboard."}if(purchasePanel)purchasePanel.hidden=!checkoutReady;if(autoTopupPanel)autoTopupPanel.hidden=true;if(portal){portal.disabled=false;portal.removeAttribute("title")}if(callsToggle)callsToggle.hidden=false;
    panel.hidden=false;if(overview)overview.hidden=false;if(addonPanel)addonPanel.hidden=false;
    if(legacyUsage)legacyUsage.hidden=true;if(legacyBilling)legacyBilling.hidden=true;if(flexPanel)flexPanel.hidden=true;
    const vault=data.minuteVault||{},availableSeconds=Math.max(0,Number(vault.availableSeconds||0)),reservedSeconds=Math.max(0,Number(vault.reservedSeconds||0)),includedAvailableSeconds=Math.max(0,Number(vault.includedAvailableSeconds||0)),includedReservedSeconds=Math.max(0,Number(vault.includedReservedSeconds||0)),disputedSeconds=Math.max(0,Number(vault.disputedSeconds||0));
@@ -316,7 +316,7 @@ function renderCalls(calls,defaultEmail=""){
    }
    let bundleItems=customerControlledCatalog.filter(x=>x.item_type==="minute_bundle"&&x.catalog_key!=="custom_minutes");
    if(!activeMembership)bundleItems=bundleItems.filter(x=>x.billing_type==="one_time");
-   const membershipSelect=$("#cc-membership-select"),bundleSelect=$("#cc-bundle-select"),customTopupInput=$("#cc-custom-topup-minutes"),minuteCapNote=$("#cc-minute-cap-note");
+   const membershipSelect=$("#cc-membership-select"),bundleSelect=$("#cc-bundle-select"),customTopupInput=$("#cc-custom-topup-minutes"),customTopupField=$("#cc-custom-topup-field"),minuteCapNote=$("#cc-minute-cap-note");if(customTopupField)customTopupField.hidden=!checkoutReady;
    const balanceCapacity=Math.max(0,Math.min(5000,Number(data.minuteBalanceRemaining??5000)||0));
    const purchaseRoom=()=>Math.max(0,balanceCapacity-(activeMembership?0:Number(membershipItems.find(x=>x.catalog_key===membershipSelect.value)?.minutes_granted||0)));
    const customBaseCapacity=()=>purchaseRoom();
@@ -355,11 +355,11 @@ function renderCalls(calls,defaultEmail=""){
    updateCheckoutSummary();
    $("#cc-membership-choice").hidden=activeMembership||pendingMembership;
    const checkoutButton=$("#cc-checkout");
-   checkoutButton.disabled=(!activeMembership&&!membershipItems.length)||pendingMembership||disputedSeconds>0;
+   checkoutButton.disabled=!checkoutReady||(!activeMembership&&!membershipItems.length)||pendingMembership||disputedSeconds>0;
    if(pendingMembership)$("#cc-checkout-status").textContent="Your membership is "+membershipStatus+". Resolve the existing billing status before starting another membership.";
    else if(!activeMembership&&!membershipItems.length)$("#cc-checkout-status").textContent="The approved membership catalog is not active yet. Your current billing terms remain unchanged.";
    else if(!activeMembership&&!setupFeePaid&&membershipItems.length>0)$("#cc-checkout-status").textContent="Your first membership checkout includes standard onboarding and one standard business number plus a one-time $69.69 setup fee.";
-   else $("#cc-checkout-status").textContent=activeMembership?"Choose an optional one-time minute bundle, then review its exact price in secure checkout.":"Choose your membership. Additional minute bundles are optional; review the exact total in secure checkout.";
+   else $("#cc-checkout-status").textContent=!checkoutReady?"Stripe checkout is not available yet. No charge can be started.":activeMembership?"Enter any whole-minute top-up quantity at your membership effective rate, then review the exact price.":"Choose your membership and review the monthly price plus the one-time setup fee in secure checkout.";
    const renderRecurringConsent=()=>{const selected=bundleSelect.selectedOptions[0],recurring=selected?.dataset.billingType==="recurring";$("#cc-recurring-choice").hidden=!recurring;if(!recurring)$("#cc-recurring-opt-in").checked=false};
    if(!bundleSelect.dataset.bound){bundleSelect.dataset.bound="1";bundleSelect.addEventListener("change",renderRecurringConsent)}
    renderRecurringConsent();

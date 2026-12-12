@@ -28,6 +28,11 @@ assert "membership's effective per-minute rate" in pricing
 assert "purchased extra minutes never expire" in pricing.lower()
 assert "600 + 60 bonus" not in pricing and "$198" not in pricing
 assert "expire 12 months" not in pricing.lower()
+assert "12-month expiry" not in worker.lower()
+assert "purchased credits do not expire" in worker
+assert "automatic minute top-ups and post-allowance overage billing are not available" in pricing.lower()
+assert "if both balances are exhausted, calls stop or follow your configured fallback" in pricing.lower()
+assert "automatic overage" not in pricing.lower()
 
 db=sqlite3.connect(":memory:")
 db.executescript("""

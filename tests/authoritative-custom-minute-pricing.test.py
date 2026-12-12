@@ -22,6 +22,10 @@ assert "bonusBundleMinutes=0" in worker
 assert "unitRateNumeratorCents" in worker
 assert "unitRateDenominatorMinutes" in worker
 assert "price_data][unit_amount]" in worker
+assert "customerRateTopup=bundleKey===\"custom_minutes\"" in worker
+assert "bundleMetadata.pricing_model!==\"membership_effective_rate\"" in worker
+assert "customRateTopup?catalogMetadata.pricing_model!==\"membership_effective_rate\"" in worker
+assert "bonusMinutes=0" in worker
 assert "purchased extra-minute credits never expire" in worker
 assert "addTwelveMonthsIso" not in worker
 assert "membership's effective per-minute rate" in pricing

@@ -84,7 +84,7 @@ assert "membership's effective per-minute rate" in pricing
 assert "purchased minutes never expire" in pricing.lower()
 topup_section = pricing.split('id="minute-bundles"',1)[1].split("</section>",1)[0]
 assert "$39" not in topup_section and "$0.39" not in topup_section
-assert "canceled" in pricing.lower()
+assert "close your account" in pricing.lower()
 assert "async function expireCustomerControlledBundles" in worker
 assert "minute_bundle_reservations" in worker
 assert "minute_bundle_reservation_allocation_missing" in worker

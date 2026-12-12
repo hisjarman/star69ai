@@ -4,13 +4,13 @@
 ## Memberships
 - Apollo · Launch: **$69/month**, includes **200 voice minutes**.
 - Solaris · Growth: **$99/month**, includes **400 voice minutes**.
-- Atlas · Scale: **$269/month**, includes **1,000 voice minutes**.
+- Atlas · Scale: **$269/month**, includes **1,200 voice minutes**.
 - Olympus · Enterprise: **$369/month**, includes **2,000 voice minutes**.
 - **$69.69 one-time setup fee** for each new customer, charged once and not repeated on monthly renewals. Standard onboarding and initial configuration are included. Begin bespoke configuration only after the first membership payment is successful. Checkout remains fail-closed until Stripe setup-fee collection and subscription lifecycle are proven in isolated staging.
 - **One standard business phone number is included** with every paid membership. The first standard number is not billed as a separate customer telecom line item. Record its real provider cost internally and include it in membership profitability. Additional numbers and premium/ported-number fees require disclosure and customer approval; bill eligible additional-number provider cost plus 15%.
 - Included monthly minutes reset at each paid membership renewal and do not roll over. Purchased Minute Vault minutes do not expire. Consume current-period included minutes first, then purchased minutes.
 - Apollo and Solaris include their defined core managed-receptionist scope only. Optional premium features, additional integrations/workflows and bespoke/custom development outside each tier allowance are separately scoped and quoted; no add-on or custom-work charge is incurred until the customer approves the written price and scope.
-- Minute Vault remains custom quantity at **$0.33 per base minute**; any positive whole-minute quantity. A single purchase of 600 or more base minutes receives a 10% bonus. Count bonus minutes toward the 5,000-minute total commitment ceiling. Confirm catalog and checkout implementation before publishing or enabling sales.
+- Purchased extra minutes are any positive whole-minute quantity priced at the customer's current membership effective rate (monthly membership price divided by included monthly minutes). Purchased minutes never expire; no bonus minutes apply. Unused paid balances may be refunded on account closure. The 5,000-minute total commitment ceiling remains.
 
 ## Telecommunications billing and customer consent
 - Star69AI records provider costs per customer, call, and assigned phone number. Cost categories include Retell voice infrastructure/platform, model usage, telephony/carrier charges, number rental, and other attributable provider fees.

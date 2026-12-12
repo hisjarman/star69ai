@@ -123,7 +123,7 @@ document.addEventListener("click",e=>{const link=e.target.closest(".knowledge-ca
   if($("#vault-overage"))$("#vault-overage").textContent="Not offered";
   if($("#overage-rate"))$("#overage-rate").textContent=String(plan||"").toLowerCase()==="flex"?money(0.49)+" / minute":"Not offered";
   const protection=$("#overage-protection-note");
-  if(protection)protection.textContent="No automatic overages or surprise usage charges. New calls pause when included and purchased minutes are exhausted. Purchase a one-time minute bundle to resume service.";
+  if(protection)protection.textContent="No automatic overages or surprise usage charges. New calls pause when included and purchased minutes are exhausted. Manually purchase additional minutes to resume service.";
   $("#minutes-used").textContent=used.toLocaleString();
   $("#minutes-included").textContent=allowance.toLocaleString()+" included minutes";
  }
@@ -335,7 +335,7 @@ function renderCalls(calls,defaultEmail=""){
      const custom=customMinutes();
      if(custom>0&&selectedBundle){$("#cc-checkout-summary").textContent="Choose either a quick top-up package or a custom minute amount, not both.";return}
      const base=custom>0?custom:Number(selectedBundle?.minutes_granted||0),bonus=0,amount=custom>0?Math.round(custom*Number(rateMembership?.amount_cents||0)/Number(rateMembership?.minutes_granted||0)):Number(selectedBundle?.amount_cents||0);
-     $("#cc-checkout-summary").textContent=custom>0?"Due today: "+money(amount/100)+" for "+custom+" custom minutes"+(bonus?" plus "+bonus+" bonus minutes":"")+".":"Select a one-time minute bundle or enter a custom amount to see its exact charge.";
+     $("#cc-checkout-summary").textContent=custom>0?"Due today: "+money(amount/100)+" for "+custom+" custom minutes"+(bonus?" plus "+bonus+" bonus minutes":"")+".":"Enter a whole-minute quantity to see its price at your membership effective rate.";
      return;
     }
     if(!selectedMembership){$("#cc-checkout-summary").textContent="Choose a membership to see the monthly amount and renewal cadence. Standard onboarding and one standard business number are included; new memberships have a one-time $69.69 setup fee.";return}
@@ -355,7 +355,7 @@ function renderCalls(calls,defaultEmail=""){
    updateCheckoutSummary();
    $("#cc-membership-choice").hidden=activeMembership||pendingMembership;
    const checkoutButton=$("#cc-checkout");
-   checkoutButton.disabled=(!activeMembership&&!membershipItems.length)||(activeMembership&&!bundleItems.length)||pendingMembership||disputedSeconds>0;
+   checkoutButton.disabled=(!activeMembership&&!membershipItems.length)||pendingMembership||disputedSeconds>0;
    if(pendingMembership)$("#cc-checkout-status").textContent="Your membership is "+membershipStatus+". Resolve the existing billing status before starting another membership.";
    else if(!activeMembership&&!membershipItems.length)$("#cc-checkout-status").textContent="The approved membership catalog is not active yet. Your current billing terms remain unchanged.";
    else if(!activeMembership&&!setupFeePaid&&membershipItems.length>0)$("#cc-checkout-status").textContent="Your first membership checkout includes standard onboarding and one standard business number plus a one-time $69.69 setup fee.";

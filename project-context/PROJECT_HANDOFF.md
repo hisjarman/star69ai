@@ -4,7 +4,7 @@
 ## Memberships
 - Apollo · Launch: **$69/month**, includes **200 voice minutes**.
 - Solaris · Growth: **$99/month**, includes **400 voice minutes**.
-- Atlas · Scale: **$269/month**, includes **1,200 voice minutes**.
+- Orion · Scale: **$269/month**, includes **1,200 voice minutes**.
 - Olympus · Enterprise: **$369/month**, includes **2,000 voice minutes**.
 - **$69.69 one-time setup fee** for each new customer, charged once and not repeated on monthly renewals. Standard onboarding and initial configuration are included. Begin bespoke configuration only after the first membership payment is successful. Checkout remains fail-closed until Stripe setup-fee collection and subscription lifecycle are proven in isolated staging.
 - **One standard business phone number is included** with every paid membership. The first standard number is not billed as a separate customer telecom line item. Record its real provider cost internally and include it in membership profitability. Additional numbers and premium/ported-number fees require disclosure and customer approval; bill eligible additional-number provider cost plus 15%.
@@ -38,8 +38,8 @@
 ## Managed service scope by membership
 - Apollo: one configured receptionist, knowledge base, caller/lead capture, summaries/transcripts, email lead notifications, business-hours handling, basic analytics, launch testing, routine health monitoring, human review of flagged issues, standard support.
 - Solaris: Apollo plus one CRM integration, one calendar integration, appointment booking, lead qualification, up to two custom workflows, enhanced reporting, quarterly human optimization, priority support.
-- Atlas: Solaris plus up to three integrations total, two receptionist configurations, up to five workflows, multi-location/department routing, advanced qualification, supported API/webhook workflows, weekly summaries, monthly optimization, priority implementation/support.
-- Olympus: Atlas plus up to six integrations total, five receptionist configurations, custom CRM synchronization, custom API-connected workflows subject to technical assessment, advanced orchestration, tailored KPI reporting, dedicated implementation planning, monthly strategy, named account contact, priority incident handling.
+- Orion: Solaris plus up to three integrations total, two receptionist configurations, up to five workflows, multi-location/department routing, advanced qualification, supported API/webhook workflows, weekly summaries, monthly optimization, priority implementation/support.
+- Olympus: Orion plus up to six integrations total, five receptionist configurations, custom CRM synchronization, custom API-connected workflows subject to technical assessment, advanced orchestration, tailored KPI reporting, dedicated implementation planning, monthly strategy, named account contact, priority incident handling.
 - Human-in-the-loop means Star69AI configures approved call flows, tests representative conversations before launch, monitors available health signals, reviews reported/flagged exceptions, and applies agreed improvements within scope. It does not mean a live human answers every call or that a 24/7 staffed desk is included.
 - Do not publish guaranteed response times or uptime until monitoring, staffing, escalation, incident tracking, and service-credit processes are implemented and verified.
 
@@ -4523,3 +4523,7 @@ This decision supersedes any older implementation note that makes PayPal Sandbox
 - Stripe test-mode Tax Settings are `pending`, with missing field `head_office`; default `tax_behavior` and `tax_code` are null; no test-mode Tax Registrations were returned. Do not set `CUSTOMER_CONTROLLED_TAX_CONFIGURED=true`, create products/prices, or enable checkout until the founder confirms tax collection, provides the required head-office details, and approves tax-code/tax-behavior choices with an accountant as needed.
 - Added `customerControlledCheckoutReady(env)` requiring both explicit launch flags, tax readiness, verified catalog prices, accepted signed-webhook testing, Stripe secret key and webhook signing secret. The customer-controlled membership and add-on checkout APIs use this gate. The portal receives `checkoutReady` and only reveals the checkout panel/custom-minute input when the backend confirms readiness. Automatic top-ups are explicitly disabled by policy; only manual membership-rate minute purchases remain.
 - Latest code head verified by GitHub Actions: `7cf38b5dd79fe63a47f9013df108ad02ac622e19`; all 16 workflows on that head completed successfully, including customer journey, Stripe readiness, minute balance cap, no-bonus/non-expiring credits, Retell cost ledger, provider markup, legal readability and static-site checks. PR #524 remains draft and stacked on PR #522; no merge, deployment, D1 application or payment operation was performed.
+
+
+## Founder-approved membership rename — 2026-12-12
+- The customer-facing name **Atlas · Scale** is replaced by **Orion · Scale**. Price remains $269/month and the included allowance remains 1,200 minutes. No plan identifier, catalog key, Stripe Price ID, entitlement, or migration filename is changed by the display-name rename. Update public pricing, customer portal copy, Worker display labels, documentation and any future Stripe product display name consistently. Historical migration filenames and records retain their original names for audit accuracy.

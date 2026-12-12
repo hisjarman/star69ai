@@ -1119,10 +1119,11 @@ async function createCustomerControlledCheckout(user,customer,p,env){
 }
 
 async function createCustomerControlledAddonCheckout(user,customer,p,env){
- rejectNewStripeBilling();
+ // Optional customer-controlled add-ons use the same separately gated Stripe release path.
  await assertCustomerNotDeleting(env,customer);
  if(customer.status!=="active")throw Error("active_customer_account_required");
  if(!customerControlledBillingEnabled(env))throw Error("customer_controlled_billing_not_enabled");
+ if(env.CUSTOMER_CONTROLLED_TAX_CONFIGURED!=="true")throw Error("customer_controlled_tax_config_required");
  if(p.termsAccepted!==true||p.billingAuthorizationAccepted!==true||p.recurringAddonAccepted!==true)throw Error("recurring_addon_consent_required");
  const profile=await customerControlledBillingProfile(env,customer.id);
  if(!customerControlledMembershipActive(profile))throw Error("active_membership_required_for_addons");

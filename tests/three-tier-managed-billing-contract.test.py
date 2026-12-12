@@ -95,7 +95,7 @@ assert "expires_at=" not in freeze
 assert "status='canceled'" in freeze and "calls_enabled=0" in freeze
 
 # Automatic saved-payment top-ups remain fail-closed until PayPal Vault is ready.
-assert 'reason:"paypal_vault_not_ready"' in worker
+assert 'reason:"automatic_topups_not_offered"' in worker
 assert "monthly_limit_cents" in worker
 assert "default_payment_method" in worker
 assert "idempotencyKey" in worker

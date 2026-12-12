@@ -112,7 +112,7 @@ document.addEventListener("click",e=>{const link=e.target.closest(".knowledge-ca
   if(threshold){
    threshold.classList.remove("warning","critical");
    if(pct>=90){threshold.textContent="You have used at least 90% of this month's included minutes. Purchase a one-time minute bundle if you need more call capacity.";threshold.classList.add("critical")}
-   else if(pct>=75){threshold.textContent="You have used at least 75% of this month's included minutes. Your purchased purchased minutes balance remains available.";threshold.classList.add("warning")}
+   else if(pct>=75){threshold.textContent="You have used at least 75% of this month's included minutes. Your purchased minutes balance remains available.";threshold.classList.add("warning")}
    else if(pct>=50){threshold.textContent="You have used at least 50% of this month's included minutes. Your included and purchased balances are shown below.";threshold.classList.add("warning")}
    else{threshold.textContent="Usage is below 50% of your included monthly minutes."}
   }

@@ -112,7 +112,7 @@ document.addEventListener("click",e=>{const link=e.target.closest(".knowledge-ca
   if(threshold){
    threshold.classList.remove("warning","critical");
    if(pct>=90){threshold.textContent="You have used at least 90% of this month's included minutes. Purchase a one-time minute bundle if you need more call capacity.";threshold.classList.add("critical")}
-   else if(pct>=75){threshold.textContent="You have used at least 75% of this month's included minutes. Your purchased Minute Vault balance remains available.";threshold.classList.add("warning")}
+   else if(pct>=75){threshold.textContent="You have used at least 75% of this month's included minutes. Your purchased purchased minutes balance remains available.";threshold.classList.add("warning")}
    else if(pct>=50){threshold.textContent="You have used at least 50% of this month's included minutes. Your included and purchased balances are shown below.";threshold.classList.add("warning")}
    else{threshold.textContent="Usage is below 50% of your included monthly minutes."}
   }
@@ -290,7 +290,7 @@ function renderCalls(calls,defaultEmail=""){
    const membershipItems=customerControlledCatalog.filter(x=>x.item_type==="membership");
    const addonItems=customerControlledCatalog.filter(x=>x.item_type==="recurring_addon"&&x.billing_type==="recurring"),addonRoot=$("#customer-addon-marketplace-items"),activeEntitlements=(data.addons||[]).filter(x=>["pending","active","past_due","paused"].includes(x.status));
    if(addonRoot){
-    if(disputedSeconds>0)addonRoot.innerHTML='<div class="empty">Your Minute Vault balance is under review. New add-on purchases are paused until the review is resolved.</div>';
+    if(disputedSeconds>0)addonRoot.innerHTML='<div class="empty">Your purchased minutes balance is under review. New add-on purchases are paused until the review is resolved.</div>';
     else if(!activeMembership)addonRoot.innerHTML='<div class="empty">'+(membership?'Your membership needs attention before optional add-ons can be activated. Review your billing status or contact Star69AI support.':'Optional managed add-ons unlock after your Star69AI membership is active. Choose a membership above to get started.')+'</div>';
     else if(!addonItems.length)addonRoot.innerHTML='<div class="empty">No priced optional add-ons are currently published. You can request custom work in Upgrades &amp; add-ons; no charge or work begins without a written quote and your approval.</div>';
     else{
@@ -366,7 +366,7 @@ function renderCalls(calls,defaultEmail=""){
    const purchases=Array.isArray(data.purchases)?data.purchases:[];
    $("#cc-purchase-history").innerHTML=purchases.length?purchases.slice(0,10).map(x=>{let detail={};try{detail=JSON.parse(x.metadata_json||"{}")}catch{}const base=Number(detail.baseMinutes||x.minutes_granted||0),bonus=Number(detail.bonusMinutes||0);return '<div class="cc-history-row"><div><b>'+safe(x.minutes_granted+' minutes'+(bonus?' ('+base+' + '+bonus+' bonus)':'')+' · '+(x.purchase_type==="recurring"?"Recurring bundle":"One-time bundle"))+'</b><small>'+safe(fmtDate(x.purchased_at||x.created_at))+' · '+safe(x.status)+' · '+(x.expires_at?'expires '+safe(fmtDate(x.expires_at)):'never expires')+' · '+safe((Number(x.available_seconds||0)/60).toFixed(2))+' min available</small></div><strong>'+money(Number(x.amount_cents||0)/100)+'</strong></div>'}).join(""):'<p class="small">No minute bundles purchased yet.</p>';
    const ledger=Array.isArray(data.ledger)?data.ledger:[];
-   const eventNames={bundle_credit:"Bundle purchased",usage_debit:"Call usage",refund_reversal:"Refund reversal",chargeback_reversal:"Payment dispute",admin_credit:"Crew adjustment",admin_debit:"Crew adjustment",legacy_migration_credit:"Legacy balance transfer",promotional_credit:"Promotional minutes",promotional_expiry:"Minute Vault credits expired",cancellation_forfeit:"Legacy cancellation adjustment",preserved_on_service_end:"Minute balance preserved"};
+   const eventNames={bundle_credit:"Bundle purchased",usage_debit:"Call usage",refund_reversal:"Refund reversal",chargeback_reversal:"Payment dispute",admin_credit:"Crew adjustment",admin_debit:"Crew adjustment",legacy_migration_credit:"Legacy balance transfer",promotional_credit:"Promotional minutes",promotional_expiry:"purchased minutes credits expired",cancellation_forfeit:"Legacy cancellation adjustment",preserved_on_service_end:"Minute balance preserved"};
    $("#cc-ledger-history").innerHTML=ledger.length?ledger.slice(0,12).map(x=>{const seconds=Number(x.delta_seconds||0),value=(Math.abs(seconds)/60).toFixed(2)+" min",positive=seconds>0;return '<div class="cc-history-row"><div><b>'+safe(eventNames[x.event_type]||x.event_type)+'</b><small>'+safe(fmtDate(x.created_at))+'</small></div><strong class="'+(positive?"cc-history-credit":"cc-history-debit")+'">'+(positive?"+":"−")+safe(value)+'</strong></div>'}).join(""):'<p class="small">Your minute activity will appear here after your first bundle purchase or call.</p>';
    updateMinuteCapNote();
    if(!checkoutButton.dataset.bound){checkoutButton.dataset.bound="1";checkoutButton.addEventListener("click",async()=>{
@@ -401,7 +401,7 @@ function renderCalls(calls,defaultEmail=""){
     const enabled=false; // PayPal Vault authorization is not yet implemented; never run legacy Stripe auto-charges.
     $("#cc-auto-topup-status").textContent=enabled?"ON":"OFF";
     $("#cc-auto-topup-status").className="pill "+(enabled?"active":"");
-    if($("#cc-auto-topup-note"))$("#cc-auto-topup-note").textContent="Automatic top-up is temporarily unavailable until secure saved-payment authorization and payment verification are complete. Manual custom-quantity Minute Vault purchases remain the planned purchase method.";
+    if($("#cc-auto-topup-note"))$("#cc-auto-topup-note").textContent="Automatic top-up is temporarily unavailable until secure saved-payment authorization and payment verification are complete. Manual custom-quantity purchased minutes purchases remain the planned purchase method.";
     const attempts=Array.isArray(autoData.attempts)?autoData.attempts:[];
     $("#cc-auto-topup-history").innerHTML=attempts.length?attempts.map(x=>'<div class="cc-history-row"><div><b>'+safe(x.total_minutes+' minutes · '+(Number(x.bonus_minutes||0)>0?x.bonus_minutes+' bonus':'no bonus'))+'</b><small>'+safe(fmtDate(x.created_at))+' · '+safe(x.status)+(x.failure_message?' · '+safe(x.failure_message):'')+'</small></div><strong>'+money(Number(x.amount_cents||0)/100)+'</strong></div>').join(""):'<p class="small">No automatic top-ups yet.</p>';
    }catch(autoError){if($("#cc-auto-topup-note"))$("#cc-auto-topup-note").textContent="Automatic top-up settings could not be loaded: "+(autoError.message||"try again later");}

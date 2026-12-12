@@ -46,3 +46,56 @@ body{background:radial-gradient(ellipse at 12% 0%,#f8fafc 0%,#e5e9ee 62%,#d9e0e7
 #workspace .cockpit-menu-toggle{background:#f8fafc!important;border:1px solid #c8d1dc!important;color:#2d4a67!important}
 @media(max-width:900px){#workspace .client-sidebar{box-shadow:12px 0 36px #1d2b3d20!important}}
 @media(prefers-reduced-motion:reduce){#workspace *{transition:none!important}}
+
+/* Readability correction: cover the live portal's actual content hierarchy,
+   including dynamically rendered panels and pages. Contrast takes priority
+   over decorative metallic effects. */
+#workspace .client-page-content,
+#workspace .client-page-content *:not(svg):not(path):not(.status):not(.pill):not(.btn):not(button){
+ color:#26384d!important;
+}
+#workspace .client-page-content{background:transparent!important}
+#workspace .client-page-content h1,#workspace .client-page-content h2,
+#workspace .client-page-content h3,#workspace .client-page-content h4,
+#workspace .client-page-content strong,#workspace .client-page-content b,
+#workspace .client-page-content th{color:#172b40!important}
+#workspace .client-page-content p,#workspace .client-page-content li,
+#workspace .client-page-content label,#workspace .client-page-content small,
+#workspace .client-page-content .muted,#workspace .client-page-content .small,
+#workspace .client-page-content .description,#workspace .client-page-content .helper-text{
+ color:#4d6075!important;
+}
+#workspace .client-page-content a:not(.btn){color:#315f91!important;text-decoration-color:#9bb3cc}
+#workspace .client-page-content .card,#workspace .client-page-content .panel,
+#workspace .client-page-content article,#workspace .client-page-content .section-card,
+#workspace .client-page-content .stat-card,#workspace .client-page-content .metric-card,
+#workspace .client-page-content .empty,#workspace .client-page-content .resource{
+ background:linear-gradient(145deg,#fff,#f0f3f6)!important;
+ border:1px solid #cbd5df!important;color:#26384d!important;
+ box-shadow:0 8px 24px rgba(31,48,68,.07)!important;
+}
+#workspace .client-page-content .status,#workspace .client-page-content .pill,
+#workspace .client-page-content .badge{background:#edf2f7!important;border:1px solid #c6d2de!important;color:#294762!important}
+#workspace .client-page-content .status.active,
+#workspace .client-page-content .status[data-state="active"]{background:#e8f6ee!important;border-color:#acd8bc!important;color:#216b48!important}
+#workspace .client-page-content .btn,#workspace .client-page-content button.btn{background:linear-gradient(110deg,#575783,#426e91)!important;color:#fff!important;border:1px solid #526c91!important}
+#workspace .client-page-content .btn.secondary,#workspace .client-page-content button.btn.secondary{background:#f9fbfd!important;color:#315675!important;border:1px solid #bdcad7!important}
+#workspace .client-page-content input,#workspace .client-page-content select,
+#workspace .client-page-content textarea{background:#fff!important;color:#1e3044!important;border:1px solid #b9c7d5!important}
+#workspace .client-page-content input::placeholder,
+#workspace .client-page-content textarea::placeholder{color:#78899b!important;opacity:1}
+#workspace .client-page-content table{background:#fff!important}
+#workspace .client-page-content th{background:#eaf0f5!important;color:#40566e!important}
+#workspace .client-page-content td{color:#344b62!important;border-color:#d9e1e8!important}
+#workspace .client-page-content tr:nth-child(even) td{background:#f7f9fb!important}
+#workspace .client-sidebar{color:#203247!important}
+#workspace .client-sidebar .sidebar-caption,
+#workspace .client-sidebar .sidebar-footer,
+#workspace .client-sidebar .sidebar-help p{color:#52677d!important}
+#workspace .client-sidebar .client-nav-item{font-weight:650!important}
+#workspace .client-sidebar .client-nav-item.active{color:#203c59!important}
+#workspace :focus-visible{outline:3px solid #477fb0!important;outline-offset:2px!important}
+@media(prefers-contrast:more){
+ #workspace .client-page-content p,#workspace .client-page-content li,
+ #workspace .client-page-content small,#workspace .client-page-content label{color:#26384d!important}
+}

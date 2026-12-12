@@ -7,6 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 migration = (ROOT / "cloudflare/migrations/20261211_four_membership_catalog_alignment.sql").read_text(encoding="utf-8")
 apollo_price_migration = (ROOT / "cloudflare/migrations/20261211_apollo_price_correction.sql").read_text(encoding="utf-8")
 upper_tier_price_migration = (ROOT / "cloudflare/migrations/20261211_upper_tier_price_correction.sql").read_text(encoding="utf-8")
+topup_migration = (ROOT / "cloudflare/migrations/20261212_atlas_minutes_and_membership_rate_topups.sql").read_text(encoding="utf-8")
 worker = (ROOT / "cloudflare/platform-worker.js").read_text(encoding="utf-8")
 admin = (ROOT / "admin/index.html").read_text(encoding="utf-8")
 admin_js = (ROOT / "admin/admin.js").read_text(encoding="utf-8")
@@ -48,6 +49,7 @@ VALUES
 db.executescript(migration)
 db.executescript(apollo_price_migration)
 db.executescript(upper_tier_price_migration)
+db.executescript(topup_migration)
 
 rows = db.execute(
     "SELECT catalog_key,display_name,amount_cents,minutes_granted,status,is_public,stripe_product_id,stripe_price_id "
@@ -58,7 +60,7 @@ by_key = {row[0]: row for row in rows}
 expected = {
     "membership_apollo": ("Apollo · Launch", 6900, 200, "draft", 0),
     "membership_starter": ("Solaris · Growth", 9900, 400, "draft", 0),
-    "membership_growth": ("Atlas · Scale", 26900, 1000, "draft", 0),
+    "membership_growth": ("Atlas · Scale", 26900, 1200, "draft", 0),
     "membership_scale": ("Olympus · Enterprise", 36900, 2000, "draft", 0),
 }
 for key, values in expected.items():
@@ -88,6 +90,7 @@ CREATE TABLE avr_billing_catalog (
 fresh.executescript(migration)
 fresh.executescript(apollo_price_migration)
 fresh.executescript(upper_tier_price_migration)
+fresh.executescript(topup_migration)
 fresh_rows = fresh.execute(
     "SELECT catalog_key,amount_cents,minutes_granted,status,is_public,stripe_product_id,stripe_price_id "
     "FROM avr_billing_catalog WHERE item_type='membership'"
@@ -120,6 +123,7 @@ VALUES
 draft_existing.executescript(migration)
 draft_existing.executescript(apollo_price_migration)
 draft_existing.executescript(upper_tier_price_migration)
+draft_existing.executescript(topup_migration)
 draft_rows = draft_existing.execute(
     "SELECT status,is_public,stripe_product_id,stripe_price_id FROM avr_billing_catalog WHERE item_type='membership'"
 ).fetchall()
@@ -128,7 +132,7 @@ assert all(row == ("draft", 0, None, None) for row in draft_rows)
 
 # Worker recognizes the Apollo entitlement while the database keeps it draft-only.
 assert 'apollo:{name:"Apollo · Launch",price:69,minutes:200' in worker
-assert 'growth:{name:"Atlas · Scale",price:269,minutes:1000' in worker
+assert 'growth:{name:"Atlas · Scale",price:269,minutes:1200' in worker
 assert 'pro:{name:"Olympus · Enterprise",price:369,minutes:2000' in worker
 pricing = (ROOT / "pricing.html").read_text(encoding="utf-8")
 assert '<div class="price">$269<span>/month</span></div>' in pricing

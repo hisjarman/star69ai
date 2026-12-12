@@ -52,7 +52,7 @@ db.executescript(policy_sql)
 custom=db.execute("SELECT amount_cents,minutes_granted,status,is_public,stripe_price_id,metadata_json FROM avr_billing_catalog WHERE catalog_key='custom_minutes'").fetchone()
 assert custom[:5]==(0,1,"draft",0,None),custom
 assert '"pricing_model":"membership_effective_rate"' in custom[5]
-assert '"expires":false' in custom[5]
+assert '"never_expires":true' in custom[5]
 atlas=db.execute("SELECT minutes_granted,status,is_public FROM avr_billing_catalog WHERE catalog_key='membership_growth'").fetchone()
 assert atlas==(1200,"draft",0),atlas
 fixed=db.execute("SELECT display_name,amount_cents,status,is_public,stripe_price_id FROM avr_billing_catalog WHERE catalog_key='minutes_100'").fetchone()

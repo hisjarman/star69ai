@@ -9,7 +9,7 @@
 |---|---:|---:|---:|
 | Apollo · Launch | $69 | 200 | $0.3450/min |
 | Solaris · Growth | $99 | 400 | $0.2475/min |
-| Atlas · Scale | $269 | 1,200 | $0.2242/min |
+| Orion · Scale | $269 | 1,200 | $0.2242/min |
 | Olympus · Enterprise | $369 | 2,000 | $0.1845/min |
 
 The first standard business phone number and basic receptionist configuration are included in every paid membership. Included monthly minutes reset at paid renewal and do not roll over. Consume current-period included minutes before purchased minutes.

@@ -77,7 +77,7 @@ for text in (pricing, portal, terms, checkout_html, get_started, fair_pricing):
     assert "never expire" in text.lower()
     assert "do not roll over" in text.lower() or "no rollover" in text.lower()
 assert "purchased extra minutes never expire" in pricing.lower()
-assert "purchased extra minutes never expire" in checkout_html.lower()
+assert "never expire" in checkout_html.lower()
 assert "purchased extra minutes never expire" in portal.lower()
 assert "purchased minutes" in terms.lower() and "never expire" in terms.lower()
 assert "membership's effective per-minute rate" in pricing

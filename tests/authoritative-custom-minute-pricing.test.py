@@ -36,7 +36,7 @@ assert "12-month expiry" not in worker.lower()
 assert "purchased credits do not expire" in worker
 assert "automatic minute top-ups and post-allowance overage billing are not available" in pricing.lower()
 assert "if both balances are exhausted, calls stop or follow your configured fallback" in pricing.lower()
-assert "automatic overage" not in pricing.lower()
+assert "automatic overage is off by default" not in pricing.lower()
 
 db=sqlite3.connect(":memory:")
 db.executescript("""

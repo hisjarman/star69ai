@@ -11,7 +11,7 @@ admin = (ROOT / "admin/admin.js").read_text(encoding="utf-8")
 plans = (
     ("Apollo", "Launch", "$69", "200"),
     ("Solaris", "Growth", "$99", "400"),
-    ("Atlas", "Scale", "$269", "1,000"),
+    ("Atlas", "Scale", "$269", "1,200"),
     ("Olympus", "Enterprise", "$369", "2,000"),
 )
 for name, tier, price, minutes in plans:
@@ -43,6 +43,6 @@ assert "$69.69 one-time setup" in queue.lower()
 assert "one standard business number included" in queue.lower()
 assert "six- and twelve-month prepaid" not in queue
 assert "12-month expiry" not in queue
-assert "purchased and bonus Minute Vault minutes never expire" in queue
+assert "purchased extra minutes never expire" in queue
 
 print("PASS: four-plan public disclosures, current plan-prefill behavior, and Admin demo presentation terms.")

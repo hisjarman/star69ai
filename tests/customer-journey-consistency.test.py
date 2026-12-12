@@ -43,6 +43,6 @@ assert "$69.69 one-time setup" in queue.lower()
 assert "one standard business number included" in queue.lower()
 assert "six- and twelve-month prepaid" not in queue
 assert "12-month expiry" not in queue
-assert "purchased extra minutes never expire" in queue
+assert "purchased extra minutes never expire" in queue.lower()
 
 print("PASS: four-plan public disclosures, current plan-prefill behavior, and Admin demo presentation terms.")

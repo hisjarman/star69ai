@@ -4420,3 +4420,15 @@ This decision supersedes any older implementation note that makes PayPal Sandbox
 - Never manually override payment status based only on a customer report, screenshot or unverified dashboard label.
 - This exception process does not replace automated PayPal subscription, capture, renewal, cancellation, refund/reversal and entitlement reconciliation.
 
+
+
+---
+
+# Client dashboard light-first redesign — 2026-12-12
+
+- Branch: `design/full-client-dashboard-light-refresh-2026-12-12`.
+- Added `client/dashboard-refresh.css` as the final visual layer after the existing Silver Console stylesheet.
+- Redesign direction: light silver page canvas, white navigation/header/content surfaces, dark readable typography, stronger borders, accessible blue actions/links, consistent cards/forms/tables/statuses, and responsive mobile refinements.
+- Updated `client/index.html` to load the new stylesheet after all existing dashboard layers.
+- Scope is visual only; authentication, account data, calls, billing, routing, and navigation behavior are unchanged.
+- Not yet browser-verified at 360px, 768px, and 1280px; no authenticated customer journey or production deployment is claimed from this branch.

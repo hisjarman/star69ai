@@ -18,7 +18,7 @@ Avoid absolute claims such as “guaranteed leads,” “guaranteed bookings,”
 |---|---:|---:|---:|
 | Apollo · Launch | $69 | 200 | $0.345/min |
 | Solaris · Growth | $99 | 400 | $0.2475/min |
-| Atlas · Scale | $269 | 1,000 | $0.2690/min |
+| Orion · Scale | $269 | 1,000 | $0.2690/min |
 | Olympus · Enterprise | $369 | 2,000 | $0.1845/min |
 
 `pricing.html` is the public price reference. Apollo and Solaris provide their defined core managed-receptionist scope; optional premium features, additional integrations/workflows and bespoke/custom development beyond each tier allowance are separately scoped and quoted. Customers must approve the price and scope before any add-on or custom work is billed. Published membership prices do not imply unlimited custom development. Checkout status remains separate from the published price schedule.

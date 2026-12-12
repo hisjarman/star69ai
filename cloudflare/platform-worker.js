@@ -1031,8 +1031,10 @@ async function createCustomerControlledCheckout(user,customer,p,env){
  if(profile?.billing_model==="customer_controlled_v1"&&profile.membership_status&&(!["active","trialing"].includes(profile.membership_status)||profile.service_status!=="active")&&!canceledControlled)throw Error("membership_status_requires_billing_action");
  let bundle=null;
  if(bundleKey){
-  bundle=await env.DB.prepare("SELECT * FROM avr_billing_catalog WHERE catalog_key=? AND item_type='minute_bundle' AND billing_type='one_time' AND status='active' AND is_public=1 AND amount_cents IS NOT NULL LIMIT 1").bind(bundleKey).first();
-  if(!bundle||bundle.billing_type!==(bundleMode==="recurring"?"recurring":"one_time"))throw Error("minute_bundle_catalog_item_not_available");
+  bundle=await env.DB.prepare("SELECT * FROM avr_billing_catalog WHERE catalog_key=? AND item_type='minute_bundle' AND billing_type='one_time' LIMIT 1").bind(bundleKey).first();
+  let bundleMetadata={};try{bundleMetadata=JSON.parse(bundle?.metadata_json||"{}")}catch{}
+  const customerRateTopup=bundleKey==="custom_minutes";
+  if(!bundle||bundle.billing_type!==(bundleMode==="recurring"?"recurring":"one_time")||(customerRateTopup?bundleMetadata.pricing_model!=="membership_effective_rate":bundle.status!=="active"||Number(bundle.is_public)!==1||bundle.amount_cents===null))throw Error("minute_bundle_catalog_item_not_available");
  }else if(hasControlledMembership)throw Error("minute_bundle_selection_required");
  if(hasControlledMembership&&bundleMode==="recurring"){
   const existingRecurring=await env.DB.prepare("SELECT bundle_subscription_id FROM avr_minute_bundle_subscriptions WHERE customer_id=? AND catalog_key=? AND status IN ('incomplete','active','past_due','unpaid','paused') LIMIT 1").bind(customer.id,bundleKey).first();
@@ -1412,9 +1414,11 @@ async function stripeWebhook(req,env){const raw=await req.text(),sig=req.headers
    await env.DB.prepare("UPDATE avr_billing_checkout_intents SET status='completed',stripe_checkout_session_id=?,completed_at=?,updated_at=? WHERE intent_id=?").bind(o.id,now,now,intentId).run();
    await env.DB.prepare("UPDATE avr_customers SET stripe_customer_id=COALESCE(stripe_customer_id,?),affiliate_partner_id=COALESCE(affiliate_partner_id,?),updated_at=? WHERE id=?").bind(stripeCustomer,o.metadata?.affiliate_partner_id||null,now,customerId).run();
    if(intent.bundle_key&&intent.bundle_purchase_mode==="one_time"){
-    const catalog=await env.DB.prepare("SELECT * FROM avr_billing_catalog WHERE catalog_key=? AND item_type='minute_bundle' AND status='active' AND is_public=1 LIMIT 1").bind(intent.bundle_key).first();
-    if(!catalog)throw Error("paid_minute_bundle_catalog_item_missing");
-    const baseMinutes=Math.max(1,Number(snapshot.bundle?.minutesGranted||catalog.minutes_granted||0)),bonusMinutes=Number(snapshot.bundle?.bonusMinutes||0);await creditCustomerControlledBundle(env,customerId,{...catalog,minutes_granted:baseMinutes+bonusMinutes},{checkoutSessionId:o.id,paymentIntentId:typeof o.payment_intent==="string"?o.payment_intent:o.payment_intent?.id||null,amountCents:Number(snapshot.bundle?.amountCents||o.amount_total||0),currency:o.currency||"usd",baseMinutes,bonusMinutes,eventId:ev.id,idempotencyKey:"stripe:checkout-session:"+o.id+":bundle-credit"});
+    const catalog=await env.DB.prepare("SELECT * FROM avr_billing_catalog WHERE catalog_key=? AND item_type='minute_bundle' LIMIT 1").bind(intent.bundle_key).first();
+    const customRateTopup=intent.bundle_key==="custom_minutes";
+    let catalogMetadata={};try{catalogMetadata=JSON.parse(catalog?.metadata_json||"{}")}catch{}
+    if(!catalog||(customRateTopup?catalogMetadata.pricing_model!=="membership_effective_rate":catalog.status!=="active"||Number(catalog.is_public)!==1))throw Error("paid_minute_bundle_catalog_item_missing");
+    const baseMinutes=Math.max(1,Number(snapshot.bundle?.minutesGranted||catalog.minutes_granted||0)),bonusMinutes=0;await creditCustomerControlledBundle(env,customerId,{...catalog,status:"active",is_public:1,minutes_granted:baseMinutes},{checkoutSessionId:o.id,paymentIntentId:typeof o.payment_intent==="string"?o.payment_intent:o.payment_intent?.id||null,amountCents:Number(snapshot.bundle?.amountCents||o.amount_total||0),currency:o.currency||"usd",baseMinutes,bonusMinutes,eventId:ev.id,idempotencyKey:"stripe:checkout-session:"+o.id+":bundle-credit"});
    }
   }else if(paymentConfirmed){
    const selectedPlan=o.metadata?.plan_key||null;

@@ -34,7 +34,7 @@ assert "price_1Uk5YIHY3UnchZwd8EWmArbf" in migration
 assert "price_1Uk5YKHY3UnchZwdnWOzA1nO" in migration
 assert "price_1Uk5Y2HY3UnchZwdvrpdHZI2" in migration
 
-# Per-minute top-up pricing is $0.33, with a 10% bonus only at >=600.
+# Historical fixed-bundle migration is superseded by membership-rate top-ups with no bonus.
 topup_migration = (ROOT / "cloudflare/migrations/20261212_atlas_minutes_and_membership_rate_topups.sql").read_text(encoding="utf-8")
 assert "custom_minutes" in migration and '"price_per_minute_cents":33' in migration
 assert "membership_effective_rate" in topup_migration
@@ -89,7 +89,7 @@ freeze_start = worker.index("async function forfeitCustomerControlledBalance(")
 freeze_end = worker.index("async function customerFor(", freeze_start)
 freeze = worker[freeze_start:freeze_end]
 assert "purchasedMinuteBalanceFrozen:true" in freeze
-assert "originalExpiryPreserved:true" in freeze
+assert "purchasedCreditsNeverExpire:true" in freeze
 assert "forfeitedSeconds:0,balancePreserved:true" in freeze
 assert "expires_at=" not in freeze
 assert "status='canceled'" in freeze and "calls_enabled=0" in freeze
@@ -110,4 +110,4 @@ assert "Top-Up Calculator" in portal or "top-up" in portal.lower()
 assert "purchased minutes" in portal.lower()
 assert "custom_minutes" in portal_js or "membership_growth" in portal_js
 
-print("PASS: four-tier pricing, $0.33 custom Minute Vault, 10% bulk bonus, deferred go-live billing, cancellation freeze, auto-recharge, and admin/client UI contracts.")
+print("PASS: four-tier pricing, membership-rate minute top-ups, no-expiry purchased credits, deferred go-live billing, cancellation freeze, disabled auto-top-up, and admin/client UI contracts.")

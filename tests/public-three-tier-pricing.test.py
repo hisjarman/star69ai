@@ -67,10 +67,10 @@ assert all(name in portal for name in ("Apollo", "Solaris", "Atlas", "Olympus"))
 assert "Manage subscription" in portal
 assert "downgrades take effect at your next renewal" in portal.lower()
 
-# Customer-controlled billing: manual top-up default; overage opt-in with a cap.
-assert "manual top-up" in pricing.lower()
-assert "affirmative consent" in pricing.lower() or "explicit consent" in pricing.lower()
-assert "monthly spending cap" in pricing.lower()
+# Customer-controlled billing: manual membership-rate purchases only; no automatic top-up or overage.
+assert "manual top-up purchases" in pricing.lower()
+assert "automatic minute top-ups and post-allowance overage billing are not available" in pricing.lower()
+assert "there is no automatic overage charge" in pricing.lower()
 assert "one-time $69.69 setup fee" in terms.lower()
 assert "one standard business phone number" in terms.lower()
 

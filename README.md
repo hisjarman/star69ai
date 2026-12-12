@@ -18,7 +18,7 @@ This section reflects the founder-confirmed offer. The dated commercial section 
 |---|---:|---:|
 | Apollo · Launch | $69 | 200 |
 | Solaris · Growth | $99 | 400 |
-| Atlas · Scale | $269 | 1,200 |
+| Orion · Scale | $269 | 1,200 |
 | Olympus · Enterprise | $369 | 2,000 |
 
 - New customers pay a **$69.69 one-time setup fee**; standard onboarding and initial configuration are included. It is not repeated on monthly renewals.

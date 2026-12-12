@@ -22,7 +22,7 @@ SET display_name='Additional AI voice minutes',
     status='draft', is_public=0,
     metadata_json=json_set(COALESCE(metadata_json,'{}'),
       '$.pricing_model','membership_effective_rate',
-      '$.bonus_minutes',0, '$.expires',false,
+      '$.bonus_minutes',0, '$.expires',0, '$.never_expires',json('true'),
       '$.customer_specific_price_data',true,
       '$.pricing_model_version','2026-12-12.1'),
     updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')

@@ -6,7 +6,7 @@ const DEFAULT_ORIGINS=["https://star69ai.com","https://www.star69ai.com","https:
 const RETELL_INBOUND_DEMO_ALLOWLIST=new Map([["+14698193737","agent_cfad219b5d2d7a1708483e5a21"]]);
 // Require a second, explicit launch approval so a stale legacy flag cannot open billing.
 const customerControlledBillingEnabled=env=>env.CUSTOMER_CONTROLLED_BILLING_ENABLED==="true"&&env.CUSTOMER_CONTROLLED_BILLING_LAUNCH_APPROVED==="true";
-const customerControlledCheckoutReady=env=>customerControlledBillingEnabled(env)&&env.CUSTOMER_CONTROLLED_TAX_CONFIGURED==="true"&&!!env.STRIPE_SECRET_KEY&&!!env.STRIPE_WEBHOOK_SECRET;
+const customerControlledCheckoutReady=env=>customerControlledBillingEnabled(env)&&env.CUSTOMER_CONTROLLED_TAX_CONFIGURED==="true"&&env.CUSTOMER_CONTROLLED_STRIPE_CATALOG_VERIFIED==="true"&&env.CUSTOMER_CONTROLLED_STRIPE_WEBHOOK_ACCEPTED==="true"&&!!env.STRIPE_SECRET_KEY&&!!env.STRIPE_WEBHOOK_SECRET;
 let jwksCache={expires:0,keys:[]};
 const json=(data,status=200,origin,env)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer","Vary":"Origin",...(origin&&origins(env).includes(origin)?{"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"GET, POST, PUT, PATCH, DELETE, OPTIONS","Access-Control-Allow-Headers":"Authorization, Content-Type, Accept, Stripe-Signature, X-Retell-Signature","Access-Control-Max-Age":"86400"}:{})}});
 function origins(env){return (env.ALLOWED_ORIGINS||DEFAULT_ORIGINS.join(",")).split(",").map(x=>x.trim()).filter(Boolean)}
